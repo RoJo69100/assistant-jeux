@@ -57,6 +57,7 @@ Constat avant le branchement : `basketvibe-aujourdhui` ne citait pas `pipelines/
 ### Retours de la Porte (quatre lignes de l'utilisateur, inscrites telles quelles)
 | Jour | Verdict | Il manquait | En trop | Faux |
 |---|---|---|---|---|
+| 2026-11-30 | plan mauvais : fiches écrites sur données périmées. | une règle d'arrêt tant que Roster et J12 manquent ; l'export Roster dans la liste. | deux agents tactiques lancés sans les exports ; classements et historique (72 h) devant le Roster. | « agent à lancer » pour Cordoba (la fiche existe) ; Bonnet 13,5 (la fiche calcule 19,5). |
 
 ### Rejets de hooks pendant la Porte
 | Jour | Hook | Ligne rejetée | Correction |
