@@ -2034,3 +2034,6 @@ HEAD dans origin/main : oui
 | 2026-11-30 12:00 | aujourd'hui | 48.1 | 66 |
 | 2026-11-30 15:03 | aujourd'hui | 74.9 | 66 |
 | 2026-11-30 15:20 | aujourd'hui | 52.0 | 66 |
+| 2026-11-30 20:44 | aujourd'hui | 97.7 | 66 |
+| 2026-11-30 20:59 | aujourd'hui | 50.3 | 66 |
+| 2026-11-30 21:00 | aujourd'hui | 60.8 | 66 |
