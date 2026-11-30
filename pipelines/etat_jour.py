@@ -13,6 +13,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
+import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
 RACINE = ICI.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux"
 
@@ -368,12 +369,18 @@ def controle_fatigue(joueurs, fatigue, seuil, coup_envoi=None, signal=FATIGUE_SI
     return res
 
 
-def infos_fatigue(joueurs, fatigue, seuil, coup_envoi=None, signal=FATIGUE_SIGNAL) -> list:
-    """🟩 info : relevé au-dessus de la zone verte (`seuil`) mais fatigue estimée au coup d'envoi ≤ `signal` : rien à changer."""
+def infos_fatigue(joueurs, fatigue, seuil, coup_envoi=None, signal=FATIGUE_SIGNAL, inconnue=False) -> list:
+    """🟩 info : relevé au-dessus de la zone verte (`seuil`) mais fatigue estimée au coup d'envoi ≤ `signal` : rien à changer.
+    30/11 : `inconnue` (Roster périmé, minutes jouées depuis le relevé non comptées) -> « fatigue inconnue », jamais un chiffre."""
     res = []
     for j in joueurs:
         for nom, v in fatigue.items():
             e = _fatigue_estimee(v, coup_envoi) if _joue(j) and _meme(j["nom"], nom) else None
+            if e and inconnue:
+                if seuil is not None and e[0] > float(seuil):
+                    res.append(f"🟩 info : {j['nom']} fatigue inconnue au coup d'envoi (Roster du {_jj(e[1]) if e[1] else '?'} "
+                               f"périmé : minutes jouées depuis non comptées) : exporte le Roster")
+                continue
             if e and seuil is not None and e[0] > float(seuil) and e[3] <= float(signal):
                 res.append(f"🟩 info : {j['nom']} fatigue {_origine(*e)} : rien à changer (signalée au-dessus de {_virg(signal)})")
     return res
@@ -429,9 +436,10 @@ def appliquer_controles(ev, reel, cfg) -> dict:
             + controle_minutes(fj, cfg["minutes_max"]) \
             + (controle_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
                                 cfg.get("fatigue_signal", FATIGUE_SIGNAL))
-               if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None else [])  # 24/11 : jamais en amical (coût ≈ 1/10, M§1.2)
+               if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None
+               and not reel.get("fatigue_inconnue") else [])  # 24/11 : jamais en amical (coût ≈ 1/10, M§1.2) ; 30/11 : Roster périmé
         fiche["infos"] = (infos_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
-                                        cfg.get("fatigue_signal", FATIGUE_SIGNAL))
+                                        cfg.get("fatigue_signal", FATIGUE_SIGNAL), inconnue=bool(reel.get("fatigue_inconnue")))
                           if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None else [])  # 25/11
         ev["fiche"] = fiche
     if ev.get("ecran") and ev["ecran"].get("joueurs") and ev["ecran"].get("sauvegarde"):  # 24/11 : écran pas sauvegardé = valeurs du jeu, pas une saisie
@@ -1039,7 +1047,7 @@ class _Champs(dict):
         return "{" + k + "}"
 
 
-def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None) -> list:
+def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, manquants=()) -> list:
     """P3 (17/11) : agents à lancer pour les états du jour, lus dans la table `agents` de la config (état → agent → sortie).
     Une ligne d'état (action vraie) prend la première ligne de table dont chaque clé type / genre / prochain lui est égale.
     Agent null : rien. Résultat, une entrée par lancement prévu : {agent, id, evenement, sortie (relative à `base`), consigne,
@@ -1071,6 +1079,8 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None) 
                      raison=f"brief académie du {brief_a[0]:%d/%m} postérieur au rapport ({brief_a[1]})")
         elif f.is_file() and f.stat().st_size > 0:
             e.update(statut="deja_fait", raison=f"sortie déjà présente ({sortie})")
+        elif fraicheur.porte_agent(r["agent"], l.get("genre")) in fraicheur.portes_fermees(manquants):  # 30/11 : porte de fraîcheur
+            e.update(statut="refus", raison=fraicheur.raison(manquants, fraicheur.porte_agent(r["agent"], l.get("genre"))))
         elif not (dossier_agents / f"{r['agent']}.md").is_file():
             e.update(statut="refus", raison=f"agent {r['agent']} absent de .claude/agents")
         elif r["agent"] not in hors and plafond is not None and n >= plafond:
@@ -1349,7 +1359,8 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
         ev["fiche"] = lire_fiche(base, jour, ev) if d and d >= jour else None
         if genre == "amical" and d and d >= jour:
             ev["test"] = texte_test_fiche(S.get("experiences"), r, _rows(donnees, "amical_reglage")) or None
-        evs.append(appliquer_controles(ev, {"blessures": blessures.get(r["fixture_id"], {}), "fatigue": fatigue, "seuil_fatigue": seuil}, cfg))
+        evs.append(appliquer_controles(ev, {"blessures": blessures.get(r["fixture_id"], {}), "fatigue": fatigue, "seuil_fatigue": seuil,
+                                            "fatigue_inconnue": not fraicheur.roster_frais(donnees, maintenant)}, cfg))
     rapport = max((_dt(r["rapport_paris"]) for r in _rows(donnees, "prospects")), default=None)
     page_entr = next((_dt(r["dernier_paris"]) for r in _rows(donnees, "gold.bv_exports_state") if r["ecran"] == "Entraînement"), None)
     for t, c in cfg["evenements"].items():

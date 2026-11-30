@@ -1274,15 +1274,25 @@ def cas_t7():
     res = {"actions": [(None, 1, "Composition J5 contre Naked Spartans : lance l'agent tactique (aperçu du 10/11 en base)", "", "s")],
            "exports": [], "garder": [], "infos": [], "capacite": None}
     jour, maint = dt.date(2026, 11, 10), dt.datetime(2026, 11, 10, 15, 50)
-    affichage, instantane = auj.rendre_jour(res, {}, {}, jour, maint, {}, etudes=[], base=ESSAI)
+    import fraicheur  # 30/11 : porte ouverte ici (exports frais) ; la porte fermée est testée dans test_fraicheur.py
+    porte_fermee, _ = auj.rendre_jour(res, {}, {}, jour, maint, {}, etudes=[], base=ESSAI)  # vue des exports absente = jamais exporté
+    # porte transferts et entraînement fermée, porte tactique ouverte (aucun match en base) : l'agent tactique garde sa consigne
+    yield "T7 porte fermée (30/11) : le plan commence par l'Étape 0, puis seulement les consignes des portes ouvertes", \
+        porte_fermee.startswith("## Étape 0 : exports à faire avant tout") and "Bloc 4" not in porte_fermee \
+        and "lance l'agent tactique" in porte_fermee.partition(auj.SEPARATEUR)[2]
+    verifier, fraicheur.verifier = fraicheur.verifier, lambda donnees, maintenant: []
+    try:
+        affichage, instantane = auj.rendre_jour(res, {}, {}, jour, maint, {}, etudes=[], base=ESSAI)
+        aff2, inst2 = auj.rendre_jour(dict(res, actions=[(None, 1, "Export : page Effectif", "", "s")]), {}, {}, jour, maint, {},
+                                      etudes=[], base=ESSAI)
+    finally:
+        fraicheur.verifier = verifier
     avant, _, apres = affichage.partition(auj.SEPARATEUR)
     yield "T7 sortie : la section d'état et les blocs 2, 4 à 9 sont avant le séparateur, sans bloc 0, 1, 3 ni 10 (18/11)", "## Aujourd'hui — état par événement" in avant and all(f"## Bloc {n} — " in avant for n in (2, 4, 5, 6, 7, 8, 9)) and not any(f"## Bloc {n} — " in avant for n in (0, 1, 3, 10))
     yield "T7 sortie : le séparateur est exact", auj.SEPARATEUR == "--- session (à exécuter, ne pas afficher) ---" and affichage.count(auj.SEPARATEUR) == 1
     yield "T7 sortie : la consigne de l'agent tactique est après le séparateur, jamais avant", "lance l'agent tactique" in apres and "lance l'agent tactique" not in avant
     yield "T7 instantané : le rendu sans séparateur ni consigne", auj.SEPARATEUR not in instantane and "lance l'agent tactique" not in instantane \
         and instantane.strip() == avant.strip()
-    sans = dict(res, actions=[(None, 1, "Export : page Effectif", "", "s")])
-    aff2, inst2 = auj.rendre_jour(sans, {}, {}, jour, maint, {}, etudes=[], base=ESSAI)
     yield "T7 sortie : sans consigne, pas de séparateur", auj.SEPARATEUR not in aff2 and aff2.strip() == inst2.strip()
     source = Path(auj.__file__).read_text(encoding="utf-8")
     yield "T7 main : imprime le rendu en blocs (rendre_jour), plus rendre/plier", "rendre_jour(" in source.split("def main")[1] and "plier(rendre(" not in source

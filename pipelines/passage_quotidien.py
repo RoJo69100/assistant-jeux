@@ -579,9 +579,15 @@ def main() -> int:
     jour, maintenant, rendu, etats, S, alerte, cfg, ctx = rejouer()
     if alerte:  # échec massif des lectures du plan : rien n'est écrasé
         return sortie_base_indisponible(jour, maintenant, alerte, commit=commit)
-    prevus = ej.agents_a_lancer(etats, cfg, BASE, jour)
+    import fraicheur  # 30/11 : porte de fraîcheur — aucun agent ni police sur des exports périmés
+    manquants = fraicheur.verifier(ctx[0], maintenant)
+    prevus = ej.agents_a_lancer(etats, cfg, BASE, jour, manquants=manquants)
     if a.relance:
         prevus = filtrer_relance(prevus, etats, depuis)
+    if "transferts" in fraicheur.portes_fermees(manquants):
+        alerte_police = fraicheur.raison(manquants, "transferts")
+    else:
+        alerte_police = None
     if alerte or a.sans_agents:
         raison = alerte or "passage sans agents (--sans-agents)"
         res = [dict(e, statut="refus", raison=raison) if e["statut"] == "a_lancer" else e for e in prevus]
@@ -590,7 +596,7 @@ def main() -> int:
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
-                                    refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None))
+                                    refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     sorties = "\n".join((BASE / e["sortie"]).read_text(encoding="utf-8") for e in res if (BASE / e["sortie"]).is_file())
     gardes = garde_fous(rendu + "\n" + sorties, src.lire_police(BASE, jour))
     f = BASE / f"que-faire-{jour.isoformat()}.md"

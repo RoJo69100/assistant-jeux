@@ -1076,8 +1076,9 @@ def cas_equipe_encheres():
     d = lambda eq: donnees(**{"gold.bv_exports_state": (cols, base + [(1, "Équipe (aperçu, joueurs)", "x", "2026-11-10T09:00:00", eq, "🟧")]),  # noqa: E731
                              h[0]: h[1], **FRAIS_19})
     ecrans = lambda ls: [l["ecran"] for l in ls]  # noqa: E731
-    yield "Équipe : export de 169 h → ligne ; 167 h → rien", "Équipe (aperçu, joueurs)" in ecrans(ej.exports_periodiques(d(169), CFG, MAINT)) \
-        and "Équipe (aperçu, joueurs)" not in ecrans(ej.exports_periodiques(d(167), CFG, MAINT))
+    # 30/11 (consigne de l'utilisateur) : Roster périmé après 24 h (avant : 168 h)
+    yield "Équipe : export de 25 h → ligne ; 23 h → rien", "Équipe (aperçu, joueurs)" in ecrans(ej.exports_periodiques(d(25), CFG, MAINT)) \
+        and "Équipe (aperçu, joueurs)" not in ecrans(ej.exports_periodiques(d(23), CFG, MAINT))
     yield "Mes enchères : aucune enchère ouverte ni proposée → rien", "Mes enchères" not in ecrans(ej.exports_periodiques(d(1), CFG, MAINT))
     a = ej.exports_periodiques(d(1), CFG, MAINT, enchere_proposee=True)
     yield "Mes enchères : enchère ouverte ou proposée, export de 96 h → ligne avec l'âge", [l["consigne"] for l in a if l["ecran"] == "Mes enchères"] \

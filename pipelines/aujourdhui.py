@@ -1531,7 +1531,12 @@ def rendre_jour(res, donnees, erreurs, jour, maintenant, S, etudes=None, base=No
     """5n T7 : (affichage, instantané). Affichage = blocs 0 à 10 (que_faire_blocs.rendre_blocs), puis, s'il y en a, le séparateur et les
     consignes de session ; instantané = les blocs seuls. Import différé : que_faire_blocs importe ce module."""
     import que_faire_blocs as qfb
+    import fraicheur
     texte, consignes = qfb.rendre_blocs(res, donnees, erreurs, jour, maintenant, S, etudes=etudes, base=base, fait=fait)
+    manquants = fraicheur.verifier(donnees, maintenant)  # 30/11 : porte de fraîcheur — le plan s'arrête à l'Étape 0
+    if manquants:
+        texte = fraicheur.etape0(manquants)
+        consignes = fraicheur.filtrer_consignes(consignes, fraicheur.portes_fermees(manquants))
     if not consignes:
         return texte, texte
     return texte + "\n" + SEPARATEUR + "\n" + "\n".join(f"- {c}" for c in consignes) + "\n", texte

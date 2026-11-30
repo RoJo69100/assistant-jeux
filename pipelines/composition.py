@@ -68,15 +68,18 @@ def lire_fiche(texte: str):
                 joueurs = [[_cellule(l[i]) if i < len(l) else "" for i in ix] for l in lignes if len(l) > max(ix)]
         elif "adversaire" in cols[0] and forme.idx(cols, "focus") >= 0:
             ip, ifo, iz = forme.idx(cols, "poste"), forme.idx(cols, "focus"), forme.idx(cols, "zone")
-            lus = []
+            lus, tous = [], []
             for l in lignes:
                 f = re.match(r"\s*(\d)", _cellule(l[ifo])) if ifo < len(l) else None
-                if not f or ip < 0 or "tous" in forme.norm(l[0]):
-                    continue  # ligne de remplacement (« tous les joueurs ») ou focus illisible
+                if not f or ip < 0:
+                    continue  # focus illisible
                 z = ZONE.search(l[iz]) if 0 <= iz < len(l) else None
-                lus.append([_cellule(l[0]), _cellule(l[ip]), int(f.group(1)), z.group(1) if z else None])
+                ligne = [_cellule(l[0]), _cellule(l[ip]), int(f.group(1)), z.group(1) if z else None]
+                (tous if "tous" in forme.norm(l[0]) else lus).append(ligne)
             if lus:
                 adversaires = lus  # le dernier tableau valide l'emporte (focus réel après l'aperçu)
+            elif tous and adversaires is None:
+                adversaires = tous[:1]  # 30/11 : aucun joueur adverse en base (Cordoba Knicks) : une ligne « tous les joueurs » suffit
     if adversaires:
         zones = re.findall(r"Zone (Rim|Middle|Perimeter)\b", texte)
         for a in adversaires:

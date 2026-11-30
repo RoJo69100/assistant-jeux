@@ -1,0 +1,133 @@
+"""Tests de la porte de fraîcheur (pipelines/fraicheur.py, 30/11) : export frais, périmé, absent ; Étape 0 ; agents refusés ;
+fatigue « inconnue » ; écran Adversaires « tous les joueurs » accepté. Sans réseau ni base.
+Lancer : python -I pipelines/test_fraicheur.py   (code 1 si un cas se trompe)
+"""
+import datetime as dt
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import composition  # noqa: E402
+import etat_jour as ej  # noqa: E402
+import fraicheur as fr  # noqa: E402
+
+MAINT = dt.datetime(2026, 11, 30, 11, 20)  # lundi ; dernier dimanche 04:00 = 29/11 04:00
+ECHECS = []
+
+
+def ok(nom, cond):
+    print(("OK   " if cond else "FAUX ") + nom)
+    if not cond:
+        ECHECS.append(nom)
+
+
+def etat(**ages):
+    """ages : écran -> heures (None = absent de la vue)."""
+    lignes = [[e, None if h is None else (MAINT - dt.timedelta(hours=h)).isoformat()] for e, h in ages.items()]
+    return ["ecran", "dernier_paris"], lignes
+
+
+FRAIS = {fr.ROSTER: 2, fr.MARCHE: 2, fr.ENCHERES: 2, fr.FINANCES: 2, fr.ENTRAINEMENT: 2}
+COLS_M = ["fixture_id", "competition_kind", "day", "opponent", "played", "coup_envoi_paris", "apercu_paris", "page_paris"]
+J12 = ["j12", "ligue", "2026-11-28", "Chara legends", True, "2026-11-28T20:00:00", "2026-11-28T10:00:00", "2026-11-28T22:30:00"]
+J13 = ["j13", "ligue", "2026-11-30", "Eindhoven Wizards", False, "2026-11-30T20:00:00", "2026-11-30T10:39:00", None]
+AMI = ["a1", "amical", "2026-12-01", "Cordoba Knicks", False, "2026-12-01T08:00:00", None, None]
+
+
+def donnees(ages=None, matchs=(J12, J13, AMI)):
+    return {"gold.bv_exports_state": etat(**(FRAIS if ages is None else ages)), "etat_match": (COLS_M, [list(m) for m in matchs])}
+
+
+# 1. Tout frais : porte ouverte
+ok("tout frais -> aucune ligne", fr.verifier(donnees(), MAINT) == [])
+ok("dernier dimanche 04:00", fr.dernier_dimanche_4h(MAINT) == dt.datetime(2026, 11, 29, 4))
+
+# 2. Roster périmé (72 h, 27/11) : fiche de ligue fermée ; amical ouvert (< 72 h ? 72 n'est pas < 72 -> fermé)
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 72})), MAINT)
+ok("Roster 72 h -> tactique_ligue fermée", "tactique_ligue" in fr.portes_fermees(m))
+ok("Roster 72 h -> tactique_amical fermée (seuil < 72 h)", "tactique_amical" in fr.portes_fermees(m))
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 30})), MAINT)
+ok("Roster 30 h -> ligue fermée, amical ouvert", fr.portes_fermees(m) == {"tactique_ligue"})
+# Roster de moins de 24 h mais antérieur au dimanche 04:00 (lundi 03:00 -> 8 h avant ; ici dimanche 03:00 = 32 h, donc test à 23 h le lundi)
+lundi = dt.datetime(2026, 11, 30, 3, 30)
+ages = dict(FRAIS)
+d = donnees(ages)
+d["gold.bv_exports_state"][1][0][1] = dt.datetime(2026, 11, 29, 3, 0).isoformat()  # Roster dimanche 03:00, avant le traitement
+ok("Roster < 24 h mais avant dimanche 04:00 -> ligue fermée", "tactique_ligue" in fr.portes_fermees(fr.verifier(d, lundi)))
+
+# 3. Roster absent
+m = fr.verifier(donnees({k: v for k, v in FRAIS.items() if k != fr.ROSTER}), MAINT)
+ok("Roster absent -> « jamais exporté »", any(x["ecran"] == fr.ROSTER and x["age"] == "jamais exporté" for x in m))
+
+# 4. Page du J12 absente
+j12 = list(J12)
+j12[7] = None
+m = fr.verifier(donnees(matchs=(j12, J13, AMI)), MAINT)
+ok("page J12 absente -> ligue fermée", any("Chara legends" in x["quoi"] for x in m) and fr.portes_fermees(m) == {"tactique_ligue"})
+
+# 5. Aperçu de plus de 24 h
+j13 = list(J13)
+j13[6] = "2026-11-29T09:00:00"
+m = fr.verifier(donnees(matchs=(J12, j13, AMI)), MAINT)
+ok("aperçu 26 h -> ligue fermée", any("aperçu" in x["quoi"] for x in m))
+
+# 6. Sans match de ligue ni amical : seules transferts et entraînement comptent
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 200}), matchs=()), MAINT)
+ok("pas de match -> Roster vieux sans effet", m == [])
+
+# 7. Transferts et entraînement
+m = fr.verifier(donnees(dict(FRAIS, **{fr.MARCHE: 67, fr.ENCHERES: None})), MAINT)
+ok("Marché 67 h, Mes enchères absent -> transferts fermée", fr.portes_fermees(m) == {"transferts"} and len(m) == 2)
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ENTRAINEMENT: 73})), MAINT)
+ok("Entraînement du 27/11 -> entrainement fermée", fr.portes_fermees(m) == {"entrainement"})
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ENTRAINEMENT: 20})), MAINT)
+ok("Entraînement de dimanche 15:20 -> ouverte", m == [])
+
+# 8. Étape 0 : en-tête, une ligne par export (fusion), seuils affichés
+m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 72, fr.MARCHE: 67})), MAINT)
+t = fr.etape0(m)
+ok("Étape 0 en tête", t.startswith("## Étape 0 : exports à faire avant tout"))
+ok("Roster une seule ligne (ligue + amical fusionnés)", t.count("la page Équipe (Roster") == 1)
+ok("seuils affichés", all(n in t for _, n, _ in fr.SEUILS) and "dernier dimanche 04:00" in t)
+ok("âge écrit", "export de 72 h" in t)
+
+# 9. Consignes filtrées et agents refusés
+c = fr.filtrer_consignes(["lance l'agent tactique (aperçu)", "python -I pipelines/evaluer_decisions.py", "python pipelines/dossier.py basketvibe vente"],
+                         {"tactique_ligue", "transferts"})
+ok("consignes : agent tactique et dossier retirés", c == ["python -I pipelines/evaluer_decisions.py"])
+cfg = {"agents": [{"type": "match", "genre": "ligue", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-x.md"}],
+       "agents_plafond": 3, "agents_hors_plafond": ["tactique"]}
+with tempfile.TemporaryDirectory() as tmp:
+    ag = Path(tmp) / "agents"
+    ag.mkdir()
+    (ag / "tactique.md").write_text("x", encoding="utf-8")
+    etats = [{"action": True, "type": "match", "genre": "ligue", "prochain": "fiche", "id": "j13", "evenement": "J13", "consigne": "fiche"}]
+    m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 72})), MAINT)
+    r = ej.agents_a_lancer(etats, cfg, Path(tmp), MAINT.date(), ag, manquants=m)
+    ok("agent tactique refusé (Roster périmé)", r[0]["statut"] == "refus" and "exports périmés" in r[0]["raison"])
+    r = ej.agents_a_lancer(etats, cfg, Path(tmp), MAINT.date(), ag, manquants=[])
+    ok("agent tactique lancé (porte ouverte)", r[0]["statut"] == "a_lancer")
+
+# 10. Fatigue : Roster périmé -> « inconnue », aucun chiffre
+j = [{"nom": "Bonnet", "minutes": 24, "q": ["SG"]}]
+ok_joue = ej._joue({"nom": "Bonnet", "minutes": 24})
+infos = ej.infos_fatigue([{"nom": "Bonnet", "minutes": 24}], {"Bonnet": (20.35, "2026-11-27")}, 20, dt.date(2026, 11, 30), inconnue=True)
+ok("fatigue inconnue sans chiffre", len(infos) == 1 and "inconnue" in infos[0] and "13,5" not in infos[0] and "≈" not in infos[0])
+infos = ej.infos_fatigue([{"nom": "Bonnet", "minutes": 24}], {"Bonnet": (20.35, "2026-11-27")}, 20, dt.date(2026, 11, 30))
+ok("Roster frais : estimation gardée", len(infos) == 1 and "≈" in infos[0])
+ok("roster_frais faux à 72 h", not fr.roster_frais(donnees(dict(FRAIS, **{fr.ROSTER: 72})), MAINT))
+
+# 11. Écran Adversaires « tous les joueurs » accepté
+FICHE = ("| Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+         "| Baron | PG | PG | PG | — | PG | — | 36 | 3 | 3 | 3 | 3 |\n\n"
+         "| Adversaire | Poste | Focus défensif (1-5) | Zone |\n|---|---|---|---|\n"
+         "| Tous les joueurs de Cordoba Knicks (noms inconnus) | tous | 3 | Perimeter (1) |\n")
+f = composition.lire_fiche(FICHE)
+ok("« tous les joueurs » accepté", f is not None and f[1] == [["Tous les joueurs de Cordoba Knicks (noms inconnus)", "tous", 3, "Perimeter"]])
+NOMME = FICHE + "\n| Adversaire | Poste | Focus | Zone |\n|---|---|---|---|\n| Roze | PG | 4 | Rim (3) |\n"
+f = composition.lire_fiche(NOMME)
+ok("joueurs nommés prioritaires sur « tous »", f is not None and f[1] == [["Roze", "PG", 4, "Rim"]])
+
+print(f"\n{len(ECHECS)} échec(s)")
+sys.exit(1 if ECHECS else 0)
