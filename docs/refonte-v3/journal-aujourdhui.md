@@ -2026,3 +2026,4 @@ HEAD dans origin/main : oui
 | 2026-11-25 15:35 | hockeynation temps 2 (2026-11-25) | 33.3 | 10 |
 | 2026-11-25 15:44 | hockeynation temps 1 (2026-11-25) | 28.8 | 10 |
 | 2026-11-25 15:45 | hockeynation temps 2 (2026-11-25) | 26.9 | 10 |
+| 2026-11-30 11:02 | aujourd'hui | 61.2 | 66 |
