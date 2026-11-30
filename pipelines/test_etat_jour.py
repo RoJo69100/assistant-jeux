@@ -1081,8 +1081,8 @@ def cas_equipe_encheres():
         and "Équipe (aperçu, joueurs)" not in ecrans(ej.exports_periodiques(d(23), CFG, MAINT))
     yield "Mes enchères : aucune enchère ouverte ni proposée → rien", "Mes enchères" not in ecrans(ej.exports_periodiques(d(1), CFG, MAINT))
     a = ej.exports_periodiques(d(1), CFG, MAINT, enchere_proposee=True)
-    yield "Mes enchères : enchère ouverte ou proposée, export de 96 h → ligne avec l'âge", [l["consigne"] for l in a if l["ecran"] == "Mes enchères"] \
-        == ["exporte la page Mes enchères — export de 96 h"]
+    yield "Mes enchères : jamais demandée, même avec une enchère proposée (consigne de l'utilisateur du 30/11)", \
+        not [l for l in a if l["ecran"] == "Mes enchères"]
 
 
 def cas_academie_deja_fait_cite_le_fichier():
