@@ -1,14 +1,24 @@
-<!-- généré le 2026-11-30 11:02 -->
+<!-- généré le 2026-11-30 11:08 -->
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
 |---|---|---|
+| 🟥 URGENT | Composition | saisis et sauvegarde l'écran du match de ligue contre Eindhoven Wizards (30/11) selon la fiche, puis exporte la page du match sauvegardé avant le verrou 19:45 (sans export, la saisie n'est pas contrôlée) ([outputs/basketvibe/briefs/2026-11-30-tactique.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-11-30-tactique.md)) — échéance 30/11 19:45 — données de 0,5 h |
+| 🟥 URGENT | Export | exporte la page du match de ligue contre Chara legends (28/11) — données de 67,5 h |
+| 🟧 IMPORTANT | Composition | agent tactique à lancer : fiche du match amical contre Cordoba Knicks (01/12) — échéance 01/12 07:45 |
+| 🟧 IMPORTANT | Composition | agent tactique à lancer : fiche du match amical contre Benyo Fighters (02/12) — échéance 02/12 07:45 |
 | 🟧 IMPORTANT | Export | exporte la page Académie (rapport du 26/11) |
 | 🟧 IMPORTANT | Export | exporte la page Entraînement (traitement du 29/11) |
 | 🟧 IMPORTANT | Transferts | offres du Marché : inconnu : export de 67 h, à refaire |
 | 🟧 IMPORTANT | Transferts | vente : Jonathan Durand (SF, 25 ans, note 43,9), prix attendu 3 751, médiane du poste 3 751, fourchette 750 à 34 001 (3 ventes à au moins une enchère ≥ 3) ; 6 min en moyenne sur 4 matchs de ligue (≤ 6), écart avec Hadrien Gimenez -16,4 (tolérance 1) ; prix d'achat inconnu, profit non calculé ; fin : annonce à créer ; libère 16 610 de salaire hebdomadaire — proposition seulement (règle 2) |
 | 🟧 IMPORTANT | Export | exporte le Marché (toutes les pages) — export de 67 h |
 | 🟧 IMPORTANT | Export | exporte l'historique global des transferts — export de 72 h |
+| 🟧 IMPORTANT | Export | exporte le Classement de la Tier 2 - League 4 — export de 72 h |
+| 🟧 IMPORTANT | Export | exporte le Classement de l'European Premier League — export de 72 h |
+| 🟩 SUIVI | Export | exporte la page du match amical contre Saile C.B. (28/11) — données de 67,4 h |
+| 🟩 SUIVI | Export | exporte la page du match amical contre LA TreePlanter (29/11) — données de 67,3 h |
+| 🟩 SUIVI | Export | exporte la page du match amical contre Real Clube Garça e Laço (30/11) |
+| 🟩 SUIVI | Composition | 🟩 info : Bonnet fatigue relevé 20,35 le 27/11, ≈ 13,5 au coup d'envoi (3 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
 
 ## Bloc 2 — Composition de l'amical
 
@@ -108,7 +118,7 @@ aucune défaite de ligue ou de coupe non analysée
 ## Bloc 8 — Économie
 
 carte de faisabilité du 10/11 : 2 prix : PS et âge : faisable maintenant ; 2 prix : poste : dans 334 jours ; 4a rendement d'un achat-revente (marché) : faisable maintenant ; 4b usage de notre argent et rendement : bloquée par : une seule équipe observée (aucun export connu ne la lève)
-- vue gold.bv_finance_projection illisible
+- finances : seuil non atteint (résultat hebdo estimé +147 441, la réduction de charges commence sous 0)
 
 ## Bloc 9 — Académie, personnel, entraînement
 
