@@ -80,6 +80,11 @@ def cas():
     txt, _, _ = ft.fiche("HUA", roster(), None, None, [], dt.datetime(2026, 11, 25, 12, tzinfo=dt.timezone.utc), "2026-11-25")
     yield "sans Lineups : dit en tête et nomme la page à exporter", "Lineups absent ou vide" in txt and "Exporte l'onglet Lineups" in txt
     yield "fiche : colonnes demandées", "| poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |" in txt
+    etude = {"jour": "2026-11-30", "verdicts": {"pullGoalie2": {"valeur": 0, "confiance": "moyenne", "raison": "retirer ne rapporte rien : X"},
+                                                "pullGoalie1": {"valeur": None, "confiance": "faible", "raison": "indéterminé : Y"}}}
+    t3, _, _ = ft.fiche("HUA", roster(), None, None, [], dt.datetime(2026, 11, 25, 12, tzinfo=dt.timezone.utc), "2026-11-25", etude=etude)
+    yield "étude : verdict repris dans les réglages d'équipe", "| retrait du gardien à 2 buts | inconnu | jamais | étude des événements du 2026-11-30 : retirer ne rapporte rien : X | moyenne |" in t3
+    yield "étude : sans verdict, la raison de l'étude est citée", "étude des événements du 2026-11-30 : indéterminé : Y" in t3
     yield "fiche : plus de « rendu figé » ni de lien", "figé" not in txt and "http" not in txt
     yield "fiche : toutes les sections", all(s in txt for s in ("Gardiens", "Ligne 1", "Ligne 4", "Jeu de puissance 2", "Infériorité 2",
                                                                "Infériorité à 3", "4 contre 4", "Gardien retiré", "Rôles", "Réglages d'équipe"))

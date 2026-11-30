@@ -234,7 +234,17 @@ def raison_unite(j, u):
             + (f" (sous le seuil des unités {SEUIL_UNITE} : une seule unité spéciale pour lui)" if crit != "EXT" and end < SEUIL_UNITE else ""))
 
 
-def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None):
+def lire_etude():
+    """Verdicts de pipelines/etude_evenements_hockeynation.py (outputs/hockeynation/etude-evenements.json) ; None si absent."""
+    f = Path(__file__).resolve().parent.parent / "outputs" / "hockeynation" / "etude-evenements.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None, etude=None):
+    """etude : verdicts de l'étude des événements (lire_etude()) ; un verdict chiffré remplace « aucune règle ne porte sur ce réglage »."""
     joueurs = joueurs_de(roster)
     jeu = lineup_jeu(lineups_corps, joueurs)
     en_place = {k: v for k, v in (jeu or {}).items() if k != "gameplan"}
@@ -325,7 +335,15 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
         raison = ("garder : le test du registre ne montre aucun effet décelable (arrêts 89,8 % en court contre 88,6 % en référence)"
                   if k == "shiftLength" and pro else "garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage"
                   if actuel is not None else "valeur médiane : aucune règle du registre ne porte sur ce réglage")
-        l.append(f"| {lib} | {act_txt} | {val[cible]} | {raison} | {'moyenne' if k == 'shiftLength' and pro else 'faible'} |")
+        conf = "moyenne" if k == "shiftLength" and pro else "faible"
+        v = ((etude or {}).get("verdicts") or {}).get(k)
+        if v:   # 30/11 : l'étude des événements du moteur parle avant la valeur du jeu
+            source = f"étude des événements du {etude.get('jour')} : {v['raison']}"
+            if v.get("valeur") is not None:
+                cible, raison, conf = v["valeur"], source, v.get("confiance", "faible")
+            else:
+                raison = ("garder la valeur du jeu ; " if actuel is not None else "valeur médiane ; ") + source
+        l.append(f"| {lib} | {act_txt} | {val[cible]} | {raison} | {conf} |")
     l += ["", "Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par type (jeu de puissance, infériorité à 4, "
           "infériorité à 3, 4 contre 4). Poids exacts des compétences dans les unités spéciales : non publiés (formules sourcées en tête du script "
           "`pipelines/fiche_tactique_hockeynation.py`)."]
@@ -478,7 +496,7 @@ def main():
     if a.equipe == "PRO":
         cols, r = sqlmod.executer(Q_CLASSEMENT.format(id=ID["PRO"]))
         classement = en_tete_classement(_json(r[0][1]), r[0][0], ID["PRO"]) if r else en_tete_classement(None, None, ID["PRO"])
-    txt, _, jeu = fiche(a.equipe, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement)
+    txt, _, jeu = fiche(a.equipe, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude())
     if a.equipe == "PRO":  # 25/11 : annexe des études PRO et composition d'après le fit (hypothèse)
         cols, r = sqlmod.executer(Q_FIT)
         verdicts = {(x[0], x[1]): x[2] for x in r}
