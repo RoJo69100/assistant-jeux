@@ -10,7 +10,7 @@ Seuils (SEUILS, affichés dans le plan) :
   joué présente en base ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
 - tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain) ;
-- transferts (police, achat, vente) : Marché, Mes enchères et Finances de moins de 24 h ;
+- transferts (police, achat, vente) : Marché et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
 - entrainement : page Entraînement postérieure au dernier dimanche 04:00.
 
 Fonctions pures : `donnees` = {nom de requête: (colonnes, lignes)} lu par aujourdhui.lire_tout (gold.bv_exports_state,
@@ -30,7 +30,7 @@ SEUILS = [
     ("tactique_ligue", "fiche tactique de ligue", "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; "
      "page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h"),
     ("tactique_amical", "fiche tactique d'amical", "Roster de moins de 72 h"),
-    ("transferts", "police, achat, vente", "Marché, Mes enchères et Finances de moins de 24 h"),
+    ("transferts", "police, achat, vente", "Marché et Finances de moins de 24 h"),
     ("entrainement", "entraînement", "page Entraînement postérieure au dernier dimanche 04:00"),
 ]
 NOMS = {k: n for k, n, _ in SEUILS}
@@ -118,8 +118,8 @@ def verifier(donnees, maintenant) -> list:
                             "pourquoi": "fiche de ligue : joueurs adverses du jour"})
     if _a_jouer(donnees, maintenant, ("amical",)):
         trop_vieux("tactique_amical", ROSTER, "fiche d'amical : forme et fatigue (Roster de moins de 72 h)", 72)
-    for ecran in (MARCHE, ENCHERES, FINANCES):
-        trop_vieux("transferts", ecran, "police, achat, vente : prix, enchères en cours et trésorerie de moins de 24 h", 24)
+    for ecran in (MARCHE, FINANCES):  # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)
+        trop_vieux("transferts", ecran, "police, achat, vente : prix et trésorerie de moins de 24 h", 24)
     trop_vieux("entrainement", ENTRAINEMENT, "entraînement : traitement du dimanche 04:00 non lu", None, dim)
     return res
 

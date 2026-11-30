@@ -78,7 +78,7 @@ ok("pas de match -> Roster vieux sans effet", m == [])
 
 # 7. Transferts et entraînement
 m = fr.verifier(donnees(dict(FRAIS, **{fr.MARCHE: 67, fr.ENCHERES: None})), MAINT)
-ok("Marché 67 h, Mes enchères absent -> transferts fermée", fr.portes_fermees(m) == {"transferts"} and len(m) == 2)
+ok("Marché 67 h -> transferts fermée ; Mes enchères absente sans effet", fr.portes_fermees(m) == {"transferts"} and len(m) == 1)
 m = fr.verifier(donnees(dict(FRAIS, **{fr.ENTRAINEMENT: 73})), MAINT)
 ok("Entraînement du 27/11 -> entrainement fermée", fr.portes_fermees(m) == {"entrainement"})
 m = fr.verifier(donnees(dict(FRAIS, **{fr.ENTRAINEMENT: 20})), MAINT)
