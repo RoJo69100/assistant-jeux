@@ -212,10 +212,27 @@ def h7():
     yield "H7 : un délai réseau donne une vue illisible, jamais un arrêt", all(v is None for v in d.values()) and len(err) == len(hn.REQUETES)
 
 
+def depuis_passage():
+    """30/11 : learnings.md arrêté au 04/11 faisait remonter 100 matchs ; le dernier passage (fait- ou aujourdhui-) prime."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        base = Path(t)
+        (base / "fait-2026-11-25.md").write_text("x", encoding="utf-8")
+        (base / "aujourdhui-2026-11-27.md").write_text("x", encoding="utf-8")
+        (base / "fait-2026-11-30.md").write_text("x", encoding="utf-8")
+        jour = dt.date(2026, 11, 30)
+        yield "depuis : dernier passage avant le jour, veille comprise", hn.depuis_defaut(LEARNINGS, jour, base) == dt.date(2026, 11, 26)
+        yield "depuis : learnings plus récent que le passage l'emporte", \
+            hn.depuis_defaut("**Dernier match analysé : 2026-11-28 18:00", jour, base) == dt.date(2026, 11, 28)
+        vide = base / "vide"
+        vide.mkdir()
+        yield "depuis : sans passage ni learnings, repli à J-2", hn.depuis_defaut("", jour, vide) == dt.date(2026, 11, 28)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

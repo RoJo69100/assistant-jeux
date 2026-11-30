@@ -213,6 +213,17 @@ def analyse_depuis(learnings, repli):
     return dt.date.fromisoformat(m.group(1)) if m else repli
 
 
+def depuis_defaut(learnings, jour, base=BASE):
+    """Matchs à lire : après la veille du dernier passage (fait-*.md ou aujourdhui-*.md d'avant `jour`) ou après le dernier
+    match analysé de learnings.md, la plus récente des deux ; repli J-2. 30/11 : learnings.md arrêté au 04/11 faisait
+    remonter 100 matchs."""
+    passages = [dt.date.fromisoformat(m.group(1)) for f in Path(base).glob("*.md")
+                if (m := re.fullmatch(r"(?:fait|aujourdhui)-(\d{4}-\d{2}-\d{2})\.md", f.name))]
+    passages = [d for d in passages if d < jour]
+    cands = [d for d in (analyse_depuis(learnings, None), max(passages) - dt.timedelta(days=1) if passages else None) if d]
+    return max(cands) if cands else jour - dt.timedelta(days=2)
+
+
 def moyennes(ms, gardiens_par_match, exclu):
     """Réalisation et arrêts moyens des autres matchs de ligue de l'équipe : (buts, tirs, arrêts, tirs subis, n)."""
     autres = [m for m in ms if m["game_id"] != exclu]
@@ -458,13 +469,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--temps", type=int, choices=(1, 2), required=True)
     ap.add_argument("--jour", help="AAAA-MM-JJ (par défaut aujourd'hui)")
-    ap.add_argument("--depuis", help="AAAA-MM-JJ : matchs joués après cette date (par défaut la date du dernier match analysé)")
+    ap.add_argument("--depuis", help="AAAA-MM-JJ : matchs joués après cette date (par défaut la veille du dernier passage, ou le dernier match analysé s'il est plus récent)")
     a = ap.parse_args()
     jour = dt.date.fromisoformat(a.jour) if a.jour else dt.date.today()
     debut = time.time()
     donnees, erreurs, n = lire_tout(sqlmod.executer)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
-    res = plan_du_jour(donnees, jour, lire_fait(jour), learnings, dt.date.fromisoformat(a.depuis) if a.depuis else None)
+    depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
+    res = plan_du_jour(donnees, jour, lire_fait(jour), learnings, depuis)
     sys.stdout.reconfigure(encoding="utf-8")
     print(res["temps1"] if a.temps == 1 else res["temps2"])
     if erreurs:
