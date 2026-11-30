@@ -1,4 +1,6 @@
 <!-- généré le 2026-11-30 21:00 -->
+> ⚠ **Plan de 21:00 périmé (mis à jour à la main le 30/11 à 23:10).** Depuis : enchère sur Ulziisaikhan annulée (C-179) ; Académie, Mes enchères, classements et page du match d'Eindhoven déjà en base ; rapport de l'Académie du 26/11 consommé (Bourdon signé). Le passage de 23:02 était juste, mais la base refuse encore 11 à 16 requêtes sur 66 : relance `python -I pipelines/aujourdhui.py basketvibe` quand elle répond.
+
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
