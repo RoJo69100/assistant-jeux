@@ -1,6 +1,7 @@
 import requests
 import json
 import os
+import time
 from datetime import datetime
 
 GAMES_TO_RUN = ["BasketVibe","Hardwood","DerbyManager","SixZeroLeague","HockeyNation"]
@@ -262,9 +263,38 @@ def save_tracker(tracker_data):
     with open(TRACKER_FILE, "w", encoding="utf-8") as f:
         json.dump(tracker_data, f, indent=4)
 
+TENTATIVES = 3       # nouvelles tentatives après une erreur réseau
+DELAI_S = 5          # attente avant la 1re nouvelle tentative, doublée ensuite
+
+
+def get_with_retry(url, sleep=time.sleep):
+    """GET Discord : réessaie TENTATIVES fois sur erreur réseau/SSL ou 429/5xx, puis relève l'erreur."""
+    for essai in range(TENTATIVES + 1):
+        try:
+            res = requests.get(url, headers=headers, timeout=30)
+        except requests.exceptions.RequestException as e:
+            if essai == TENTATIVES:
+                raise
+            attente = DELAI_S * 2 ** essai
+            print(f"  ⚠️ Erreur réseau ({type(e).__name__}), nouvelle tentative dans {attente} s...")
+            sleep(attente)
+            continue
+        if res.status_code == 429 or res.status_code >= 500:
+            if essai == TENTATIVES:
+                return res
+            try:
+                attente = float(res.json().get("retry_after", DELAI_S * 2 ** essai))
+            except Exception:
+                attente = DELAI_S * 2 ** essai
+            print(f"  ⚠️ HTTP {res.status_code}, nouvelle tentative dans {attente:.0f} s...")
+            sleep(attente)
+            continue
+        return res
+
+
 def get_channel_name(channel_id):
     url = f"https://discord.com/api/v9/channels/{channel_id}"
-    res = requests.get(url, headers=headers)
+    res = get_with_retry(url)
     if res.status_code == 200:
         return res.json().get("name", channel_id)
     return channel_id
@@ -326,7 +356,7 @@ def export_game_data(game_name, config, tracker):
             if before:
                 url += f"&before={before}"
                 
-            res = requests.get(url, headers=headers)
+            res = get_with_retry(url)
             if res.status_code != 200:
                 print(f"❌ Erreur {res.status_code}: {res.text}")
                 break
