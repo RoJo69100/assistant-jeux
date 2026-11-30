@@ -552,6 +552,8 @@ def cas_echec_bruyant():
     yield "phase 0 : 3 échecs sur 4 = échec massif", auj.echec_massif({"a": "x", "b": "x", "c": "x"}, 4) is True
     yield "phase 0 : 2 échecs sur 4 = pas d'échec massif", auj.echec_massif({"a": "x", "b": "x"}, 4) is False
     yield "phase 0 : aucune requête = pas d'échec massif", auj.echec_massif({}, 0) is False
+    yield "30/11 : tests_academie ignore une capture où scout_candidates n'est pas un tableau (« cannot extract elements from a scalar »)", \
+        "jsonb_typeof(payload->'body'->'scout_candidates') = 'array'" in auj.REQUETES["tests_academie"]
     yield "30/11 : une requête critique en échec (âge des exports) = échec, même sous la moitié", \
         auj.echec_massif({"gold.bv_exports_state": "TimeoutError"}, 66) is True
     with tempfile.TemporaryDirectory() as tmp:

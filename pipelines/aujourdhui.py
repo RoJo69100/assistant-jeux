@@ -119,7 +119,7 @@ REQUETES = {
     # testé a des `refined_skill_brackets` ; son potentiel est `potential_bucket` (low / decent / high).
     # Forme en CTE : « = (select … » et concat_ws dans l'URL sont bloqués par le pare-feu HTTPS de Supabase (403, 18/11).
     "tests_academie": "with d as (select max(captured_at) as m from bronze.raw_pages where game = 'basketvibe' and page_type = 'academy' "
-                      "and source_url like '%/academy') "
+                      "and source_url like '%/academy' and jsonb_typeof(payload->'body'->'scout_candidates') = 'array') "  # 30/11
                       "select (c->>'slot')::int as slot, c->>'last_name' as name, c->>'position' as position, "
                       "(c->>'height_cm')::int as height_cm, c->>'potential_bucket' as potentiel, "
                       "jsonb_typeof(c->'refined_skill_brackets') = 'object' as teste, "

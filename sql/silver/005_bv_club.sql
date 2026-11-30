@@ -240,7 +240,10 @@ select distinct on (a.body->>'scout_report_at', x->>'slot')
        (x->'skill_brackets'->'stamina'->>'max')::int       as stamina_max,
        (x->'skill_brackets'->'athleticism'->>'min')::int   as athleticism_min,
        (x->'skill_brackets'->'athleticism'->>'max')::int   as athleticism_max
-from silver.bv_api a, jsonb_array_elements(a.body->'scout_candidates') x
+-- 30/11 : une capture où scout_candidates n'est pas un tableau (null) faisait échouer toute la vue (« cannot extract elements
+-- from a scalar ») : le plan croyait le rapport de l'académie jamais exporté.
+from silver.bv_api a,
+     jsonb_array_elements(case when jsonb_typeof(a.body->'scout_candidates') = 'array' then a.body->'scout_candidates' else '[]'::jsonb end) x
 where a.endpoint ~ '^/teams/[0-9a-f-]{36}/academy$'
 order by a.body->>'scout_report_at', x->>'slot', a.captured_at desc;
 
