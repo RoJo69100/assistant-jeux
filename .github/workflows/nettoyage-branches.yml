@@ -1,0 +1,35 @@
+# Supprime les branches claude/* déjà entièrement contenues dans main.
+# Une branche qui a des commits absents de main n'est jamais touchée.
+name: Nettoyage des branches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nettoyage-branches
+  cancel-in-progress: false
+
+jobs:
+  nettoyage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Supprimer les branches claude/* fusionnées
+        run: |
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          for ref in $(git for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/claude/'); do
+            if git merge-base --is-ancestor "origin/$ref" origin/main; then
+              echo "Suppression : $ref (contenue dans main)"
+              git push origin --delete "$ref"
+            else
+              echo "Conservée : $ref ($(git rev-list --count origin/main..origin/$ref) commit(s) absents de main)"
+            fi
+          done
