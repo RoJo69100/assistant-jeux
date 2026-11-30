@@ -6,7 +6,7 @@ Exports : Marché 0 h, Finances 0 h, Équipe 0 h (`gold.exports_state`) ; « Mes
 | Priorité | Action | Montant | Fin |
 |---|---|---|---|
 | 🟧 IMPORTANT | Vente : aucune. Boyer et Baron restent. | — | — |
-| 🟧 IMPORTANT | Enchère maximale sur Dorj Ulziisaikhan (C, 25 ans, 55,5), à poser aujourd'hui | 880 000 | 01/12 18:02 |
+| 🟩 SUIVI | Ne pas enchérir sur Dorj Ulziisaikhan (C-179, décision du 30/11 21:22 : +2,6 sur un seul poste pour 880 000, police partielle) | — | 01/12 18:02 |
 | 🟩 SUIVI | Soro, Ilyasov, Aas, Knutsen, Yameogo : ne pas enchérir (raisons plus bas) | — | — |
 
 ## 1. Vente : verdict = ne rien vendre
