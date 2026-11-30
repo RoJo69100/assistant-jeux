@@ -1,62 +1,66 @@
 Amical contre Cordoba Knicks (01/12)
-Verrou : mar. 01/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 30/11
-Adversaire : Cordoba Knicks (aucun joueur ni match passé en base) — test E1 niveau A, agressivité 3 à l'écran (cran 2) sur les 12
+Verrou : mar. 01/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 30/11 (refait à 13:32 sur le Roster du 30/11 11:49)
+Adversaire : Cordoba Knicks (aucun joueur ni match passé en base) — test E1 niveau A, agressivité 3 à l'écran (cran 2) sur les 11, tout le reste neutre
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
 |---|---|---|---|---|---|
-| Q1 | Boyer | Leclerc | Bourdon | Legrand | Bernard |
-| Q2 | Baron | Leclerc | Bourdon | Fournier | Bernard |
-| Q3 | Boyer | Bonnet | Bourdon | Legrand | Fournier |
-| Q4 | Baron | Leclerc | Gimenez | Legrand | Bernard |
-| Prol. | Baron | Bonnet | Gimenez | Lefebvre | Fournier |
+| Q1 | Baron | Leclerc | Bourdon | Legrand | Bernard |
+| Q2 | Boyer | Leclerc | Bourdon | Legrand | Fournier |
+| Q3 | Baron | Boyer | Bourdon | Bernard | Legrand |
+| Q4 | Baron | Leclerc | Boyer | Bernard | Lefebvre |
+| Prol. | Boyer | Leclerc | Bourdon | Legrand | Bernard |
 ### Écran 2 — Consignes
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Baron | PG | — | PG | — | PG | PG | 24 | 3 | 3 | 3 | 3 |
-| Boyer | PG | PG | — | PG | — | — | 24 | 3 | 3 | 3 | 3 |
+| Baron | PG | PG | — | PG | PG | — | 36 | 3 | 3 | 3 | 3 |
+| Boyer | PG | — | PG | SG | SF | PG | 36 | 3 | 3 | 3 | 3 |
 | Richard | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Bonnet | SG | — | — | SG | — | SG | 12 | 3 | 3 | 3 | 3 |
-| Leclerc | SG | SG | SG | — | SG | — | 36 | 3 | 3 | 3 | 3 |
-| Bourdon | SF | SF | SF | SF | — | — | 36 | 3 | 3 | 3 | 3 |
-| Durand | SF | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Gimenez | SF | — | — | — | SF | SF | 12 | 3 | 3 | 3 | 3 |
-| Lefebvre | PF | — | — | — | — | PF | 0 | 3 | 3 | 3 | 3 |
-| Legrand | PF | PF | — | PF | PF | — | 36 | 3 | 3 | 3 | 3 |
-| Bernard | C | C | C | — | C | — | 36 | 3 | 3 | 3 | 3 |
-| Fournier | C | — | PF | C | — | C | 24 | 3 | 3 | 3 | 3 |
+| Bonnet | SG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Leclerc | SG | SG | SG | — | SG | SG | 36 | 3 | 3 | 3 | 3 |
+| Bourdon | SF | SF | SF | SF | — | SF | 36 | 3 | 3 | 3 | 3 |
+| Gimenez | SF | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Lefebvre | PF | — | — | — | C | — | 12 | 3 | 3 | 3 | 3 |
+| Legrand | PF | PF | PF | C | — | PF | 36 | 3 | 3 | 3 | 3 |
+| Bernard | C | C | — | PF | PF | C | 36 | 3 | 3 | 3 | 3 |
+| Fournier | C | — | C | — | — | — | 12 | 3 | 3 | 3 | 3 |
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Tous les joueurs de Cordoba Knicks (noms inconnus) | tous | 3 | Perimeter (1) |
+| Tous les joueurs de Cordoba Knicks | tous | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
-- [ ] Min : Leclerc, Bourdon, Legrand, Bernard 36 ; Baron, Boyer, Fournier 24 ; Bonnet, Gimenez 12 ; Richard, Lefebvre, Durand 0
-- [ ] Agress. = 3, Off. focus = 3, Rôle = 3, Tir = 3 pour les 12
-- [ ] Richard, Lefebvre, Durand absents des 4 premières lignes de l'écran 1
-- [ ] Chaque adversaire : focus 3, zone Perimeter (1)
+- [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0 (11 joueurs, plus de Durand)
+- [ ] Agress. = 3, Off. focus = 3, Rôle = 3, Tir = 3 pour les 11
+- [ ] Q2 : Boyer, Leclerc, Bourdon, Legrand, Fournier ; Q4 : Baron, Leclerc, Boyer, Bernard, Lefebvre
+- [ ] Richard, Bonnet, Gimenez absents des 4 premières lignes de l'écran 1
+- [ ] Chaque adversaire affiché : focus 3, zone Perimeter (1)
 ## À exporter ensuite
 La page du match amical Cordoba Knicks (01/12) une fois sauvegardé, avant 07:45 ; après le match (~08:55), la même page pour lire le test.
 ---
 ## Annexe — pourquoi
 
-### Test (un seul)
-E1 niveau A (`docs/attentes/experiences-amicales-basketvibe.yaml`) : agressivité 3 à l'écran (cran 2) sur les 12, demandé par l'utilisateur. Tout le reste neutre : zone Perimeter, focus 3, Off. focus / Rôle / Tir 3 uniformes, aucun Primary. Attendu dans `gold.bv_amical_reglage` : `agress_cran` = 2 ; `defense_tier` = 2 pour tout joueur à `min` > 0. Valeur isolée Agress. 3 (et non 1) = le test demandé (L-004, L-032). Moteur v5 (amical).
+### Données lues (30/11, 13:32 Paris)
+- Roster : `gold.bv_roster_now` day 2026-11-30, week 2026-11-29 ; `gold.exports_state` : Équipe 11:49:56 (2 h), Entraînement 11:50:14, Match de ligue aperçu 11:46. 11 joueurs, Durand absent : retiré. Forme = tirage du dimanche 29/11 [M§5.5] : à jour. Aucun `injury_return_on` (0 ligne). Page du J12 : lue dans la fiche J13 (J12 W +16). Entraînement : ne change pas `fit_with_form` avant dimanche 04:00.
+- Cordoba : `gold.bv_saisie_adversaires` n'a aucune ligne pour lui (dernières : LA TreePlanter 29/11, Eindhoven 30/11) ; `gold.bv_next_opponents` et `gold.bv_match_report` en timeout 500 : rang et bilan non lus (inutiles : adversaire d'amical, aucun preset).
 
-### Composition (choix du jour, requête du 30/11)
-- Jeunes ≤ 21 ans d'abord (`gold.bv_roster_now`) : Bourdon 16, Leclerc 17, Baron 17, Bernard 18, Boyer 20 = 36 + 36 + 24 + 36 + 24 = 156 min sur 240 (65 %). Différence avec le brief du 29/11 : Boyer et Baron se partagent le PG (24 chacun, avant Baron 36), Bonnet reprend le Q3 au SG (avant Boyer), Legrand passe à 36 et Fournier à 24 (PF Q2 puis C Q3). Expérience plus vite jusqu'à 21 ans, au dixième en amical [M§5.4] ; bonus homegrown 200 par minute (plafond 40 000/sem.) seulement en ligue [M§10.1.3] : 0 ici. Coût en PS au poste (`fit_with_form`, `gold.bv_slot_fit`) : juniors 41 à 51 contre 54 à 69 pour Bonnet, Gimenez, Fournier, sans enjeu en amical.
-- Protection ligue : ligue ce soir 30/11 (Eindhoven) et mer. 02/12 20:00 (`gold.bv_agenda`) ; pas de ligue le 01/12. Richard, Lefebvre (titulaires) et Durand à 0 ; Gimenez, Bonnet 12 ; aucun joueur au-delà de 36 min.
-- Fatigue ajoutée par l'amical (formule fiche : min × 0,019 × mult. × (1,5 − 0,008 × endurance), mult. d'agressivité supposé 1,0 pour le cran 2 : HYPOTHÈSE) : Bernard 0,83 ; Bourdon 0,73 ; Leclerc 0,77 ; Legrand 0,70 ; Baron 0,56 ; Boyer 0,51 ; Fournier 0,47 ; Gimenez et Bonnet 0,25 ; soit < 1 point. Relevé de fatigue du 27/11 (`gold.bv_roster_now.day`), antérieur aux ligues du 28 et du 30/11 : estimation au 02/12 non fiable. Actuels 27/11 : Legrand 14,9 ; Fournier 18,2 ; Boyer 18,5 ; Gimenez 18,5 ; Bonnet 20,4 (estimé 20-22 : aucune minute coupée, règle du 25/11).
-- Forme : relevé 27/11, antérieur au dimanche 29/11 [M§5.5] : `fit_with_form` indicatif ; exporter l'effectif pour le rafraîchir.
-- Durand : 0 minute, ligne à 0 pour l'écran complet ; aucune vente exécutée ici (règle 2).
+### Test (un seul)
+E1 niveau A (`docs/attentes/experiences-amicales-basketvibe.yaml`) : agressivité 3 à l'écran (cran 2) sur les 11, demandé par l'utilisateur. Tout le reste neutre : zone Perimeter, focus 3, Off. focus / Rôle / Tir 3, aucun Primary. Attendu `gold.bv_amical_reglage` : `agress_cran` = 2 ; `defense_tier` = 2 pour tout joueur à `min` > 0. Agress. 3 (et non 1) = le test demandé (L-004, L-032). Moteur v5 (amical).
+
+### Composition (choix du jour, jamais reprise du brief précédent)
+- Jeunes ≤ 21 ans (`gold.bv_roster_now`) : Bourdon 16, Leclerc 17, Baron 17, Bernard 18, Boyer 20 = 5 x 36 = 180 min sur 240 (75 %), contre 156 à 11:05. Chacun joue 3 quarts sur 4, tournant (Boyer au PG, SG puis SF ; Bernard au C puis PF ; Legrand PF puis C). Expérience plus vite jusqu'à 21 ans, au dixième en amical [M§5.4] ; bonus homegrown 200 par minute (plafond 40 000/sem.) seulement en ligue [M§10.1.3] : 0 ici. Coût PS au poste (`fit_with_form`) : juniors 43 à 53 contre 56,5 (Fournier C) et 65,8 (Lefebvre C) : sans enjeu en amical. Seul Boyer à l'écart du poste (SF 47,3 ; SG 48,6).
+- Legrand (23 ans, fatigue 11,4, 0 min en ligue ce soir) complète le cinq : 36 min. Seuls ménagés partiels : Fournier (Q2) et Lefebvre (Q4) à 12 min chacun au C, répartis plutôt que 24 sur un seul ; Richard, Bonnet, Gimenez à 0.
+
+### Fatigue du 01/12 08:00 (estimation, HYPOTHÈSE)
+Hypothèse : la ligue J13 de ce soir est jouée comme la fiche `2026-11-30-tactique.md` (Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 ; Bourdon, Bernard 24 ; Boyer 12 ; autres 0), agressivité cran 2 (mult. 1,00), une nuit de récupération (0,5 + 10 %) [M§5.6]. Gain = min x 0,19 x (1,5 − 0,008 x endurance). Estimation 01/12 : Bonnet 24,1 ; Gimenez 23,5 ; Lefebvre 23,4 ; Fournier 23,0 ; Richard 22,6 ; Bernard 19,8 ; Boyer 15,7 ; Legrand 9,8 ; Bourdon 7,7 ; Baron 2,1 ; Leclerc 1,9. Si J13 est saisie autrement : inconnue, à recalculer après l'export de J13 (~20:50). Les 5 titulaires de ligue dépassent 22 : d'où 0 min pour trois d'entre eux et 12 min pour Fournier et Lefebvre seulement. Fatigue ajoutée par l'amical (min x 0,019 x (1,5 − 0,008 x endurance), mult. cran 2 supposé 1,0) : Baron 0,84 ; Bernard 0,83 ; Leclerc 0,77 ; Boyer 0,76 ; Bourdon 0,73 ; Legrand 0,70 ; Lefebvre 0,24 ; Fournier 0,23 ; soit < 1 point : ligue J14 (02/12 20:00) peu touchée.
 
 ### Contrôle SQL (`values` jointe à `gold.bv_slot_fit`, 30/11)
-20 lignes Q1-Q4 jointes sur 20 ; 5 joueurs différents par quart ; max 36 min (Bernard, Legrand, Leclerc, Bourdon) ; `height_eff` minimum 98,4 (Bourdon) ≥ 95 ; `fit_with_form` min 41,3 (Leclerc SG), max 69,3 (Gimenez SF) ; `injury_return_on` vide pour les 9 joueurs utilisés. Prolongation (non comptée) : Baron, Bonnet, Gimenez, Lefebvre, Fournier ; Lefebvre n'y serait qu'en cas de prolongation.
+20 lignes jointes sur 20 ; 5 joueurs différents par quart ; max 36 min (6 joueurs) ; `height_eff` minimum 98,4 (Bourdon SF) ≥ 95 ; `fit_with_form` de 43,0 (Leclerc SG) à 65,8 (Lefebvre C) ; aucun blessé ; aucun joueur en vente. Prolongation (non comptée) : Boyer, Leclerc, Bourdon, Legrand, Bernard, des joueurs déjà à 36 (inévitable).
 
 ### Focus défensif
-Cordoba Knicks : joueurs inconnus (`gold.bv_saisie_adversaires` : 0 ligne) et aucun match passé (`gold.bv_match_report` : 0 ligne) : pas de part de tirs ni de 2P/3P. Focus Normal (3) pour tous, ni Intense, Light ni Give up ; zone Perimeter (1), neutre d'E1. À la saisie : régler chaque nom affiché à 3 et Perimeter. Export à faire : la page du match après le match.
+Cordoba Knicks : joueurs inconnus (`gold.bv_saisie_adversaires` : 0 ligne), aucun match passé : pas de part de tirs ni de 2P/3P. Focus Normal (3) pour tous, ni Intense, Light ni Give up ; zone Perimeter (1), neutre d'E1. À la saisie : chaque nom affiché à 3 et Perimeter. Export à faire : la page du match après le match.
 
 ### Blessés et plan B
-Aucun blessé (`gold.bv_roster_now.injury_return_on` vide) ; pas de blessure en amical [M§1.2]. Plan B si fatigue estimée > 22 à l'export : Bonnet → Richard (SG, fit 53,9 SG du même ordre) ; Fournier → Bernard ; Legrand → Lefebvre (PF 67,6).
+Aucun blessé (`gold.bv_roster_now`) ; pas de blessure en amical [M§1.2]. Plan B si un junior manque à la saisie : Boyer, Legrand ou Bernard remplacés par Richard (PG), Gimenez (SF) ou Fournier (C) ; leur fatigue estimée 22,6 à 24,1 les rend à utiliser en dernier.
 
 ### Évolution
-Garde : 36 min max, agressivité 3 uniforme (E1 A, C-154), zone Perimeter. Change : répartition du PG et du PF/C (rotation jeunes 156 min). Conseil C-173 (remplace C-154) ajouté dans `learnings.md`. Aucun levier interdit redonné. Confiance faible : un amical, adversaire inconnu.
+Garde : 36 min max, agressivité 3 uniforme (E1 A, C-154), zone Perimeter, titulaires de ligue ménagés. Change : 180 min aux jeunes (avant 156), Durand retiré, Bonnet et Gimenez à 0, Fournier et Lefebvre à 12. Conseil C-173 mis à jour dans `learnings.md`. Aucun levier interdit redonné. Confiance faible : un amical, adversaire inconnu.
