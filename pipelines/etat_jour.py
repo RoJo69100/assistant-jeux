@@ -156,7 +156,7 @@ def _autre_gabarit(ev, etat, maintenant, cfg):
             quoi = f"signe {', '.join(signer)}" if signer else "aucun prospect à signer"
             return None, (f"testé (capture du {_jj(ev.get('capture'))}), rapport du {_jj(ev['quand'])} : "
                           + " ; ".join(f"{x['nom']} ({x['poste']}, {x['potentiel']}) : {x['verdict']}" for x in v) + f" — {quoi}"
-                          + " (seuil décidé par Claude le 18/11)"), True
+                          + " (règle de l'utilisateur du 26/11)"), True
         return None, f"décide pour chaque prospect du rapport du {_jj(ev['quand'])} : tester, signer ou ignorer", True
     if etat == "traitement_attendu":
         return ev["quand"], f"rien avant le traitement de l'entraînement ({_jj(ev['quand'])} {_hh(ev['quand'])})", False
@@ -1321,7 +1321,10 @@ def _tests_academie(donnees):
     poids = _rows(donnees, "ps_poids")
     postes = {r["position"]: (float(r["ps_min"]), float(r["ps_max"])) for r in _rows(donnees, "ps_poste")}
     n, verdicts = 0, []
+    effectif = [str(r.get("name") or "").lower() for r in _rows(donnees, "fatigue_roster")]  # 30/11 : prospects déjà signés exclus
     for p in pros:
+        if any(e.endswith(str(p["name"]).lower().split()[-1]) for e in effectif if p.get("name")):
+            continue
         t = tests.get(str(p["slot"]))
         f = auj.ps_fourchette_test(auj._json(t.get("brackets")), p["position"], poids) if t else None
         verdict = auj.verdict_prospect(dict(p, test_potentiel=t["potentiel"] if t else None,
@@ -1330,7 +1333,8 @@ def _tests_academie(donnees):
             n += verdict == "tester"
             continue
         verdicts.append({"nom": p["name"], "poste": p["position"], "potentiel": str(t["potentiel"]).lower(),
-                         "verdict": MANQUE_SIGNATURE if verdict == "à juger" else verdict})
+                         "verdict": "à juger (Solid : signer s'il a de très bonnes compétences, règle du 26/11)" if verdict == "à juger"
+                         else verdict})
     return n, verdicts, capture
 
 

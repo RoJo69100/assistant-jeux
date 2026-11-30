@@ -1041,18 +1041,17 @@ def verdict_prospect(p, poste=None):
     pos, age, taille = p["position"], int(p["age"]), float(p["height_cm"])
     bas, haut = PLAGE_TAILLE[pos][0], PLAGE_TAILLE[pos][1] + (CROISSANCE_17_ANS if age >= 17 else 0)
     test = str(p.get("test_potentiel") or "").strip().lower()  # « high » / « decent » / « low » ; absent = test non lu
-    s = seuil_signature()
-    tb, th = p.get("ps_test_bas"), p.get("ps_test_haut")
+    # 30/11 : règle de l'utilisateur du 26/11 (docs/regles-utilisateur.md) — « on signe un joueur de l'académie surtout pour son
+    # potentiel » : High et bonne taille = signer, jamais ignorer un High pour son PS actuel ; Solid (decent) = à juger sur ses
+    # compétences. Le seuil de PS décidé par Claude le 18/11 est annulé (le PS du test est affiché, il ne décide plus).
     if not bas <= taille <= haut:
         verdict = "ignorer"
     elif not test:
         verdict = "tester"
-    elif test != s["potentiel"]:
-        verdict = "ignorer"  # test lu, pas High : hors règle de signature
-    elif tb in (None, "") or th in (None, "") or not poste:
-        verdict = "à juger"
-    elif float(tb) >= float(poste[0]) and float(th) >= float(poste[1]) - s["marge_haute"]:
+    elif test == "high":
         verdict = "signer"
+    elif test in ("decent", "solid"):
+        verdict = "à juger"
     else:
         verdict = "ignorer"
     return verdict, bas, haut, test
