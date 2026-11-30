@@ -212,6 +212,26 @@ def h7():
     yield "H7 : un délai réseau donne une vue illisible, jamais un arrêt", all(v is None for v in d.values()) and len(err) == len(hn.REQUETES)
 
 
+def porte_fraicheur():
+    """30/11 : la fiche PRO a été calculée sur la lineup du 27/11 ; Lineups PRO ou Roster de plus de 24 h = étape 0, pas de tactique."""
+    def vieillir(ecran):
+        def f(l):
+            for r in l:
+                if r["k"] == "export":
+                    e = json.loads(r["v"])
+                    if e["ecran"].startswith(ecran):
+                        e["age_h"], e["statut"] = 82, "🟧 à refaire"
+                        r["v"] = json.dumps(e, ensure_ascii=False)
+        return f
+    frais = plan(charger())["temps2"]
+    yield "porte : exports frais, pas d'étape 0", "Étape 0" not in frais
+    for ecran in ("Lineups PRO", "Roster"):
+        t2 = plan(modifier(charger(), "divers", vieillir(ecran)))["temps2"]
+        yield f"porte : {ecran} à 82 h → étape 0 en tête", t2.split("\n", 3)[2].startswith("## Étape 0") and ecran in t2
+        yield f"porte : {ecran} à 82 h → aucune ligne de saisie de lineup PRO", \
+            "Saisis la lineup PRO" not in t2 and "Génère la fiche PRO" not in t2
+
+
 def depuis_passage():
     """30/11 : learnings.md arrêté au 04/11 faisait remonter 100 matchs ; le dernier passage (fait- ou aujourdhui-) prime."""
     import tempfile
@@ -232,7 +252,7 @@ def depuis_passage():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

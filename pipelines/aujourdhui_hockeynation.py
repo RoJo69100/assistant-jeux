@@ -178,6 +178,22 @@ def bloc_exports(donnees, fait, jour, jeux):
     return actions, a_faire
 
 
+PORTE_TACTIQUE_H = 24   # 30/11 : fiche PRO calculée sur la lineup du 27/11 ; Roster et Lineups PRO de moins de 24 h, sinon étape 0
+
+
+def porte_tactique(donnees):
+    """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO. La base fait foi, pas le registre :
+    le 30/11, un export déclaré fait n'était pas arrivé."""
+    out = []
+    for nom, pourquoi in (("Roster", "forme, fatigue et effectif des 4 équipes"), ("Lineups PRO", "lignes en place, base de la fiche tactique")):
+        e = next((v for v in divers(donnees, "export") if str(v.get("ecran", "")).startswith(nom)), None)
+        if e is None:
+            out.append((nom, "absent de la base", pourquoi))
+        elif float(e.get("age_h") or 0) > PORTE_TACTIQUE_H:
+            out.append((nom, f"{e['age_h']} h (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')})", pourquoi))
+    return out
+
+
 def adversaire(j):
     return j["away"] if j.get("home_is_mine") else j["home"]
 
@@ -435,7 +451,10 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
+    porte = porte_tactique(donnees)
     for eq, nom, suffixe in FICHES_TACTIQUE:
+        if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
+            continue
         chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{suffixe}.md"
         if not (RACINE / chemin).exists() and not (eq == "PRO" and motifs):  # sans fiche du jour ni déclencheur : pas de ligne
             continue
@@ -448,6 +467,9 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
     acts.sort(key=lambda a: ordre[a[0]])
     t2 = [f"# Hockey Nation — temps 2 : Agir ({jour})", ""]
+    if porte:
+        t2 += ["## Étape 0 : exports à faire avant tout", ""] + table(["Export", "Âge", "Pourquoi"], porte) + [
+            "", f"Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de {PORTE_TACTIQUE_H} h (exports arrivés en base, pas déclarés).", ""]
     t2 += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         t2 += ["Autres actions (" + str(len(acts) - ACTIONS_MAX) + ") : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
