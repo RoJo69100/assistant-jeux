@@ -552,6 +552,10 @@ def cas_echec_bruyant():
     yield "phase 0 : 3 échecs sur 4 = échec massif", auj.echec_massif({"a": "x", "b": "x", "c": "x"}, 4) is True
     yield "phase 0 : 2 échecs sur 4 = pas d'échec massif", auj.echec_massif({"a": "x", "b": "x"}, 4) is False
     yield "phase 0 : aucune requête = pas d'échec massif", auj.echec_massif({}, 0) is False
+    yield "30/11 : tests_academie ignore une capture où scout_candidates n'est pas un tableau (« cannot extract elements from a scalar »)", \
+        "jsonb_typeof(payload->'body'->'scout_candidates') = 'array'" in auj.REQUETES["tests_academie"]
+    yield "30/11 : une requête critique en échec (âge des exports) = échec, même sous la moitié", \
+        auj.echec_massif({"gold.bv_exports_state": "TimeoutError"}, 66) is True
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "aujourdhui-2026-11-13.md"
         f.write_text("ancien", encoding="utf-8")
@@ -941,21 +945,19 @@ def cas_academie_verdict():
     yield "Audit5 17 ans : borne haute +4 (PG 190 <= 191) : tester", v("PG", 17, 50.0, 190) == "tester"
     yield "Audit5 taille sous la plage (C 195 < 200) : ignorer", v("C", 16, 50.0, 195) == "ignorer"
     yield "Audit5 PS estimé sous le plus faible du poste (44,0 < 44,9) : ne décide pas, tester", v("PG", 16, 44.0, 180) == "tester"
-    # 18/11 (seuil décidé par Claude) : High sans fourchette de PS du test → « à juger » (ancien cas « signer » adapté)
-    yield "Audit5 test lu High, taille correcte, fourchette du test absente : à juger, pas signer", \
-        v("C", 16, 40.0, 205, "High") == "à juger"
-    # Seuil académie du 18/11 : borne basse ≥ plus faible du poste ET borne haute ≥ meilleur − 5 ; High seulement
+    # 30/11 : règle de l'utilisateur du 26/11 (« on signe surtout pour son potentiel ») — le seuil de PS de Claude du 18/11 est annulé
+    yield "Règle26 test lu High, taille correcte, fourchette du test absente : signer", v("C", 16, 40.0, 205, "High") == "signer"
     P = {"position": "PG", "age": 16, "height_cm": 180}
     vp = lambda test, b, h, poste=(44.9, 56.6): auj.verdict_prospect(dict(P, test_potentiel=test, ps_test_bas=b, ps_test_haut=h), poste)[0]
-    yield "Seuil18 High, bas 45,0 ≥ 44,9 et haut 52,0 ≥ 51,6 : signer", vp("High", 45.0, 52.0) == "signer"
-    yield "Seuil18 High, bas 44,0 < 44,9 : ignorer", vp("High", 44.0, 60.0) == "ignorer"
-    yield "Seuil18 High, haut 51,5 < 56,6 − 5 : ignorer", vp("High", 46.0, 51.5) == "ignorer"
-    # 24/11 : Roussel (PG, high, 41,95 à 51,95) contre le plus faible de la rotation PG, Boyer 48,7 : borne basse trop basse
-    yield "Roussel PG high 41,95–51,95 contre Boyer 48,7 (rotation) : ignorer", vp("High", 41.95, 51.95, (48.7, 56.6)) == "ignorer"
+    yield "Règle26 High, PS du test sous la rotation : signer quand même", vp("High", 44.0, 60.0) == "signer"
+    yield "Règle26 High, haut sous le meilleur − 5 : signer quand même", vp("High", 46.0, 51.5) == "signer"
+    yield "Roussel PG high 41,95–51,95 contre Boyer 48,7 : signer (règle du 26/11)", vp("High", 41.95, 51.95, (48.7, 56.6)) == "signer"
+    yield "Règle26 decent (Solid) : à juger sur ses compétences, jamais ignorer d'office", vp("Decent", 40.0, 50.0) == "à juger"
+    yield "Règle26 low : ignorer", vp("Low", 40.0, 50.0) == "ignorer"
     yield "requête ps_poste : rotation seulement (minutes en ligue > 0 sur 4 matchs)", \
         "league_min_last4 > 0" in auj.REQUETES["ps_poste"] and "bv_sell_candidates" in auj.REQUETES["ps_poste"]
-    yield "Seuil18 Decent, fourchette au-dessus des deux seuils : ignorer", vp("Decent", 50.0, 60.0) == "ignorer"
-    yield "Seuil18 High, poste absent de l'effectif : à juger", vp("High", 50.0, 60.0, None) == "à juger"
+    yield "Règle26 Decent (Solid) aux bonnes compétences : à juger, pas ignorer", vp("Decent", 50.0, 60.0) == "à juger"
+    yield "Règle26 High, poste absent de l'effectif : signer", vp("High", 50.0, 60.0, None) == "signer"
     poids = [{"skill": s, "pg": w} for s, w in (("two_point", .15), ("three_point", .15), ("passing", .15), ("ball_handling", .15),
                                                   ("defense", .15), ("rebounding", .05), ("athleticism", .1), ("stamina", .1))]
     br = {s: {"min": 40, "max": 60} for s in ("two_point", "three_point", "passing", "ball_handling", "defense", "rebounding",

@@ -119,7 +119,7 @@ REQUETES = {
     # testé a des `refined_skill_brackets` ; son potentiel est `potential_bucket` (low / decent / high).
     # Forme en CTE : « = (select … » et concat_ws dans l'URL sont bloqués par le pare-feu HTTPS de Supabase (403, 18/11).
     "tests_academie": "with d as (select max(captured_at) as m from bronze.raw_pages where game = 'basketvibe' and page_type = 'academy' "
-                      "and source_url like '%/academy') "
+                      "and source_url like '%/academy' and jsonb_typeof(payload->'body'->'scout_candidates') = 'array') "  # 30/11
                       "select (c->>'slot')::int as slot, c->>'last_name' as name, c->>'position' as position, "
                       "(c->>'height_cm')::int as height_cm, c->>'potential_bucket' as potentiel, "
                       "jsonb_typeof(c->'refined_skill_brackets') = 'object' as teste, "
@@ -343,8 +343,11 @@ PARALLELE = 8  # requêtes simultanées (K1, étape 5e) : elles sont indépendan
 SEUIL_ECHEC = 0.5  # phase 0 : au-delà de la moitié des requêtes en échec, le plan est faux ; on le dit et on garde l'instantané
 
 
+CRITIQUES = ("gold.bv_exports_state", "etat_match")  # 30/11 19:43 : sans l'âge des exports ni l'état des matchs, le plan est faux
+
+
 def echec_massif(erreurs, n) -> bool:
-    return n > 0 and len(erreurs) / n > SEUIL_ECHEC
+    return n > 0 and (len(erreurs) / n > SEUIL_ECHEC or any(c in erreurs for c in CRITIQUES))
 
 
 def ecrire_instantane(fichier, texte, erreurs, n) -> int:
@@ -1038,18 +1041,17 @@ def verdict_prospect(p, poste=None):
     pos, age, taille = p["position"], int(p["age"]), float(p["height_cm"])
     bas, haut = PLAGE_TAILLE[pos][0], PLAGE_TAILLE[pos][1] + (CROISSANCE_17_ANS if age >= 17 else 0)
     test = str(p.get("test_potentiel") or "").strip().lower()  # « high » / « decent » / « low » ; absent = test non lu
-    s = seuil_signature()
-    tb, th = p.get("ps_test_bas"), p.get("ps_test_haut")
+    # 30/11 : règle de l'utilisateur du 26/11 (docs/regles-utilisateur.md) — « on signe un joueur de l'académie surtout pour son
+    # potentiel » : High et bonne taille = signer, jamais ignorer un High pour son PS actuel ; Solid (decent) = à juger sur ses
+    # compétences. Le seuil de PS décidé par Claude le 18/11 est annulé (le PS du test est affiché, il ne décide plus).
     if not bas <= taille <= haut:
         verdict = "ignorer"
     elif not test:
         verdict = "tester"
-    elif test != s["potentiel"]:
-        verdict = "ignorer"  # test lu, pas High : hors règle de signature
-    elif tb in (None, "") or th in (None, "") or not poste:
-        verdict = "à juger"
-    elif float(tb) >= float(poste[0]) and float(th) >= float(poste[1]) - s["marge_haute"]:
+    elif test == "high":
         verdict = "signer"
+    elif test in ("decent", "solid"):
+        verdict = "à juger"
     else:
         verdict = "ignorer"
     return verdict, bas, haut, test

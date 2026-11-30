@@ -19,6 +19,7 @@ etat_match) ; `maintenant` = heure de Paris sans fuseau.
 import datetime as dt
 
 ROSTER = "Équipe (aperçu, joueurs)"
+DUREE_MATCH = dt.timedelta(hours=2)  # basketvibe.yaml matchs.duree_match_h : page d'un match demandée après coup d'envoi + 2 h
 MARCHE = "Marché (enchères)"
 ENCHERES = "Mes enchères"
 FINANCES = "Finances"
@@ -86,13 +87,16 @@ def _a_jouer(donnees, maintenant, genres):
 def verifier(donnees, maintenant) -> list:
     """Exports trop vieux, absents ou manquants : [{porte, ecran, quoi, age, pourquoi}] ; vide = la porte est ouverte."""
     vus, res = _captures(donnees), []
+    illisible = "gold.bv_exports_state" in donnees and donnees["gold.bv_exports_state"] is None  # 30/11 : lecture en échec, pas « jamais »
 
     def trop_vieux(porte, ecran, pourquoi, max_h=None, apres=None):
         vu = vus.get(ecran)
         age = _age(vu, maintenant)
         if vu is None or (max_h is not None and age >= max_h) or (apres is not None and vu <= apres):
+            quand = ("lecture impossible (base indisponible), relance le plan" if illisible and vu is None else
+                     "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})")
             res.append({"porte": porte, "ecran": ecran, "quoi": f"exporte {LIBELLES.get(ecran, ecran)}", "pourquoi": pourquoi,
-                        "age": "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})"})
+                        "age": quand})
 
     dim = dernier_dimanche_4h(maintenant)
     officiels = _a_jouer(donnees, maintenant, ("ligue", "coupe"))
@@ -100,7 +104,7 @@ def verifier(donnees, maintenant) -> list:
         p = "tactique_ligue"
         trop_vieux(p, ROSTER, "fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)", 24, dim)
         joues = [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") == "ligue" and _dt(r.get("coup_envoi_paris"))
-                 and _dt(r["coup_envoi_paris"]) <= maintenant]
+                 and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant]  # 30/11 : un match en cours n'a pas encore de page
         if joues:
             d = max(joues, key=lambda r: _dt(r["coup_envoi_paris"]))
             page, ce = _dt(d.get("page_paris")), _dt(d["coup_envoi_paris"])

@@ -16,6 +16,7 @@ Sources lues : commit fa4743a (2026-10-31)
 1. Si le dernier export du marché a plus de 24 h : première ligne « 🟥 URGENT · Export · exporte le marché » (`gold.bv_exports_state`).
 2. `| Priorité | Cible | Poste | Âge | PS | Emplacement / fit | Gain vs notre n°2 | Prix actuel | Enchère max proposée | Salaire/sem. | Fin (Paris) | Finançable |`.
 3. Une ligne par cible : pourquoi, et ce qui prouvera l'erreur. Rien n'est lancé sans l'accord de l'utilisateur.
+4. (30/11, règle de l'utilisateur) Sous chaque cible au motif amélioration : `| Sort du cinq | Âge | Salaire/sem. | Prix attendu (n, p25–médiane) | Net après taxe 5 % | Effectif restant | Vente |` — la vente qui suit l'achat (variable 13), faite quand l'acheté est dans le Roster.
 
 ## Variables
 | # | Variable | Où la lire | Check | Source du check | Dernière valeur |
@@ -31,6 +32,7 @@ Sources lues : commit fa4743a (2026-10-31)
 | 9 | Effectif après l'achat | `select count(*) from gold.bv_roster_now` | Minimum 8 disponibles ; marge actuelle à vérifier | [M§11.1] | |
 | 11 | Prix faussés | — | Ne pas caler l'enchère max sur les ventes du 27/09 au 04/10 ni sur des ventes entre comptes suspects | Transferts truqués suspectés (60 k → 850 k), 5 comptes bannis le 08/10 ; connaissance § lecture des joueurs (avis, non vérifié) | |
 | 12 | Agent libre | — | Potentiel entre 3 et 9 (jamais 1-2 ni 10) ; aucun joueur de 20-21 ans sur le marché | vachacz 2026-09-07, 2026-10-05 | |
+| 13 | Vente qui suit l'achat | cinq réel après l'achat : `select player_id, name, slot, fit_with_form, rank_in_slot from gold.bv_slot_fit` ; sortant : `select name, age, ps, est_weekly_salary from gold.bv_sell_candidates` ; prix : case du poste dans `gold.bv_transfer_history` (n ≥ 3 ventes à au moins une enchère) | Remplaçant adulte (19 ans et plus) sorti du cinq = vendu (règle du 18/11) ; jeune 16-18 ans à fort potentiel gardé ; effectif ≥ 8 ; vente après l'arrivée de l'acheté ; police si prix attendu > 250 000 | `docs/regles-utilisateur.md` (18/11, 30/11) | 30/11 : Ulziisaikhan au C, Lefebvre au PF → Fournier (28 ans) sort |
 | 10 | Avis des amis | connaissance § Transferts / finances / académie, § Finances / transferts / personnel | — | connaissance | |
 
 ## Checks appris

@@ -156,7 +156,7 @@ def _autre_gabarit(ev, etat, maintenant, cfg):
             quoi = f"signe {', '.join(signer)}" if signer else "aucun prospect à signer"
             return None, (f"testé (capture du {_jj(ev.get('capture'))}), rapport du {_jj(ev['quand'])} : "
                           + " ; ".join(f"{x['nom']} ({x['poste']}, {x['potentiel']}) : {x['verdict']}" for x in v) + f" — {quoi}"
-                          + " (seuil décidé par Claude le 18/11)"), True
+                          + " (règle de l'utilisateur du 26/11)"), True
         return None, f"décide pour chaque prospect du rapport du {_jj(ev['quand'])} : tester, signer ou ignorer", True
     if etat == "traitement_attendu":
         return ev["quand"], f"rien avant le traitement de l'entraînement ({_jj(ev['quand'])} {_hh(ev['quand'])})", False
@@ -1321,6 +1321,12 @@ def _tests_academie(donnees):
     poids = _rows(donnees, "ps_poids")
     postes = {r["position"]: (float(r["ps_min"]), float(r["ps_max"])) for r in _rows(donnees, "ps_poste")}
     n, verdicts = 0, []
+    # 30/11 : un seul prospect se signe par rapport, les autres disparaissent (skill basketvibe-academie 01) : un prospect du rapport
+    # déjà dans l'effectif = rapport consommé, plus aucun verdict ni test (verdict « signé »).
+    effectif = [str(r.get("name") or "").lower() for r in _rows(donnees, "fatigue_roster")]
+    signes = [p for p in pros if p.get("name") and any(e.endswith(str(p["name"]).lower().split()[-1]) for e in effectif)]
+    if signes:
+        return 0, [{"nom": p["name"], "poste": p["position"], "potentiel": "", "verdict": "signé"} for p in signes], capture
     for p in pros:
         t = tests.get(str(p["slot"]))
         f = auj.ps_fourchette_test(auj._json(t.get("brackets")), p["position"], poids) if t else None
@@ -1330,7 +1336,8 @@ def _tests_academie(donnees):
             n += verdict == "tester"
             continue
         verdicts.append({"nom": p["name"], "poste": p["position"], "potentiel": str(t["potentiel"]).lower(),
-                         "verdict": MANQUE_SIGNATURE if verdict == "à juger" else verdict})
+                         "verdict": "à juger (Solid : signer s'il a de très bonnes compétences, règle du 26/11)" if verdict == "à juger"
+                         else verdict})
     return n, verdicts, capture
 
 
@@ -1386,7 +1393,8 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
             ev = {"type": t, "id": f"{t}-{q:%Y-%m-%d}", "quand": q, "maj_at": None}
             if t == "academie":
                 n, verdicts, capture = _tests_academie(donnees)
-                ev.update(rapport_at=rapport, decide=_cle(S, "academie", q.date()), tests=n, verdicts=verdicts, capture=capture,
+                ev.update(rapport_at=rapport, decide=_cle(S, "academie", q.date()) or any(v["verdict"] == "signé" for v in verdicts),
+                          tests=n, verdicts=verdicts, capture=capture,
                           fiche=fiche_academie(base, rapport))
             else:
                 ev.update(page_at=page_entr, saisi=_cle(S, "entrainement", q.date()), fiche=fiche_entrainement(base, jour, q.date()))

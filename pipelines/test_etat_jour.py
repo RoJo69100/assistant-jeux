@@ -555,24 +555,30 @@ def cas_academie_decision():
     lt = [l for l in ej.lignes([ev], CFG, MAINT) if l["action"]]
     yield "académie : tests lus → état « testé », plus de « tester 3 prospects »", ej.etat_evenement(ev, CFG, MAINT)["etat"] == "teste" \
         and lt and lt[0]["prochain"] == "decide" and "tester 3 prospects" not in lt[0]["consigne"]
-    yield "académie : verdict par prospect testé (low, decent : pas de très gros potentiel → ignorer)", lt and all(
-        x in lt[0]["consigne"] for x in ("P1 (PF, low) : ignorer", "P2 (PF, decent) : ignorer", "P3 (SF, decent) : ignorer", "capture du 17/11"))
+    yield "académie : verdict par prospect testé (low → ignorer ; decent/Solid → à juger sur ses compétences, règle du 26/11)", lt and all(
+        x in lt[0]["consigne"] for x in ("P1 (PF, low) : ignorer", "P2 (PF, decent) : à juger", "P3 (SF, decent) : à juger", "capture du 17/11"))
     haut = [(0, "P1", "PF", 197, "high", True, "2026-11-17T21:50:48")] + tests[1:]
     lh = [l for l in ej.lignes([e for e in ej.construire(donnees(prospects=(cols, pros), tests_academie=(tcols, haut)), S, "/nonexistent",
                                                           dt.date(2026, 11, 17), MAINT, CFG) if e["type"] == "academie"], CFG, MAINT) if l["action"]]
-    yield "académie : high sans mesure de PS : verdict ignorer, jamais « à juger » ni « aucun seuil écrit »", lh and \
-        "P1 (PF, high) : ignorer (PS au poste non mesurable" in lh[0]["consigne"] and "à juger" not in lh[0]["consigne"] \
-        and "aucun seuil" not in lh[0]["consigne"]
+    yield "académie : high, taille correcte, sans mesure de PS → signer (règle de l'utilisateur du 26/11 : on signe pour le potentiel)", \
+        lh and "P1 (PF, high) : signer" in lh[0]["consigne"] and "aucun seuil" not in lh[0]["consigne"]
     ppoids = (["skill", "pg", "sg", "sf", "pf", "c"], [(s, 0.125, 0.125, 0.125, 0.125, 0.125) for s in SKILLS])
     br = lambda lo, hi: {s: {"min": lo, "max": hi} for s in SKILLS}
-    for nom, lo, hi, attendu in (("fort", 60, 70, "signer"), ("faible", 20, 30, "ignorer"), ("borne basse sous la rotation", 40, 70, "ignorer")):
+    for nom, lo, hi, attendu in (("fort", 60, 70, "signer"), ("faible", 20, 30, "signer"), ("borne basse sous la rotation", 40, 70, "signer")):
         tc = tcols + ["brackets"]
         tr = [(0, "P1", "PF", 197, "high", True, "2026-11-17T21:50:48", br(lo, hi))] + [t + ({},) for t in tests[1:]]
         lg = [l for l in ej.lignes([e for e in ej.construire(
             donnees(prospects=(cols, pros), tests_academie=(tc, tr), ps_poids=ppoids, ps_poste=(["position", "ps_min", "ps_max"], [("PF", 45.0, 58.0)])),
             S, "/nonexistent", dt.date(2026, 11, 17), MAINT, CFG) if e["type"] == "academie"], CFG, MAINT) if l["action"]]
-        yield f"académie : high {nom} ({lo}–{hi} contre rotation 45–58) → {attendu}, « seuil décidé par Claude le 18/11 »", \
-            lg and f"P1 (PF, high) : {attendu}" in lg[0]["consigne"] and "seuil décidé par Claude le 18/11" in lg[0]["consigne"]
+        yield f"académie : high {nom} ({lo}–{hi} contre rotation 45–58) → {attendu}, « règle de l'utilisateur du 26/11 »", \
+            lg and f"P1 (PF, high) : {attendu}" in lg[0]["consigne"] and "règle de l'utilisateur du 26/11" in lg[0]["consigne"] \
+            and "décidé par Claude" not in lg[0]["consigne"]
+    # 30/11 : un prospect déjà signé (présent dans l'effectif) n'a plus de verdict
+    sig = donnees(prospects=(cols, pros), tests_academie=(tcols, haut), fatigue_roster=(["name", "fatigue", "day"], [("Jean P1", 3, "2026-11-17")]))
+    ls = [l for l in ej.lignes([e for e in ej.construire(sig, S, "/nonexistent", dt.date(2026, 11, 17), MAINT, CFG) if e["type"] == "academie"],
+                               CFG, MAINT) if l["action"]]
+    yield ("académie : un prospect du rapport déjà signé → rapport consommé, aucune ligne de signature (un seul prospect par rapport, "
+           "skill basketvibe-academie 01 ; le 30/11 le plan proposait Robert et Cousin après Bourdon)"), not ls
     ok, err = ej._rows({"tests_academie": (tcols, tests)}, "tests_academie"), None
     yield "académie : requête des tests sur la dernière capture (max(captured_at))", "tests_academie" in __import__("aujourdhui").REQUETES \
         and "max(captured_at)" in __import__("aujourdhui").REQUETES["tests_academie"] and len(ok) == 4
@@ -1081,8 +1087,8 @@ def cas_equipe_encheres():
         and "Équipe (aperçu, joueurs)" not in ecrans(ej.exports_periodiques(d(23), CFG, MAINT))
     yield "Mes enchères : aucune enchère ouverte ni proposée → rien", "Mes enchères" not in ecrans(ej.exports_periodiques(d(1), CFG, MAINT))
     a = ej.exports_periodiques(d(1), CFG, MAINT, enchere_proposee=True)
-    yield "Mes enchères : enchère ouverte ou proposée, export de 96 h → ligne avec l'âge", [l["consigne"] for l in a if l["ecran"] == "Mes enchères"] \
-        == ["exporte la page Mes enchères — export de 96 h"]
+    yield "Mes enchères : jamais demandée, même avec une enchère proposée (consigne de l'utilisateur du 30/11)", \
+        not [l for l in a if l["ecran"] == "Mes enchères"]
 
 
 def cas_academie_deja_fait_cite_le_fichier():
@@ -1155,6 +1161,8 @@ def cas_passage_30_11():
     _, txt, action = ej._autre_gabarit(ev, "fin", dt.datetime(2026, 11, 30, 19, 40), CFG)
     yield "30/11 : enchère décidée pas finie → action « pose l'enchère maximale 880 000 » avec le lien du brief", \
         action and "880 000" in txt and "Dorj Ulziisaikhan" in txt and "2026-11-30-transferts.md" in txt
+    import que_faire_blocs as qfb
+    yield "30/11 : l'enchère à poser est en catégorie Transferts, pas Question", qfb.CAT_ETAT.get("fin") == "transferts"
     yield "30/11 : brief match du jour lu (date)", bm == jour
     yield "30/11 : lien du brief Transferts du jour", "outputs/basketvibe/briefs/2026-11-30-transferts.md" in lien
     fiche = {"fichier": "2026-11-30-entrainement.md", "verdict": "changements à saisir : 11 réglages identiques. Rien à ressaisir."}

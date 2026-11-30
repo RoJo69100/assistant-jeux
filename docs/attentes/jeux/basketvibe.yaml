@@ -191,7 +191,7 @@ etat_jour:
     # seulement s'il y a une enchère ouverte (core.market_listing) ou une ligne d'enchère proposée (la capacité en dépend), périmé après 24 h.
     # 30/11 (consigne de l'utilisateur) : le Roster (forme, fatigue) est périmé après 24 h — porte de fraîcheur des fiches (pipelines/fraicheur.py)
     - { ecran: "Équipe (aperçu, joueurs)", libelle: "la page Équipe (Roster : forme, fatigue, effectif)", source: exports_state, periode: quotidien, perime_h: 24 }
-    - { ecran: "Mes enchères", libelle: "la page Mes enchères", source: exports_state, periode: si_enchere, perime_h: 24, si: enchere }
+    # 30/11 (consigne de l'utilisateur, répétée à 21:22) : « Mes enchères, je t'ai dit qu'on ne l'exporte pas » — ligne retirée
     # 19/11 (consigne de l'utilisateur ; études Match Engine des 11/11 et 18/11) : classement des trois ligues après chaque journée
     # (périmé si la dernière capture de /leagues/<id>/seasons/<s>/standings précède le coup d'envoi du dernier match de ligue joué) ;
     # les trois ligues = celles des clubs de silver.bv_club_roster (requête du 19/11 : 12 clubs chacune).
