@@ -1321,10 +1321,13 @@ def _tests_academie(donnees):
     poids = _rows(donnees, "ps_poids")
     postes = {r["position"]: (float(r["ps_min"]), float(r["ps_max"])) for r in _rows(donnees, "ps_poste")}
     n, verdicts = 0, []
-    effectif = [str(r.get("name") or "").lower() for r in _rows(donnees, "fatigue_roster")]  # 30/11 : prospects déjà signés exclus
+    # 30/11 : un seul prospect se signe par rapport, les autres disparaissent (skill basketvibe-academie 01) : un prospect du rapport
+    # déjà dans l'effectif = rapport consommé, plus aucun verdict ni test (verdict « signé »).
+    effectif = [str(r.get("name") or "").lower() for r in _rows(donnees, "fatigue_roster")]
+    signes = [p for p in pros if p.get("name") and any(e.endswith(str(p["name"]).lower().split()[-1]) for e in effectif)]
+    if signes:
+        return 0, [{"nom": p["name"], "poste": p["position"], "potentiel": "", "verdict": "signé"} for p in signes], capture
     for p in pros:
-        if any(e.endswith(str(p["name"]).lower().split()[-1]) for e in effectif if p.get("name")):
-            continue
         t = tests.get(str(p["slot"]))
         f = auj.ps_fourchette_test(auj._json(t.get("brackets")), p["position"], poids) if t else None
         verdict = auj.verdict_prospect(dict(p, test_potentiel=t["potentiel"] if t else None,
@@ -1390,7 +1393,8 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
             ev = {"type": t, "id": f"{t}-{q:%Y-%m-%d}", "quand": q, "maj_at": None}
             if t == "academie":
                 n, verdicts, capture = _tests_academie(donnees)
-                ev.update(rapport_at=rapport, decide=_cle(S, "academie", q.date()), tests=n, verdicts=verdicts, capture=capture,
+                ev.update(rapport_at=rapport, decide=_cle(S, "academie", q.date()) or any(v["verdict"] == "signé" for v in verdicts),
+                          tests=n, verdicts=verdicts, capture=capture,
                           fiche=fiche_academie(base, rapport))
             else:
                 ev.update(page_at=page_entr, saisi=_cle(S, "entrainement", q.date()), fiche=fiche_entrainement(base, jour, q.date()))

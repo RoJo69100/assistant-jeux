@@ -577,8 +577,8 @@ def cas_academie_decision():
     sig = donnees(prospects=(cols, pros), tests_academie=(tcols, haut), fatigue_roster=(["name", "fatigue", "day"], [("Jean P1", 3, "2026-11-17")]))
     ls = [l for l in ej.lignes([e for e in ej.construire(sig, S, "/nonexistent", dt.date(2026, 11, 17), MAINT, CFG) if e["type"] == "academie"],
                                CFG, MAINT) if l["action"]]
-    yield "académie : prospect déjà dans l'effectif → plus de verdict (Bourdon signé le 26/11 affiché « ignorer » le 30/11)", \
-        not ls or "P1 (" not in ls[0]["consigne"]
+    yield ("académie : un prospect du rapport déjà signé → rapport consommé, aucune ligne de signature (un seul prospect par rapport, "
+           "skill basketvibe-academie 01 ; le 30/11 le plan proposait Robert et Cousin après Bourdon)"), not ls
     ok, err = ej._rows({"tests_academie": (tcols, tests)}, "tests_academie"), None
     yield "académie : requête des tests sur la dernière capture (max(captured_at))", "tests_academie" in __import__("aujourdhui").REQUETES \
         and "max(captured_at)" in __import__("aujourdhui").REQUETES["tests_academie"] and len(ok) == 4
