@@ -51,6 +51,7 @@ REGLES = [
     (r"Vendre ", 4, "transferts"),
     (r"Mets .+ en vente", 4, "transferts"),
     (r"Enchère (?:sur|maximale) ", 4, "transferts"),
+    (r"pose l'enchère maximale ", 4, "transferts"),  # 30/11 : cible du brief Transferts du jour (etat_jour, état « fin »)
     (r"Acheter un ", 4, "transferts"),
     (r"Académie, rapport", 9, "academie/draft"),
     (r"Boucle d'apprentissage", 7, "analyse"),

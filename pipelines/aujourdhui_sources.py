@@ -254,7 +254,32 @@ def lire_cibles(decisions: list[dict], encheres: list[dict], base, jour: dt.date
             res.append({"nom": nom, "poste": poste, "max": int(re.sub(r"\D", "", montant)), "fin": fin,
                         "decision": dec.get("id"), "police": police, "dossier": dossier,
                         "raison": str(dec.get("hypothesis", ""))})
+    # 30/11 : learn.decision n'est plus alimentée depuis le 13/11 ; la fiche du brief Transferts du jour porte la décision d'achat
+    # (« Enchère maximale sur <Nom> (POSTE, …) | montant | JJ/MM HH:MM »).
+    brief = base / "briefs" / f"{jour.isoformat()}-transferts.md"
+    if brief.exists():
+        deja = {r["nom"].lower() for r in res}
+        for nom, poste, montant, jj, mm, hh, mi in ENCHERE_BRIEF.findall(brief.read_text(encoding="utf-8")):
+            nom = nom.strip()
+            if nom.lower() in deja or any(nom.lower().endswith(d) for d in deja):
+                continue
+            annee = jour.year + (1 if int(mm) < jour.month else 0)
+            res.append({"nom": nom, "poste": poste, "max": int(re.sub(r"\D", "", montant)),
+                        "fin": dt.datetime(annee, int(mm), int(jj), int(hh), int(mi)), "decision": None, "police": police,
+                        "dossier": dossier, "raison": "brief Transferts du jour", "fichier": brief.name})
     return res
+
+
+ENCHERE_BRIEF = re.compile(r"Enchère maximale sur ([^(|]+?)\s*\((PG|SG|SF|PF|C)\b[^|]*\|\s*([\d   ]+?)\s*\|\s*(\d{2})/(\d{2}) (\d{2}):(\d{2})")
+MATCH_BRIEF = re.compile(r"^(\d{4}-\d{2}-\d{2})-match\.md$")
+
+
+def lire_brief_match(base, jour: dt.date):
+    """30/11 : date du dernier brief de l'agent match (`briefs/<date>-match.md`) daté d'au plus `jour` ; None sinon. Le brief juge
+    les décisions du dernier match (learnings.md), learn.decision n'étant plus alimentée."""
+    dates = [dt.date.fromisoformat(m.group(1)) for f in (Path(base) / "briefs").glob("*.md") if (m := MATCH_BRIEF.match(f.name))]
+    dates = [d for d in dates if d <= jour]
+    return max(dates) if dates else None
 
 
 ANALYSTE = re.compile(r"^(\d{4}-\d{2}-\d{2})-analys")

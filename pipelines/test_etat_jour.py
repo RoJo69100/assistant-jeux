@@ -1128,7 +1128,42 @@ def cas_motif_achat():
     yield "cinq : C à 55,5 < 63,2, Lefebvre au PF à 50,0 : gain sous 1,0, aucun motif", g < 1.0 and ej.motif_achat(O, gain_fit=g, age=27) is None
 
 
-CAS = [cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+def cas_passage_30_11():
+    """30/11 : le plan disait « Achats : aucun recommandé » alors que le brief Transferts du jour (police validée) recommandait
+    Ulziisaikhan à 880 000 ; il redemandait de juger les décisions après le brief match ; la ligne « Ventes : aucune » ne citait
+    pas le brief qui en donne les raisons ; l'entraînement « rien à ressaisir » restait une action."""
+    import tempfile
+    import aujourdhui_sources as src
+    jour = dt.date(2026, 11, 30)
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "briefs").mkdir()
+        (Path(t) / "briefs" / "2026-11-30-transferts.md").write_text(
+            "| Priorité | Action | Montant | Fin |\n|---|---|---|---|\n"
+            "| 🟧 IMPORTANT | Vente : aucune. Boyer et Baron restent. | — | — |\n"
+            "| 🟧 IMPORTANT | Enchère maximale sur Dorj Ulziisaikhan (C, 25 ans, 55,5), à poser aujourd'hui | 880 000 | 01/12 18:02 |\n",
+            encoding="utf-8")
+        (Path(t) / "briefs" / "2026-11-30-match.md").write_text("verdicts", encoding="utf-8")
+        c = src.lire_cibles([], [], t, jour)
+        bm = src.lire_brief_match(t, jour)
+        lien = ej.lien_brief_transferts(jour, base=t)
+    yield "30/11 : la fiche du brief Transferts du jour donne la cible (nom, poste, max, fin)", \
+        [(x["nom"], x["poste"], x["max"], x["fin"]) for x in c] == [("Dorj Ulziisaikhan", "C", 880000, dt.datetime(2026, 12, 1, 18, 2))]
+    l = ej.lignes_transferts(marche(annonces=[]), 300000, None, o=O, refus="ne pas acheter tom gain", exclus=["Dorj Ulziisaikhan"])
+    yield "30/11 : une cible décidée → pas de ligne « Achats : aucun recommandé »", not [x for x in l if x["id"] == "achats-aucun"]
+    ev = {"type": "enchere", "nom": "Dorj Ulziisaikhan", "fin": dt.datetime(2026, 12, 1, 18, 2), "max": 880000,
+          "fiche": {"fichier": "2026-11-30-transferts.md"}}
+    _, txt, action = ej._autre_gabarit(ev, "fin", dt.datetime(2026, 11, 30, 19, 40), CFG)
+    yield "30/11 : enchère décidée pas finie → action « pose l'enchère maximale 880 000 » avec le lien du brief", \
+        action and "880 000" in txt and "Dorj Ulziisaikhan" in txt and "2026-11-30-transferts.md" in txt
+    yield "30/11 : brief match du jour lu (date)", bm == jour
+    yield "30/11 : lien du brief Transferts du jour", "outputs/basketvibe/briefs/2026-11-30-transferts.md" in lien
+    fiche = {"fichier": "2026-11-30-entrainement.md", "verdict": "changements à saisir : 11 réglages identiques. Rien à ressaisir."}
+    _, _, action_e = ej._autre_gabarit({"type": "entrainement", "fiche": fiche, "quand": dt.datetime(2026, 11, 29, 4)}, "saisi",
+                                       dt.datetime(2026, 11, 30, 19, 40), CFG)
+    yield "30/11 : entraînement « rien à ressaisir » → plus une action", action_e is False
+
+
+CAS = [cas_passage_30_11, cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

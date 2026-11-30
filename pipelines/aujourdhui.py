@@ -424,7 +424,7 @@ def lire_sources(donnees, jour, base=BASE):
     return {"tactique": src.lire_tactique(base, jour), "restes": src.lire_restes(base, jour),
             "cibles": src.lire_cibles(lignes_de(donnees, "decisions_achat"), lignes_de(donnees, "encheres_ouvertes"), base, jour),
             "conseils": src.lire_conseils(base, jour), "saisies": src.lire_saisies(base, jour),
-            "cles": src.lire_cles(base, jour), "analyste": src.lire_analyste(base, jour), "police": src.lire_police(base, jour), "refus_police": src.lire_refus_police(base, jour),
+            "cles": src.lire_cles(base, jour), "analyste": src.lire_analyste(base, jour), "brief_match": src.lire_brief_match(base, jour), "police": src.lire_police(base, jour), "refus_police": src.lire_refus_police(base, jour),
             "experiences": src.lire_experiences(base, jour), "refs_decisions": lire_refs_decisions(base, jour),
             "fiche_entrainement": src.lire_fiche_entrainement(base, jour),
             "revue_hebdo": (Path(base) / f"revue-hebdo-{jour.isoformat()}.md").exists()}

@@ -166,11 +166,16 @@ def _autre_gabarit(ev, etat, maintenant, cfg):
         if not (ev.get("fiche") or {}).get("fichier"):
             return None, "saisis et sauvegarde l'entraînement de la semaine : aucune fiche d'entraînement de la semaine dans briefs/ (agent entrainement)", True
         v = ev["fiche"].get("verdict")  # 22/11 : après l'agent, la ligne reprend son verdict
+        if v and "rien à ressaisir" in v.lower():  # 30/11 : réglages déjà en place, ce n'est plus une action
+            return None, _avec_fiche("entraînement de la semaine : rien à ressaisir, réglages identiques à la fiche", ev["fiche"]), False
         return None, _avec_fiche(f"saisis et sauvegarde l'entraînement de la semaine : {v}" if v
                                  else "saisis et sauvegarde l'entraînement de la semaine selon la fiche", ev["fiche"]), True
     if t == "enchere" and etat == "police":
         return ev.get("fin"), f"police d'abord pour l'enchère sur {ev['nom']} : python pipelines/dossier.py basketvibe achat", True
     if t == "enchere" and etat == "fin":
+        if ev.get("max") and ev.get("fiche"):  # 30/11 : décision du brief Transferts du jour, l'enchère reste à poser
+            return ev.get("fin"), _avec_fiche(f"pose l'enchère maximale {_m(float(ev['max']))} sur {ev['nom']} si ce n'est pas fait "
+                                              f"(fin {_jj(ev.get('fin'))} {_hh(ev.get('fin'))})", ev["fiche"]), True
         return ev.get("fin"), f"rien avant la fin de l'enchère sur {ev['nom']} ({_jj(ev.get('fin'))} {_hh(ev.get('fin'))})", False
     if t == "enchere" and etat == "resultat":
         return None, f"lis le résultat de l'enchère sur {ev['nom']} : ouvre Mes enchères", True
@@ -1001,6 +1006,12 @@ def texte_aucun_achat(noms, base=None) -> str:
     return f"Achats : aucun recommandé (police : {', '.join(noms)} → ne pas acheter){lien}"
 
 
+def lien_brief_transferts(jour, base=None) -> str:
+    """30/11 : lien du brief Transferts du jour (`briefs/<jour>-transferts.md`) ; chaîne vide s'il n'existe pas."""
+    nom = f"{jour.isoformat()}-transferts.md"
+    return lien_fiche(nom) if ((Path(base) if base else RACINE / "outputs" / "basketvibe") / "briefs" / nom).exists() else ""
+
+
 def lien_fiche_police(nom) -> str:
     chemin = f"outputs/basketvibe/{nom}"
     return f"[{chemin}]({LIEN_FICHE}{chemin})"  # 25/11 : lien markdown complet sur main (liens.md)
@@ -1033,10 +1044,13 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
                               f"(gain attendu) : {ordre} ; tiennent ensemble à leur plafond : {', '.join(tient) or 'aucune'} ; "
                               "chaque enchère gagnée retire son prix de la capacité et baisse les plafonds suivants"), priorite=1))
     noms_refus = _refus_achat(refus)
-    if not of["offres"] and not of["inconnu"] and noms_refus:  # 23/11 : police a refusé toutes les offres
+    if not of["offres"] and not of["inconnu"] and noms_refus and not exclus:  # 23/11 ; 30/11 : pas si une cible est décidée
         res.append(dict(ligne("achats-aucun", "offre", texte_aucun_achat(noms_refus)), action=False, priorite=3))
-    if not ventes:  # 18/11 : jamais de silence sur les ventes
-        res.append(dict(ligne("ventes-aucune", "vente", texte_aucune_vente(bilan)), action=False, priorite=3))
+    if not ventes:  # 18/11 : jamais de silence sur les ventes ; 30/11 : avec le brief Transferts du jour qui en donne les raisons
+        jour = (maintenant or dt.datetime.now()).date()
+        lien = lien_brief_transferts(jour)
+        res.append(dict(ligne("ventes-aucune", "vente", texte_aucune_vente(bilan) + (f" — raisons : {lien}" if lien else "")),
+                        action=False, priorite=3))
     return res + [ligne(f"{x['type']}-{x['nom']}", x["type"] if x["type"] == "vente" else "offre", texte_transfert(x, o))
                   for x in sorted(choix, key=lambda x: -x["gain"])] \
         + [ligne(f"tester-{x['nom']}", "offre", texte_test_marche(x, o)) for x in of.get("tests", [])]
@@ -1355,7 +1369,9 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
               "ecran": ({"sauvegarde": bool(r["sauvegarde"]), "joueurs": ecran.get(r["fixture_id"], [])} if r["sauvegarde"] is not None else None),
               "analyse": S.get("analyste") is not None and d is not None and S["analyste"] >= d,
               "adv_connus": None if connus is None else str(r["fixture_id"]) in connus,
-              "juge_requis": r["fixture_id"] == dernier, "juge": a_evaluer == 0, "maj_at": max(dates) if dates else None}
+              "juge_requis": r["fixture_id"] == dernier,
+              "juge": a_evaluer == 0 or (S.get("brief_match") is not None and d is not None and S["brief_match"] >= d),  # 30/11
+              "maj_at": max(dates) if dates else None}
         ev["fiche"] = lire_fiche(base, jour, ev) if d and d >= jour else None
         if genre == "amical" and d and d >= jour:
             ev["test"] = texte_test_fiche(S.get("experiences"), r, _rows(donnees, "amical_reglage")) or None
@@ -1377,7 +1393,8 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
             evs.append(ev)
     vendus = {str(r["name"]).lower() for r in _rows(donnees, "transferts_recents")}
     for c in S.get("cibles", []):
-        evs.append({"type": "enchere", "id": f"enchere-{c['nom']}", "nom": c["nom"], "fin": c.get("fin"),
+        evs.append({"type": "enchere", "id": f"enchere-{c['nom']}", "nom": c["nom"], "fin": c.get("fin"), "max": c.get("max"),
+                    "fiche": {"fichier": c["fichier"]} if c.get("fichier") else None,
                     "gros": c.get("max") is not None and float(c["max"]) > SEUIL_GROS_MONTANT["basketvibe"],
                     "police": c["nom"].lower() in str(S.get("police", "")).lower(), "resultat": c["nom"].lower() in vendus, "maj_at": None})
     return evs
