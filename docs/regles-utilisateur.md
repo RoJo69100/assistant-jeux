@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-11-30 | Transferts | « si on achète Ulziisaikhan, on vend quelqu'un après » : tout achat qui entre dans le cinq nomme le joueur qui en sort et la vente qui suit (prix attendu, net après taxe, salaire libéré, effectif restant), faite quand l'acheté est dans le Roster. | — (agent transferts, carte achat variable 13) |
 | 2026-11-30 | Méthode | « on a pas besoin de travailler sur des branches » : commit et push directement sur `main`, plus de branche par session ni par routine. | — |
 | 2026-11-30 | Plan | « oublie Mes enchères » : la porte de fraîcheur des transferts ne demande plus que Marché et Finances de moins de 24 h. | — (`pipelines/fraicheur.py`) |
 | 2026-11-30 | Plan | « Il doit s'arrêter à la liste d'exports. » Porte de fraîcheur : avant de lancer un agent, vérifier les exports dont il dépend ; trop vieux → pas d'agent, « Étape 0 : exports à faire avant tout » en tête (export, âge, pourquoi), aucune fiche ni achat ou vente. Seuils : fiche de ligue = Roster après le dernier dimanche 04:00 et de moins de 24 h, page du dernier match de ligue joué en base, aperçu de moins de 24 h ; fiche d'amical = Roster de moins de 72 h ; police, achat, vente = Marché, Mes enchères et Finances de moins de 24 h ; entraînement = page postérieure au dernier dimanche 04:00. Le passage planifié s'arrête de même. | — (`pipelines/fraicheur.py`) |
