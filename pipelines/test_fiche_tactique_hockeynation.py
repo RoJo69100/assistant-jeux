@@ -57,6 +57,15 @@ def cas():
     for type_, unites in (("PP", ("PP1", "PP2")), ("PK4", ("PK4-1", "PK4-2")), ("PK3", ("PK3-1", "PK3-2")), ("4V4", ("4V4-1", "4V4-2"))):
         ids = [v["id"] for (u, _), v in i3.items() if u in unites]
         yield f"case gardée : {type_}, un joueur une seule fois par type", len(ids) == len(set(ids))
+    # 30/11 : deux avants à valeur égale déjà dans l'unité ne s'échangent pas FW1 / FW2 (Flink et de Bruin en PK4-2)
+    a, b = ideal[("PK4-2", "FW1")]["nom"], ideal[("PK4-2", "FW2")]["nom"]
+    js4 = [dict(j) for j in js]
+    ref = dict(next(x for x in js4 if x["nom"] == a)["comp"])
+    for j in js4:
+        if j["nom"] in (a, b):
+            j["comp"] = dict(ref)
+    i4 = ft.composer(js4, {("PK4-2", "FW1"): b, ("PK4-2", "FW2"): a})
+    yield "égalité FW1 / FW2 : chaque joueur garde sa case", i4[("PK4-2", "FW1")]["nom"] == b and i4[("PK4-2", "FW2")]["nom"] == a
     corps = {"teams":[{"id": "a", "city": "A", "nickname": "x"}, {"id": "b", "city": "B", "nickname": "y"}],
              "groups": [{"title": "East", "standing": {"entries": [
                  {"id": f"t{k}", "pos": k + 1, "pts": 40 - 2 * k, "gp": 21, "won": 1, "lost": 1, "ot": 0} for k in range(4)] + [

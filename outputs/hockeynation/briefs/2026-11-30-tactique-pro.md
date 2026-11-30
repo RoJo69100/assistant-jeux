@@ -53,8 +53,8 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | PK4-1 LD | Gerard Burns | Gerard Burns | DEF+CHK+SKA+PWR = 26, END 5 | moyenne |
 | PK4-1 RD | Thomas Marquardt | Thomas Marquardt | DEF+CHK+SKA+PWR = 27, END 7 | moyenne |
 | **Infériorité 2 (4 joueurs)** | | | | |
-| 🔁 PK4-2 FW1 | Mason Flink | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
-| 🔁 PK4-2 FW2 | Alexander de Bruin | Mason Flink | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
+| PK4-2 FW1 | Mason Flink | Mason Flink | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
+| PK4-2 FW2 | Alexander de Bruin | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
 | PK4-2 LD | Poul Munk | Poul Munk | DEF+CHK+SKA+PWR = 26, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PK4-2 RD | Jukka Nokelainen | Jukka Nokelainen | DEF+CHK+SKA+PWR = 27, END 9 | moyenne |
 | **Infériorité à 3, unité 1** | | | | |

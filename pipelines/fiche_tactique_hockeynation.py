@@ -160,7 +160,8 @@ def composer(joueurs, en_place=None, fige=None):
                     # 25/11 : un joueur sous le seuil d'END des unités (SEUIL_UNITE) tient au plus UNE unité spéciale en plus de sa ligne,
                     # sauf s'il n'y a personne d'autre ; joueur sans note lue en dernier ; puis la formule de l'unité.
                     libre = lambda j: crit == "EXT" or c(j, "END") >= SEUIL_UNITE or nb_unites.get(j["id"], 0) == 0  # noqa: E731
-                    best = max(pool, key=lambda j: (j["note"] is not None, libre(j), valeur(j, crit),
+                    # 30/11 : à valeur égale, le joueur déjà à cette case la garde (plus d'échange FW1 / FW2 sans gain)
+                    best = max(pool, key=lambda j: (j["note"] is not None, libre(j), valeur(j, crit), en_place.get((u, slot)) == j["nom"],
                                                     j["nom"] in {v for (uu, _), v in en_place.items() if uu == u}, j["note"] or 0))
                     if crit != "EXT":
                         nb_unites[best["id"]] = nb_unites.get(best["id"], 0) + 1
