@@ -1,11 +1,11 @@
-<!-- généré le 2026-11-30 11:50 -->
+<!-- généré le 2026-11-30 11:56 -->
 ## Étape 0 : exports à faire avant tout
 
 Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte la page Mes enchères — export de 67 h (capture du 27/11 15:52) — pourquoi : police, achat, vente : prix, enchères en cours et trésorerie de moins de 24 h |
+| 🟥 URGENT | Export | exporte la page Mes enchères — export de 68 h (capture du 27/11 15:52) — pourquoi : police, achat, vente : prix, enchères en cours et trésorerie de moins de 24 h |
 
 **Seuils de fraîcheur**
 
