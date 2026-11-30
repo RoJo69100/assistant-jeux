@@ -86,13 +86,16 @@ def _a_jouer(donnees, maintenant, genres):
 def verifier(donnees, maintenant) -> list:
     """Exports trop vieux, absents ou manquants : [{porte, ecran, quoi, age, pourquoi}] ; vide = la porte est ouverte."""
     vus, res = _captures(donnees), []
+    illisible = "gold.bv_exports_state" in donnees and donnees["gold.bv_exports_state"] is None  # 30/11 : lecture en échec, pas « jamais »
 
     def trop_vieux(porte, ecran, pourquoi, max_h=None, apres=None):
         vu = vus.get(ecran)
         age = _age(vu, maintenant)
         if vu is None or (max_h is not None and age >= max_h) or (apres is not None and vu <= apres):
+            quand = ("lecture impossible (base indisponible), relance le plan" if illisible and vu is None else
+                     "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})")
             res.append({"porte": porte, "ecran": ecran, "quoi": f"exporte {LIBELLES.get(ecran, ecran)}", "pourquoi": pourquoi,
-                        "age": "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})"})
+                        "age": quand})
 
     dim = dernier_dimanche_4h(maintenant)
     officiels = _a_jouer(donnees, maintenant, ("ligue", "coupe"))

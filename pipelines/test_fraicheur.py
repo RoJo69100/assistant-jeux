@@ -129,5 +129,13 @@ NOMME = FICHE + "\n| Adversaire | Poste | Focus | Zone |\n|---|---|---|---|\n| R
 f = composition.lire_fiche(NOMME)
 ok("joueurs nommés prioritaires sur « tous »", f is not None and f[1] == [["Roze", "PG", 4, "Rim"]])
 
+# 12. 30/11 19:43 : lecture de gold.bv_exports_state en échec (base indisponible) → jamais « jamais exporté »
+d = donnees()
+d["gold.bv_exports_state"] = None
+m = fr.verifier(d, MAINT)
+ok("lecture en échec : aucune ligne « jamais exporté »", m and all("jamais exporté" not in x["age"] for x in m))
+ok("lecture en échec : « lecture impossible » et portes fermées", all("lecture impossible" in x["age"] for x in m if x["ecran"] in
+   (fr.ROSTER, fr.MARCHE, fr.FINANCES, fr.ENTRAINEMENT)) and {"transferts", "entrainement"} <= fr.portes_fermees(m))
+
 print(f"\n{len(ECHECS)} échec(s)")
 sys.exit(1 if ECHECS else 0)

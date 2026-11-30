@@ -343,8 +343,11 @@ PARALLELE = 8  # requêtes simultanées (K1, étape 5e) : elles sont indépendan
 SEUIL_ECHEC = 0.5  # phase 0 : au-delà de la moitié des requêtes en échec, le plan est faux ; on le dit et on garde l'instantané
 
 
+CRITIQUES = ("gold.bv_exports_state", "etat_match")  # 30/11 19:43 : sans l'âge des exports ni l'état des matchs, le plan est faux
+
+
 def echec_massif(erreurs, n) -> bool:
-    return n > 0 and len(erreurs) / n > SEUIL_ECHEC
+    return n > 0 and (len(erreurs) / n > SEUIL_ECHEC or any(c in erreurs for c in CRITIQUES))
 
 
 def ecrire_instantane(fichier, texte, erreurs, n) -> int:
