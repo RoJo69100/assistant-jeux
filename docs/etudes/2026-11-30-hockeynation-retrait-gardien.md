@@ -1,5 +1,10 @@
 # Hockey Nation — retrait du gardien en fin de match (30/11/2026, 23 h)
 
+**Corrigé le 30/11 à 23 h 15 : le verdict « jamais à 2 buts » est retiré.** Le § 2 coupait à 120 s de la fin alors que les retraits à 2 buts
+ont lieu à 144 s en moyenne. Refait à 180 s par `pipelines/etude_evenements_hockeynation.py` : 1 égalisation sur 27 retraits à 2 buts
+(0 sur 12 sans retrait). Un retrait coûte des buts, pas des points (la différence de buts au classement n'est pas sourcée) : garder
+« toujours ». Rapport à jour : `docs/etudes/2026-11-30-hockeynation-evenements.md`.
+
 Étude, lecture seule. Source : `silver.hn_api` route `/game/:id`, dernière capture de chaque match au statut `ended` : **158 matchs** (nos 7 équipes et leurs adversaires, toutes saisons en base), événements `Pull`, `Back On Ice`, `Goal`. Requêtes de ce tour (connecteur Supabase).
 Version du moteur : non connue (aucune date de patch du moteur Hockey Nation en base) ; les 158 matchs sont mélangés.
 
