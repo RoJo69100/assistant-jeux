@@ -19,6 +19,7 @@ etat_match) ; `maintenant` = heure de Paris sans fuseau.
 import datetime as dt
 
 ROSTER = "Équipe (aperçu, joueurs)"
+DUREE_MATCH = dt.timedelta(hours=2)  # basketvibe.yaml matchs.duree_match_h : page d'un match demandée après coup d'envoi + 2 h
 MARCHE = "Marché (enchères)"
 ENCHERES = "Mes enchères"
 FINANCES = "Finances"
@@ -103,7 +104,7 @@ def verifier(donnees, maintenant) -> list:
         p = "tactique_ligue"
         trop_vieux(p, ROSTER, "fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)", 24, dim)
         joues = [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") == "ligue" and _dt(r.get("coup_envoi_paris"))
-                 and _dt(r["coup_envoi_paris"]) <= maintenant]
+                 and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant]  # 30/11 : un match en cours n'a pas encore de page
         if joues:
             d = max(joues, key=lambda r: _dt(r["coup_envoi_paris"]))
             page, ce = _dt(d.get("page_paris")), _dt(d["coup_envoi_paris"])
