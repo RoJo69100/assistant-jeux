@@ -122,10 +122,27 @@ def tous_les_matchs():
     yield "poisson_ic : 64 buts en 20 matchs", tuple(round(x, 2) for x in me.poisson_ic(64, 20)) == (3.2, 2.42, 3.98)
 
 
+def reglages():
+    """30/11 : tout réglage du plan de jeu qui varie est mesuré comme le shift length ; ceux qui n'ont jamais varié sont nommés."""
+    plans = [("2026-11-01T10:00:00+00:00", {"tempo": 1, "mentality": 2}), ("2026-11-10T10:00:00+00:00", {"tempo": 1, "mentality": 2}),
+             ("2026-11-11T10:00:00+00:00", {"tempo": 1, "mentality": 1}), ("2026-11-20T10:00:00+00:00", {"tempo": 1, "mentality": 1})]
+    pm = [{"scheduled_at": f"2026-11-{j:02d}T18:00:00+00:00", "my_result": "W" if j % 2 else "L", "bo": 2, "te": 30, "xe": 3.0,
+           "bp": 3, "tp": 32, "xp": 3.1} for j in list(range(2, 10)) + list(range(12, 20))]
+    t = "\n".join(me.test_reglages(plans, pm))
+    yield "réglages : mentalité mesurée sur ses deux valeurs", "| mentalité | offensive | 8 |" in t and "| mentalité | équilibrée | 8 |" in t
+    try:   # 30/11 : un joueur sans plus/moins en base (match en cours) faisait planter le registre
+        me.evaluer(MS, GARDIENS, [{"nom": "X", "res": "L", "n": 1, "buts": None, "tirs": None, "diff": None, "pim": None}], DSC)
+        ok = True
+    except TypeError:
+        ok = False
+    yield "registre : joueur aux cases vides sans plantage", ok
+    yield "réglages : tempo jamais changé, nommé", "jamais changés" in t and "tempo" in t.split("jamais changés", 1)[1]
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (cas, wilson, retraites, glace, seuils, rapport, tous_les_matchs):
+    for groupe in (cas, wilson, retraites, glace, seuils, rapport, tous_les_matchs, reglages):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

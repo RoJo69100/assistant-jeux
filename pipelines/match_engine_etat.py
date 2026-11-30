@@ -11,6 +11,7 @@ Confiance : faible si n < n requis / 2, moyenne si n < n requis, solide ensuite.
 
 Usage : python -I pipelines/match_engine_etat.py
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -110,7 +111,10 @@ Q_PRO_MATCHS = """
 select g.game_id::text as game_id, g.scheduled_at, g.game_type, g.my_result,
  case when g.home_is_mine then g.away_score else g.home_score end as bo,
  (d.teams->(case when g.home_is_mine then 'away' else 'home' end)->'stats'->>'shots')::int as te,
- (d.teams->(case when g.home_is_mine then 'away' else 'home' end)->'stats'->>'xGoalsFor')::float as xe
+ (d.teams->(case when g.home_is_mine then 'away' else 'home' end)->'stats'->>'xGoalsFor')::float as xe,
+ case when g.home_is_mine then g.home_score else g.away_score end as bp,
+ (d.teams->(case when g.home_is_mine then 'home' else 'away' end)->'stats'->>'shots')::int as tp,
+ (d.teams->(case when g.home_is_mine then 'home' else 'away' end)->'stats'->>'xGoalsFor')::float as xp
 from silver.hn_games g join silver.hn_game_detail d using (game_id) where g.team_level = 'PRO' and g.my_result is not null"""
 SHIFT_LIBELLE = {0: "court", 1: "normal", 2: "long"}  # 0 = court : lu le 2026-10-31 après la décision du 2026-10-29 (resume.md)
 
@@ -348,12 +352,12 @@ def evaluer(ms, gardiens, joueurs, dsc, equipe="PRO", complet=True, tous_types=F
     par = {}
     for j in joueurs:
         d = par.setdefault(j["nom"], {"L": [0, 0], "W": [0, 0], "diff": 0, "n": 0, "pim": 0})
-        if j["res"] in ("L", "W"):
-            d[j["res"]][0] += j["buts"]
-            d[j["res"]][1] += j["tirs"]
-        d["diff"] += j["diff"]
-        d["pim"] += j["pim"]
-        d["n"] += j["n"]
+        if j["res"] in ("L", "W"):   # 30/11 : cases vides (match en cours) comptées 0
+            d[j["res"]][0] += j["buts"] or 0
+            d[j["res"]][1] += j["tirs"] or 0
+        d["diff"] += j["diff"] or 0
+        d["pim"] += j["pim"] or 0
+        d["n"] += j["n"] or 0
     cibles = [(n, d) for n, d in par.items() if d["L"][1] + d["W"][1] >= 30 and d["L"][1] and d["W"][1]]
     pour = sum(1 for _, d in cibles if d["L"][0] / d["L"][1] < d["W"][0] / d["W"][1])
     jd = (sum(d["L"][0] for _, d in cibles), sum(d["L"][1] for _, d in cibles))
@@ -455,6 +459,54 @@ def poisson_ic(k, n, z=1.96):
     return m, max(0.0, m - e), m + e
 
 
+# 30/11 : tout réglage du plan de jeu (lineup A) qui a varié est mesuré ; libellés : resume.md § Plan de jeu
+REGLAGES = {"tempo": ("tempo", ["lent", "normal", "rapide"]), "mentality": ("mentalité", ["défensive", "équilibrée", "offensive"]),
+            "aggression": ("agressivité", ["calme", "normale", "agressive"]), "puckPressure": ("pression sur le palet", ["légère", "normale", "forte"]),
+            "shiftLength": ("durée des présences", ["courte", "normale", "longue"]),
+            "pullGoalie1": ("retrait du gardien à 1 but", ["jamais", "parfois", "toujours"]),
+            "pullGoalie2": ("retrait du gardien à 2 buts", ["jamais", "parfois", "toujours"])}
+Q_PLAN = """
+select captured_at, body->0->'gameplan' as gp from silver.hn_api
+where route = '/team/:id/lineups' and endpoint like '%/50cf5f9e-4fb2-4469-9f57-e291fe5ce3cd/%' and body->0->>'id' = 'A'
+ and body->0 ? 'gameplan' order by captured_at"""
+
+
+def test_reglages(plans, matchs, requis=10):
+    """Chaque réglage de la lineup A PRO : matchs où il est fixé et prouvé (reglage_fixe), par valeur ; victoires (IC95), buts,
+    tirs et xG pour et contre par match. Verdict sur la part de victoires (intervalles de Wilson séparés), force adverse non corrigée.
+    plans : [(datetime, {clé: valeur})] ; matchs : Q_PRO_MATCHS (bp, tp, xp = nos buts, tirs, xG ; bo, te, xe = ceux de l'adversaire)."""
+    fixes, lignes_ = [], ["| réglage | valeur | matchs (fixé et prouvé) | victoires (IC95) | buts pour / contre | tirs pour / contre | xG pour / contre | confiance |",
+                          "|---|---|---|---|---|---|---|---|"]
+    for cle, (lib, noms) in REGLAGES.items():
+        releves = [(d, gp.get(cle)) for d, gp in plans if isinstance(gp, dict) and gp.get(cle) is not None]
+        if len({v for _, v in releves}) < 2:
+            fixes.append(f"{lib} ({noms[releves[-1][1]] if releves and isinstance(releves[-1][1], int) and releves[-1][1] < len(noms) else '?'})")
+            continue
+        groupes = {}
+        for m in matchs:
+            v = reglage_fixe(m["scheduled_at"], releves)
+            if v is not None and m.get("bo") is not None and m.get("bp") is not None:
+                groupes.setdefault(v, []).append(m)
+        stats = {}
+        for v in sorted(groupes):
+            g, n = groupes[v], len(groupes[v])
+            w = sum(1 for m in g if m.get("my_result") == "W")
+            stats[v] = (w, n)
+            s = lambda k: sum(m.get(k) or 0 for m in g) / n  # noqa: E731
+            nom = noms[v] if isinstance(v, int) and v < len(noms) else v
+            lignes_.append(f"| {lib} | {nom} | {n} | {pct(w, n)} ({ic(w, n)}) | {s('bp'):.2f} / {s('bo'):.2f} | {s('tp'):.1f} / {s('te'):.1f} | "
+                           f"{s('xp'):.2f} / {s('xe'):.2f} | {confiance(n, requis)} |")
+        if len(stats) >= 2:
+            (va, a), (vb, b) = sorted(stats.items(), key=lambda kv: -kv[1][1])[:2]
+            wa, wb = wilson(*a), wilson(*b)
+            meilleur = va if wa[0] > wb[1] else vb if wb[0] > wa[1] else None
+            ecart = (f"écart net : {noms[meilleur]} gagne plus" if meilleur is not None
+                     else f"indéterminé : n trop petit ({ic(*a)} contre {ic(*b)})")
+            lignes_.append(f"| {lib} | verdict | | {ecart} (victoires {noms[va]} contre {noms[vb]}) | | | | |")
+    lignes_.append("Réglages jamais changés (rien à mesurer, un test est à ouvrir) : " + (", ".join(fixes) if fixes else "aucun") + ".")
+    return lignes_
+
+
 def test_shift(releves, matchs, requis=10):
     """Test « shift length court » (C4 : échéance 10 matchs). Seuls les matchs PRO dont le réglage est fixé et prouvé (encadré
     par deux exports de lineups de même valeur) comptent. Mesure d'équipe (buts encaissés, arrêts) : la mesure par la L1 demande
@@ -499,7 +551,7 @@ def test_shift(releves, matchs, requis=10):
     return lignes_
 
 
-def rapport(ms, gardiens, joueurs, dsc, retirees=frozenset(), glace=None, jours=None, tous=None, gardiens_tous=None, shift=None):
+def rapport(ms, gardiens, joueurs, dsc, retirees=frozenset(), glace=None, jours=None, tous=None, gardiens_tous=None, shift=None, plans=None):
     """tous / gardiens_tous : toutes les observations (deux par match, autres clubs inclus, Q_TOUS) ; sans elles, l'ancien
     regroupement FRM+U21+U17. shift : (relevés, matchs PRO) du test « shift length court »."""
     pro = [m for m in ms if m["team_level"] == "PRO"]
@@ -527,6 +579,8 @@ def rapport(ms, gardiens, joueurs, dsc, retirees=frozenset(), glace=None, jours=
             txt.append(f"| {regle} | — | — | — | — | — | — | non mesurable : il manque {manque} | — |")
     if shift is not None:
         txt += ["", "Test « shift length court » (matchs PRO où le réglage est fixé)", *test_shift(*shift)]
+    if plans is not None and shift is not None:
+        txt += ["", "Réglages du plan de jeu PRO (lineup A) : matchs où chaque réglage est fixé et prouvé", *test_reglages(plans, shift[1])]
     if jours is not None:
         txt += ["", "Temps de glace par ligne (matchs PRO)", *temps_de_glace(glace or [], jours)]
     return "\n".join(txt)
@@ -535,11 +589,12 @@ def rapport(ms, gardiens, joueurs, dsc, retirees=frozenset(), glace=None, jours=
 def lire_tous():
     """Toutes les observations (Q_TOUS, Q_GARDIENS_TOUS) et les données du test shift (Q_SHIFT, Q_PRO_MATCHS)."""
     res = []
-    for q in (Q_TOUS, Q_GARDIENS_TOUS, Q_SHIFT, Q_PRO_MATCHS):
+    for q in (Q_TOUS, Q_GARDIENS_TOUS, Q_SHIFT, Q_PRO_MATCHS, Q_PLAN):
         cols, lignes = sqlmod.executer(q)
         res.append([dict(zip(cols, l)) for l in lignes])
-    tous, gardiens_tous, shift, pro = res
-    return tous, gardiens_tous, ([(r["captured_at"], r["shift"]) for r in shift], pro)
+    tous, gardiens_tous, shift, pro, plans = res
+    plans = [(r["captured_at"], json.loads(r["gp"]) if isinstance(r["gp"], str) else r["gp"]) for r in plans]
+    return tous, gardiens_tous, ([(r["captured_at"], r["shift"]) for r in shift], pro), plans
 
 
 # ---------------------------------------------------------------- études PRO (25/11) : gardiens, lignes et paires, unités spéciales
@@ -728,8 +783,8 @@ def main():
         print("\n".join(etudes_pro()))
         return 0
     glace, jours = lire_glace()
-    tous, gardiens_tous, shift = lire_tous()
-    print(rapport(*lire(), retirees=lire_retirees(), glace=glace, jours=jours, tous=tous, gardiens_tous=gardiens_tous, shift=shift))
+    tous, gardiens_tous, shift, plans = lire_tous()
+    print(rapport(*lire(), retirees=lire_retirees(), glace=glace, jours=jours, tous=tous, gardiens_tous=gardiens_tous, shift=shift, plans=plans))
     return 0
 
 
