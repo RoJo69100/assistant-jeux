@@ -9,13 +9,14 @@ description: Hockey Nation — que faire aujourd'hui : plan du jour en 5 blocs (
 
 But et règles : `docs/attentes/charte-hockeynation.md`. Faits du jeu : `docs/fiches/hockeynation/resume.md`. Cartes : `docs/decisions/cartes/hockeynation/composition.md` et `defaite.md`. Leçons : `outputs/hockeynation/learnings.md`. Temps de lecture : 7 minutes pour tout le jeu (fixé, ne pas le redemander).
 
-## Méthode (pas d'agent, quelques requêtes)
-0. Charge le skill `deja-fait` et lis `outputs/hockeynation/fait-AAAA-MM-JJ.md` du jour : ce qui est fait ne sort pas du plan.
-1. `select * from gold.hn_today` (jour de saison), `select * from gold.hn_daily_alerts order by prio` via `python -I pipelines/sql.py`.
-2. Les cinq blocs ci-dessous, dans cet ordre, **et rien d'autre**, rendus **en deux temps** :
+## Méthode (script d'abord, pas d'agent)
+1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_hockeynation.py --temps 1` (10 requêtes, environ 40 s ; lancer avec un délai de 150 s). **Affiche sa sortie telle quelle**, sans reformulation ni tableau de ton cru. Sur « actions » : `python -I pipelines/aujourdhui_hockeynation.py --temps 2`, affichée de même (30/11 : le plan fait à la main a coûté 25 requêtes et des erreurs).
+2. Le script lit lui-même `fait-AAAA-MM-JJ.md`, les vues gold et le registre du Match Engine ; les matchs lus partent de la veille du dernier passage. **Porte de fraîcheur** : si Roster ou Lineups PRO ont plus de 24 h en base, le temps 2 commence par « Étape 0 : exports à faire avant tout » et ne donne aucune saisie de lineup PRO ; un export déclaré fait mais absent de la base ne compte pas.
+3. Une ligne « Génère la fiche … » : lance la commande donnée, puis relance `--temps 2`. Ce qui suit décrit ce que le script calcule ; ne le refais à la main que si le script échoue (vue illisible), en le disant en tête.
+4. Les cinq blocs ci-dessous, dans cet ordre, **et rien d'autre**, rendus **en deux temps** :
    - **Temps 1 « Lire »** : blocs 1 (exports), 2 (scouts) et 3 (analyse des matchs). Il se termine par la ligne **« Dis "actions" pour passer au temps 2. »** ; aucune saisie n'est demandée avant.
    - **Temps 2 « Agir »** (sur « actions ») : blocs 4 (tactique PRO, si déclenchée) et 5 (entraînement). **Au plus 5 actions par message, une saisie à la fois** ; l'utilisateur dit « fait » pour passer à la suivante, et je donne alors la suivante (jamais la liste entière d'un coup).
-3. Aucune ligne transferts, finances ni Trade Center. Seule exception : si `silver.hn_cap_now` donne un cap space négatif (−30 % en match, `resume.md`), une ligne « 🟥 URGENT · plafond négatif ». Les échéances du calendrier restent dans `gold.hn_today` / `resume.md`, pas dans le plan.
+5. Aucune ligne transferts, finances ni Trade Center. Seule exception : si `silver.hn_cap_now` donne un cap space négatif (−30 % en match, `resume.md`), une ligne « 🟥 URGENT · plafond négatif ». Les échéances du calendrier restent dans `gold.hn_today` / `resume.md`, pas dans le plan.
 
 ## Les 5 blocs
 
