@@ -2,6 +2,13 @@
 
 Format : `Quand <déclencheur> → <action vérifiable>`. Classes et destinations : `docs/regles/triage.md`. Une règle déjà bloquée par un hook n'est pas répétée ici. Nouvelle règle apprise : une ligne ici, et son code si elle a déjà récidivé (classe E du triage).
 
+## Nouvelles (2026-11-30)
+N34. Quand un export arrive après un brief ou un plan du jour → je relance l'agent concerné (entraînement, tactique) sans attendre la demande, et je compare `max(captured_at)` au brief (BasketVibe).
+N35. Quand une donnée adverse manque (focus, tactique) → j'écris « inconnu » et je ne déduis aucun effet ; toute prévision cite sa donnée. RÉCIDIVE de E6 / erreur 54 : à monter dans `CLAUDE.md`, `hook à écrire`.
+N36. Quand un script du plan affiche « aucun » (achats, ventes) → il lit le brief du jour du domaine, pas une table seule ; table dont `max(date)` > 3 jours = « source périmée » (`pipelines/aujourdhui.py`).
+N37. Quand un agent n'a pas pu commiter (Bash limité) → la session principale commite ses fichiers avant la réponse.
+N38. Quand `lire_tout` renvoie une lecture en échec (panne base) → le plan n'est pas écrit et affiche « base indisponible », jamais « jamais exporté » (`pipelines/aujourdhui.py` l.1320, conception Opus).
+
 ## Nouvelles (2026-11-17, soir)
 N28. Quand je dis « fait / pas fait », ou cite un âge, un prix, un nom → `select max(captured_at)` par page_type et la valeur lues dans le même tour (BasketVibe). RÉCIDIVE (erreur 16) : `hook à écrire`.
 N29. Quand je donne un plafond d'enchère → prix lu le jour même, requête datée citée dans la ligne, sinon « prix à relire ».
