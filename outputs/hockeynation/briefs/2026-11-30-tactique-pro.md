@@ -1,6 +1,6 @@
 # Hockey Nation — fiche tactique PRO (Chomelix Cows) du 2026-11-30
 
-**Classement (relevé du 25/11 13:43)** : 5e de la conférence East, 23 points (9 V, 7 D, 5 prol.), 21 matchs joués, 9 restants ; ligne des playoffs (top 4) : 1 point(s) derrière la 4e place (Kocúrkovo HK Rakety, 24 pts, 21 matchs).
+**Classement (relevé du 30/11 22:22)** : 7e de la conférence East, 25 points (9 V, 9 D, 7 prol.), 25 matchs joués, 5 restants ; ligne des playoffs (top 4) : 5 point(s) derrière la 4e place (Kocúrkovo HK Rakety, 30 pts, 26 matchs).
 
 Prochain match : **01/12/2026 18:45 (heure de Paris)**, League, contre Essen Ravens. Verrouillage : **01/12/2026 17:45** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
@@ -88,8 +88,8 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | agressivité | calme | calme | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
 | pression sur le palet | normale | normale | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
 | durée des présences | courte (35-40 s) | courte (35-40 s) | garder : le test du registre ne montre aucun effet décelable (arrêts 89,8 % en court contre 88,6 % en référence) | moyenne |
-| retrait du gardien à 1 but | parfois | parfois | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
-| retrait du gardien à 2 buts | toujours | toujours | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
+| retrait du gardien à 1 but | parfois | parfois | garder la valeur du jeu ; étude des événements du 2026-11-30 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 3 égalisations sur 33 avec retrait (IC95 3%–24%) contre 5 sur 18 sans ; buts encaissés 0.39 contre 0.17 par match | faible |
+| retrait du gardien à 2 buts | toujours | toujours | garder la valeur du jeu ; étude des événements du 2026-11-30 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 1 égalisations sur 27 avec retrait (IC95 1%–18%) contre 0 sur 12 sans ; buts encaissés 0.52 contre 0.17 par match | faible |
 
 Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par type (jeu de puissance, infériorité à 4, infériorité à 3, 4 contre 4). Poids exacts des compétences dans les unités spéciales : non publiés (formules sourcées en tête du script `pipelines/fiche_tactique_hockeynation.py`).
 
