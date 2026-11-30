@@ -137,7 +137,7 @@ def composer(joueurs, en_place=None, fige=None):
         for (u, slot), nom in fige.items():  # cases gardées (PRO : joueur du jeu au-dessus du seuil d'END)
             if u in unites and nom in par_nom:
                 out[(u, slot)] = par_nom[nom]
-                charge[par_nom[nom]["id"]] = charge.get(par_nom[nom]["id"], 0) + 1
+                utilises.add(par_nom[nom]["id"])  # 30/11 : une case gardée compte comme prise (doublon Burns en 4 contre 4)
                 if type_ != "EXT":
                     nb_unites[par_nom[nom]["id"]] = nb_unites.get(par_nom[nom]["id"], 0) + 1
                 charge[par_nom[nom]["id"]] = charge.get(par_nom[nom]["id"], 0) + 1

@@ -51,7 +51,13 @@ def cas():
     i2 = ft.composer(js2, en_place)
     yield "égalité : le joueur déjà en place reste", i2[("PK4-1", "RD")]["nom"] in ("J 16", "J 15") and \
         (ft.valeur(i2[("PK4-1", "RD")], "PK") > ft.valeur(next(j for j in js2 if j["nom"] == "J 16"), "PK") or i2[("PK4-1", "RD")]["nom"] == "J 16")
-    corps = {"teams": [{"id": "a", "city": "A", "nickname": "x"}, {"id": "b", "city": "B", "nickname": "y"}],
+    # 30/11 : une case gardée (fige) compte comme prise ; Burns gardé en 4V4-1 LD revenait en 4V4-2 LD
+    fige = {("4V4-1", "LD"): "J 12"}
+    i3 = ft.composer(js, {("4V4-1", "LD"): "J 12"}, fige)
+    for type_, unites in (("PP", ("PP1", "PP2")), ("PK4", ("PK4-1", "PK4-2")), ("PK3", ("PK3-1", "PK3-2")), ("4V4", ("4V4-1", "4V4-2"))):
+        ids = [v["id"] for (u, _), v in i3.items() if u in unites]
+        yield f"case gardée : {type_}, un joueur une seule fois par type", len(ids) == len(set(ids))
+    corps = {"teams":[{"id": "a", "city": "A", "nickname": "x"}, {"id": "b", "city": "B", "nickname": "y"}],
              "groups": [{"title": "East", "standing": {"entries": [
                  {"id": f"t{k}", "pos": k + 1, "pts": 40 - 2 * k, "gp": 21, "won": 1, "lost": 1, "ot": 0} for k in range(4)] + [
                  {"id": "moi", "pos": 5, "pts": 33, "gp": 21, "won": 9, "lost": 7, "ot": 5}]}}]}

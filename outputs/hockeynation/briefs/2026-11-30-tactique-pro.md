@@ -73,7 +73,7 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | **4 contre 4, unité 2** | | | | |
 | 4V4-2 FW1 | Vladislav Papež | Vladislav Papež | SKA+PAS+SHO = 22, END 6 | moyenne |
 | 4V4-2 FW2 | Terrence Stone | Terrence Stone | SKA+PAS+SHO = 19, END 8 | moyenne |
-| 🔁 4V4-2 LD | Joakim Seppälä | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
+| 4V4-2 LD | Joakim Seppälä | Joakim Seppälä | SKA+PAS+SHO = 21, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | 4V4-2 RD | Vít Kabát | Vít Kabát | SKA+PAS+SHO = 19, END 2 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | **Gardien retiré** | | | | |
 | EXT FW1 | Paul Lubowitz | Paul Lubowitz | garder : le registre ne soutient aucun changement de cette case | moyenne |
