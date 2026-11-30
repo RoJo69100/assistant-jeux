@@ -4,7 +4,7 @@
 
 Prochain match : **01/12/2026 18:45 (heure de Paris)**, League, contre Essen Ravens. Verrouillage : **01/12/2026 17:45** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
-Lineup A lue dans l'export Lineups du 30/11 22:05. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 30/11 22:18. 🔁 = case à changer.
 
 PRO : seuls changent les réglages que le registre du Match Engine soutient (infériorité : confirmé sur 268 équipes-matchs) ; lignes, jeu de puissance, 4 contre 4 et plan de jeu gardent la saisie du jeu (aucune règle du registre ne soutient de changement ; durée des présences courte : aucun effet décelable, on garde).
 
@@ -49,12 +49,12 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | PP2 ANY | Soma Yokoyama | Soma Yokoyama | SHO+PAS+SKA = 17, END 9 | moyenne |
 | **Infériorité 1 (4 joueurs)** | | | | |
 | PK4-1 FW1 | Perry Spinka | Perry Spinka | DEF+CHK+SKA+PWR = 32, END 7 | moyenne |
-| 🔁 PK4-1 FW2 | Terrence Stone | Slava Blednov | DEF+CHK+SKA+PWR = 27, END 5 | moyenne |
+| PK4-1 FW2 | Slava Blednov | Slava Blednov | DEF+CHK+SKA+PWR = 27, END 5 | moyenne |
 | PK4-1 LD | Gerard Burns | Gerard Burns | DEF+CHK+SKA+PWR = 26, END 5 | moyenne |
 | PK4-1 RD | Thomas Marquardt | Thomas Marquardt | DEF+CHK+SKA+PWR = 27, END 7 | moyenne |
 | **Infériorité 2 (4 joueurs)** | | | | |
-| PK4-2 FW1 | Mason Flink | Mason Flink | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
-| 🔁 PK4-2 FW2 | Antonio Conte | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
+| 🔁 PK4-2 FW1 | Mason Flink | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
+| 🔁 PK4-2 FW2 | Alexander de Bruin | Mason Flink | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
 | PK4-2 LD | Poul Munk | Poul Munk | DEF+CHK+SKA+PWR = 26, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PK4-2 RD | Jukka Nokelainen | Jukka Nokelainen | DEF+CHK+SKA+PWR = 27, END 9 | moyenne |
 | **Infériorité à 3, unité 1** | | | | |
@@ -62,18 +62,18 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | PK3-1 LD | Gerard Burns | Gerard Burns | DEF+CHK+SKA+PWR = 26, END 5 | moyenne |
 | PK3-1 RD | Thomas Marquardt | Thomas Marquardt | DEF+CHK+SKA+PWR = 27, END 7 | moyenne |
 | **Infériorité à 3, unité 2** | | | | |
-| 🔁 PK3-2 FW | Mason Flink | Slava Blednov | DEF+CHK+SKA+PWR = 27, END 5 | moyenne |
-| 🔁 PK3-2 LD | Poul Munk | Joakim Seppälä | DEF+CHK+SKA+PWR = 29, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
+| PK3-2 FW | Slava Blednov | Slava Blednov | DEF+CHK+SKA+PWR = 27, END 5 | moyenne |
+| PK3-2 LD | Joakim Seppälä | Joakim Seppälä | DEF+CHK+SKA+PWR = 29, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PK3-2 RD | Jukka Nokelainen | Jukka Nokelainen | DEF+CHK+SKA+PWR = 27, END 9 | moyenne |
 | **4 contre 4, unité 1** | | | | |
 | 4V4-1 FW1 | Alexander de Bruin | Alexander de Bruin | SKA+PAS+SHO = 23, END 8 | moyenne |
 | 4V4-1 FW2 | Soma Yokoyama | Soma Yokoyama | SKA+PAS+SHO = 17, END 9 | moyenne |
-| 🔁 4V4-1 LD | Joakim Seppälä | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
+| 4V4-1 LD | Gerard Burns | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
 | 4V4-1 RD | Jukka Nokelainen | Jukka Nokelainen | SKA+PAS+SHO = 19, END 9 | moyenne |
 | **4 contre 4, unité 2** | | | | |
 | 4V4-2 FW1 | Vladislav Papež | Vladislav Papež | SKA+PAS+SHO = 22, END 6 | moyenne |
 | 4V4-2 FW2 | Terrence Stone | Terrence Stone | SKA+PAS+SHO = 19, END 8 | moyenne |
-| 4V4-2 LD | Gerard Burns | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
+| 🔁 4V4-2 LD | Joakim Seppälä | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
 | 4V4-2 RD | Vít Kabát | Vít Kabát | SKA+PAS+SHO = 19, END 2 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | **Gardien retiré** | | | | |
 | EXT FW1 | Paul Lubowitz | Paul Lubowitz | garder : le registre ne soutient aucun changement de cette case | moyenne |
@@ -95,7 +95,7 @@ Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par typ
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 60 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 13 exports Lineups.
+Base : 60 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 15 exports Lineups.
 
 **(a) Gardiens**
 
@@ -149,7 +149,7 @@ Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace
 | Conte | 60 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
-Réglages d'équipe sur 13 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
+Réglages d'équipe sur 15 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
 
 ## Annexe — composition idéale d'après le fit des postes (HYPOTHÈSE, non saisie)
 
