@@ -117,7 +117,6 @@ aucune défaite de ligue ou de coupe non analysée
 - Conseil C-144 à juger, échéance le 29/11 — Académie : signer Étienne Bourdon (SF 16, Solid, PS SF 43–53) plutôt que Cousin (SG 17, High, PS 40–50) ; projection PS au poste, milieu : à 16 entraînements Bourdon P5/P7 52,3/53,6 contre Cousin P8/P10 51,1/53,2 ; à 32 : 55,9/57,8 contre 55,8/58,4. Réglage à la signature : Athlétisme / Deux points [M§8.3, §4.2, M§7.1] — agent Entraînement, brief [outputs/basketvibe/briefs/2026-11-26-entrainement.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-11-26-entrainement.md) §. Remplace C-143 (Cousin non signé)
 - Conseil C-146 à juger, échéance le 29/11 — Bernard : garder Deux points / Athlétisme (saisi par l'utilisateur) ; PS C à 16 : 56,2 contre 56,3 pour 2PT/Déf (écart dans le bruit) ; C-142 caduc sur la secondaire
 - Conseil C-150 à juger, échéance le 29/11 — Règle de l'utilisateur : minutes de ligue pour les juniors académie (icône maison : Bourdon, Baron, Leclerc, Bernard), chiffrées à 200 par minute [M§10.1.3] et en expérience [M§5.4], en face du coût en PS au poste ; remplace « n'entre dans aucun cinq ». Chara legends 28/11 : Bourdon 24 min (Q2 SF, Q3 SG), +2,0 PS en Q3, +4 800
-- Revue de la semaine : à lire (outputs/basketvibe/revue-hebdo-2026-11-29.md)
 - Boucle d'apprentissage : 2 décisions à mesurer, 0 fait à relier
 
 ## Bloc 8 — Économie
