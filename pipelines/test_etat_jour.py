@@ -1155,6 +1155,8 @@ def cas_passage_30_11():
     _, txt, action = ej._autre_gabarit(ev, "fin", dt.datetime(2026, 11, 30, 19, 40), CFG)
     yield "30/11 : enchère décidée pas finie → action « pose l'enchère maximale 880 000 » avec le lien du brief", \
         action and "880 000" in txt and "Dorj Ulziisaikhan" in txt and "2026-11-30-transferts.md" in txt
+    import que_faire_blocs as qfb
+    yield "30/11 : l'enchère à poser est en catégorie Transferts, pas Question", qfb.CAT_ETAT.get("fin") == "transferts"
     yield "30/11 : brief match du jour lu (date)", bm == jour
     yield "30/11 : lien du brief Transferts du jour", "outputs/basketvibe/briefs/2026-11-30-transferts.md" in lien
     fiche = {"fichier": "2026-11-30-entrainement.md", "verdict": "changements à saisir : 11 réglages identiques. Rien à ressaisir."}
