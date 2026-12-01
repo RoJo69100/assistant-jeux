@@ -233,6 +233,10 @@ def porte_fraicheur():
                         e["age_h"], e["statut"] = 82, "🟧 à refaire"
                         r["v"] = json.dumps(e, ensure_ascii=False)
         return f
+    d = charger()
+    d["divers"] = None   # 01/12 : vue illisible (délai) affichée « absent de la base »
+    t2 = plan(d)["temps2"]
+    yield "porte : vue illisible dite illisible, jamais « absent de la base »", "absent de la base" not in t2 and "illisible" in t2
     frais = plan(charger())["temps2"]
     yield "porte : exports frais, pas d'étape 0", "Étape 0" not in frais
     for ecran in ("Lineups PRO", "Roster"):

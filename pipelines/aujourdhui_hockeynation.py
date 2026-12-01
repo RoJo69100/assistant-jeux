@@ -185,10 +185,11 @@ def porte_tactique(donnees):
     """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO. La base fait foi, pas le registre :
     le 30/11, un export déclaré fait n'était pas arrivé."""
     out = []
+    lisible = bool(donnees.get("divers"))   # 01/12 : une vue en délai dépassé n'est pas un export absent
     for nom, pourquoi in (("Roster", "forme, fatigue et effectif des 4 équipes"), ("Lineups PRO", "lignes en place, base de la fiche tactique")):
         e = next((v for v in divers(donnees, "export") if str(v.get("ecran", "")).startswith(nom)), None)
         if e is None:
-            out.append((nom, "absent de la base", pourquoi))
+            out.append((nom, "absent de la base" if lisible else "inconnu : état des exports illisible (délai), relance le script", pourquoi))
         elif float(e.get("age_h") or 0) > PORTE_TACTIQUE_H:
             out.append((nom, f"{e['age_h']} h (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')})", pourquoi))
     return out
