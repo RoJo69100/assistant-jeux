@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-01 10:53 -->
+<!-- généré le 2026-12-01 18:51 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 38, 2026-12-01)
 
-Dernière capture il y a 13 h
+Dernière capture il y a moins d'1 h
 
-Base : 346 Mo sur 500 (plan gratuit), croissance 4,7 Mo/jour sur 7 jours
+⚠ Base à 71 % de la limite (356 Mo sur 500, plan gratuit), croissance 4,7 Mo/jour sur 7 jours
 
 ## 1. Exports
 
@@ -24,18 +24,20 @@ Aucun export en retard parmi Roster, pages de match et Scouting.
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
-| FRM — expérience sans notre choix | match n° 25 du 2026-11-30 contre Brooklyn Yellow Jackets | Défaite | mérité, sur 25 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; défense en infériorité (but adverse en jeu de puissance) : pour |
-| FRM — expérience sans notre choix | match n° 26 du 2026-11-30 contre Vancouver Rockets FRM | Victoire | mérité, sur 25 matchs | aucune règle concernée |
+| FRM — expérience sans notre choix | match n° 25 du 2026-11-30 contre Brooklyn Yellow Jackets | Défaite | mérité, sur 55 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; défense en infériorité (but adverse en jeu de puissance) : pour |
+| FRM — expérience sans notre choix | match n° 26 du 2026-11-30 contre Vancouver Rockets FRM | Victoire | mérité, sur 55 matchs | aucune règle concernée |
+| PRO | match n° 26 du 2026-11-30 contre Palm Desert Phantoms | Défaite | indéterminé : xG absent de la page du match | défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
 
 | Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
 |---|---|---|---|---|
 | FRM — expérience sans notre choix | match n° 25 du 2026-11-30 contre Brooklyn Yellow Jackets | force relative : xG 2.40 contre 3.85 · hasard : écart non décelable · tactique non mesurable | non : xG 2.40 contre 3.85, tirs 24 contre 37 | non : volume contre nous dans 1 des 5 derniers matchs de ligue |
+| PRO | match n° 26 du 2026-11-30 contre Palm Desert Phantoms | xG absent · tactique non mesurable | indéterminé : xG absent | non : volume contre nous dans 3 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 158 sur 316 équipes-matchs ; D : nous 8.0 %, eux 13.2 % ; V : nous 13.2 %, eux 8.0 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.2–50.9 % contre IC95 49.1–51.8 %) (n = 158 sur 316 équipes-matchs ; D 49.6 % ; V 50.4 %)
-- PK plus bas en défaite : confirmé (n = 149 sur 316 équipes-matchs ; PK D 75.9 % (606 sup. adverses) ; PK V 87.2 % ; 18 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 158 sur 316 équipes-matchs ; D 88.0 % (IC95 87.0–88.8 %) ; V 92.3 %)
+- réalisation, pas volume : confirmé (n = 239 sur 478 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.6–50.8 % contre IC95 49.2–51.4 %) (n = 239 sur 478 équipes-matchs ; D 49.7 % ; V 50.3 %)
+- PK plus bas en défaite : confirmé (n = 230 sur 478 équipes-matchs ; PK D 75.5 % (1014 sup. adverses) ; PK V 87.0 % ; 18 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 239 sur 478 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
 Exports à faire aujourd'hui : aucun
@@ -44,7 +46,7 @@ Exports à faire aujourd'hui : aucun
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-01-tactique-pro.md) : test arrivé à échéance : plan de jeu à shift length court : 10 matchs de ligue (25 matchs joués depuis le 2026-10-29) ; test arrivé à échéance : réglages jeu de puissance et infériorité : 5 matchs de ligue (à valider) (24 matchs joués depuis le 2026-11-02) ; deux défaites de suite en ligue pour PRO |
+| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-01-tactique-pro.md) : test arrivé à échéance : plan de jeu à shift length court : 10 matchs de ligue (26 matchs joués depuis le 2026-10-29) ; test arrivé à échéance : réglages jeu de puissance et infériorité : 5 matchs de ligue (à valider) (25 matchs joués depuis le 2026-11-02) ; deux défaites de suite en ligue pour PRO |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
