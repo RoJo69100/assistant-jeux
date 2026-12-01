@@ -361,6 +361,12 @@ def fautes_jeu(text: str, n: str, jeu: str | None) -> list[str]:
             f.append("Hockey Nation : colonne « trou / à améliorer » interdite (VIDE, CONTRE-EMPLOI, À TRADER dans la case)")
         if "pour voir la liste" in n:
             f.append("Hockey Nation : « pour voir la liste » interdit — affiche le contenu de la vue")
+        # 01/12 (utilisateur) : tout changement de lineup ou de plan de jeu donne la fiche complète, cases à changer en rouge
+        saisie = any(norm(c[1]).startswith(("tactique", "composition")) and re.search(r"\b(mets|saisis|echange|remets|place)\b", norm(c[2]))
+                     for cols, lignes in tabs if [norm(x) for x in cols[:3]] == ["priorite", "categorie", "action"] for c in lignes if len(c) >= 3)
+        if saisie and not re.search(r"claude\.ai/artifact/|briefs/\d{4}-\d{2}-\d{2}-tactique-", text):
+            f.append("Hockey Nation : changement de lineup ou de plan de jeu sans la fiche complète — publie la fiche "
+                     "(cases à changer en rouge) et donne son lien")
     if jeu == "teamsoccer" and a_plan(text):
         f += [f"Team Soccer : club absent du plan ({c})" for c in TS_CLUBS if c not in n]
     if jeu == "sixzeroleague":

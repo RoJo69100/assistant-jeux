@@ -225,6 +225,12 @@ CAS = [
     ("bloc Plan de saison accepté", PLAN_SAISON, True),
     ("interdit après la fin du bloc Si", SI_PUIS_INTERDIT, False),
     ("interdit hors bloc", PLAN_OK + "\nOn verra plus tard.\n", False),
+    # 01/12 : « quand tu me dis de faire des changements tu me fais pas l'output ? » — une saisie Hockey Nation porte le lien de la fiche
+    ("Hockey Nation : changement de lineup sans lien de fiche refusé",
+     "Hockey Nation\n\n| Priorité | Catégorie | Action |\n|---|---|---|\n| 🟥 URGENT | Tactique | Supériorité 1, LW : mets Bélanger. |\n", False),
+    ("Hockey Nation : changement de lineup avec lien de fiche accepté",
+     "Hockey Nation\n\n| Priorité | Catégorie | Action |\n|---|---|---|\n| 🟥 URGENT | Tactique | Supériorité 1, LW : mets Bélanger "
+     "(fiche : https://claude.ai/artifact/4hd85sqzz5QiTv7vDnx4b3). |\n", True),
 ]
 
 if __name__ == "__main__":
