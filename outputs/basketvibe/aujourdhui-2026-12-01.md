@@ -1,14 +1,15 @@
-<!-- généré le 2026-12-01 19:10 -->
+<!-- généré le 2026-12-01 19:17 -->
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Composition | corrige la fiche du match de ligue contre Póvoa Riptide (02/12) : remplace Gimenez dans le cinq par un joueur reposé (pénalité fixée au coup d'envoi : réduire ses minutes ne la change pas) ([outputs/basketvibe/briefs/2026-11-30-tactique-povoa-riptide-02-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-11-30-tactique-povoa-riptide-02-12.md)) — ❌ Gimenez fatigue relevé 29,15 le 30/11, ≈ 22,7 au coup d'envoi (2 nuits de récupération), au-dessus de 22 ; ❌ écran : Gimenez minutes 12 (fiche 36) ; ❌ écran : Legrand minutes 36 (fiche 12) ; ❌ écran : Legrand rôle 4 (fiche 3) — échéance 02/12 19:45 — données de 0,1 h |
-| 🟧 IMPORTANT | Composition | agent tactique à lancer : fiche du match amical contre Hannover Gamblers (03/12) — échéance 03/12 07:45 — données de 0 h |
+| 🟥 URGENT | Composition | corrige l'écran du match amical contre Benyo Fighters (02/12) puis sauvegarde : mets l'agressivité 3 à tous les joueurs qui jouent ([outputs/basketvibe/briefs/2026-12-01-tactique-amical.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-01-tactique-amical.md)) — ❌ E1 non uniforme : Baron, Bernard, Bonnet, Bourdon, Boyer, Fournier, Gimenez, Leclerc, Legrand hors de l'agressivité 3 — échéance 02/12 07:45 — données de 23,8 h |
+| 🟥 URGENT | Composition | corrige l'écran du match de ligue contre Póvoa Riptide (02/12) puis sauvegarde : mets minutes de Boyer à 12 ; mets minutes de Gimenez à 0 ; mets focus offensif de Gimenez à 3 ([outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md)) — ❌ écran : Boyer minutes 0 (fiche 12) ; ❌ écran : Gimenez minutes 12 (fiche 0) ; ❌ écran : Gimenez focus offensif 4 (fiche 3) — échéance 02/12 19:45 — données de 0,2 h |
 | 🟧 IMPORTANT | Transferts | revente : Ethan Berger (PG, 19 ans, note 46,1), enchère max 753 712, à 150 000 (export du Marché de 0 h) ; médiane du poste 1 010 000, fourchette 90 000 à 6 050 182 ; REVENTE (n'entre pas dans le cinq) : revente nette 942 140 = médiane 1 010 000 × 0,95 − salaire 17 360 × 1 sem. ; marge 188 428 à l'enchère max, 792 140 au prix actuel ; max = min(revente nette / 1,25, capacité 1 032 813 − salaire 17 360) ; fin 01/12 21:15 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police |
 | 🟧 IMPORTANT | Transferts | revente : Branko Dabić (PG, 30 ans, note 50), enchère max 48 472, à 45 000 (export du Marché de 0 h) ; médiane du poste 85 000, fourchette 251 à 360 000 ; REVENTE (n'entre pas dans le cinq) : revente nette 60 590 = médiane 85 000 × 0,95 − salaire 20 160 × 1 sem. ; marge 12 118 à l'enchère max, 15 590 au prix actuel ; max = min(revente nette / 1,25, capacité 1 032 813 − salaire 20 160) ; fin 01/12 19:46 — proposition seulement (règle 2) |
 | 🟧 IMPORTANT | Transferts | pas d'enchère avant le test ; Police : ne pas acheter — tester le potentiel (25 000) : Jae-min Ma (SG, 18 ans, 193 cm, note 45,7), fin 01/12 21:46 ; taille dans la plage du poste (règle de signature d'académie) ; seul « High » justifie une enchère (au plus 1 test et 25 000 par jour) — proposition seulement (règle 2) |
 | 🟧 IMPORTANT | Export | exporte l'historique global des transferts — export de 31 h |
+| 🟧 IMPORTANT | Export | exporte le calendrier (page Amicaux) : aucun amical connu pour demain — export de 0 h |
 | 🟩 SUIVI | Transferts | Ventes : aucune à proposer (11 joueurs évalués, en rotation : 9 ; « ne pas vendre » de la police : 1 ; jeune de 16 à 18 ans sans test Low ou Decent : 1) |
 | 🟩 SUIVI | Composition | 🟩 info : Richard fatigue relevé 25,7 le 30/11, ≈ 19,9 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
 | 🟩 SUIVI | Composition | 🟩 info : Bonnet fatigue relevé 27,33 le 30/11, ≈ 21,2 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
@@ -17,9 +18,7 @@
 
 ## Bloc 2 — Composition de l'amical
 
-Amical contre Benyo Fighters (mer. 02/12), heure limite du verrou 07:45
-
-composition de l'amical en préparation
+Amical de demain : inconnu : calendrier de 0 h, à refaire
 
 ## Bloc 4 — Transferts
 
@@ -55,25 +54,25 @@ composition de l'amical en préparation
 
 | Nom | Poste | Âge | Note | Prix actuel | Médiane de la case | Plafond | Fin | Gain pour mon cinq | Achetable |
 |---|---|---|---|---|---|---|---|---|---|
-| Luan Kadriu | PF | 16 | 46,9 | 5 000 000 | 1 010 000 | 1 010 000 | dans 0,3 h | -14,3 | non (prix au-dessus de la médiane de la case) |
-| Branko Dabić | PG | 30 | 50,0 | 45 000 | 61 000 | 61 000 | dans 0,6 h | -7,0 | oui |
-| Algot Pettersson | SF | 31 | 49,5 | 100 000 | 10 125 | 10 125 | dans 1,2 h | -11,6 | non (prix au-dessus de la médiane de la case) |
-| Hugo Muñoz | PG | 28 | 56,7 | 1 060 000 | 1 010 000 | 1 010 000 | dans 1,8 h | -0,6 | non (prix au-dessus de la médiane de la case) |
-| Ethan Berger | PG | 19 | 46,1 | 150 000 | 1 010 000 | 1 010 000 | dans 2,1 h | -11,1 | oui |
-| Umberto Neri | PF | 28 | 58,2 | 1 250 000 | 1 010 000 | 1 010 000 | dans 2,1 h | -1,1 | non (prix au-dessus de la médiane de la case) |
-| Dovydas Anužis | SF | 30 | 41,0 | 1 000 | 751 | 751 | dans 2,1 h | -19,9 | non (prix au-dessus de la médiane de la case) |
-| Direk Chantarasak | SF | 31 | 49,6 | 10 000 | 10 125 | 10 125 | dans 2,4 h | -10,9 | oui |
-| Aiden Benson | SG | 18 | 41,1 | 5 500 | 360 000 | 95 000 | dans 2,5 h | -16,0 | oui |
-| Sang-woo Kwak | SG | 17 | 39,6 | 300 000 | 53 000 | 53 000 | dans 2,5 h | -18,1 | non (prix au-dessus de la médiane de la case) |
-| Jae-min Ma | SG | 18 | 45,7 | 1 000 000 | 1 010 000 | 1 010 000 | dans 2,6 h | -15,0 | oui |
-| Jarosław Kapusta | PG | 30 | 45,5 | 10 | 10 125 | 241 | dans 2,6 h | -10,3 | oui |
-| Mateo Vergara | SG | 16 | 40,3 | 300 000 | 360 000 | 360 000 | dans 2,9 h | -17,6 | oui |
-| Alexandre Pauwels | PF | 17 | 41,5 | 590 000 | 360 000 | 360 000 | dans 3,4 h | -19,3 | non (prix au-dessus de la médiane de la case) |
-| Avinoam Asulin | PF | 27 | 59,3 | 1 300 000 | 1 010 000 | 1 010 000 | dans 3,4 h | +5,0 | non (prix au-dessus de la médiane de la case) |
-| Baldomero Roldán | PG | 26 | 42,7 | 100 000 | 1 000 | 1 000 | dans 3,7 h | -14,7 | non (prix au-dessus de la médiane de la case) |
-| Anthony Rodríguez | PG | 31 | 47,0 | 1 000 | 10 125 | 10 125 | dans 3,8 h | -10,0 | oui |
-| Fryderyk Kolenda | SG | 20 | 47,3 | 666 666 | 1 010 000 | 1 010 000 | dans 4,1 h | -9,3 | oui |
-| Raphaël Klein | PG | 17 | 40,5 | 500 000 | 360 000 | 360 000 | dans 4,2 h | -17,5 | non (prix au-dessus de la médiane de la case) |
+| Luan Kadriu | PF | 16 | 46,9 | 5 000 000 | 1 010 000 | 1 010 000 | dans 0,2 h | -14,3 | non (prix au-dessus de la médiane de la case) |
+| Branko Dabić | PG | 30 | 50,0 | 45 000 | 61 000 | 61 000 | dans 0,5 h | -7,0 | oui |
+| Algot Pettersson | SF | 31 | 49,5 | 100 000 | 10 125 | 10 125 | dans 1,1 h | -11,6 | non (prix au-dessus de la médiane de la case) |
+| Hugo Muñoz | PG | 28 | 56,7 | 1 060 000 | 1 010 000 | 1 010 000 | dans 1,7 h | -0,6 | non (prix au-dessus de la médiane de la case) |
+| Umberto Neri | PF | 28 | 58,2 | 1 250 000 | 1 010 000 | 1 010 000 | dans 1,9 h | -1,1 | non (prix au-dessus de la médiane de la case) |
+| Ethan Berger | PG | 19 | 46,1 | 150 000 | 1 010 000 | 501 125 | dans 2,0 h | -11,1 | oui |
+| Dovydas Anužis | SF | 30 | 41,0 | 1 000 | 751 | 751 | dans 2,0 h | -19,9 | non (prix au-dessus de la médiane de la case) |
+| Aiden Benson | SG | 18 | 41,1 | 5 500 | 360 000 | 95 000 | dans 2,3 h | -16,0 | oui |
+| Direk Chantarasak | SF | 31 | 49,6 | 10 000 | 10 125 | 10 125 | dans 2,3 h | -10,9 | oui |
+| Sang-woo Kwak | SG | 17 | 39,6 | 300 000 | 53 000 | 53 000 | dans 2,4 h | -18,1 | non (prix au-dessus de la médiane de la case) |
+| Jarosław Kapusta | PG | 30 | 45,5 | 10 | 10 125 | 241 | dans 2,4 h | -10,3 | oui |
+| Jae-min Ma | SG | 18 | 45,7 | 1 000 000 | 1 010 000 | 1 010 000 | dans 2,5 h | -15,0 | oui |
+| Mateo Vergara | SG | 16 | 40,3 | 300 000 | 360 000 | 360 000 | dans 2,8 h | -17,6 | oui |
+| Alexandre Pauwels | PF | 17 | 41,5 | 590 000 | 360 000 | 360 000 | dans 3,2 h | -19,3 | non (prix au-dessus de la médiane de la case) |
+| Avinoam Asulin | PF | 27 | 59,3 | 1 300 000 | 1 010 000 | 1 010 000 | dans 3,2 h | +5,0 | non (prix au-dessus de la médiane de la case) |
+| Baldomero Roldán | PG | 26 | 42,7 | 100 000 | 1 000 | 1 000 | dans 3,6 h | -14,7 | non (prix au-dessus de la médiane de la case) |
+| Anthony Rodríguez | PG | 31 | 47,0 | 1 000 | 10 125 | 10 125 | dans 3,7 h | -10,0 | oui |
+| Fryderyk Kolenda | SG | 20 | 47,3 | 666 666 | 1 010 000 | 1 010 000 | dans 4,0 h | -9,3 | oui |
+| Raphaël Klein | PG | 17 | 40,5 | 500 000 | 360 000 | 360 000 | dans 4,1 h | -17,5 | non (prix au-dessus de la médiane de la case) |
 
 **Offres et ventes du jour (mêmes lignes que l'état par événement)**
 
@@ -102,7 +101,7 @@ composition de l'amical en préparation
 
 - Acheter un SG de note ≥ 53,3 : aucune annonce au poste SG dans le Marché du 01/12 (annonces encore ouvertes de l'export) — poste SG : profondeur 2, PS moyen 47.9
 - Vendre Étienne Bourdon : police d'abord : python pipelines/dossier.py basketvibe vente
-- Enchère sur Ethan Berger (PG, PS 46.1) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 01/12 ; page du Marché de 0 h : le prix a pu monter
+- Enchère maximale 501 125 sur Ethan Berger (PG, PS 46.1) — plafond de revente (95 % du p25) ; prix à l'export 150 000 ; fin 01/12 ; marge de revente p25 351 125 ; page du Marché de 0 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
 - Enchère maximale 95 000 sur Aiden Benson (SG, PS 41.1) — plafond de revente (95 % du p25) ; prix à l'export 5 500 ; fin 01/12 ; marge de revente p25 89 500 ; page du Marché de 0 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
 - Enchère maximale 241 sur Jarosław Kapusta (PG, PS 45.5) — plafond de revente (95 % du p25) ; prix à l'export 10 ; fin 01/12 ; marge de revente p25 231 ; page du Marché de 0 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
 
@@ -130,14 +129,15 @@ prochaine hypothèse : E1 — agressivité défensive, uniforme sur nos cinq
 
 ## Bloc 7 — Analyse détaillée
 
-aucune défaite de ligue ou de coupe non analysée
+vue dernier_officiel illisible
 - Conseil C-176 à juger, échéance le 01/12 — Transferts : ne vendre ni Boyer ni Baron ; enchère maximale 880 000 sur Dorj Ulziisaikhan (C 25 ans, PS 55,5, 500 000, 0 enchère, fin 01/12 Paris), motif amélioration (+2,6 sur Fournier PF 52,8, Lefebvre passe PF), proposée, non posée sans accord ; Soro abandonné (1 113 525 > capacité 1 015 413) — agent Transferts, brief [outputs/basketvibe/briefs/2026-11-30-transferts.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-11-30-transferts.md)
+- il me manque dernier_officiel (erreur SQL (https 500) : canceling statement due to statemen) — export page du dernier match
 - Boucle d'apprentissage : 2 décisions à mesurer, 0 fait à relier
 
 ## Bloc 8 — Économie
 
 carte de faisabilité du 10/11 : 2 prix : PS et âge : faisable maintenant ; 2 prix : poste : dans 334 jours ; 4a rendement d'un achat-revente (marché) : faisable maintenant ; 4b usage de notre argent et rendement : bloquée par : une seule équipe observée (aucun export connu ne la lève)
-- finances : seuil non atteint (résultat hebdo estimé +159 746, la réduction de charges commence sous 0)
+- vue gold.bv_finance_health illisible
 
 ## Bloc 9 — Académie, personnel, entraînement
 
