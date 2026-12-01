@@ -136,6 +136,12 @@ def reglages():
     except TypeError:
         ok = False
     yield "registre : joueur aux cases vides sans plantage", ok
+    try:   # 01/12 : pages de la saison 26 sans xG
+        me.evaluer([dict(m, xn=None, xe=None) if i == 0 else m for i, m in enumerate(MS)], GARDIENS, JOUEURS, DSC)
+        ok = True
+    except TypeError:
+        ok = False
+    yield "registre : match sans xG sans plantage", ok
     yield "réglages : tempo jamais changé, nommé", "jamais changés" in t and "tempo" in t.split("jamais changés", 1)[1]
 
 

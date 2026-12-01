@@ -280,13 +280,13 @@ def evaluer(ms, gardiens, joueurs, dsc, equipe="PRO", complet=True, tous_types=F
                          f"PP {pct(buts, att)} ({ic(buts, att)}) ; buts SH encaissés {sum(m['shge'] for m in s27)} ; PP ligue toute base {pct(sum(m['ppgn'] for m in lu(ligue)), sum(m['ppn'] for m in lu(ligue)))} ; pour = buts, contre = supériorités sans but",
                          equipe, v=v_seuil(buts, att, SEUIL_PP, "au-dessus")))
     # L-015 / L-017 xG
-    xd = [m for m in defaites if m["xn"] > m["xe"]]
+    xd = [m for m in defaites if m["xn"] is not None and m["xe"] is not None and m["xn"] > m["xe"]]   # 01/12 : sans xG écarté
     pour = sum(1 for m in xd if m["tn"] and m["te"] and m["bn"] / m["tn"] < m["bo"] / m["te"])
     rn = (sum(m["bn"] for m in xd), sum(m["tn"] for m in xd))
     re_ = (sum(m["bo"] for m in xd), sum(m["te"] for m in xd))
     out.append(ligne("L-015 xG pour nous, réussite contre nous (défaites)", len(xd), pour, len(xd) - pour, 10,
                      f"{len(xd)} défaites sur {len(defaites)} avec xG nous > eux ; réussite nous {pct(*rn)}, eux {pct(*re_)}", equipe, v=v_ecart(rn, re_)))
-    xs = [m for m in s27 if m["xn"] > m["xe"]]
+    xs = [m for m in s27 if m["xn"] is not None and m["xe"] is not None and m["xn"] > m["xe"]]
     pour = sum(1 for m in xs if m["my_result"] == "L")
     if propres:
         out.append(ligne("L-017 S27 : xG positif et résultat négatif", len(xs), pour, len(xs) - pour, 10,
@@ -701,9 +701,9 @@ def etude_unites(joueurs, releves, pp):
                 continue
             js = [m["j"][i] for i in ids]
             s = stats.setdefault((u, ids), {"toi": [], "diff": [], "tirs": 0, "te": 0})
-            s["toi"].append(sum(j["toi"] for j in js) / len(js))
-            s["diff"].append(sum(j["diff"] for j in js) / len(js))
-            s["tirs"] += sum(j["tirs"] for j in js)
+            s["toi"].append(sum(j["toi"] or 0 for j in js) / len(js))
+            s["diff"].append(sum(j["diff"] or 0 for j in js) / len(js))
+            s["tirs"] += sum(j["tirs"] or 0 for j in js)
             s["te"] += m["te"] or 0
     actuel = releves[-1][1] if releves else {}
     out = ["| Unité (composition en vigueur) | matchs prouvés | temps de glace / match | +/- moyen / match (IC95) | part des tirs de l'équipe (IC95) | décision |",
