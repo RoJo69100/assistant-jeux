@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-01 18:51 -->
+<!-- généré le 2026-12-01 18:56 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 38, 2026-12-01)
 
 Dernière capture il y a moins d'1 h
