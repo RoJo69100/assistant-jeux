@@ -255,6 +255,8 @@ def moyennes(ms, gardiens_par_match, exclu):
 def juge_match(m, comparaison, gardien):
     """(mérité, pouvait-on gagner, changer la structure, échelle) en mots, avec n et intervalle (H3a, H3b)."""
     gb, gt, ga, gs, n = comparaison
+    if m.get("xn") is None or m.get("xe") is None:   # 01/12 : page sans xG (ancienne ou match en cours)
+        return "indéterminé : xG absent de la page du match", "indéterminé : xG absent", "non : pas de mesure", "xG absent · tactique non mesurable"
     if not n or not gt:
         return "indéterminé : aucun autre match de ligue de l'équipe cette saison", "indéterminé : aucun match de comparaison", "non : pas de comparaison", "composition non lue · tactique non mesurable"
     r_moy = gb / gt
@@ -356,7 +358,7 @@ def bloc_matchs(donnees, jour, depuis, debut_saison):
         regles = regles_du_match(d, gardiens.get(j["game_id"]))
         tableau.append((etiquette, numero, res, merite, " ; ".join(regles) if regles else "aucune règle concernée"))
         if j["my_result"] == "L":
-            derniers = sorted(saison_ligue[eq] or saison[eq], key=lambda m: str(m["jour"]))[-5:]
+            derniers = sorted([m for m in (saison_ligue[eq] or saison[eq]) if m.get("xn") is not None and m.get("xe") is not None], key=lambda m: str(m["jour"]))[-5:]   # 01/12 : sans xG écarté
             contre_nous = sum(1 for m in derniers if m["xn"] < m["xe"])
             changer = (f"oui : volume contre nous dans {contre_nous} des {len(derniers)} derniers matchs de ligue"
                        if gagner.startswith("non") and contre_nous >= 3 else

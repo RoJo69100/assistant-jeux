@@ -212,6 +212,16 @@ def h7():
     yield "H7 : un délai réseau donne une vue illisible, jamais un arrêt", all(v is None for v in d.values()) and len(err) == len(hn.REQUETES)
 
 
+def xg_absent():
+    """01/12 : une page de match sans xG (page ancienne ou match en cours) faisait planter le plan."""
+    m = {"xn": None, "xe": None, "bn": 2, "tn": 30, "te": 35, "my_result": "L"}
+    try:
+        r = hn.juge_match(m, (60, 600, 500, 550, 10), None)
+        yield "xG absent : pas de plantage, verdict indéterminé", r[0].startswith("indéterminé")
+    except TypeError:
+        yield "xG absent : pas de plantage, verdict indéterminé", False
+
+
 def porte_fraicheur():
     """30/11 : la fiche PRO a été calculée sur la lineup du 27/11 ; Lineups PRO ou Roster de plus de 24 h = étape 0, pas de tactique."""
     def vieillir(ecran):
@@ -252,7 +262,7 @@ def depuis_passage():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
