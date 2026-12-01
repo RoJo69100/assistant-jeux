@@ -1,18 +1,18 @@
 {
- "jour": "2026-11-30",
- "matchs": 158,
- "evenements": 29770,
+ "jour": "2026-12-01",
+ "matchs": 166,
+ "evenements": 31079,
  "verdicts": {
   "pullGoalie1": {
    "valeur": null,
    "confiance": "faible",
-   "raison": "indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 3 égalisations sur 33 avec retrait (IC95 3%–24%) contre 5 sur 18 sans ; buts encaissés 0.39 contre 0.17 par match"
+   "raison": "indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 3 égalisations sur 37 avec retrait (IC95 3%–21%) contre 5 sur 19 sans ; buts encaissés 0.35 contre 0.16 par match"
   },
   "pullGoalie2": {
    "valeur": null,
    "confiance": "faible",
-   "raison": "indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 1 égalisations sur 27 avec retrait (IC95 1%–18%) contre 0 sur 12 sans ; buts encaissés 0.52 contre 0.17 par match"
+   "raison": "indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 1 égalisations sur 28 avec retrait (IC95 1%–18%) contre 0 sur 14 sans ; buts encaissés 0.50 contre 0.14 par match"
   }
  },
- "penalite_buts": 0.189
+ "penalite_buts": 0.186
 }
