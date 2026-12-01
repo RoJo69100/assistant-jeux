@@ -27,3 +27,17 @@ retours d'expérience, à tester, jamais des règles.
   mon équipe s'effondre » [heymelo27 2026-05-21] : avis opposés, aucun chiffre.
 - Le gardien pèse peu sur le % d'arrêts (45 OVR à 88,9 % contre 80 OVR à 89,6 %). [beanz6969 2026-03-26]
 - Les amicaux (exhibition) servent à essayer des réglages. [krusher_kev 2026-10-05]
+
+### Joueurs avant 2025 (lu le 2026-12-01 : 130 messages de plus de 60 caractères, filtre plan de jeu / moteur ; moteur plus ancien)
+- Tempo rapide : demande du patinage (SKA), et du passing pour bien lancer l'attaque [c0ntrail 2022-07-29 ; doomsdayvhl 2023-02-12] ;
+  tempo lent en début de match pour garder de l'énergie [kubko14 2022-11-14].
+- Durée des présences **par ligne** : raccourcir celle des lignes à faible endurance (4e ligne, 3e paire), les autres jouent plus
+  [erzac, kubko14 2022-11-14] — rejoint l'officiel (d0ghouse 2022-07-29).
+- Agressivité en supériorité : 1 à 3 buts encaissés en infériorité adverse par match [initialdd 2023-02-22] ; agressivité basse :
+  environ 1 pénalité par match [bfine 2023-01-25].
+- Pression sur le palet basse pour les unités à défense faible, réglée par ligne [rjs_lu_ridware_rangers 2024-12-19/20] ; la pression
+  irait avec le talent Power et la discipline [mr.president13 2023-11-28].
+- Mentalité défensive : moins de tirs pour, sans défense meilleure [kenvald 2022-07-03, premier mois du plan de jeu].
+- Des instructions contradictoires : la dernière de la liste gagne (officiel, voir `07-…`). Retrait du gardien à 2 buts : remontées
+  rares mais réelles [jakobii 2023-03-01, thisseemsfishy 2023-03-01].
+Non lus : les messages courts (60 caractères ou moins) et ceux qui ne parlent que de supériorité/infériorité, xG ou « tactic » sans réglage.
