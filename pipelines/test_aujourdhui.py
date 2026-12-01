@@ -564,6 +564,26 @@ def cas_echec_bruyant():
         code_ok = auj.ecrire_instantane(f, "nouveau", {}, 4)
         yield "phase 0 : échec massif, instantané conservé, code ≠ 0", code != 0 and garde == "ancien"
         yield "phase 0 : lecture normale, instantané écrit, code 0", code_ok == 0 and f.read_text(encoding="utf-8") == "nouveau"
+    # 01/12 21:55 : 19 requêtes sur 66 expirées → lignes fausses affichées (Robert/Cousin à signer, « aucun amical demain »).
+    # Règle : une requête en échec après relance = aucune ligne de décision, seulement l'erreur.
+    texte, code_e = auj.sortie_plan("| 🟧 IMPORTANT | Académie/Draft | signe Oscar Robert |", {"fatigue_roster": "TimeoutError"}, 66)
+    yield "01/12 : une requête en échec = plan non affiché, code ≠ 0", \
+        code_e != 0 and "Robert" not in texte and "fatigue_roster" in texte and "plan non affiché" in texte.lower()
+    texte_ok, code_ok2 = auj.sortie_plan("| 🟩 SUIVI | Transferts | x |", {}, 66)
+    yield "01/12 : aucune requête en échec = plan affiché, code 0", code_ok2 == 0 and texte_ok == "| 🟩 SUIVI | Transferts | x |"
+    appels = []
+
+    def executer_instable(sql):
+        appels.append(sql)
+        if len(appels) == 1:
+            raise TimeoutError("lecture expirée")
+        return (["n"], [[1]])
+    d, e = {"a": None}, {"a": "TimeoutError"}
+    auj.relire_echecs(executer_instable, d, e, {"a": "select 1"})
+    d2, e2 = {"a": None}, {"a": "TimeoutError"}
+    auj.relire_echecs(executer_instable, d2, e2, {"a": "select 1"})
+    yield "01/12 : une requête expirée est relue une fois ; réussie, elle sort des erreurs", \
+        "a" in e and e2 == {} and d2["a"] == (["n"], [[1]])
     racine = Path(auj.__file__).resolve().parent.parent
     yield "phase 0 : PyYAML dans requirements.txt", "pyyaml" in (racine / "requirements.txt").read_text(encoding="utf-8").lower()
     dc = (racine / "pipelines" / "deps_cloud.py").read_text(encoding="utf-8")

@@ -350,6 +350,30 @@ def echec_massif(erreurs, n) -> bool:
     return n > 0 and (len(erreurs) / n > SEUIL_ECHEC or any(c in erreurs for c in CRITIQUES))
 
 
+def relire_echecs(executer, donnees, erreurs, requetes) -> None:
+    """01/12 : chaque requête en échec est relue une fois, à la suite (une base lente expire en parallèle) ; réussie, elle sort des erreurs."""
+    for nom in list(erreurs):
+        if nom not in requetes:
+            continue
+        try:
+            donnees[nom] = executer(requetes[nom])
+            del erreurs[nom]
+        except SystemExit as e:
+            erreurs[nom] = str(e)
+        except Exception as e:  # noqa: BLE001 - l'échec reste listé
+            erreurs[nom] = f"{type(e).__name__}: {e}"
+
+
+def sortie_plan(affichage, erreurs, n):
+    """01/12 21:55 (règle de l'utilisateur) : une requête encore en échec après relance = aucune ligne de décision.
+    Une donnée manquante fabrique de fausses lignes (prospect déjà consommé, « aucun amical demain ») : on n'affiche que l'erreur."""
+    if not erreurs:
+        return affichage, 0
+    noms = ", ".join(sorted(erreurs))
+    return (f"## Plan non affiché — base en échec\n\n{len(erreurs)} requêtes sur {n} en échec après une relance : {noms}.\n"
+            "Aucune décision n'est affichée : une donnée manquante produit de fausses lignes. Relance le script quand la base répond.\n"), 2
+
+
 def ecrire_instantane(fichier, texte, erreurs, n) -> int:
     """Écrit l'instantané du jour, sauf échec massif : l'ancien fichier est conservé et le code retour vaut 2 (échec bruyant)."""
     if echec_massif(erreurs, n):
@@ -1583,7 +1607,17 @@ def main() -> int:
     debut = time.time()
     sqlmod = charger_sql()
     donnees, erreurs, n = lire_tout(sqlmod.executer, a.jour)
+    relire_echecs(sqlmod.executer, donnees, erreurs,
+                  {k: (REJEU[k].format(jour=a.jour) if a.jour else REQUETES[k]) for k in erreurs if not a.jour or k in REJEU})
     sys.stdout.reconfigure(encoding="utf-8")
+    if erreurs:  # 01/12 : aucun plan sur données incomplètes ; l'instantané de la veille est conservé
+        texte, code = sortie_plan("", erreurs, n)
+        print(texte)
+        for k in sorted(erreurs):
+            print(f"- {k} : {erreurs[k][:160]}")
+        if not a.maintenant:
+            journaliser(a.jour or "aujourd'hui", time.time() - debut, n, ref)
+        return code
     fait = lire_fait(jour)
     S = lire_sources(donnees, jour)
     affichage, rendu = rendre_jour(plan(donnees, erreurs, jour, maintenant, fait, S), donnees, erreurs, jour, maintenant, S, fait=fait)
