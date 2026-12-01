@@ -16,3 +16,4 @@ Ce fichier est un index : le contenu est dans `references/`. Lis seulement la se
 | `references/05-vues.md` | Vues |
 | `references/06-mises-a-jour-v-20261029-8-9.md` | [Veille 2026-10-29] Mises à jour (V-20261029-8, -9) |
 | `references/07-condition-plan-de-jeu-plafond-amicaux-v.md` | [Veille intégrale 2026-10-29] Condition, plan de jeu, plafond, amicaux (V-A-5 à A-7, A-21, V-B-3, V-C-13) |
+| `references/08-plan-de-jeu-retours-communaute.md` | [Discord 2026-12-01] Plan de jeu : officiel et retours de joueurs (PP, agressivité, mentalité) |
