@@ -1,13 +1,12 @@
-<!-- généré le 2026-12-01 18:56 -->
-# Hockey Nation — temps 1 : Lire (jour de saison 38, 2026-12-01)
-
-Dernière capture il y a moins d'1 h
-
-⚠ Base à 71 % de la limite (356 Mo sur 500, plan gratuit), croissance 4,7 Mo/jour sur 7 jours
+<!-- généré le 2026-12-01 19:47 -->
+# Hockey Nation — temps 1 : Lire (jour de saison ?, 2026-12-01)
 
 ## 1. Exports
 
-Aucun export en retard parmi Roster, pages de match et Scouting.
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de PRO (2026-12-01, Essen Ravens) |
+| 🟧 IMPORTANT | Export | Exporte Training (journal d'entraînement plus vieux que le dernier changement : PRO, FRM) |
 
 ## 2. Scouts
 
@@ -27,6 +26,7 @@ Aucun export en retard parmi Roster, pages de match et Scouting.
 | FRM — expérience sans notre choix | match n° 25 du 2026-11-30 contre Brooklyn Yellow Jackets | Défaite | mérité, sur 55 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; défense en infériorité (but adverse en jeu de puissance) : pour |
 | FRM — expérience sans notre choix | match n° 26 du 2026-11-30 contre Vancouver Rockets FRM | Victoire | mérité, sur 55 matchs | aucune règle concernée |
 | PRO | match n° 26 du 2026-11-30 contre Palm Desert Phantoms | Défaite | indéterminé : xG absent de la page du match | défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
+| PRO | match n° 27 du 2026-12-01 contre Essen Ravens | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 
 | Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
 |---|---|---|---|---|
@@ -40,13 +40,21 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 239 sur 478 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : page du match PRO ; Training
 
 # Hockey Nation — temps 2 : Agir (2026-12-01)
 
+## Étape 0 : exports à faire avant tout
+
+| Export | Âge | Pourquoi |
+|---|---|---|
+| Roster | absent de la base | forme, fatigue et effectif des 4 équipes |
+| Lineups PRO | absent de la base | lignes en place, base de la fiche tactique |
+
+Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de 24 h (exports arrivés en base, pas déclarés).
+
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-01-tactique-pro.md) : test arrivé à échéance : plan de jeu à shift length court : 10 matchs de ligue (26 matchs joués depuis le 2026-10-29) ; test arrivé à échéance : réglages jeu de puissance et infériorité : 5 matchs de ligue (à valider) (25 matchs joués depuis le 2026-11-02) ; deux défaites de suite en ligue pour PRO |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
@@ -160,4 +168,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : page du match PRO ; Training
