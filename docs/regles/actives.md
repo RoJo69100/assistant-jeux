@@ -1,5 +1,10 @@
 # Règles actives (≤ 40 lignes) — remplace `regles-apprises.md` (archivé le 2026-11-03)
 Format : `Quand <déclencheur> → <action vérifiable>`. Classes : `docs/regles/triage.md`. Retirées, corrigées en code et déjà bloquées par un hook : `docs/regles/archive/actives-2026-11-30.md`.
+## Nouvelles (2026-12-01)
+N38. Quand le plan (`aujourdhui.py`) annonce une requête en échec ou « plan non fiable » → je n'affiche aucune ligne de décision, seulement l'erreur ; jamais « absent » ou « aucun » tiré d'une requête expirée. RÉCIDIVE de N28/E6 (erreur 16) : monter dans `CLAUDE.md`, hook à écrire.
+N39. Quand je cite un plafond de revente → comparables du même âge lus dans le même tour ; la case ≤21 ans mêle 16-17 et 19 ans (L-029), jamais relayée telle quelle. RÉCIDIVE de N29.
+N40. Quand deux briefs se contredisent → je tranche par la base (`fait-…`, matchs) et je ne montre que la décision (R-6, R-8).
+N41. Quand une enchère ou vente finit dans moins de 2 h → vérifiée au premier passage, capacité restante comprise (A-13), avant le reste du plan.
 ## Nouvelles (2026-11-30)
 N34. Quand un export arrive après un brief ou un plan du jour → je relance l'agent concerné (entraînement, tactique) sans attendre la demande, et je compare `max(captured_at)` au brief (BasketVibe).
 N37. Quand un agent n'a pas pu commiter (Bash limité) → la session principale commite ses fichiers avant la réponse.
