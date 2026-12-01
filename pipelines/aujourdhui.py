@@ -295,7 +295,7 @@ def charger_sql():
 ECHEANCE_CONSEIL = "Conseil {id} à juger, échéance le {jj}"  # phase 0 : « au plus tard » est refusé par le contrôle d'horizon (« plus tard »)
 JOUR_RAPPORT_ACADEMIE = 3  # jeudi (weekday) : rapport du scout, 09:00 heure de la ligue (basketvibe-academie, 01-cycle-hebdomadaire.md l. 2)
 PRIX_NON_SIGNIFICATIF = 1  # phase 0 : un prix de départ ≤ 1 ne permet pas de calculer une marge de revente
-MARCHE_FRAIS_H = 24  # phase 0 : page du Marché « fraîche » (même fenêtre que le compte des captures du bloc 0, 24 h)
+MARCHE_FRAIS_H = 6  # phase 0 : page du Marché « fraîche » (01/12, consigne de l'utilisateur : 6 h, comme perime_h du yaml)
 HISTORIQUE_GLOBAL = "Historique global des transferts"
 
 

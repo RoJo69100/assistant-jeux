@@ -36,3 +36,4 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 | 2026-11-24 | Plan | Texte de la police dans le plan sans « ** » et sans majuscule à chaque mot. | — (etat_jour._refus_achat) |
 | 2026-11-24 | Composition | Ligue et coupe : la ligne « exporte la page du match sauvegardé avant le verrou » existe et passe en 🟥 après la fiche (le 23/11 Lefebvre a joué 48 min et Boyer avait rôle et tir inversés, sans alerte). | `etat_jour.matchs.ligue` |
 | 2026-11-17 | Méthode | Un traitement global qui agit à chaque fois, jamais un correctif par événement ; une architecture solide qui marche, puis on améliore. | — |
+| 2026-12-01 | Exports | Le Marché (enchères) est périmé après 6 h (et non 24 h) : les enchères se terminent dans la journée, un prix de 13 h a pu monter. | `exports_periodiques.perime_h`, `MARCHE_FRAIS_H`, `core.export_rule.max_age_h` |

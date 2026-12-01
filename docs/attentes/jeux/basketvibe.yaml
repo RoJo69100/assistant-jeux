@@ -184,7 +184,8 @@ etat_jour:
   # (bonnes offres), et le Personnel une fois par semaine. Âge : gold.bv_exports_state (core.export_rule, 24 h / 168 h) ou, pour
   # l'historique (aucun écran dédié), la dernière page `transfers_global-history` de bronze.raw_pages.
   exports_periodiques:
-    - { ecran: "Marché (enchères)", libelle: "le Marché (toutes les pages)", source: exports_state, periode: quotidien, perime_h: 24 }
+    # 01/12 (consigne de l'utilisateur) : Marché périmé après 6 h (prix des enchères qui se terminent dans la journée)
+    - { ecran: "Marché (enchères)", libelle: "le Marché (toutes les pages)", source: exports_state, periode: quotidien, perime_h: 6 }
     - { ecran: "Historique global des transferts", libelle: "l'historique global des transferts", source: page_type, page_type: transfers_global-history, periode: quotidien, perime_h: 24 }
     - { ecran: "Personnel", libelle: "la page Personnel", source: exports_state, periode: hebdomadaire, perime_h: 168 }
     # 19/11 (consigne de l'utilisateur ; la police les réclame) : Équipe (effectif, salaires, contrats) chaque semaine ; Mes enchères
