@@ -1,14 +1,10 @@
 # Hockey Nation — fiche tactique PRO (Chomelix Cows) du 2026-12-01
 
-**01/12 20:15** : fiche du 30/11 reprise telle quelle (le script a expiré trois fois, « statement timeout ») ; seul changement, le test du
-brief analyste `briefs/2026-12-01-analyste-pro.md` : Bélanger et Hakkarainen échangent leur place de LW en supériorité. Prochain match :
-**02/12/2026 18:00 (heure de Paris)**, verrouillage **17:00** (`silver.hn_games`). Les lignes « Prochain match » et « Classement » ci-dessous sont celles du 30/11.
-
 **Classement (relevé du 30/11 22:22)** : 7e de la conférence East, 25 points (9 V, 9 D, 7 prol.), 25 matchs joués, 5 restants ; ligne des playoffs (top 4) : 5 point(s) derrière la 4e place (Kocúrkovo HK Rakety, 30 pts, 26 matchs).
 
-Prochain match : **01/12/2026 18:45 (heure de Paris)**, League, contre Essen Ravens. Verrouillage : **01/12/2026 17:45** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
+Prochain match : **02/12/2026 18:00 (heure de Paris)**, League, contre levice levice. Verrouillage : **02/12/2026 17:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
-Lineup A lue dans l'export Lineups du 30/11 22:18. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 01/12 20:32. 🔁 = case à changer.
 
 PRO : seuls changent les réglages que le registre du Match Engine soutient (infériorité : confirmé sur 268 équipes-matchs) ; lignes, jeu de puissance, 4 contre 4 et plan de jeu gardent la saisie du jeu (aucune règle du registre ne soutient de changement ; durée des présences courte : aucun effet décelable, on garde).
 
@@ -41,13 +37,13 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | L4 RW | Gabriel Jasiński | Gabriel Jasiński | garder : le registre ne soutient aucun changement de cette case ; note 52, END 5 | moyenne |
 | **Jeu de puissance 1** | | | | |
 | PP1 C | Alexander de Bruin | Alexander de Bruin | SHO+PAS+SKA = 23, END 8 | moyenne |
-| 🔁 PP1 LW | Jimi Hakkarainen | Darryl Bélanger | test du 01/12 (brief analyste) : 4 buts en supériorité en S27 contre 1 pour Hakkarainen ; supériorité 2/21 sur la série ; faux si moins d'1 but sur les 12 prochaines supériorités | faible |
+| PP1 LW | Darryl Bélanger | Darryl Bélanger | SHO+PAS+SKA = 20 (dont penalty-killer), END 6 | moyenne |
 | PP1 RW | Paul Lubowitz | Paul Lubowitz | SHO+PAS+SKA = 22, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PP1 D | Joakim Seppälä | Joakim Seppälä | SHO+PAS+SKA = 21, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PP1 ANY | Slava Blednov | Slava Blednov | SHO+PAS+SKA = 20, END 5 | moyenne |
 | **Jeu de puissance 2** | | | | |
 | PP2 C | Vladislav Papež | Vladislav Papež | SHO+PAS+SKA = 22, END 6 | moyenne |
-| 🔁 PP2 LW | Darryl Bélanger | Jimi Hakkarainen | échange avec la PP1 (test du 01/12) ; END 2 : une seule unité spéciale pour lui, la PP2 | faible |
+| PP2 LW | Jimi Hakkarainen | Jimi Hakkarainen | SHO+PAS+SKA = 24, END 2 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PP2 RW | Mason Flink | Mason Flink | SHO+PAS+SKA = 19, END 5 | moyenne |
 | PP2 D | Thomas Marquardt | Thomas Marquardt | SHO+PAS+SKA = 19, END 7 | moyenne |
 | PP2 ANY | Soma Yokoyama | Soma Yokoyama | SHO+PAS+SKA = 17, END 9 | moyenne |
@@ -92,68 +88,68 @@ PRO : seuls changent les réglages que le registre du Match Engine soutient (inf
 | agressivité | calme | calme | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
 | pression sur le palet | normale | normale | garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage | faible |
 | durée des présences | courte (35-40 s) | courte (35-40 s) | garder : le test du registre ne montre aucun effet décelable (arrêts 89,8 % en court contre 88,6 % en référence) | moyenne |
-| retrait du gardien à 1 but | parfois | parfois | garder la valeur du jeu ; étude des événements du 2026-11-30 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 3 égalisations sur 33 avec retrait (IC95 3%–24%) contre 5 sur 18 sans ; buts encaissés 0.39 contre 0.17 par match | faible |
-| retrait du gardien à 2 buts | toujours | toujours | garder la valeur du jeu ; étude des événements du 2026-11-30 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 1 égalisations sur 27 avec retrait (IC95 1%–18%) contre 0 sur 12 sans ; buts encaissés 0.52 contre 0.17 par match | faible |
+| retrait du gardien à 1 but | parfois | parfois | garder la valeur du jeu ; étude des événements du 2026-12-01 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 3 égalisations sur 37 avec retrait (IC95 3%–21%) contre 5 sur 19 sans ; buts encaissés 0.35 contre 0.16 par match | faible |
+| retrait du gardien à 2 buts | toujours | toujours | garder la valeur du jeu ; étude des événements du 2026-12-01 : indéterminé (intervalles qui se chevauchent) : à 180 s de la fin, 1 égalisations sur 28 avec retrait (IC95 1%–18%) contre 0 sur 14 sans ; buts encaissés 0.50 contre 0.14 par match | faible |
 
 Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par type (jeu de puissance, infériorité à 4, infériorité à 3, 4 contre 4). Poids exacts des compétences dans les unités spéciales : non publiés (formules sourcées en tête du script `pipelines/fiche_tactique_hockeynation.py`).
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 60 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 15 exports Lineups.
+Base : 61 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 17 exports Lineups.
 
 **(a) Gardiens**
 
 | Gardien | matchs | arrêts (IC95) | buts évités sur xG par match (IC95) |
 |---|---|---|---|
-| Kovalev | 50 | 89.5 % (IC95 87.7–91.0 %) | +0,13 (-0,35 à +0,62) |
+| Kovalev | 51 | 89.5 % (IC95 87.7–91.0 %) | +0,11 (-0,37 à +0,59) |
 | Lauper | 20 | 88.5 % (IC95 85.3–91.0 %) | -0,02 (-0,70 à +0,67) |
-Décision : indéterminé : intervalles qui se chevauchent, on garde le titulaire actuel ; meilleur par match : Kovalev +0,13 contre Lauper -0,02. xG subi réparti au prorata du temps de glace quand deux gardiens jouent.
+Décision : indéterminé : intervalles qui se chevauchent, on garde le titulaire actuel ; meilleur par match : Kovalev +0,11 contre Lauper -0,02. xG subi réparti au prorata du temps de glace quand deux gardiens jouent.
 
 **(b) Lignes et paires de défense ; (c) unités spéciales et pénalités**
 
 | Unité (composition en vigueur) | matchs prouvés | temps de glace / match | +/- moyen / match (IC95) | part des tirs de l'équipe (IC95) | décision |
 |---|---|---|---|---|---|
-| attaque L1 (Spinka, Yokoyama, de Bruin) | 26 | 19:30 | -0,12 (-0,56 à +0,33) | 26.4 % (IC95 23.6–29.4 %) | indéterminé : l'IC95 contient 0 |
-| paire D1 (Nokelainen, Seppälä) | 26 | 23:05 | -0,25 (-0,90 à +0,40) | 7.6 % (IC95 6.0–9.5 %) | indéterminé : l'IC95 contient 0 |
-| attaque L2 (Bélanger, Papež, Stone) | 26 | 16:54 | -0,06 (-0,61 à +0,48) | 20.7 % (IC95 18.2–23.5 %) | indéterminé : l'IC95 contient 0 |
-| paire D2 (Burns, Marquardt) | 26 | 20:15 | -0,02 (-0,49 à +0,45) | 8.1 % (IC95 6.5–10.1 %) | indéterminé : l'IC95 contient 0 |
-| attaque L3 (Blednov, Conte, Lubowitz) | 26 | 15:04 | +0,36 (-0,14 à +0,85) | 20.9 % (IC95 18.4–23.7 %) | indéterminé : l'IC95 contient 0 |
-| paire D3 (Kabát, Munk) | 26 | 14:19 | +0,27 (-0,22 à +0,76) | 5.7 % (IC95 4.3–7.4 %) | indéterminé : l'IC95 contient 0 |
-| attaque L4 (Flink, Hakkarainen, Jasiński) | 26 | 10:03 | -0,28 (-0,70 à +0,13) | 10.6 % (IC95 8.7–12.8 %) | indéterminé : l'IC95 contient 0 |
+| attaque L1 (Spinka, Yokoyama, de Bruin) | 27 | 19:01 | -0,11 (-0,54 à +0,31) | 26.6 % (IC95 23.8–29.6 %) | indéterminé : l'IC95 contient 0 |
+| paire D1 (Nokelainen, Seppälä) | 27 | 22:33 | -0,24 (-0,87 à +0,39) | 7.5 % (IC95 6.0–9.4 %) | indéterminé : l'IC95 contient 0 |
+| attaque L2 (Bélanger, Papež, Stone) | 27 | 16:28 | -0,06 (-0,59 à +0,47) | 20.6 % (IC95 18.1–23.4 %) | indéterminé : l'IC95 contient 0 |
+| paire D2 (Burns, Marquardt) | 27 | 19:44 | -0,02 (-0,47 à +0,43) | 8.1 % (IC95 6.5–10.0 %) | indéterminé : l'IC95 contient 0 |
+| attaque L3 (Blednov, Conte, Lubowitz) | 27 | 14:40 | +0,35 (-0,13 à +0,82) | 20.9 % (IC95 18.4–23.7 %) | indéterminé : l'IC95 contient 0 |
+| paire D3 (Kabát, Munk) | 27 | 13:58 | +0,26 (-0,21 à +0,73) | 5.6 % (IC95 4.3–7.3 %) | indéterminé : l'IC95 contient 0 |
+| attaque L4 (Flink, Hakkarainen, Jasiński) | 27 | 9:48 | -0,27 (-0,67 à +0,13) | 10.6 % (IC95 8.8–12.8 %) | indéterminé : l'IC95 contient 0 |
 Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace par tir en base) ; le +/- compte les buts sur la glace à force égale.
 
 | Unité spéciale | mesure | n | valeur (IC95) | décision |
 |---|---|---|---|---|
 | PP d'équipe | buts / supériorités | 244 | 18.4 % (IC95 14.1–23.8 %) | seuil PP 20.7 % : indéterminé : n trop petit (IC95 14.1–23.8 %) |
 | PP1 contre PP2 | buts en supériorité marqués par un joueur de l'unité (composition prouvée) | 11 | PP1 7, PP2 4, non attribués 34 ; part PP1 63.6 % (IC95 35.4–84.8 %) | indéterminé : le temps de glace de chaque unité en supériorité n'est pas en base |
-| PK d'équipe | infériorités tuées | 150 | 78.7 % (IC95 71.4–84.5 %) | PK1 contre PK2 : non mesurable (joueurs sur la glace par but absents) |
+| PK d'équipe | infériorités tuées | 152 | 78.3 % (IC95 71.1–84.1 %) | PK1 contre PK2 : non mesurable (joueurs sur la glace par but absents) |
 
 | Joueur | matchs | minutes de pénalité | par 60 min (IC95) | décision (moyenne de l'équipe 1,20 par 60 min) |
 |---|---|---|---|---|
-| Jasiński | 27 | 12 | 3,70 (0,74 à 6,66) | dans la moyenne |
-| Spinka | 60 | 43 | 2,45 (1,42 à 3,49) | trop pénalisé : il met l'équipe en infériorité plus souvent que la moyenne ; à surveiller, aucun changement de ligne sans effet mesuré sur le résultat |
-| Kabát | 60 | 27 | 2,02 (0,94 à 3,10) | dans la moyenne |
-| Bélanger | 60 | 22 | 1,91 (0,78 à 3,04) | dans la moyenne |
-| Yokoyama | 60 | 39 | 1,84 (1,02 à 2,66) | dans la moyenne |
-| Stone | 60 | 25 | 1,76 (0,78 à 2,73) | dans la moyenne |
-| de Bruin | 60 | 31 | 1,44 (0,72 à 2,16) | dans la moyenne |
-| Flink | 60 | 19 | 1,31 (0,48 à 2,15) | dans la moyenne |
+| Jasiński | 28 | 12 | 3,65 (0,73 à 6,57) | dans la moyenne |
+| Spinka | 61 | 45 | 2,55 (1,50 à 3,61) | trop pénalisé : il met l'équipe en infériorité plus souvent que la moyenne ; à surveiller, aucun changement de ligne sans effet mesuré sur le résultat |
+| Kabát | 61 | 27 | 2,01 (0,94 à 3,08) | dans la moyenne |
+| Bélanger | 61 | 22 | 1,90 (0,78 à 3,02) | dans la moyenne |
+| Yokoyama | 61 | 39 | 1,83 (1,02 à 2,65) | dans la moyenne |
+| Stone | 61 | 25 | 1,74 (0,78 à 2,71) | dans la moyenne |
+| de Bruin | 61 | 31 | 1,43 (0,72 à 2,15) | dans la moyenne |
+| Flink | 61 | 19 | 1,31 (0,48 à 2,14) | dans la moyenne |
 | Kub | 33 | 12 | 1,20 (0,24 à 2,16) | dans la moyenne |
-| Papež | 60 | 17 | 1,18 (0,39 à 1,98) | dans la moyenne |
-| Hakkarainen | 27 | 6 | 1,18 (0,00 à 2,51) | dans la moyenne |
-| Lubowitz | 60 | 12 | 1,06 (0,21 à 1,91) | dans la moyenne |
-| Marquardt | 60 | 23 | 0,95 (0,40 à 1,50) | dans la moyenne |
-| Burns | 60 | 15 | 0,94 (0,27 à 1,62) | dans la moyenne |
+| Papež | 61 | 17 | 1,18 (0,39 à 1,97) | dans la moyenne |
+| Hakkarainen | 28 | 6 | 1,17 (0,00 à 2,49) | dans la moyenne |
+| Burns | 61 | 17 | 1,06 (0,35 à 1,77) | dans la moyenne |
+| Lubowitz | 61 | 12 | 1,05 (0,21 à 1,90) | dans la moyenne |
+| Marquardt | 61 | 23 | 0,95 (0,40 à 1,49) | dans la moyenne |
 | Eskelinen | 33 | 10 | 0,88 (0,11 à 1,66) | dans la moyenne |
-| Nokelainen | 27 | 8 | 0,81 (0,02 à 1,61) | dans la moyenne |
-| Blednov | 60 | 15 | 0,76 (0,22 à 1,30) | dans la moyenne |
-| Seppälä | 60 | 16 | 0,63 (0,19 à 1,06) | discipliné |
-| Munk | 27 | 4 | 0,60 (0,00 à 1,42) | dans la moyenne |
+| Nokelainen | 28 | 8 | 0,80 (0,02 à 1,59) | dans la moyenne |
+| Blednov | 61 | 15 | 0,76 (0,22 à 1,30) | dans la moyenne |
+| Seppälä | 61 | 16 | 0,62 (0,19 à 1,05) | discipliné |
+| Munk | 28 | 4 | 0,59 (0,00 à 1,40) | dans la moyenne |
 | Sutherland | 33 | 2 | 0,37 (0,00 à 1,10) | discipliné |
-| Conte | 60 | 0 | 0,00 (0,00 à 0,00) | discipliné |
+| Conte | 61 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
-Réglages d'équipe sur 15 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
+Réglages d'équipe sur 17 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
 
 ## Annexe — composition idéale d'après le fit des postes (HYPOTHÈSE, non saisie)
 
