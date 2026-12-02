@@ -1,0 +1,473 @@
+"""Fiche d'amical BasketVibe générée par le code (étape 1b, 02/12/2026) : l'agent tactique ne fait plus les amicaux.
+
+  python -I pipelines/fiche_amical_basketvibe.py <jour AAAA-MM-JJ> <cle_match> [--maintenant AAAA-MM-JJTHH:MM]
+  python -I pipelines/fiche_amical_basketvibe.py --donnees f.json (données figées)
+                                                [--sortie chemin.md] [--figer f.json]
+
+- <cle_match> : clé de fichier de etat_jour (`<adversaire en slug>-<jj-mm>`, ex. hannover-gamblers-03-12).
+- Sortie : outputs/basketvibe/briefs/<jour>-tactique-amical-<cle>.md (forme : que_faire_blocs.controle_forme_fiche, R-10).
+- lire_donnees() est la seule fonction qui lit la base (dict sérialisable, figé en JSON par --figer pour les tests) ;
+  generer(donnees, ...) est pure : mêmes données, même fiche.
+- Règles : docs/attentes/jeux/basketvibe.yaml, blocs `fiche_amical` (neutre, jeunes, ménagés, postes) et `tactique` (quarts,
+  minutes, taille). Test : aujourdhui.test_en_cours (file d'expériences + registre fait-*), jamais choisi ici.
+- Porte : pas de fiche tant que la page du dernier amical joué n'est pas en base (« Étape 0 : exporte la page de l'amical … »).
+Code retour : 0 fiche écrite, 3 porte fermée (Étape 0), 1 génération impossible, 2 données illisibles.
+Tests : pipelines/test_fiche_amical_basketvibe.py (fixtures pipelines/jeu_essai/fiche_amical/, sans base).
+"""
+import datetime as dt
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+RACINE = Path(__file__).resolve().parent.parent
+BASE = RACINE / "outputs" / "basketvibe"
+CONFIG = RACINE / "docs" / "attentes" / "jeux" / "basketvibe.yaml"
+POSTES = ["PG", "SG", "SF", "PF", "C"]
+JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+PORTE, IMPOSSIBLE, ILLISIBLE = 3, 1, 2
+
+
+class Impossible(Exception):
+    """Génération impossible (test non pris en charge, emplacements non couverts) : aucune fiche, une alerte."""
+
+
+# ---- Outils ----------------------------------------------------------------------------------------------------------------
+
+def slug(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def cle_de(adversaire, jour) -> str:
+    """Même clé que etat_jour._cle_fichier : adversaire en slug puis jj-mm."""
+    return f"{slug(adversaire)}-{jour:%d-%m}"
+
+
+def _dt(v):
+    return None if v in (None, "") else v if isinstance(v, dt.datetime) else dt.datetime.fromisoformat(str(v)[:19].replace(" ", "T"))
+
+
+def _d(v):
+    return None if v in (None, "") else v if isinstance(v, dt.date) and not isinstance(v, dt.datetime) else dt.date.fromisoformat(str(v)[:10])
+
+
+def _hm(v) -> str:
+    return f"{_dt(v):%d/%m %H:%M}"
+
+
+def nom_court(nom: str) -> str:
+    return str(nom).split()[-1]
+
+
+def _cle_tri(s):
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+
+
+def charger_config(chemin=CONFIG) -> dict:
+    import yaml
+    y = yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))
+    return {"fiche": y["fiche_amical"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"],
+            "coup_envoi_ligue": y["etat_jour"]["matchs"]["ligue"]["coup_envoi_defaut"]}
+
+
+def coup_envoi(l: dict, defaut="20:00"):
+    """Coup d'envoi (heure de Paris) ; absent de core.fixture : jour + heure par défaut (etat_jour.matchs.ligue.coup_envoi_defaut)."""
+    return _dt(l.get("coup_envoi")) or _dt(f"{str(l['day'])[:10]}T{defaut}")
+
+
+# ---- Porte ------------------------------------------------------------------------------------------------------------------
+
+def porte(donnees: dict, duree_h: int):
+    """« Étape 0 : exporte la page de l'amical <adversaire> (<date>) » si le dernier amical joué avant celui-ci (coup d'envoi +
+    `duree_h` passé à `maintenant`) n'a pas sa page en base avant `maintenant` ; None sinon."""
+    maintenant, match = _dt(donnees["maintenant"]), donnees["match"]
+    joues = [a for a in donnees["amicaux"] if a["fixture_id"] != match["fixture_id"] and _dt(a["coup_envoi"]) < _dt(match["coup_envoi"])
+             and _dt(a["coup_envoi"]) + dt.timedelta(hours=duree_h) <= maintenant]
+    if not joues:
+        return None
+    a = max(joues, key=lambda a: _dt(a["coup_envoi"]))
+    if a.get("page") and _dt(a["page"]) < maintenant:
+        return None
+    return f"Étape 0 : exporte la page de l'amical {a['opponent']} ({_d(a['day']):%d/%m})"
+
+
+# ---- Test du jour (aujourdhui.test_en_cours) ---------------------------------------------------------------------------------
+
+def experiences_de(donnees: dict, fichier=None) -> dict:
+    """File du YAML d'expériences + faits du registre figés dans `donnees` (dates en ISO)."""
+    import aujourdhui_sources as src
+    import yaml
+    conf = yaml.safe_load(Path(fichier or src.FICHIER_EXPERIENCES).read_text(encoding="utf-8"))
+    faits = [{**f, "jour": _d(f["jour"]), "cle": f["cle"] and {**f["cle"], "date": _d(f["cle"].get("date")), "jour": _d(f["cle"]["jour"])}}
+             for f in donnees["faits"]]
+    return {"file": conf["experiences"], "faits": faits, "debut": _d(conf.get("debut"))}
+
+
+def test_du_match(donnees: dict, fichier=None):
+    """(expérience, niveau) de aujourdhui.test_en_cours pour cet amical ; None si aucune expérience en cours."""
+    import aujourdhui as auj
+    m = donnees["match"]
+    r = auj.test_en_cours(experiences_de(donnees, fichier), {"match": m["opponent"], "date": _d(m["day"])}, donnees["joues"])
+    return (r[0], r[1]) if r else None
+
+
+def reglages(test, cfg_fiche: dict) -> dict:
+    """Réglages à l'écran : neutres de la config, seul le réglage du test change. Test dont le réglage demande un choix de
+    joueurs (tir, focus offensif) : Impossible (jamais choisi par le générateur)."""
+    n = cfg_fiche["neutre"]
+    r = {k: n[k] for k in ("off_focus", "role", "tir", "agress", "focus", "zone")}
+    if not test:
+        return r
+    e, niveau = test
+    joue = (e.get("joue") or {}).get(niveau) or {}
+    autres = set(joue) - {"agress_cran"}
+    if autres:
+        raise Impossible(f"test {e['id']} niveau {niveau} : réglage par joueur ({', '.join(sorted(autres))}) non pris en charge par le générateur")
+    if "agress_cran" in joue:
+        r["agress"] = joue["agress_cran"] + 1  # écran = cran + 1 (docs/fiches/basketvibe/match.md:19)
+    if (e.get("zone") or {}).get(niveau):
+        r["zone"] = e["zone"][niveau]
+    if (e.get("constants") or {}).get("focus"):
+        r["focus"] = e["constants"]["focus"]
+    if (e.get("constants") or {}).get("zone") and not (e.get("zone") or {}).get(niveau):
+        r["zone"] = e["constants"]["zone"]
+    return r
+
+
+# ---- Composition (flot de coût minimal : déterministe, mêmes données = même fiche) ------------------------------------------
+
+def _flot(n_noeuds, aretes, source, puits, besoin):
+    """Flot de coût minimal (chemins les plus courts successifs, Bellman-Ford, ordre des arêtes fixe) ; renvoie le flot par arête."""
+    g = [[] for _ in range(n_noeuds)]
+    E = []
+    for u, v, cap, cout in aretes:
+        g[u].append(len(E)); E.append([u, v, cap, cout, 0])
+        g[v].append(len(E)); E.append([v, u, 0, -cout, 0])
+    total = 0
+    while total < besoin:
+        dist = [None] * n_noeuds
+        prec = [None] * n_noeuds
+        dist[source] = 0
+        for _ in range(n_noeuds):
+            change = False
+            for u in range(n_noeuds):
+                if dist[u] is None:
+                    continue
+                for i in g[u]:
+                    _, v, cap, cout, f = E[i]
+                    if cap - f > 0 and (dist[v] is None or dist[u] + cout < dist[v]):
+                        dist[v], prec[v], change = dist[u] + cout, i, True
+            if not change:
+                break
+        if dist[puits] is None:
+            break
+        v = puits
+        while v != source:
+            i = prec[v]
+            E[i][4] += 1
+            E[i ^ 1][4] -= 1
+            v = E[i][0]
+        total += 1
+    return total, [(e[0], e[1], e[4]) for i, e in enumerate(E) if i % 2 == 0]
+
+
+def eligibles(j: dict, hauteurs: dict, cfg_fiche: dict, h_min: float) -> dict:
+    """{emplacement: pénalité} : poste de l'effectif (0) ou voisin avec height_eff ≥ h_min (1)."""
+    res = {j["poste"]: 0}
+    for s in cfg_fiche["postes_voisins"].get(j["poste"], []):
+        h = (hauteurs.get(j["nom"]) or {}).get(s)
+        if h is not None and h >= h_min:
+            res[s] = 1
+    return res
+
+
+def priorites(donnees: dict, cfg_fiche: dict, defaut="20:00") -> tuple:
+    """(joueurs disponibles triés, {nom: groupe}, ménager ?, titulaires) ; groupe 0 jeunes ≤ jeune_age_max, 1 autres, 2 titulaires
+    de ligue ménagés (ligue dans les menager_si_ligue_h heures après le coup d'envoi de l'amical)."""
+    m = donnees["match"]
+    debut = _dt(m["coup_envoi"])
+    menager = any(debut < coup_envoi(l, defaut) <= debut + dt.timedelta(hours=cfg_fiche["menager_si_ligue_h"]) for l in donnees["ligues"])
+    T = cfg_fiche["titulaires_ligue"]
+    mins = sorted(donnees["minutes_ligue"], key=lambda r: (-float(r["minutes"] or 0), _cle_tri(r["nom"])))
+    titulaires = [r["nom"] for r in mins[:T["n"]]]
+    dispo = [j for j in donnees["joueurs"] if not (j.get("blesse_jusqu_au") and _d(j["blesse_jusqu_au"]) > _d(m["day"]))]
+    groupe = {}
+    for j in dispo:
+        groupe[j["nom"]] = 0 if (j.get("age") is not None and j["age"] <= cfg_fiche["jeune_age_max"]) else 2 if (menager and j["nom"] in titulaires) else 1
+    dispo = sorted(dispo, key=lambda j: (groupe[j["nom"]], j.get("age") or 99, _cle_tri(j["nom"])))
+    return dispo, groupe, menager, titulaires
+
+
+def composer(donnees: dict, cfg: dict) -> dict:
+    """{'Q1'…'Q4', 'Prol.': {emplacement: nom}} : 20 emplacements couverts, au plus minutes_max / 12 quarts par joueur, un
+    emplacement par quart, postes éligibles ; coût = groupe (jeunes d'abord, ménagés en dernier), puis poste voisin, puis âge."""
+    F, R = cfg["fiche"], cfg["tactique"]
+    quarts, prol = R["quarts"], R["prolongation"]
+    max_q = R["minutes_max"]["valeur"] // R["minutes_par_quart"]
+    dispo, groupe, _, _ = priorites(donnees, F, cfg["coup_envoi_ligue"])
+    elig = {j["nom"]: eligibles(j, donnees["height_eff"], F, R["height_eff_min"]["valeur"]) for j in dispo}
+    rang = {j["nom"]: i for i, j in enumerate(dispo)}
+
+    def affecter(qs, quota, cout_joueur):
+        n_j, n_q = len(dispo), len(qs)
+        S, T = 0, 1
+        P = lambda i: 2 + i  # noqa: E731
+        PQ = lambda i, q: 2 + n_j + i * n_q + q  # noqa: E731
+        SL = lambda q, s: 2 + n_j + n_j * n_q + q * 5 + s  # noqa: E731
+        aretes = []
+        for i, j in enumerate(dispo):
+            aretes.append((S, P(i), quota, 0))
+            for q in range(n_q):
+                aretes.append((P(i), PQ(i, q), 1, cout_joueur(j)))
+                for s, pen in elig[j["nom"]].items():
+                    aretes.append((PQ(i, q), SL(q, POSTES.index(s)), 1, pen * 50))
+        for q in range(n_q):
+            for s in range(5):
+                aretes.append((SL(q, s), T, 1, 0))
+        besoin = 5 * n_q
+        total, flot = _flot(2 + n_j + n_j * n_q + n_q * 5, aretes, S, T, besoin)
+        if total < besoin:
+            raise Impossible(f"{besoin - total} emplacement(s) sans joueur éligible ({', '.join(qs)}) : effectif disponible {len(dispo)}")
+        res = {q: {} for q in qs}
+        for u, v, f in flot:
+            if f and 2 + n_j <= u < 2 + n_j + n_j * n_q and v >= 2 + n_j + n_j * n_q:
+                i, q = divmod(u - 2 - n_j, n_q)
+                res[qs[q]][POSTES[(v - 2 - n_j - n_j * n_q) % 5]] = dispo[i]["nom"]
+        return res
+
+    cinq = affecter(quarts, max_q, lambda j: groupe[j["nom"]] * 1000 + rang[j["nom"]])
+    joues = {n: sum(n in c.values() for c in cinq.values()) for n in rang}
+    # Prolongation (hors minutes) : ménagés toujours en dernier ; sinon d'abord ceux qui ont joué le moins de quarts (au-delà de
+    # 36 min : −20 %, M§5.7), puis même ordre
+    cinq.update(affecter([prol], 1, lambda j: (groupe[j["nom"]] == 2) * 100000 + joues[j["nom"]] * 1000 + groupe[j["nom"]] * 100 + rang[j["nom"]]))
+    return {q: {s: cinq[q][s] for s in POSTES} for q in quarts + [prol]}
+
+
+# ---- Rendu ------------------------------------------------------------------------------------------------------------------
+
+def ordre_ecran(joueurs: list) -> list:
+    """Écran du jeu : par poste PG, SG, SF, PF, C puis alphabétique (tactique.ordre_ecran)."""
+    return sorted(joueurs, key=lambda j: (POSTES.index(j["poste"]) if j["poste"] in POSTES else 9, _cle_tri(j["nom"])))
+
+
+def _releve(j: dict, maintenant) -> str:
+    p = _dt(j.get("releve"))
+    if p is None or p > maintenant:
+        return f"{j['nom']} : forme inconnue, fatigue inconnue"
+    forme = "inconnue" if j.get("forme") is None else f"{j['forme']}"
+    fat = "inconnue" if j.get("fatigue") is None else f"{float(j['fatigue']):.1f}".replace(".", ",")
+    return f"{j['nom']} : forme {forme}, fatigue {fat} (relevé {_hm(p)})"
+
+
+def _minutes_groupees(mins: dict) -> str:
+    par = {}
+    for n, mn in mins.items():
+        par.setdefault(mn, []).append(n)
+    return " ; ".join(f"{', '.join(par[mn])} {mn}" for mn in sorted(par, reverse=True))
+
+
+def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
+    """(code, texte) : code 0 et la fiche ; PORTE et la ligne d'Étape 0 ; IMPOSSIBLE et la raison. Fonction pure."""
+    e0 = porte(donnees, cfg["duree_match_h"]) if cfg["fiche"].get("porte_page_amical_precedent") else None
+    if e0:
+        return PORTE, e0
+    try:
+        test = test_du_match(donnees, fichier_experiences)
+        reg = reglages(test, cfg["fiche"])
+        cinq = composer(donnees, cfg)
+    except Impossible as x:
+        return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
+    return 0, rendre(donnees, cfg, test, reg, cinq)
+
+
+def rendre(donnees, cfg, test, reg, cinq) -> str:
+    import aujourdhui as auj
+    F, R = cfg["fiche"], cfg["tactique"]
+    quarts, prol, mpq = R["quarts"], R["prolongation"], R["minutes_par_quart"]
+    m, maintenant = donnees["match"], _dt(donnees["maintenant"])
+    jour, d, ce = _d(donnees["jour"]), _d(m["day"]), _dt(m["coup_envoi"])
+    verrou = _dt(m.get("verrou")) or ce - dt.timedelta(minutes=15)
+    zone_txt = f"{reg['zone']} ({F['zones_ecran'][reg['zone']]})"
+    joueurs = ordre_ecran(donnees["joueurs"])
+    n = len(joueurs)
+    adv = donnees["apercu"]
+    apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base"
+    t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}" if test
+             else "aucun test en cours : réglage neutre")
+    releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
+    eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
+    lieu = "à domicile" if m.get("home") else "à l'extérieur"
+    L = [f"Amical contre {m['opponent']} ({d:%d/%m})",
+         f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
+         f"pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui {jour:%d/%m}",
+         f"Adversaire : {m['opponent']} ({apercu}) — {t_txt} ; tout le reste au neutre",
+         f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse "
+         f"{_hm(adv[0]['export']) if adv else 'absent'} -->",
+         "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
+    L += [f"| {q} | " + " | ".join(cinq[q][s] for s in POSTES) + " |" for q in quarts + [prol]]
+    L += ["### Écran 2 — Consignes",
+          "| Joueur | Poste | " + " | ".join(quarts) + f" | {prol} | Min | Off. focus | Rôle | Tir | Agress. |", "|---" * 12 + "|"]
+    mins = {}
+    for j in joueurs:
+        cases = [next((s for s, x in cinq[q].items() if x == j["nom"]), "—") for q in quarts + [prol]]
+        mins[j["nom"]] = sum(c != "—" for c in cases[:len(quarts)]) * mpq
+        L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {reg['off_focus']} | {reg['role']} | "
+                 f"{reg['tir']} | {reg['agress']} |")
+    L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
+    L += ([f"| {a['nom']} | {a['poste']} | {reg['focus']} | {zone_txt} |" for a in adv] if adv
+          else [f"| Tous les joueurs de {m['opponent']} | tous | {reg['focus']} | {zone_txt} |"])
+    L += ["## Après sauvegarde, vérifie",
+          f"- [ ] Min : {_minutes_groupees(mins)}",
+          f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus {reg['off_focus']}, Rôle {reg['role']}, Tir {reg['tir']} pour les {n}",
+          f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
+          f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous",
+          "## À exporter ensuite",
+          f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M}), pour lire le test.",
+          "---", "## Annexe — pourquoi", "",
+          "Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
+          "(`fiche_amical`, `tactique`).", ""]
+    L += ["### Test (donné par le code)",
+          (f"{auj.texte_test(test[0], test[1])} — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` "
+           f"+ registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre." if test
+           else "Aucune expérience en cours (`aujourdhui.test_en_cours`) : tout au neutre."),
+          f"Neutre de la config : Off. focus {F['neutre']['off_focus']}, Rôle {F['neutre']['role']}, Tir {F['neutre']['tir']}, "
+          f"Agress. {F['neutre']['agress']}, focus {F['neutre']['focus']}, zone {F['neutre']['zone']} ; ici : Agress. {reg['agress']}, "
+          f"focus {reg['focus']}, zone {zone_txt}.", ""]
+    dispo, groupe, menager, titulaires = priorites(donnees, F, cfg["coup_envoi_ligue"])
+    nom = lambda g: ", ".join(j["nom"] + (f" ({j['age']})" if j.get("age") is not None else "") for j in dispo if groupe[j["nom"]] == g) or "aucun"  # noqa: E731
+    ligues = [{**l, "coup_envoi": coup_envoi(l, cfg["coup_envoi_ligue"]).isoformat()} for l in donnees["ligues"]]
+    ligues = [l for l in ligues if _dt(l["coup_envoi"]) > ce]
+    prochaine = min(ligues, key=lambda l: _dt(l["coup_envoi"])) if ligues else None
+    blesses = [j["nom"] for j in donnees["joueurs"] if j not in dispo]
+    L += ["### Composition (règles `fiche_amical`)",
+          f"- Jeunes ({F['jeune_age_max']} ans ou moins) d'abord : {nom(0)}.",
+          f"- Autres : {nom(1)}.",
+          (f"- Titulaires de ligue ménagés (pris en dernier) : {nom(2)} — ligue contre {prochaine['opponent']} le {_hm(prochaine['coup_envoi'])}, "
+           f"moins de {F['menager_si_ligue_h']} h après l'amical." if menager else
+           f"- Aucun titulaire ménagé : pas de ligue dans les {F['menager_si_ligue_h']} h après l'amical"
+           + (f" (prochaine : {prochaine['opponent']} le {_hm(prochaine['coup_envoi'])})." if prochaine else ".")),
+          f"- Titulaires de ligue ({F['titulaires_ligue']['n']} joueurs aux plus de minutes sur les {F['titulaires_ligue']['matchs']} derniers "
+          f"matchs de ligue, `silver.bv_match_player_stats`) : {', '.join(titulaires) or 'inconnus'}.",
+          f"- {R['minutes_max']['valeur']} min au plus (3 quarts), 5 joueurs différents par quart ; poste de l'effectif, ou voisin si `height_eff` "
+          f"≥ {R['height_eff_min']['valeur']} (`gold.bv_slot_fit`). Départage : groupe, poste de l'effectif, âge, nom.",
+          f"- Blessés exclus : {', '.join(blesses) or 'aucun'} ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).", "",
+          "### Forme et fatigue (information)"]
+    L += [f"- {_releve(j, maintenant)}" for j in joueurs]
+    L += ["", "### Adversaires",
+          (f"Aperçu exporté le {_hm(adv[0]['export'])} (`gold.bv_saisie_adversaires`) : {len(adv)} joueurs, dans l'ordre de l'écran ; "
+           f"focus {reg['focus']} et zone {zone_txt} pour tous." if adv else
+           f"Aucun aperçu en base avant la génération : ligne « Tous les joueurs de {m['opponent']} » ; focus {reg['focus']}, zone {zone_txt}."),
+          "Aucun achat, vente ni enchère."]
+    return "\n".join(L) + "\n"
+
+
+# ---- Lecture de la base (seule fonction qui la touche) ---------------------------------------------------------------------
+
+def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None, base=BASE) -> dict:
+    """Données de la fiche telles qu'en base avant `maintenant` (heure de Paris) ; dict sérialisable (JSON)."""
+    if executer is None:
+        import sql as sqlmod
+        executer = sqlmod.executer
+    import aujourdhui_sources as src
+
+    def lignes(q):
+        cols, rows = executer(q)
+        return [dict(zip(cols, r)) for r in rows]
+
+    lit = lambda s: "'" + str(s).replace("'", "''") + "'"  # noqa: E731
+    av = lit(maintenant.isoformat(timespec="minutes"))
+    fx = lignes("select fixture_id, team_id, competition_kind, day, scheduled_at at time zone 'Europe/Paris' as coup_envoi, "
+                "(extras ->> 'verrou_at')::timestamptz at time zone 'Europe/Paris' as verrou, home, opponent from core.fixture "
+                f"where game = 'basketvibe' and day between {lit(jour - dt.timedelta(days=10))} and {lit(jour + dt.timedelta(days=10))} "
+                "order by scheduled_at")
+    match = next((f for f in fx if f["competition_kind"] == "amical" and cle_de(f["opponent"], _d(f["day"])) == cle), None)
+    if match is None:
+        raise LookupError(f"aucun amical de clé {cle} dans core.fixture (±10 jours autour du {jour})")
+    amicaux = [f for f in fx if f["competition_kind"] == "amical"]
+    ids = ", ".join(lit(f"/friendlies/{a['fixture_id']}/period-box") for a in amicaux)
+    pages = {r["fixture_id"]: r["page"] for r in lignes(
+        "select substring(endpoint from '/([0-9a-f-]{36})/') as fixture_id, min(captured_at at time zone 'Europe/Paris') as page "
+        f"from silver.bv_api where endpoint in ({ids}) group by 1")}
+    team = lit(match["team_id"])
+    roster = lignes(
+        "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
+        f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {team} and p.day between {lit(jour - dt.timedelta(days=7))} "
+        f"and {lit(jour)}), j as (select max(day) d from c) "  # effectif du dernier relevé du jour ; forme et fatigue d'après : inconnues
+        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris from c "
+        "where c.day = (select d from j) order by c.player_id, c.paris desc")
+    hauteurs = {}
+    for h in lignes("select name, slot, height_eff from gold.bv_slot_fit"):
+        hauteurs.setdefault(nom_court(h["name"]), {})[h["slot"]] = float(h["height_eff"])
+    minutes = lignes(
+        "with m as (select fixture_id from silver.bv_matches where competition = 'league' and my_side is not null and status = 'finished' "
+        f"and match_day <= {lit(jour)} order by match_day desc limit 4) select s.name, sum(s.min) as minutes from silver.bv_match_player_stats s "
+        "join m on m.fixture_id = s.fixture_id where s.period = 0 and s.is_mine group by s.name")
+    apercu = lignes("select ordre, adversaire, poste, export_paris from gold.bv_saisie_adversaires where kind = 'amical' "
+                    f"and fixture_id = {lit(match['fixture_id'])} and export_paris < {av} order by ordre")
+    joues = lignes("select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs from gold.bv_amical_reglage "
+                   f"where match_day >= {lit(jour - dt.timedelta(days=120))} and match_day < {lit(match['day'])}")
+    ex = src.lire_experiences(base, jour) or {"faits": []}
+    s = lambda v: None if v is None else str(v)  # noqa: E731
+    return {
+        "jour": jour.isoformat(), "cle": cle, "maintenant": maintenant.isoformat(timespec="minutes"),
+        "match": {k: s(match[k]) for k in ("fixture_id", "day", "coup_envoi", "verrou", "opponent")} | {"home": bool(match["home"])},
+        "amicaux": [{"fixture_id": a["fixture_id"], "day": s(a["day"]), "coup_envoi": s(a["coup_envoi"]), "opponent": a["opponent"],
+                     "page": s(pages.get(a["fixture_id"]))} for a in amicaux],
+        "ligues": [{"day": s(f["day"]), "coup_envoi": s(f["coup_envoi"]), "opponent": f["opponent"]} for f in fx if f["competition_kind"] == "ligue"],
+        "joueurs": [{"nom": nom_court(r["name"]), "poste": r["position"], "age": r["age"], "forme": r["form"],
+                     "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
+                     "releve": s(r["paris"])[:16] if r["paris"] else None} for r in roster],
+        "height_eff": hauteurs,
+        "minutes_ligue": [{"nom": nom_court(r["name"]), "minutes": float(r["minutes"] or 0)} for r in minutes],
+        "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
+        "joues": [{k: (s(v) if k == "match_day" else v) for k, v in r.items()} for r in joues],
+        "faits": [{"id": f["id"], "niveau": f["niveau"], "jour": s(f["jour"]), "fichier": f.get("fichier"),
+                   "cle": f["cle"] and {"nom": f["cle"]["nom"], "date": s(f["cle"]["date"]), "jour": s(f["cle"]["jour"]),
+                                        "fichier": f["cle"].get("fichier")}} for f in ex["faits"]],
+    }
+
+
+def chemin_sortie(jour: dt.date, cle: str, base=BASE) -> Path:
+    return Path(base) / "briefs" / f"{jour.isoformat()}-tactique-amical-{cle}.md"
+
+
+def main(argv) -> int:
+    opt = lambda k: argv[argv.index(k) + 1] if k in argv else None  # noqa: E731
+    if opt("--donnees"):  # données figées : jour et clé viennent du fichier
+        donnees = json.loads(Path(opt("--donnees")).read_text(encoding="utf-8"))
+        jour, cle = dt.date.fromisoformat(donnees["jour"]), donnees["cle"]
+    elif len(argv) < 2 or argv[0].startswith("-"):
+        print(__doc__)
+        return ILLISIBLE
+    else:
+        jour, cle = dt.date.fromisoformat(argv[0]), argv[1]
+        if opt("--maintenant"):
+            maintenant = dt.datetime.fromisoformat(opt("--maintenant"))
+        else:
+            from heure_paris import paris
+            maintenant = paris().replace(tzinfo=None, second=0, microsecond=0)
+        try:
+            donnees = lire_donnees(jour, cle, maintenant)
+        except BaseException as x:  # noqa: BLE001 - SystemExit de sql.py sans accès
+            print(f"FICHE D'AMICAL NON GÉNÉRÉE : données illisibles ({str(x)[:160]})")
+            return ILLISIBLE
+    if opt("--figer"):
+        Path(opt("--figer")).write_text(json.dumps(donnees, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    code, texte = generer(donnees, charger_config())
+    if code:
+        print(texte)
+        return code
+    sortie = Path(opt("--sortie")) if opt("--sortie") else chemin_sortie(jour, cle)
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    sortie.write_text(texte, encoding="utf-8")
+    print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main(sys.argv[1:]))

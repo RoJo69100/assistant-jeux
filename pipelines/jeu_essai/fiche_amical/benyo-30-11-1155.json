@@ -1,0 +1,905 @@
+{
+ "amicaux": [
+  {
+   "coup_envoi": "2026-11-20T08:00:00",
+   "day": "2026-11-20",
+   "fixture_id": "83a936d3-e41e-408d-8671-1d726218e730",
+   "opponent": "FuzzyTeam",
+   "page": "2026-11-20T17:05:06.293"
+  },
+  {
+   "coup_envoi": "2026-11-21T08:00:00",
+   "day": "2026-11-21",
+   "fixture_id": "a796b6bf-3379-4094-9062-c952a365df11",
+   "opponent": "General Mines Ironmasters",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-11-22T08:00:00",
+   "day": "2026-11-22",
+   "fixture_id": "7ce26705-f654-4787-a19f-c8f627c18711",
+   "opponent": "Milano Jazz",
+   "page": "2026-11-23T15:46:26.761"
+  },
+  {
+   "coup_envoi": "2026-11-23T08:00:00",
+   "day": "2026-11-23",
+   "fixture_id": "58b8005d-4380-458e-b06a-22fcaefebd21",
+   "opponent": "CB Pilaristas",
+   "page": "2026-11-23T15:46:37.685"
+  },
+  {
+   "coup_envoi": "2026-11-24T08:00:00",
+   "day": "2026-11-24",
+   "fixture_id": "e6e8fab5-3932-4510-922e-bf05a42db5fb",
+   "opponent": "Kaunas",
+   "page": "2026-11-24T21:21:07.983"
+  },
+  {
+   "coup_envoi": "2026-11-25T08:00:00",
+   "day": "2026-11-25",
+   "fixture_id": "383d6276-fe9f-4ae5-accb-fb50f9f9ba5b",
+   "opponent": "SC Barcelona",
+   "page": "2026-11-27T10:24:05.077"
+  },
+  {
+   "coup_envoi": "2026-11-26T08:00:00",
+   "day": "2026-11-26",
+   "fixture_id": "a691814c-ca24-4a59-a2f8-11a496a0454a",
+   "opponent": "Garden City",
+   "page": "2026-11-27T10:23:58.234"
+  },
+  {
+   "coup_envoi": "2026-11-27T08:00:00",
+   "day": "2026-11-27",
+   "fixture_id": "43574a62-4367-4367-9f0e-a34549857657",
+   "opponent": "Janusz Team",
+   "page": "2026-11-27T10:24:01.599"
+  },
+  {
+   "coup_envoi": "2026-11-28T08:00:00",
+   "day": "2026-11-28",
+   "fixture_id": "ea7cec9f-afc6-4338-b5fe-508f09256eee",
+   "opponent": "Saile C.B.",
+   "page": "2026-12-01T19:09:03.839"
+  },
+  {
+   "coup_envoi": "2026-11-29T08:00:00",
+   "day": "2026-11-29",
+   "fixture_id": "ec0ba374-b23b-48de-a23a-ba1ac31beab3",
+   "opponent": "LA TreePlanter",
+   "page": "2026-11-30T11:46:16.713"
+  },
+  {
+   "coup_envoi": "2026-11-30T08:00:00",
+   "day": "2026-11-30",
+   "fixture_id": "496d022f-3864-4a42-b3cd-6bbc667e4ecb",
+   "opponent": "Real Clube Garça e Laço",
+   "page": "2026-11-30T11:46:08.522"
+  },
+  {
+   "coup_envoi": "2026-12-01T08:00:00",
+   "day": "2026-12-01",
+   "fixture_id": "d4f964a1-9eaf-436c-99f7-8d29e9ab8f73",
+   "opponent": "Cordoba Knicks",
+   "page": "2026-12-01T19:09:15.564"
+  },
+  {
+   "coup_envoi": "2026-12-02T08:00:00",
+   "day": "2026-12-02",
+   "fixture_id": "1526bb8d-c97a-4ee4-8f78-2c1f6bc41526",
+   "opponent": "Benyo Fighters",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-03T08:00:00",
+   "day": "2026-12-03",
+   "fixture_id": "3e20506b-9193-402f-8374-851ed9d8d196",
+   "opponent": "Hannover Gamblers",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-04T08:00:00",
+   "day": "2026-12-04",
+   "fixture_id": "ddc91070-dfe0-4cb4-b3cb-8a29b6ceb970",
+   "opponent": "Juve Caserta Fidenza",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-05T08:00:00",
+   "day": "2026-12-05",
+   "fixture_id": "348cc46d-64da-410f-a5d1-88e26437b069",
+   "opponent": "Wrzos Zmigrod",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-06T08:00:00",
+   "day": "2026-12-06",
+   "fixture_id": "bac8dd51-efc2-41f5-b416-7f9973eea453",
+   "opponent": "Pikl.lt",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-07T08:00:00",
+   "day": "2026-12-07",
+   "fixture_id": "15d65e12-07e2-499e-9036-64c22d6d6168",
+   "opponent": "Team Voltz",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-08T08:00:00",
+   "day": "2026-12-08",
+   "fixture_id": "8a049ca9-525a-4af1-ae06-d30d9696d694",
+   "opponent": "Macabi Afula",
+   "page": null
+  },
+  {
+   "coup_envoi": "2026-12-09T08:00:00",
+   "day": "2026-12-09",
+   "fixture_id": "437db42b-8f7d-4548-90ae-91d2363c4baf",
+   "opponent": "Olala Parker",
+   "page": null
+  }
+ ],
+ "apercu": [],
+ "cle": "benyo-fighters-02-12",
+ "faits": [
+  {
+   "cle": {
+    "date": "2026-11-14",
+    "fichier": "fait-2026-11-14.md",
+    "jour": "2026-11-14",
+    "nom": "Artificial Instinct"
+   },
+   "fichier": "fait-2026-11-14.md",
+   "id": "E1",
+   "jour": "2026-11-14",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-18",
+    "fichier": "fait-2026-11-18.md",
+    "jour": "2026-11-18",
+    "nom": "Union Heidelberg"
+   },
+   "fichier": "fait-2026-11-18.md",
+   "id": "E1",
+   "jour": "2026-11-18",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-18",
+    "fichier": "fait-2026-11-18.md",
+    "jour": "2026-11-18",
+    "nom": "Union Heidelberg"
+   },
+   "fichier": "fait-2026-11-18.md",
+   "id": "E1",
+   "jour": "2026-11-18",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-18",
+    "fichier": "fait-2026-11-18.md",
+    "jour": "2026-11-18",
+    "nom": "Union Heidelberg"
+   },
+   "fichier": "fait-2026-11-18.md",
+   "id": "E1",
+   "jour": "2026-11-18",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-18",
+    "fichier": "fait-2026-11-18.md",
+    "jour": "2026-11-18",
+    "nom": "Union Heidelberg"
+   },
+   "fichier": "fait-2026-11-18.md",
+   "id": "E1",
+   "jour": "2026-11-18",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-18",
+    "fichier": "fait-2026-11-18.md",
+    "jour": "2026-11-18",
+    "nom": "Union Heidelberg"
+   },
+   "fichier": "fait-2026-11-18.md",
+   "id": "E1",
+   "jour": "2026-11-18",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-19",
+    "fichier": "fait-2026-11-19.md",
+    "jour": "2026-11-19",
+    "nom": "BG Bangers"
+   },
+   "fichier": "fait-2026-11-19.md",
+   "id": "E5",
+   "jour": "2026-11-19",
+   "niveau": "B"
+  },
+  {
+   "cle": {
+    "date": "2026-11-20",
+    "fichier": "fait-2026-11-20.md",
+    "jour": "2026-11-20",
+    "nom": "FuzzyTeam"
+   },
+   "fichier": "fait-2026-11-20.md",
+   "id": "E1",
+   "jour": "2026-11-20",
+   "niveau": "B"
+  },
+  {
+   "cle": {
+    "date": "2026-11-28",
+    "fichier": "fait-2026-11-28.md",
+    "jour": "2026-11-28",
+    "nom": "Saile C.B."
+   },
+   "fichier": "fait-2026-11-28.md",
+   "id": "E5",
+   "jour": "2026-11-28",
+   "niveau": "A"
+  },
+  {
+   "cle": {
+    "date": "2026-11-29",
+    "fichier": "fait-2026-11-29.md",
+    "jour": "2026-11-29",
+    "nom": "LA TreePlanter"
+   },
+   "fichier": "fait-2026-11-29.md",
+   "id": "E5",
+   "jour": "2026-11-29",
+   "niveau": "A"
+  }
+ ],
+ "height_eff": {
+  "Baron": {
+   "C": 56.6,
+   "PF": 73.2,
+   "PG": 100.0,
+   "SF": 82.2,
+   "SG": 94.0
+  },
+  "Bernard": {
+   "C": 100.0,
+   "PF": 100.0,
+   "PG": 83.0,
+   "SF": 98.0,
+   "SG": 90.0
+  },
+  "Bonnet": {
+   "C": 76.2,
+   "PF": 94.0,
+   "PG": 100.0,
+   "SF": 98.4,
+   "SG": 100.0
+  },
+  "Bourdon": {
+   "C": 76.2,
+   "PF": 94.0,
+   "PG": 100.0,
+   "SF": 98.4,
+   "SG": 100.0
+  },
+  "Boyer": {
+   "C": 80.6,
+   "PF": 96.0,
+   "PG": 100.0,
+   "SF": 99.2,
+   "SG": 100.0
+  },
+  "Fournier": {
+   "C": 100.0,
+   "PF": 100.0,
+   "PG": 83.0,
+   "SF": 98.0,
+   "SG": 90.0
+  },
+  "Gimenez": {
+   "C": 89.4,
+   "PF": 98.8,
+   "PG": 100.0,
+   "SF": 100.0,
+   "SG": 100.0
+  },
+  "Leclerc": {
+   "C": 76.2,
+   "PF": 94.0,
+   "PG": 100.0,
+   "SF": 98.4,
+   "SG": 100.0
+  },
+  "Lefebvre": {
+   "C": 100.0,
+   "PF": 100.0,
+   "PG": 85.4,
+   "SF": 98.4,
+   "SG": 91.6
+  },
+  "Legrand": {
+   "C": 100.0,
+   "PF": 100.0,
+   "PG": 90.2,
+   "SF": 99.2,
+   "SG": 94.8
+  },
+  "Richard": {
+   "C": 76.2,
+   "PF": 94.0,
+   "PG": 100.0,
+   "SF": 98.4,
+   "SG": 100.0
+  }
+ },
+ "joues": [
+  {
+   "agress_cran": 0,
+   "fixture_id": "03bc3d36-d724-4fe0-b866-63580ede0578",
+   "match_day": "2026-10-15",
+   "opponent": "veldeman",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "0bd80b6d-2580-4cee-b303-76d0168119a8",
+   "match_day": "2026-11-18",
+   "opponent": "Union Heidelberg",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "11e8be85-1552-45fd-b23d-2422ecb4a499",
+   "match_day": "2026-11-01",
+   "opponent": "Granada Sentinel",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "1743f364-4327-46eb-8cd3-6a6f594bb4ac",
+   "match_day": "2026-10-19",
+   "opponent": "Paris LBoys",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "1752e199-da12-40e6-a3b0-d0c7d11ca4d7",
+   "match_day": "2026-11-16",
+   "opponent": "Hapoel Nehamia(Galil)",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 4,
+   "fixture_id": "1780fac5-c61f-4eeb-bc97-99e0869125de",
+   "match_day": "2026-10-21",
+   "opponent": "Vigolana Basket",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "17bcb69d-a10e-4fb0-b1be-5d6de607b97f",
+   "match_day": "2026-10-31",
+   "opponent": "BC Calije",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "1c1b3047-c5e4-4065-ab12-dcd0bec726f3",
+   "match_day": "2026-10-12",
+   "opponent": "Lila Sólymok",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "2bfe4b08-0dc6-4543-8d1f-f4c9de3bd6a6",
+   "match_day": "2026-10-30",
+   "opponent": "Istanbul Cobras",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "2fdb9513-662c-4c49-b83f-d0cad41afaf2",
+   "match_day": "2026-10-24",
+   "opponent": "キャットフードが大好きです。",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "3373b15f-82f1-4953-88e9-681831ba6e5c",
+   "match_day": "2026-10-10",
+   "opponent": "Isotopi&aAllies",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "33e0a0ed-78ec-4170-ac82-c71f99ae588a",
+   "match_day": "2026-10-18",
+   "opponent": "Arios Pagkos",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "4424c79c-0cc4-44f0-a0af-ef16119f8d08",
+   "match_day": "2026-11-17",
+   "opponent": "Union Heidelberg",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "44f3e0f3-17b4-47fb-9d35-52d230cef742",
+   "match_day": "2026-11-09",
+   "opponent": "Garden City",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "496d022f-3864-4a42-b3cd-6bbc667e4ecb",
+   "match_day": "2026-11-30",
+   "opponent": "Real Clube Garça e Laço",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "582f95b3-342f-4bb2-a44c-eb12d8b87ee2",
+   "match_day": "2026-10-17",
+   "opponent": "Gremeska Achilles",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "58b8005d-4380-458e-b06a-22fcaefebd21",
+   "match_day": "2026-11-23",
+   "opponent": "CB Pilaristas",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "626d899c-0e3d-4f35-a37a-0336ff97e114",
+   "match_day": "2026-11-03",
+   "opponent": "NY Lighters",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "63756b8b-9566-4216-ade4-47e77ac262d0",
+   "match_day": "2026-11-05",
+   "opponent": "|HAVEX|",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "7ce26705-f654-4787-a19f-c8f627c18711",
+   "match_day": "2026-11-22",
+   "opponent": "Milano Jazz",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 4,
+   "fixture_id": "83a936d3-e41e-408d-8671-1d726218e730",
+   "match_day": "2026-11-20",
+   "opponent": "FuzzyTeam",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "92fe979b-031f-446e-aaed-43991bfdb176",
+   "match_day": "2026-11-07",
+   "opponent": "Knight Jays",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "95737791-aa81-434e-8791-d82e34a65c4f",
+   "match_day": "2026-10-29",
+   "opponent": "BC Statyba Telsiai",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "98843bf9-8bce-4cc1-9f1a-ff662ec10f4d",
+   "match_day": "2026-10-26",
+   "opponent": "Debrecen Ravens",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "9b8afa39-609d-41e6-9b0c-d98601b781b8",
+   "match_day": "2026-11-06",
+   "opponent": "The Bombers",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "a0c78879-c45e-4814-951b-2ffd8226e916",
+   "match_day": "2026-11-14",
+   "opponent": "Artificial Instinct",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "a56cbc64-a3d9-420c-8002-e1d2f8a187d0",
+   "match_day": "2026-10-11",
+   "opponent": "Tenerife",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "adef49a3-e42b-4a42-b587-7f567dc4dfe7",
+   "match_day": "2026-11-02",
+   "opponent": "Galit sa gobyerno",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "ae23bb61-ab32-40ce-b09c-3e7cba7a60dc",
+   "match_day": "2026-11-13",
+   "opponent": "Hapoel Nehamia(Galil)",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "aea0e929-3703-4596-a111-ed01d4593f98",
+   "match_day": "2026-10-25",
+   "opponent": "Aquile La Spezia",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "b4087d78-ae6d-455c-a8f0-9c97e7780fb9",
+   "match_day": "2026-10-16",
+   "opponent": "Ironwood Holdings LLC",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "b4499bda-2dd3-4b2a-83b4-4830d7d4d192",
+   "match_day": "2026-10-13",
+   "opponent": "Halifax Wolves",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "c5cbedb2-bddb-4691-8dd7-87e356c08d26",
+   "match_day": "2026-11-12",
+   "opponent": "San Junipero Bytes",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 4,
+   "fixture_id": "c6dc7ab0-a76b-489a-b92e-bed50c6b6c4e",
+   "match_day": "2026-10-23",
+   "opponent": "OKK BOSNASPOR",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "ca3301cf-391e-43bb-8479-ad86356c103a",
+   "match_day": "2026-10-22",
+   "opponent": "Basket pastis",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 1
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "d4f964a1-9eaf-436c-99f7-8d29e9ab8f73",
+   "match_day": "2026-12-01",
+   "opponent": "Cordoba Knicks",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "e042af0f-1ad0-4046-97d8-3d0324bae664",
+   "match_day": "2026-11-11",
+   "opponent": "Launceston Ligers",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 0,
+   "fixture_id": "e57c6b05-8171-47ab-8364-8011fca61339",
+   "match_day": "2026-11-08",
+   "opponent": "New York City Cyclones",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "e57cf0e3-b780-4644-b80a-33f561b43afd",
+   "match_day": "2026-11-19",
+   "opponent": "BG Bangers",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "ea2970ef-02af-4a21-9ad1-ec6f61b2b289",
+   "match_day": "2026-11-15",
+   "opponent": "Hapoel Nehamia(Galil)",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "ea7cec9f-afc6-4338-b5fe-508f09256eee",
+   "match_day": "2026-11-28",
+   "opponent": "Saile C.B.",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  },
+  {
+   "agress_cran": null,
+   "fixture_id": "eaaa79e4-3431-4181-9240-55fb38355b77",
+   "match_day": "2026-11-04",
+   "opponent": "baker street",
+   "primary_quarts": 1,
+   "tir_cran4_joueurs": 2
+  },
+  {
+   "agress_cran": 2,
+   "fixture_id": "ec0ba374-b23b-48de-a23a-ba1ac31beab3",
+   "match_day": "2026-11-29",
+   "opponent": "LA TreePlanter",
+   "primary_quarts": 0,
+   "tir_cran4_joueurs": 0
+  }
+ ],
+ "joueurs": [
+  {
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "fatigue": 2.69,
+   "forme": 5,
+   "nom": "Leclerc",
+   "poste": "SG",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 16,
+   "blesse_jusqu_au": null,
+   "fatigue": 9.16,
+   "forme": 6,
+   "nom": "Bourdon",
+   "poste": "SF",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 25,
+   "blesse_jusqu_au": null,
+   "fatigue": 25.7,
+   "forme": 5,
+   "nom": "Richard",
+   "poste": "PG",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 23,
+   "blesse_jusqu_au": null,
+   "fatigue": 13.77,
+   "forme": 7,
+   "nom": "Legrand",
+   "poste": "PF",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 28,
+   "blesse_jusqu_au": null,
+   "fatigue": 26.1,
+   "forme": 8,
+   "nom": "Fournier",
+   "poste": "C",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "fatigue": 27.33,
+   "forme": 8,
+   "nom": "Bonnet",
+   "poste": "SG",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 20,
+   "blesse_jusqu_au": null,
+   "fatigue": 15.42,
+   "forme": 6,
+   "nom": "Boyer",
+   "poste": "PG",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 29,
+   "blesse_jusqu_au": null,
+   "fatigue": 26.52,
+   "forme": 7,
+   "nom": "Lefebvre",
+   "poste": "PF",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 18,
+   "blesse_jusqu_au": null,
+   "fatigue": 19.72,
+   "forme": 7,
+   "nom": "Bernard",
+   "poste": "C",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "fatigue": 2.94,
+   "forme": 5,
+   "nom": "Baron",
+   "poste": "PG",
+   "releve": "2026-11-30T21:47"
+  },
+  {
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "fatigue": 29.15,
+   "forme": 9,
+   "nom": "Gimenez",
+   "poste": "SF",
+   "releve": "2026-11-30T21:47"
+  }
+ ],
+ "jour": "2026-11-30",
+ "ligues": [
+  {
+   "coup_envoi": "2026-11-21T20:00:00",
+   "day": "2026-11-21",
+   "opponent": "Águias do Guadiana"
+  },
+  {
+   "coup_envoi": "2026-11-23T20:00:00",
+   "day": "2026-11-23",
+   "opponent": "Wrzos Zmigrod"
+  },
+  {
+   "coup_envoi": "2026-11-25T20:00:00",
+   "day": "2026-11-25",
+   "opponent": "Žirmūnai"
+  },
+  {
+   "coup_envoi": "2026-11-28T20:00:00",
+   "day": "2026-11-28",
+   "opponent": "Chara legends"
+  },
+  {
+   "coup_envoi": "2026-11-30T20:00:00",
+   "day": "2026-11-30",
+   "opponent": "Eindhoven Wizards"
+  },
+  {
+   "coup_envoi": "2026-12-02T20:00:00",
+   "day": "2026-12-02",
+   "opponent": "Póvoa Riptide"
+  },
+  {
+   "coup_envoi": null,
+   "day": "2026-12-09",
+   "opponent": "BC Gelrode"
+  },
+  {
+   "coup_envoi": null,
+   "day": "2026-12-05",
+   "opponent": "Naked Spartans"
+  },
+  {
+   "coup_envoi": null,
+   "day": "2026-12-07",
+   "opponent": "BC KIT"
+  }
+ ],
+ "maintenant": "2026-11-30T11:55",
+ "match": {
+  "coup_envoi": "2026-12-02T08:00:00",
+  "day": "2026-12-02",
+  "fixture_id": "1526bb8d-c97a-4ee4-8f78-2c1f6bc41526",
+  "home": true,
+  "opponent": "Benyo Fighters",
+  "verrou": "2026-12-02T07:45:00"
+ },
+ "minutes_ligue": [
+  {
+   "minutes": 0.0,
+   "nom": "Albano"
+  },
+  {
+   "minutes": 144.0,
+   "nom": "Fournier"
+  },
+  {
+   "minutes": 48.0,
+   "nom": "Bourdon"
+  },
+  {
+   "minutes": 156.0,
+   "nom": "Gimenez"
+  },
+  {
+   "minutes": 0.0,
+   "nom": "Durand"
+  },
+  {
+   "minutes": 156.0,
+   "nom": "Lefebvre"
+  },
+  {
+   "minutes": 60.0,
+   "nom": "Bernard"
+  },
+  {
+   "minutes": 60.0,
+   "nom": "Boyer"
+  },
+  {
+   "minutes": 48.0,
+   "nom": "Legrand"
+  },
+  {
+   "minutes": 0.0,
+   "nom": "Baron"
+  },
+  {
+   "minutes": 144.0,
+   "nom": "Richard"
+  },
+  {
+   "minutes": 0.0,
+   "nom": "Leclerc"
+  },
+  {
+   "minutes": 144.0,
+   "nom": "Bonnet"
+  }
+ ]
+}

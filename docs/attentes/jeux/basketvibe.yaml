@@ -288,3 +288,27 @@ tactique:
     ordre_adversaires:   { bloquante: true,  source: "décision de l'utilisateur : R-10 (ordre exact de l'écran)" }
     nombre_lignes:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par joueur et par adversaire)" }
   ordre_ecran: "par poste PG, SG, SF, PF, C puis alphabétique (R-10, docs/attentes/attentes.md) ; référence = gold.bv_saisie_joueurs / gold.bv_saisie_adversaires (ordre)"
+
+# ---- Fiche d'amical générée par le code (étape 1b, 02/12/2026) -----------------------------------------------------------
+# Lu par pipelines/fiche_amical_basketvibe.py ; l'agent tactique ne fait plus les amicaux. Quarts, emplacements, minutes,
+# taille : bloc `tactique` ci-dessus. Le test vient de aujourdhui.test_en_cours (file d'expériences + registre), jamais du générateur.
+fiche_amical:
+  # Réglages neutres à l'écran ; seul le réglage du test change (agressivité : `joue.agress_cran` + 1 ; zone : `zone` du niveau).
+  neutre: { off_focus: 3, role: 3, tir: 3, agress: 3, focus: 3, zone: Perimeter,
+            source: "docs/attentes/experiences-amicales-basketvibe.yaml (neutre : agress_cran 2, zone Perimeter, aucun Primary, au plus 1 Tir 5 ; constants focus 3) ; consigne de l'utilisateur 02/12 (focus 3, Perimeter, Off. focus / Rôle / Tir 3)" }
+  zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }   # area_step (docs/fiches/basketvibe/resume.md)
+  jeune_age_max: 21              # « jeunes de 21 ans ou moins d'abord » (consigne 02/12 ; expérience plus vite jusqu'à 21 ans [M§5.4])
+  # « titulaires de ligue ménagés si une ligue est à moins de 24 h » (consigne 02/12) : titulaires = les `n` joueurs aux plus de
+  # minutes en ligue sur les `matchs` derniers matchs de ligue joués (silver.bv_match_player_stats) ; ménagés = pris en dernier,
+  # seulement pour remplir les emplacements (choix de l'utilisateur du 02/12). « À moins de 24 h » : coup d'envoi de ligue dans
+  # les `menager_si_ligue_h` heures qui suivent celui de l'amical.
+  titulaires_ligue: { n: 5, matchs: 4 }
+  menager_si_ligue_h: 24
+  # « aux bons postes » (choix de l'utilisateur du 02/12) : poste de l'effectif, ou poste voisin si height_eff ≥ tactique.height_eff_min
+  # (gold.bv_slot_fit) ; le poste de l'effectif passe d'abord.
+  postes_voisins: { PG: [SG], SG: [PG, SF], SF: [SG, PF], PF: [SF, C], C: [PF] }
+  blesses: exclus                # [M§6.2.2] ; injury_return_on postérieur au jour du match
+  fatigue: aucun_controle        # amical : docs/regles-utilisateur.md 24/11 ; M§1.2 (affichée pour information seulement)
+  # Porte : pas de fiche tant que la page du dernier amical joué (coup d'envoi + etat_jour.duree_match_h passé) n'est pas en base
+  # (consigne 02/12) ; le plan dit « Étape 0 : exporte la page de l'amical <adversaire> (<date>) ».
+  porte_page_amical_precedent: oui

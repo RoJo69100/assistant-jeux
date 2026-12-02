@@ -1,0 +1,199 @@
+"""Tests du générateur de fiche d'amical (étape 1b, 02/12/2026) : python -I pipelines/test_fiche_amical_basketvibe.py
+
+Sans base : données figées dans pipelines/jeu_essai/fiche_amical/<cas>.json (lire_donnees --figer) ; fiches attendues <cas>.md.
+Cas : Cordoba (29/11 21:00 porte fermée ; 30/11 13:32), Benyo (30/11 11:55), Hannover (01/12 10:49 porte fermée ; 22:02).
+"""
+import copy
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fiche_amical_basketvibe as fa  # noqa: E402
+import que_faire_blocs as qfb  # noqa: E402
+import valider_fiche_basketvibe as vf  # noqa: E402
+
+ESSAI = Path(__file__).resolve().parent / "jeu_essai" / "fiche_amical"
+CFG = fa.charger_config()
+REGLES = vf.charger_regles()
+
+
+def charger(cas):
+    return json.loads((ESSAI / f"{cas}.json").read_text(encoding="utf-8"))
+
+
+def ecrans(texte):
+    f = vf.lire_fiche(texte)
+    return f["ecran1"], f["ecran2"], f["ecran3"]
+
+
+def donnees_validateur(d, texte):
+    """Données du validateur construites à partir de la fixture (sans base) : effectif, taille, aperçu, test du code."""
+    t = fa.test_du_match(d)
+    joueurs = [{"nom": j["nom"], "poste": j["poste"], "fatigue": None, "jour_releve": None, "blesse_jusqu_au": j.get("blesse_jusqu_au")}
+               for j in fa.ordre_ecran(d["joueurs"])]
+    donnees = {"genre": "amical", "date_match": d["match"]["day"][:10], "joueurs": joueurs, "height_eff": d["height_eff"],
+               "adversaires": [{"nom": a["nom"], "poste": a["poste"], "part_tirs": None} for a in d["apercu"]],
+               "test_attendu": {"id": t[0]["id"], "niveau": t[1], "deja_saisi": False} if t else None, "autres_fiches": []}
+    return vf.completer_test(donnees, REGLES)
+
+
+def avec_fait(d, exp, niveau, adversaire, jour, jour_registre):
+    """Copie des données avec un fait de registre de plus (« [clé=<adversaire> jj/mm] [expérience=<exp>:<niveau>] »)."""
+    d = copy.deepcopy(d)
+    d["faits"].append({"id": exp, "niveau": niveau, "jour": jour_registre, "fichier": f"fait-{jour_registre}.md",
+                       "cle": {"nom": adversaire, "date": jour, "jour": jour_registre, "fichier": f"fait-{jour_registre}.md"}})
+    return d
+
+
+def cas_fixtures():
+    for cas, code_attendu, e0 in [("cordoba-29-11-2100", fa.PORTE, "Étape 0 : exporte la page de l'amical LA TreePlanter (29/11)"),
+                                  ("hannover-01-12-1049", fa.PORTE, "Étape 0 : exporte la page de l'amical Cordoba Knicks (01/12)"),
+                                  ("cordoba-30-11-1332", 0, None), ("benyo-30-11-1155", 0, None), ("hannover-01-12-2202", 0, None)]:
+        d = charger(cas)
+        code, texte = fa.generer(d, CFG)
+        yield f"{cas} : code {code_attendu}", code == code_attendu
+        if e0:
+            yield f"{cas} : porte fermée, « {e0} »", texte == e0
+            continue
+        yield f"{cas} : fiche identique à la fiche figée", texte == (ESSAI / f"{cas}.md").read_text(encoding="utf-8")
+        yield f"{cas} : forme (que_faire_blocs.controle_forme_fiche)", qfb.controle_forme_fiche(texte) == []
+        ecarts = vf.verifier(texte, donnees_validateur(d, texte), REGLES)
+        yield f"{cas} : validateur sans écart bloquant ({[e['regle'] for e in ecarts if e['bloquante']]})", \
+            not [e for e in ecarts if e["bloquante"]]
+        yield f"{cas} : même données, même fiche (deux appels, effectif mélangé)", \
+            fa.generer(dict(d, joueurs=list(reversed(d["joueurs"]))), CFG) == (code, texte)
+        e1, e2, _ = ecrans(texte)
+        quarts = {l[""]: [l[s] for s in fa.POSTES] for l in e1}
+        yield f"{cas} : 5 joueurs différents par quart (Q1-Q4, Prol.)", all(len(set(v)) == 5 for v in quarts.values()) and len(quarts) == 5
+        mins = {l["Joueur"]: int(l["Min"]) for l in e2}
+        yield f"{cas} : au plus 36 min, total 240", max(mins.values()) <= 36 and sum(mins.values()) == 240
+        poste = {j["nom"]: j["poste"] for j in d["joueurs"]}
+        voisins = CFG["fiche"]["postes_voisins"]
+        ok = all(n == "" or poste[n] == s or (s in voisins[poste[n]] and d["height_eff"][n][s] >= 95)
+                 for v in quarts.values() for s, n in zip(fa.POSTES, v))
+        yield f"{cas} : chaque emplacement au poste de l'effectif ou voisin (height_eff ≥ 95)", ok
+        jeunes = [j["nom"] for j in d["joueurs"] if j["age"] <= 21]
+        yield f"{cas} : jeunes d'abord (15 emplacements sur 20 pour les 5 jeunes)", sum(mins[n] for n in jeunes) == 180
+        yield f"{cas} : réglages neutres (Off. focus, Rôle, Tir, Agress. 3 ; focus 3, Perimeter)", \
+            all((l["Off. focus"], l["Rôle"], l["Tir"], l["Agress."]) == ("3", "3", "3", "3") for l in e2) \
+            and "focus 3 et zone Perimeter (1) pour tous" in texte
+        yield f"{cas} : test du code en ligne 3 (E1 niveau A)", vf.test_declare(texte) == ("E1", "A")
+        yield f"{cas} : en-tête machine", re.search(r"^<!-- généré le \d{4}-\d\d-\d\d \d\d:\d\d Paris ; effectif capturé \d\d/\d\d \d\d:\d\d"
+                                                    r"[^;]* ; aperçu adverse (\d\d/\d\d \d\d:\d\d|absent) -->$", texte, re.M) is not None
+
+
+def cas_composition():
+    b = charger("benyo-30-11-1155")
+    _, texte = fa.generer(b, CFG)
+    _, e2, _ = ecrans(texte)
+    mins = {l["Joueur"]: int(l["Min"]) for l in e2}
+    yield "Benyo : ligue J14 le 02/12 20:00 (< 24 h) : titulaires ménagés Richard, Bonnet, Gimenez à 0 min", \
+        (mins["Richard"], mins["Bonnet"], mins["Gimenez"]) == (0, 0, 0)
+    yield "Benyo : ménagés pris en dernier seulement pour remplir (Lefebvre PF, Fournier C : 12 min chacun)", \
+        (mins["Lefebvre"], mins["Fournier"]) == (12, 12) and "Titulaires de ligue ménagés (pris en dernier)" in texte
+    yield "Benyo : aucun ménagé en prolongation", next(l for l in texte.splitlines() if l.startswith("| Prol.")) \
+        == "| Prol. | Baron | Leclerc | Bourdon | Legrand | Bernard |"
+    c = charger("cordoba-30-11-1332")
+    yield "Cordoba : ligue le 02/12 20:00 à plus de 24 h de l'amical : aucun titulaire ménagé", \
+        "Aucun titulaire ménagé : pas de ligue dans les 24 h" in fa.generer(c, CFG)[1]
+    # blessé : exclu de l'écran 1, 0 min, ligne gardée à l'écran 2
+    bl = copy.deepcopy(c)
+    next(j for j in bl["joueurs"] if j["nom"] == "Baron")["blesse_jusqu_au"] = "2026-12-10"
+    code, t = fa.generer(bl, CFG)
+    e1, e2, _ = ecrans(t)
+    yield "blessé (Baron jusqu'au 10/12) : absent de l'écran 1, 0 min, ligne à l'écran 2", code == 0 \
+        and all("Baron" not in l.values() for l in e1) and next(l for l in e2 if l["Joueur"] == "Baron")["Min"] == "0"
+    yield "blessé : cité dans l'annexe", "Blessés exclus : Baron" in t
+    # trop peu de joueurs : génération impossible
+    peu = dict(c, joueurs=c["joueurs"][:5])
+    code, t = fa.generer(peu, CFG)
+    yield "5 joueurs disponibles : génération impossible (emplacements non couverts)", code == fa.IMPOSSIBLE and "emplacement" in t
+
+
+def cas_releves():
+    b = fa.generer(charger("benyo-30-11-1155"), CFG)[1]
+    yield "Benyo : effectif capturé après la génération (30/11 21:47 > 11:55) : forme et fatigue inconnues", \
+        "effectif capturé 30/11 21:47 (après la génération : forme et fatigue inconnues)" in b and "Baron : forme inconnue, fatigue inconnue" in b
+    h = fa.generer(charger("hannover-01-12-2202"), CFG)[1]
+    yield "Hannover 22:02 : relevé de 20:39 cité avec son heure", "Baron : forme 5, fatigue 3,0 (relevé 01/12 20:39)" in h
+    sans = copy.deepcopy(charger("hannover-01-12-2202"))
+    sans["joueurs"][0]["releve"] = None
+    yield "relevé absent : forme et fatigue inconnues", f"{sans['joueurs'][0]['nom']} : forme inconnue, fatigue inconnue" in fa.generer(sans, CFG)[1]
+
+
+def cas_adversaires():
+    h = fa.generer(charger("hannover-01-12-2202"), CFG)[1]
+    _, _, e3 = ecrans(h)
+    noms = [a["nom"] for a in charger("hannover-01-12-2202")["apercu"]]
+    yield "Hannover 22:02 : 14 noms de l'aperçu du 01/12 19:08, dans l'ordre de l'écran", [l["Adversaire"] for l in e3] == noms and len(noms) == 14
+    c = fa.generer(charger("cordoba-30-11-1332"), CFG)[1]
+    yield "Cordoba : aucun aperçu, ligne « Tous les joueurs de Cordoba Knicks »", \
+        "| Tous les joueurs de Cordoba Knicks | tous | 3 | Perimeter (1) |" in c and "aperçu adverse absent" in c
+
+
+def cas_tests():
+    h = charger("hannover-01-12-2202")
+    base = fa.generer(h, CFG)[1]
+    # 4e amical vérifié d'E1 : Cordoba (01/12, joué en cran 2 selon gold.bv_amical_reglage) déclaré E1 A au registre
+    h4 = avec_fait(h, "E1", "A", "Cordoba Knicks", "2026-12-01", "2026-11-30")
+    t = fa.test_du_match(h4)
+    yield "E1 à 4 vérifiés (Cordoba déclaré E1 A) : test E5 niveau A, pas C", t is not None and (t[0]["id"], t[1]) == ("E5", "A")
+    code, t5 = fa.generer(h4, CFG)
+    yield "Hannover E5 A : réglage neutre, écrans 1 à 3 identiques à la fiche E1 A", code == 0 and ecrans(t5) == ecrans(base)
+    yield "Hannover E5 A : ligne 3 « test E5 niveau A », aucune zone Rim", vf.test_declare(t5) == ("E5", "A") and "Rim" not in t5
+    yield "Hannover sans ce fait : E1 niveau A, aucune zone Rim", vf.test_declare(base) == ("E1", "A") and "Rim" not in base
+    # E1 B : le dernier fait E1 avant l'amical est A (Cordoba) mais E1 à 3 vérifiés seulement si Cordoba n'est pas joué
+    hb = avec_fait(h, "E1", "A", "Cordoba Knicks", "2026-12-01", "2026-11-30")
+    hb["joues"] = [r for r in hb["joues"] if r["opponent"] != "Cordoba Knicks"]
+    tb = fa.test_du_match(hb)
+    code, txt = fa.generer(hb, CFG)
+    _, e2, _ = ecrans(txt)
+    yield "E1 B (dernier fait E1 A, non encore vérifié) : Agress. 5 pour tous, le reste neutre", tb is not None \
+        and (tb[0]["id"], tb[1]) == ("E1", "B") and all(l["Agress."] == "5" and l["Tir"] == "3" for l in e2) and "Perimeter (1)" in txt
+    # E5 B (Middle) après un E5 A vérifié
+    h5 = avec_fait(h4, "E5", "A", "Benyo Fighters", "2026-12-02", "2026-12-01")
+    h5["joues"] = h5["joues"] + [{"fixture_id": "benyo", "match_day": "2026-12-02", "opponent": "Benyo Fighters", "agress_cran": 2,
+                                  "primary_quarts": 0, "tir_cran4_joueurs": 0}]
+    code, txt = fa.generer(h5, CFG)
+    yield "E5 B après E5 A joué : zone Middle (3) pour tous, focus 3", code == 0 and vf.test_declare(txt) == ("E5", "B") \
+        and "focus 3 et zone Middle (3) pour tous" in txt
+    # E2 : réglage par joueur, jamais choisi par le générateur
+    e2 = {"id": "E2", "joue": {"A": {"tir_cran4_min": 2}}, "niveaux": {"A": "x"}}
+    try:
+        fa.reglages((e2, "A"), CFG["fiche"])
+        ok = False
+    except fa.Impossible:
+        ok = True
+    yield "E2 (deux tireurs à choisir) : génération impossible, aucun joueur choisi par le générateur", ok
+
+
+def cas_porte():
+    c = charger("cordoba-29-11-2100")
+    yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
+        fa.porte(c, CFG["duree_match_h"]) == "Étape 0 : exporte la page de l'amical LA TreePlanter (29/11)"
+    c2 = dict(c, maintenant="2026-11-30T11:50")
+    yield "porte : même fixture à 30/11 11:50 (page capturée à 11:46) : ouverte", fa.porte(c2, CFG["duree_match_h"]) is None
+    h = charger("hannover-01-12-1049")
+    yield "porte : Benyo (02/12) pas encore joué à 01/12 10:49 : seul Cordoba (01/12 08:00) compte", \
+        fa.porte(h, CFG["duree_match_h"]).endswith("Cordoba Knicks (01/12)")
+    h2 = dict(h, maintenant="2026-12-01T09:59")
+    yield "porte : Cordoba pas fini à 09:59 (08:00 + 2 h) : le précédent est Real Clube (page en base) : ouverte", \
+        fa.porte(h2, CFG["duree_match_h"]) is None
+
+
+def cas_cle():
+    yield "clé de match = etat_jour._cle_fichier", fa.cle_de("Real Clube Garça e Laço", dt.date(2026, 11, 30)) == "real-clube-garca-e-laco-30-11"
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_porte, cas_cle) for c in f()]
+    echecs = 0
+    for nom, ok in jeux:
+        echecs += not ok
+        print(("OK " if ok else "ECHEC "), nom)
+    print(f"{len(jeux) - echecs}/{len(jeux)}")
+    sys.exit(1 if echecs else 0)
