@@ -156,13 +156,18 @@ ANTICIPATION = ("anticipe les décisions de l'adversaire contre nous : pour chac
 
 # 17/11 : forme de la fiche tactique de match (amical, ligue, coupe), vérifiée par `controle_forme_fiche`.
 TITRES_FICHE = ("## À saisir", "## Après sauvegarde, vérifie", "## À exporter ensuite", "## Annexe — pourquoi")
-TETE_MAX, VERIFS_MAX = 40, 5
+TETE_MAX, VERIFS_MAX = 20, 5  # 02/12 : 20 lignes avant « --- » hors lignes de tableau et titres « ### Écran » (R-10 : tableaux complets)
 FORME_FICHE = ("forme de la fiche, dans cet ordre : (a) la première ligne (titre), une ligne « Verrou : … », une ligne « Adversaire : … » ; "
                "(b) « ## À saisir » : un tableau par écran du jeu (« ### Écran 1 — Composition », « ### Écran 2 — Consignes » avec le tableau "
                "de saisie, « ### Écran 3 — Adversaires »), dans l'ordre et les colonnes de l'écran, valeurs seules, sans prose ; "
                f"(c) « ## Après sauvegarde, vérifie » : {VERIFS_MAX} lignes au plus, chacune « - [ ] … » ; (d) « ## À exporter ensuite » : "
                "1 ligne ; (e) une ligne « --- » puis « ## Annexe — pourquoi » : tout le raisonnement (tirs, contrôles SQL, fatigue, test, plan B). "
-               f"Avant « --- » : {TETE_MAX} lignes au plus. Réponds en une ligne : le chemin du fichier")
+               f"Avant « --- » : {TETE_MAX} lignes au plus hors lignes de tableau et titres « ### Écran » (tableaux complets, R-10). Réponds en une ligne : le chemin du fichier")
+
+
+def lignes_hors_tableaux(tete: list) -> int:
+    """Lignes de la tête de fiche qui ne sont ni une ligne de tableau (« | … ») ni un titre « ### Écran » (02/12)."""
+    return sum(1 for l in tete if not (l.lstrip().startswith("|") or l.lstrip().startswith("### Écran")))
 
 
 def controle_forme_fiche(texte: str) -> list:
@@ -172,8 +177,9 @@ def controle_forme_fiche(texte: str) -> list:
         return ["séparateur « --- » absent"]
     sep = [l.strip() for l in lignes].index("---")
     tete, d = lignes[:sep], []
-    if len(tete) > TETE_MAX:
-        d.append(f"{len(tete)} lignes avant « --- » (maximum {TETE_MAX})")
+    hors_tableaux = lignes_hors_tableaux(tete)
+    if hors_tableaux > TETE_MAX:
+        d.append(f"{hors_tableaux} lignes avant « --- » hors tableaux (maximum {TETE_MAX})")
     if not ENTETE_MATCH.match(lignes[0]) and not re.match(r"^J\d+ : .+\(\d{2}/\d{2}\)", lignes[0]):
         d.append("première ligne : titre du match attendu")
     pos = [next((i for i, l in enumerate(lignes) if l.strip() == t), None) for t in TITRES_FICHE]
