@@ -168,5 +168,21 @@
   "id": "E1",
   "niveau": "A",
   "source": "déclaré par la fiche (ligne 3)"
- }
+ },
+ "test_attendu": {
+  "id": "E1",
+  "niveau": "A",
+  "deja_saisi": false
+ },
+ "autres_fiches": [
+  {
+   "fichier": "2026-11-30-tactique-amical-benyo-fighters-02-12.md",
+   "titre": "Amical contre Benyo Fighters (02/12)",
+   "horodatage": "2026-11-30T11:55",
+   "test": [
+    "E1",
+    "B"
+   ]
+  }
+ ]
 }

@@ -12,6 +12,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import que_faire_blocs as qfb  # noqa: E402  (controle_forme_fiche : contrat de forme commun)
+
 RACINE = Path(__file__).resolve().parent.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux" / "basketvibe.yaml"
 
@@ -84,9 +87,12 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         ecarts.append({"regle": regle, "case": case, "trouve": trouve, "attendu": attendu})
 
     quarts, prol, slots = R["quarts"], R["prolongation"], R["emplacements"]
+    for d in qfb.controle_forme_fiche(f["texte"]):  # même contrôle que le plan et le hook de forme (40 → 20 lignes hors tableaux)
+        ecart("forme", "forme de la fiche", d, "que_faire_blocs.FORME_FICHE")
     if not f["ecran1"] or not f["ecran2"]:
         ecart("forme", "À saisir", "Écran 1 ou Écran 2 absent", "trois écrans (R-10)")
-        return ecarts
+        statut = R.get("regles_ecarts") or {}
+        return [dict(e, bloquante=bool((statut.get(e["regle"]) or {}).get("bloquante", True))) for e in ecarts]
 
     # Écran 1 : cinq par quart, emplacements
     cinq = {}
@@ -182,10 +188,6 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
     for a in parts[:L["plus_gros_volumes"]]:
         if (niv.get(a["nom"]) or 3) <= L["niveau_max"]:
             ecart("light_gros_volume", f"Écran 3 {a['nom']}", f"focus {niv[a['nom']]} ({a['part_tirs']} % des tirs)", f"> {L['niveau_max']}")
-    Z = R["zone_rim_part3_max"]
-    for a in adv:
-        if a.get("part_3pts") is not None and zon.get(a["nom"]) == "Rim" and a["part_3pts"] >= Z["valeur"]:
-            ecart("zone_tireur_3pts", f"Écran 3 {a['nom']}", f"Rim, {a['part_3pts']} % de ses tirs à 3 pts", f"Perimeter ou Middle (< {Z['valeur']} %)")
     if adv:
         noms_adv = [a["nom"] for a in adv]
         for n in niv:
@@ -195,8 +197,22 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
             if n not in niv:
                 ecart("apercu_adverse", f"Écran 3 {n}", "absent", "une ligne par joueur de l'aperçu")
 
-    # Test amical en cours (E1 : agressivité uniforme ; constantes de zone et de focus)
-    test = donnees.get("test") or {}
+    # Test amical : déclaré par la fiche (ligne 3) contre celui que donne le code (file du YAML + registre fait-*, lire_donnees)
+    declare = test_declare(f["texte"])
+    if donnees.get("genre") == "amical" and "test_attendu" in donnees:
+        att = donnees["test_attendu"]
+        att = (att["id"], att["niveau"]) if att else None
+        if declare != att:
+            ecart("test_amical", "en-tête (ligne 3)", " niveau ".join(declare) if declare else "aucun test",
+                  " niveau ".join(att) if att else "aucun test")
+    moi = donnees.get("avant") or ""
+    for o in donnees.get("autres_fiches") or []:
+        if o["titre"] == f["titre"] and (o.get("horodatage") or "") > moi and tuple(o.get("test") or ()) != tuple(declare or ()):
+            ecart("fiche_remplacee", f["titre"], f"test {' niveau '.join(declare) if declare else 'aucun'} ({moi})",
+                  f"remplacée par {o['fichier']} (test {' niveau '.join(o['test']) if o.get('test') else 'aucun'}, {o['horodatage']})")
+
+    # Constantes du test de référence (agressivité uniforme ; zone et focus constants)
+    test = donnees.get("test_ref") or donnees.get("test") or {}
     if test.get("id") in R["agressivite_uniforme_si_test"]["tests"]:
         valeurs = {_entier(_col(l, "Agress")) for l in lignes2}
         if len(valeurs) > 1:
@@ -227,9 +243,15 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
             ecart("ordre_adversaires", "Écran 3", ", ".join(vus), ", ".join(n for n in ordre if n in vus))
         if len(lignes3) != len(ordre):
             ecart("nombre_lignes", "Écran 3", len(lignes3), len(ordre))
-    if f["lignes_avant_separateur"] > R["lignes_max_avant_separateur"]["valeur"]:
-        ecart("nombre_lignes", "avant ---", f["lignes_avant_separateur"], f"≤ {R['lignes_max_avant_separateur']['valeur']}")
-    return ecarts
+    statut = R.get("regles_ecarts") or {}
+    return [dict(e, bloquante=bool((statut.get(e["regle"]) or {}).get("bloquante", True))) for e in ecarts]
+
+
+def test_declare(texte: str):
+    """(expérience, niveau) déclarés à la ligne 3 de la fiche (« test E1 niveau A »), None sinon."""
+    lignes = texte.splitlines()
+    m = re.search(r"test (E\d+) niveau ([A-Z])", lignes[2] if len(lignes) > 2 else "")
+    return (m.group(1), m.group(2)) if m else None
 
 
 # ---- Règles (YAML) --------------------------------------------------------------------------------------------------------
@@ -254,7 +276,7 @@ def _titre(texte: str, jour: dt.date) -> dict:
             "test_declare": (test.group(1), test.group(2)) if test else None}
 
 
-def lire_donnees(fiche: Path, jour=None, avant=None, executer=None) -> dict:
+def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, horodatage=None) -> dict:
     """Données du jour de la fiche (effectif, fatigue, blessés, taille par emplacement, aperçu adverse, parts de tirs),
     telles qu'en base avant `avant` (heure de Paris ISO ; défaut : fin du jour de la fiche)."""
     if executer is None:
@@ -327,16 +349,36 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None) -> dict:
     test = None
     if t["test_declare"]:
         test = {"id": t["test_declare"][0], "niveau": t["test_declare"][1], "source": "déclaré par la fiche (ligne 3)"}
-    return {"fiche": fiche.name, "jour_fiche": jour.isoformat(), "avant": avant, "genre": t["genre"], "date_match": t["date_match"],
-            "adversaire": t["adversaire"], "joueurs": js, "height_eff": {j["nom"]: hauteurs.get(j["nom"], {}) for j in js},
-            "adversaires": adversaires, "test": test}
+    sortie = {"fiche": fiche.name, "jour_fiche": jour.isoformat(), "avant": avant, "genre": t["genre"], "date_match": t["date_match"],
+              "adversaire": t["adversaire"], "joueurs": js, "height_eff": {j["nom"]: hauteurs.get(j["nom"], {}) for j in js},
+              "adversaires": adversaires, "test": test}
+    if t["genre"] == "amical":
+        # Test que donne le code : file du YAML + registre fait-* (aujourdhui_sources.lire_experiences), alternance de
+        # aujourdhui.test_en_cours sur les réglages joués (gold.bv_amical_reglage) avant ce match.
+        import aujourdhui as auj
+        import aujourdhui_sources as src
+        joues = lignes("select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs from gold.bv_amical_reglage "
+                       f"where match_day >= {lit(jour - dt.timedelta(days=120))} and match_day < {lit(t['date_match'])}")
+        r = auj.test_en_cours(src.lire_experiences(base or fiche.parent.parent, jour),
+                              {"match": t["adversaire"], "date": dt.date.fromisoformat(t["date_match"])}, joues)
+        sortie["test_attendu"] = {"id": r[0]["id"], "niveau": r[1], "deja_saisi": r[2]} if r else None
+    # Autres fiches du même match (même première ligne) : la plus ancienne, si son test diffère, est remplacée.
+    horodatage = horodatage or (lambda p: dt.datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes"))
+    sortie["autres_fiches"] = [
+        {"fichier": p.name, "titre": p.read_text(encoding="utf-8").splitlines()[0].strip(), "horodatage": horodatage(p),
+         "test": test_declare(p.read_text(encoding="utf-8"))}
+        for p in sorted(fiche.parent.glob("*-tactique*.md")) if p != fiche
+        and p.read_text(encoding="utf-8").splitlines()[:1] == texte.splitlines()[:1]]
+    return sortie
 
 
 def completer_test(donnees: dict, regles: dict) -> dict:
-    """Ajoute au test déclaré ses constantes (agressivité, zone, focus) depuis la file d'expériences (YAML, pas de base)."""
-    t = donnees.get("test")
-    if not t or "agress_ecran" in t:
+    """`test_ref` = test attendu par le code (sinon déclaré), avec ses constantes (agressivité, zone, focus) du YAML d'expériences."""
+    t = donnees.get("test_attendu") if "test_attendu" in donnees else donnees.get("test")
+    if not t:
+        donnees["test_ref"] = None
         return donnees
+    t = dict(t)
     import yaml
     exps = yaml.safe_load((RACINE / regles["experiences"]).read_text(encoding="utf-8"))["experiences"]
     e = next((x for x in exps if x["id"] == t["id"]), None)
@@ -346,6 +388,7 @@ def completer_test(donnees: dict, regles: dict) -> dict:
             t["agress_ecran"] = joue["agress_cran"] + 1
         t["zone"] = (e.get("zone") or {}).get(t["niveau"]) or (e.get("constants") or {}).get("zone")
         t["focus"] = (e.get("constants") or {}).get("focus")
+    donnees["test_ref"] = t
     return donnees
 
 
@@ -371,11 +414,15 @@ def main(argv) -> int:
             print(f"FICHE NON VALIDÉE : données du jour illisibles ({str(x)[:120]})")
             return 2
     ecarts = verifier(fiche.read_text(encoding="utf-8"), completer_test(donnees, regles), regles)
-    if ecarts:
-        print(f"FICHE REFUSÉE : {fiche.name} — {len(ecarts)} écart(s)\n{texte_ecarts(ecarts)}")
-        return 1
-    print(f"FICHE VALIDE : {fiche.name}")
-    return 0
+    bloquants = [e for e in ecarts if e["bloquante"]]
+    infos = [e for e in ecarts if not e["bloquante"]]
+    if bloquants:
+        print(f"FICHE REFUSÉE : {fiche.name} — {len(bloquants)} écart(s)\n{texte_ecarts(bloquants)}")
+    else:
+        print(f"FICHE VALIDE : {fiche.name}")
+    if infos:
+        print(f"Pour information ({len(infos)}, non bloquant) :\n{texte_ecarts(infos)}")
+    return 1 if bloquants else 0
 
 
 if __name__ == "__main__":

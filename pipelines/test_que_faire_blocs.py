@@ -473,8 +473,10 @@ def cas_forme_fiche():
     yield "forme_fiche : case sans « - [ ] » → défaut", any("vérifie" in x for x in qfb.controle_forme_fiche(FICHE_FORME.replace("- [ ] Agress", "Agress")))
     yield "forme_fiche : 2 lignes à exporter → défaut", any("exporter" in x for x in qfb.controle_forme_fiche(
         FICHE_FORME.replace("après le match.\n", "après le match.\nEt l'aperçu.\n")))
-    longue = FICHE_FORME.replace("| Q1 | Baron | Leclerc |\n", "| Q1 | Baron | Leclerc |\n" * 40)
-    yield "forme_fiche : plus de 40 lignes avant --- → défaut", any("40" in x for x in qfb.controle_forme_fiche(longue))
+    longue = FICHE_FORME.replace("## À saisir", "Note.\n" * 25 + "## À saisir", 1)
+    yield "forme_fiche : 25 lignes de prose avant --- → défaut (20 hors tableaux)", any("hors tableaux" in x for x in qfb.controle_forme_fiche(longue))
+    large = FICHE_FORME.replace("| Q1 | Baron | Leclerc |\n", "| Q1 | Baron | Leclerc |\n" * 45)
+    yield "forme_fiche : 45 lignes de tableau en plus → conforme (tableaux complets, R-10)", qfb.controle_forme_fiche(large) == []
     yield "forme_fiche : annexe avant À saisir → défaut", qfb.controle_forme_fiche(
         FICHE_FORME.replace("## Annexe — pourquoi", "## Annexe").replace("## À saisir", "## Annexe — pourquoi\n## À saisir")) != []
     yield "forme_fiche : la consigne de l'agent tactique décrit la forme", "## À saisir" in qfb.FORME_FICHE and "## Après sauvegarde, vérifie" in qfb.FORME_FICHE \

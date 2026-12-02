@@ -17,14 +17,16 @@ R = v.charger_regles()
 # Écarts attendus sur les fiches réelles (contrôlés à la main le 02/12 ; voir la réponse de la session).
 ATTENDU = {
     "2026-11-29-tactique-amical-real-clube-garca-e-laco-30-11": [],
-    "2026-11-30-tactique-amical-benyo-fighters-02-12": [],
+    # Benyo 02/12 : fiche du 30/11 au niveau B (agressivité 5), le code donne A ; remplacée par celle du 01/12 (niveau A)
+    "2026-11-30-tactique-amical-benyo-fighters-02-12": ["agressivite_niveau", "fiche_remplacee", "test_amical"],
     "2026-11-30-tactique-amical": [],
-    "2026-11-30-tactique-povoa-riptide-02-12": ["nombre_lignes"],
-    "2026-11-30-tactique": ["nombre_lignes"],
-    "2026-12-01-tactique-amical-hannover-03-12": ["nombre_lignes"],
-    "2026-12-01-tactique-amical-hannover-gamblers-03-12": [],
-    "2026-12-01-tactique-amical": ["nombre_lignes"],
-    "2026-12-01-tactique-povoa-riptide-02-12": ["nombre_lignes"],
+    "2026-11-30-tactique-povoa-riptide-02-12": [],
+    "2026-11-30-tactique": ["forme"],  # prose « Mis à jour le 30/11 15:25 … » dans À saisir
+    # Hannover 03/12 : fiche de 22:02 en test de zone niveau C (Rim × 14), le code donne le test d'agressivité niveau A
+    "2026-12-01-tactique-amical-hannover-03-12": ["test_amical"] + ["zone_test"] * 14,
+    "2026-12-01-tactique-amical-hannover-gamblers-03-12": ["fiche_remplacee"],
+    "2026-12-01-tactique-amical": [],
+    "2026-12-01-tactique-povoa-riptide-02-12": [],
     "2026-12-02-tactique-amical-juve-caserta-fidenza-04-12": [],
 }
 
@@ -47,9 +49,15 @@ LIGUE = "2026-12-01-tactique-povoa-riptide-02-12"
 def cas_synthetiques():
     base = (FIX / f"{LIGUE}.md").read_text(encoding="utf-8")
     regles = lambda e: {x["regle"] for x in e}  # noqa: E731
-    court = base.split("\n---\n")[0]
-    court = "\n".join(court.splitlines()[:38]) + "\n---\n## Annexe — pourquoi\n" + base.split("\n---\n", 1)[1]
-    yield "fiche réduite à 38 lignes : valide", ecarts(LIGUE, court) == []
+    court = base
+    yield "fiche complète Póvoa 01/12 (47 lignes avant ---) : valide", ecarts(LIGUE, court) == []
+    eind = (FIX / "2026-11-30-tactique.md").read_text(encoding="utf-8")
+    eind = "\n".join("" if l.startswith("Mis à jour le 30/11 15:25") else l for l in eind.splitlines())  # prose retirée, ligne gardée vide
+    tete = eind.split("\n---\n")[0].splitlines()
+    yield "fiche complète de 52 lignes avant --- (tableaux compris) : forme conforme", len(tete) == 52 and v.qfb.controle_forme_fiche(eind) == []
+    prose = base.replace("\n## À saisir", "\n" + "\n".join(f"Note {i}." for i in range(25)) + "\n## À saisir", 1)
+    yield "25 lignes de prose avant --- : refusée (forme, bloquante)", any(
+        x["regle"] == "forme" and "hors tableaux" in str(x["trouve"]) and x["bloquante"] for x in ecarts(LIGUE, prose))
     t = court.replace("| Q1 | Richard | Bonnet | Legrand | Fournier | Lefebvre |", "| Q1 | Richard | Richard | Legrand | Fournier | Lefebvre |", 1)
     yield "doublon dans un quart : cinq_par_quart et poste_ecran", {"cinq_par_quart", "poste_ecran"} <= regles(ecarts(LIGUE, t))
     t = court.replace("| Richard | PG | PG | — | PG | PG | PG | 36 |", "| Richard | PG | PG | — | PG | PG | PG | 24 |", 1)
@@ -69,7 +77,14 @@ def cas_synthetiques():
         ("Almeida", "C", 5.0, 0.0), ("Henriques", "C", 5.0, 0.0), ("Machado", "C", 5.0, 0.0)]]
     e = ecarts(LIGUE, court, adversaires=adv)
     yield "Light sur un des deux plus gros volumes : light_gros_volume", any(x["regle"] == "light_gros_volume" and "Freitas" in x["case"] for x in e)
-    yield "Rim sur un tireur à 3 pts (≥ 40 %) : zone_tireur_3pts", any(x["regle"] == "zone_tireur_3pts" and "Bucci" in x["case"] for x in e)
+    yield "zone Rim sur un tireur à 3 pts : plus aucun écart (seuil sans source supprimé le 02/12)", not any("Bucci" in x["case"] for x in e)
+    am = "2026-12-01-tactique-amical"
+    yield "test déclaré ≠ test du code : test_amical", "test_amical" in regles(ecarts(am, test_attendu={"id": "E1", "niveau": "B"}))
+    yield "test déclaré = test du code : aucun écart de test", "test_amical" not in regles(ecarts(am))
+    autre = [{"fichier": "x.md", "titre": "Amical contre Benyo Fighters (02/12)", "horodatage": "2026-12-09T10:00", "test": ["E5", "A"]}]
+    yield "fiche plus récente du même match, autre test : fiche_remplacee", "fiche_remplacee" in regles(ecarts(am, autres_fiches=autre))
+    yield "fiche plus récente du même match, même test : pas remplacée", \
+        "fiche_remplacee" not in regles(ecarts(am, autres_fiches=[dict(autre[0], test=["E1", "A"])]))
     t = court.replace("| Mendes | PG | 3 |", "| Mendes | PG | 4 |", 1)
     yield "deux focus Intense : focus_intense_max", "focus_intense_max" in regles(ecarts(LIGUE, t))
     t = court.replace("| Freitas | PG | 2 | Perimeter (1) |\n| Mendes | PG | 3 | Perimeter (1) |", "| Mendes | PG | 3 | Perimeter (1) |\n| Freitas | PG | 2 | Perimeter (1) |")
@@ -89,7 +104,18 @@ def cas_synthetiques():
     yield "fiche sans écran : forme", regles(ecarts(LIGUE, "J14 : X (02/12)\n")) == {"forme"}
     yield "aucun seuil dans le code : règles lues du YAML avec leur source", all("source" in R[k] for k in (
         "minutes_max", "minutes_total", "lignes_max_avant_separateur", "height_eff_min", "fatigue", "focus_intense_max", "light",
-        "agressivite_uniforme_si_test", "zone_rim_part3_max"))
+        "agressivite_uniforme_si_test")) and "zone_rim_part3_max" not in R
+    yield "20 lignes hors tableaux : même valeur dans le YAML et dans que_faire_blocs", R["lignes_max_avant_separateur"]["valeur"] == v.qfb.TETE_MAX == 20
+    statuts = R["regles_ecarts"]
+    marques = ("M§", "IC 95", "décision de l'utilisateur")
+    sans = [k for k, s in statuts.items() if s["bloquante"] and not any(m in (s.get("source") or "") for m in marques)]
+    yield f"toute règle bloquante a une source manuel / étude avec intervalle / décision de l'utilisateur ({sans or 'ok'})", sans == []
+    import re as _re
+    code = (ICI / "valider_fiche_basketvibe.py").read_text(encoding="utf-8")
+    produites = set(_re.findall(r'ecart\("([a-z_]+)"', code))
+    yield f"chaque écart produit a son statut dans le YAML ({sorted(produites - set(statuts)) or 'ok'})", produites <= set(statuts)
+    yield "règle informative : affichée, non bloquante", all(not x["bloquante"] for x in ecarts(
+        LIGUE, court, height_eff={j["nom"]: {s: 80.0 for s in R["emplacements"]} for j in d["joueurs"]}) if x["regle"] == "taille_emplacement")
     yield "fixtures sérialisables, sans base : 10 fiches et 10 jeux de données", \
         len(list(FIX.glob("*.md"))) == 10 and len(list(FIX.glob("*.json"))) == 10
 

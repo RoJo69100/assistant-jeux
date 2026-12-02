@@ -15,7 +15,7 @@ N27. Quand je rends un verdict académie/draft → il cite la règle de l'utilis
 N28. Quand je dis « fait / pas fait », ou cite un âge, un prix, un nom → `select max(captured_at)` par page_type et la valeur lues dans le même tour (BasketVibe). RÉCIDIVE (erreur 16) : `hook à écrire`.
 N29. Quand je donne un plafond d'enchère → prix lu le jour même, requête datée citée dans la ligne, sinon « prix à relire ».
 N30. Quand je cite un fichier ou dossier à l'utilisateur → je l'ai lu (Read) dans le même tour.
-N31. Quand je lance l'agent tactique → brief avec « fatigue > 20 : 0 min » et « 40 lignes avant --- » ; je compte les lignes au retour (`.claude/agents/tactique.md` à compléter).
+N31. Quand je lance l'agent tactique → brief avec « fatigue estimée > 22 : 0 min » (règle du 25/11) et « 20 lignes avant --- hors tableaux » ; le validateur `pipelines/valider_fiche_basketvibe.py` compte au retour.
 N32. Quand je contredis une thèse → je relis qui l'a avancée et je la vérifie par requête ; vraie, je la confirme.
 N33. Quand j'explique un transfert → joueur, prix en chiffres, geste à faire dans le jeu, 3 lignes, sans nom de règle.
 ## 2026-11-16 et avant

@@ -244,7 +244,7 @@ tactique:
   minutes_par_quart: 12                          # [M§6.2] 4 × 12 = 48
   minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min)" }
   minutes_total:   { valeur: 240, source: "20 emplacements × 12 min (Q1-Q4), [M§6.2]" }
-  lignes_max_avant_separateur: { valeur: 40, source: ".claude/agents/tactique.md « Sortie » ; règle N31 (docs/regles/actives.md)" }
+  lignes_max_avant_separateur: { valeur: 20, compte: "hors lignes de tableau et titres « ### Écran »", source: "décision de l'utilisateur : R-10 (tableaux complets, docs/attentes/attentes.md) ; consigne du 02/12 (40 lignes tableaux compris = faux positifs) ; que_faire_blocs.TETE_MAX" }
   height_eff_min:  { valeur: 95, source: "docs/fiches/basketvibe/tactique.md règle 1 (sinon justifier en annexe)" }
   fatigue:         # fatigue estimée au coup d'envoi = relevé − (0,5 + 10 %) par nuit
     genres: [ligue, coupe]                       # amical : aucun contrôle de fatigue (docs/regles-utilisateur.md, 24/11 ; M§1.2)
@@ -259,5 +259,32 @@ tactique:
   agressivite_uniforme_si_test: { tests: [E1], source: "docs/attentes/experiences-amicales-basketvibe.yaml (E1 : uniforme sur nos cinq) ; L-004, L-032" }
   experiences: docs/attentes/experiences-amicales-basketvibe.yaml   # constantes de zone et de focus du test en cours
   zones: [Perimeter, Middle, Rim]                # area_step 1 / 3 / 5 (docs/fiches/basketvibe/resume.md) ; L-027 (Middle = pire mesure en amical)
-  zone_rim_part3_max: { valeur: 40, source: "News 2026-10-19 (« un grand qui tire à 3 » : Rim donne jusqu'à +5 % de 3P%) ; seuil de 40 % DÉCIDÉ par Claude le 02/12, contestable" }
+  # 02/12 : seuil « zone Rim refusée si ≥ 40 % des tirs à 3 pts » supprimé (aucune source : décidé par Claude).
+  # Statut de chaque écart du validateur. Bloquante = source parmi : manuel (M§…), étude avec intervalle (IC 95 %),
+  # décision de l'utilisateur. Sinon informative (affichée, ne refuse pas la fiche). Contrôlé par test_valider_fiche_basketvibe.py.
+  regles_ecarts:
+    forme:               { bloquante: true,  source: "décision de l'utilisateur : R-10 (tableaux complets, format validé le 2026-10-27) et forme de fiche du 17/11" }
+    cinq_par_quart:      { bloquante: true,  source: "manuel M§6.2 (5 joueurs par quart-temps sur PG, SG, SF, PF, C)" }
+    poste_ecran:         { bloquante: true,  source: "décision de l'utilisateur : R-4 et R-10 (saisie complète, écrans cohérents)" }
+    joueur_inconnu:      { bloquante: true,  source: "décision de l'utilisateur : R-4 (chaque joueur de l'effectif)" }
+    minutes_quarts:      { bloquante: true,  source: "manuel M§6.2 (12 min par quart-temps)" }
+    minutes_max:         { bloquante: true,  source: "manuel M§5.7 (−20 % au-delà de 36 min) ; étude du 02/12, −2,62 pts de marge [IC 95 % −3,63 ; −1,58]" }
+    minutes_total:       { bloquante: true,  source: "manuel M§6.2 (20 emplacements × 12 min)" }
+    valeur_ecran:        { bloquante: true,  source: "manuel M§6.3 et M§6.6.1 (échelles 1 à 5) ; zones M§6.6.2" }
+    blesse:              { bloquante: true,  source: "manuel M§6.2.2 (un blessé est remplacé par le depth chart avant le coup d'envoi)" }
+    fatigue:             { bloquante: true,  source: "décision de l'utilisateur du 25/11 (docs/regles-utilisateur.md)" }
+    fatigue_formule:     { bloquante: true,  source: "décision de l'utilisateur du 25/11 (relevé − (0,5 + 10 %) par nuit)" }
+    taille_emplacement:  { bloquante: false, source: "docs/fiches/basketvibe/tactique.md (seuil 95 sans source du manuel ni de l'utilisateur)" }
+    focus_intense_max:   { bloquante: true,  source: "décision de l'utilisateur du 02/12 (au plus un focus Intense)" }
+    light_gros_volume:   { bloquante: true,  source: "manuel M§6.6.5 (Light ou Give up seulement sur les joueurs peu utilisés)" }
+    apercu_adverse:      { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par adversaire de l'export)" }
+    test_amical:         { bloquante: true,  source: "décision de l'utilisateur : file d'expériences validée le 09/11 ; consigne du 02/12 (test donné par le code)" }
+    fiche_remplacee:     { bloquante: true,  source: "décision de l'utilisateur du 02/12 (la plus ancienne de deux fiches aux tests différents)" }
+    agressivite_uniforme: { bloquante: true, source: "décision de l'utilisateur du 09/11 (test d'agressivité uniforme sur nos cinq)" }
+    agressivite_niveau:  { bloquante: true,  source: "décision de l'utilisateur du 09/11 (niveau du test : écran 3 ou 5)" }
+    zone_test:           { bloquante: true,  source: "décision de l'utilisateur du 09/11 (zone constante pendant le test)" }
+    focus_test:          { bloquante: true,  source: "décision de l'utilisateur du 09/11 (focus constant pendant le test)" }
+    ordre_joueurs:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (ordre exact de l'écran)" }
+    ordre_adversaires:   { bloquante: true,  source: "décision de l'utilisateur : R-10 (ordre exact de l'écran)" }
+    nombre_lignes:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par joueur et par adversaire)" }
   ordre_ecran: "par poste PG, SG, SF, PF, C puis alphabétique (R-10, docs/attentes/attentes.md) ; référence = gold.bv_saisie_joueurs / gold.bv_saisie_adversaires (ordre)"

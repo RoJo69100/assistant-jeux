@@ -168,5 +168,11 @@
   "id": "E1",
   "niveau": "A",
   "source": "déclaré par la fiche (ligne 3)"
- }
+ },
+ "test_attendu": {
+  "id": "E1",
+  "niveau": "A",
+  "deja_saisi": false
+ },
+ "autres_fiches": []
 }
