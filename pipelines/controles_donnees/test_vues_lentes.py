@@ -42,7 +42,7 @@ def cas():
     yield f"matchs d'autres clubs comptés ({len(autres)})", len(autres) > 0
 
 
-MIGRATION_MINS = Path(__file__).resolve().parent.parent / "sql" / "gold" / "089_bv_sell_minutes_sur_4.sql"
+MIGRATION_MINS = Path(__file__).resolve().parent.parent.parent / "sql" / "gold" / "089_bv_sell_minutes_sur_4.sql"
 
 
 def cas_minutes_sur_4():
