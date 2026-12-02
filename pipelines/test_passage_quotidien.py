@@ -528,7 +528,47 @@ def cas_validation_fiche():
             and reel.get("type") == "match" and reel.get("genre") == "ligue"
 
 
-CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche]
+def cas_amical_par_le_code():
+    """02/12 (étape 1b) : l'amical passe par pipelines/fiche_amical_basketvibe.py, jamais par l'agent tactique ; sortie validée."""
+    cfg = {"agents": [{"type": "match", "genre": "amical", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-amical-{cle}.md"},
+                      {"type": "match", "genre": "ligue", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-{cle}.md"}]}
+    etats = [{"type": "match", "genre": "amical", "prochain": "fiche", "action": True, "cle": "hannover-gamblers-03-12", "id": "a1", "evenement": "amical"},
+             {"type": "match", "genre": "ligue", "prochain": "fiche", "action": True, "cle": "povoa-riptide-02-12", "id": "l1", "evenement": "ligue"}]
+    with tempfile.TemporaryDirectory() as tmp:
+        prevus = ej.agents_a_lancer(etats, cfg, tmp, dt.date(2026, 12, 1), dossier_agents=RACINE / ".claude" / "agents")
+        appels, agents = [], []
+        gen = lambda e, jour: appels.append((jour.isoformat(), e["cle"])) or (True, None)  # noqa: E731
+        orig = pq.lancer_agent
+        pq.lancer_agent = lambda e, jour, **kw: agents.append(e["sortie"]) or (True, None)
+        try:
+            res = pq.lancer_tous(prevus, dt.date(2026, 12, 1), base=tmp, generer=gen)
+        finally:
+            pq.lancer_agent = orig
+        yield "amical : générateur appelé avec le jour et la clé, aucun agent tactique pour l'amical", \
+            appels == [("2026-12-01", "hannover-gamblers-03-12")] and agents == ["briefs/2026-12-01-tactique-povoa-riptide-02-12.md"]
+        f = Path(tmp) / res[0]["sortie"]
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("Amical contre Hannover Gamblers (03/12)\n", encoding="utf-8")
+        vus = []
+        pq.valider_fiches(res[:1], base=tmp, valider=lambda p: vus.append(p.name) or (0, ""))
+        yield "amical : la fiche générée passe par valider_fiche_basketvibe (comme la ligue)", vus == [f.name]
+        _, al = pq.valider_fiches(res[:1], base=tmp, valider=lambda p: (1, "FICHE REFUSÉE : x — 1 écart(s)\n- forme — x : trouvé a, attendu b"))
+        yield "amical : fiche générée refusée par le validateur → alerte 🟥", len(al) == 1 and al[0].startswith("🟥 Tactique")
+        ferme = pq.lancer_tous(prevus[:1], dt.date(2026, 12, 1), base=tmp,
+                               generer=lambda e, j: (False, "Étape 0 : exporte la page de l'amical Cordoba Knicks (01/12)"))
+        al = pq.alertes_amical(ferme)
+        yield "amical : porte fermée → « Étape 0 : exporte la page de l'amical Cordoba Knicks (01/12) »", \
+            al == ["Étape 0 : exporte la page de l'amical Cordoba Knicks (01/12)"]
+        qf = pq.que_faire(dt.date(2026, 12, 1), "plan", ferme, al + ["🟥 autre"], None)
+        lignes = qf.splitlines()
+        yield "amical : l'Étape 0 est en tête du que-faire, avant le statut des agents", \
+            lignes.index(al[0]) < next(i for i, l in enumerate(lignes) if l.startswith("Agents :")) and "🟥 autre" in lignes
+        echec = pq.alertes_amical(pq.lancer_tous(prevus[:1], dt.date(2026, 12, 1), base=tmp,
+                                                 generer=lambda e, j: (False, "fiche d'amical non générée : 2 emplacement(s) sans joueur")))
+        yield "amical : génération impossible → alerte 🟥 Tactique", len(echec) == 1 and echec[0].startswith("🟥 Tactique : fiche d'amical")
+
+
+CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

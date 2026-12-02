@@ -126,12 +126,42 @@ def valider_fiches(res: list, base=BASE, valider=_valider_fiche) -> tuple:
     return sortie, alertes
 
 
-def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, **kw) -> list:
+def est_amical(e: dict) -> bool:
+    """02/12 (étape 1b) : fiche d'amical = générée par le code, plus par l'agent tactique."""
+    return e.get("agent") == "tactique" and e.get("genre") == "amical"
+
+
+def generer_amical(e: dict, jour, executer=subprocess.run) -> tuple:
+    """(écrite ?, raison) : python -I pipelines/fiche_amical_basketvibe.py <jour> <clé> ; porte fermée = raison « Étape 0 : … »."""
+    cmd = [sys.executable, "-I", str(RACINE / "pipelines" / "fiche_amical_basketvibe.py"), jour.isoformat(), str(e.get("cle"))]
+    try:
+        r = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    except subprocess.TimeoutExpired:
+        return False, "générateur de fiche d'amical : délai de 5 min dépassé"
+    if r.returncode == 0:
+        return True, None
+    return False, _derniere(r.stdout or r.stderr)
+
+
+def alertes_amical(res: list) -> list:
+    """Porte fermée → « Étape 0 : exporte la page de l'amical … » (en tête du que-faire) ; autre échec → 🟥 Tactique."""
+    out = []
+    for e in res:
+        if est_amical(e) and e["statut"] == "a_lancer" and not e.get("lance") and e.get("raison"):
+            r = e["raison"]
+            out.append(r if r.startswith("Étape 0") else f"🟥 Tactique : fiche d'amical {e['sortie']} non générée — {r}")
+    return out
+
+
+def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, generer=generer_amical, **kw) -> list:
     res = []
     for e in prevus:
         e = dict(e)
         if e["statut"] == "a_lancer":
-            e["lance"], e["raison"] = lancer_agent(e, jour, base=base, timeout_min=timeout_min, **kw)
+            if est_amical(e):
+                e["lance"], e["raison"] = generer(e, jour)
+            else:
+                e["lance"], e["raison"] = lancer_agent(e, jour, base=base, timeout_min=timeout_min, **kw)
         res.append(e)
     return res
 
@@ -369,6 +399,9 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
          "Propositions seulement : aucun achat, aucune vente, aucune enchère sans ton accord écrit (règle 2).", ""]
     if alerte:
         t += [f"🟥 {alerte}", ""]
+    etape0 = [g for g in gardes if g.startswith("Étape 0")]  # 02/12 (étape 1b) : la porte de l'amical passe en tête
+    gardes = [g for g in gardes if g not in etape0]
+    t += etape0 + ([""] if etape0 else [])
     t += [statut_agents(res), ""]
     t += [f"- {l}" for l in non_lances(res)] + ([""] if non_lances(res) else [])
     if polices:
@@ -631,7 +664,9 @@ def main() -> int:
         alertes_fiches = []
     else:
         res = lancer_tous(prevus, jour, timeout_min=cfg.get("agent_timeout_min", 15), vendus=joueurs_en_vente(rendu))
-        res, alertes_fiches = valider_fiches(res)  # 02/12 : juste après l'agent tactique
+        alertes_am = alertes_amical(res)  # 02/12 (étape 1b) : porte (Étape 0) ou échec du générateur d'amical
+        res, alertes_fiches = valider_fiches(res)  # 02/12 : juste après l'agent tactique et le générateur d'amical
+        alertes_fiches = alertes_am + alertes_fiches
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
     print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
