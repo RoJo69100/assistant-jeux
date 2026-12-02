@@ -1,6 +1,8 @@
 # Inventaire avant simplification (2026-12-02)
 
-Principe : un fait n'est jamais écrit par un modèle, il est calculé par du code et testé ; une règle en prose qui peut devenir un test devient un test ; le reste sort de `main` (l'historique git le garde). **Rien n'est supprimé ni modifié par ce document.**
+Principe : un fait n'est jamais écrit par un modèle, il est calculé par du code et testé ; une règle en prose qui peut devenir un test devient un test ; le reste sort de `main` (l'historique git le garde). Ce document décrit l'état d'avant le lot 1 (§ 7) ; seul le lot 1 a été archivé.
+
+Version 2 (02/12, 15:40) : trois erreurs corrigées à la demande de l'utilisateur — graphe recalculé jusqu'à stabilité depuis toutes les racines gardées ; motifs datés lus en entier sauf filtre de date prouvé ; agents `match`, `transferts` (et `veille`) gardés car leurs sorties sont lues par le code. Changements de classe : § 2 bis.
 
 Référence : tag `avant-simplification-2026-12-02` sur `origin/main` = `6bc47ac` (créé localement ; **push du tag refusé** par le proxy git de la session cloud, et l'API GitHub refuse la création de ref : à pousser depuis un poste avec `git push origin avant-simplification-2026-12-02`).
 Annexe fichier par fichier : [`inventaire-fichiers.csv`](inventaire-fichiers.csv) (zone, chemin, classe, utilisé par, Ko, dernière modification git, tests).
@@ -8,38 +10,55 @@ Annexe fichier par fichier : [`inventaire-fichiers.csv`](inventaire-fichiers.csv
 ## 1. Méthode et limites
 
 - **Points d'entrée** : `passage_quotidien`, `aujourdhui`, `aujourdhui_hockeynation`, `police`, `dossier`, `sauvegarde_bronze` ; hooks de `.claude/settings.json` : `rappel_debut`, `deps_cloud` (SessionStart), `heure_paris` (UserPromptSubmit), `garde_push`, `garde_heredoc` (Pre/PostToolUse), `police`, `forme`, `controle` (Stop) ; workflow `sauvegarde.yml` → `sauvegarde_bronze` (`fusion-claude.yml` et `nettoyage-branches.yml` n'appellent aucun script Python) ; `.githooks/pre-commit` → `scan_secrets`, `contexte_budget`, `test_agents` (actif seulement si `core.hooksPath = .githooks`, non réglé dans ce clone).
-- **Graphe Python** : AST de chaque `pipelines/**/*.py` ; arête = `import`/`from … import`/`importlib.import_module`, ou chaîne réduite à un chemin `x.py` (appel `subprocess`, `ICI / "x.py"`). Un nom de fichier cité dans un message à l'utilisateur (« lance `python … x.py` ») est noté « commande proposée » et **ne rend pas atteignable**. Docstrings et commentaires ignorés.
+- **Graphe Python** : AST de chaque `pipelines/**/*.py` ; arête = `import`/`from … import`/`importlib.import_module`, ou chaîne réduite à un chemin `x.py` (appel `subprocess`, `ICI / "x.py"`). Un nom de fichier cité dans un message à l'utilisateur (« lance `python … x.py` ») est noté « commande proposée » et **ne rend pas atteignable**. Docstrings et commentaires ignorés. Imports locaux (dans une fonction) et imports par nom court (`sys.path` vers le dossier, ex. `etudes/`) compris. Parcours jusqu'à stabilité : tout module GARDER, point d'entrée ou racine gardée pour une raison prouvée (« RACINE GARDÉE »), est une racine ; tout ce qu'il importe devient GARDER.
 - **SQL** : objets `create [or replace] view|materialized view|function|table|trigger` de `sql/**` découpés par instruction ; un objet est « code » s'il est cité (nom qualifié ou nom court) par un module Python gardé, par un userscript ou par un `cron.schedule`, puis fermeture par les dépendances (corps de la définition). Second niveau : cité par un skill, un agent, `CLAUDE.md`, une config `docs/attentes/**/*.yaml` ou une fiche `docs/fiches/**` (lu par l'agent via `sql.py`), avec ses dépendances.
-- **docs/, data/, logo_club/, outputs/** : un fichier est « lu par du code » si un module gardé l'ouvre par son chemin ou par un motif (`glob`) relevé dans le code (le lecteur de chaque motif est cité en § 5.4). Motif daté où le code ne prend que le plus récent (briefs, `fait-*`, `aujourdhui-*`, dossiers, polices au-delà de 14 jours) : avant le **18/11/2026** = ARCHIVER.
+- **docs/, data/, logo_club/, outputs/** : un fichier est « lu par du code » si un module gardé l'ouvre par son chemin ou par un motif (`glob`) relevé dans le code (le lecteur de chaque motif est cité en § 5.4). Un motif daté (briefs, `fait-*`, `aujourdhui-*`, études…) est **lu en entier** (GARDER) sauf si le code de chacun de ses lecteurs prouve un filtre de date (date du jour, fenêtre) : alors les fichiers d'avant le **18/11/2026** sont ARCHIVER, et la ligne cite le filtre et sa ligne de code.
 - **Limites** : analyse statique ; les objets présents en base mais absents de `sql/` ne sont pas inventoriés ; « ARCHIVER » un fichier SQL ne supprime pas l'objet en base (un `drop` séparé est à décider) ; les noms courts d'objets SQL peuvent créer de faux positifs (toujours vers GARDER, jamais vers ARCHIVER) ; dates = dernier commit git, pas date de fichier.
 
 ## 2. Totaux par classe
 
 | Classe | Fichiers | Ko |
 |---|---|---|
-| GARDER | 947 | 7879 |
+| GARDER | 1092 | 8888 |
 | CONVERTIR EN CODE | 71 | 387 |
-| ARCHIVER | 714 | 28698 |
+| ARCHIVER | 571 | 28023 |
 
 Par zone :
 
 | Zone | GARDER | CONVERTIR EN CODE | ARCHIVER |
 |---|---|---|---|
 | autres | 29 f / 219 Ko | 1 f / 8 Ko | — |
-| claude-agents | 6 f / 33 Ko | — | 7 f / 32 Ko |
+| claude-agents | 9 f / 54 Ko | — | 4 f / 10 Ko |
 | claude-config | 3 f / 5 Ko | — | — |
 | claude-skills | 319 f / 454 Ko | 6 f / 34 Ko | 10 f / 25 Ko |
 | data | 4 f / 1051 Ko | — | 1 f / 5 Ko |
-| docs | 145 f / 790 Ko | 64 f / 346 Ko | 61 f / 731 Ko |
+| docs | 158 f / 913 Ko | 64 f / 346 Ko | 50 f / 942 Ko |
 | logo_club | — | — | 96 f / 16199 Ko |
-| outputs | 140 f / 2800 Ko | — | 503 f / 11471 Ko |
-| pipelines | 48 f / 754 Ko | — | 23 f / 183 Ko |
+| outputs | 266 f / 3633 Ko | — | 377 f / 10638 Ko |
+| pipelines | 51 f / 786 Ko | — | 20 f / 151 Ko |
 | pipelines-jeu-essai | 16 f / 258 Ko | — | — |
 | pipelines-tests | 42 f / 530 Ko | — | 3 f / 12 Ko |
 | sql | 195 f / 984 Ko | — | 10 f / 40 Ko |
 
 
-Lecture : `logo_club/` (96 images, 16 Mo, lu par aucun code ni userscript) et l'historique daté d'`outputs/` font l'essentiel du volume archivable.
+Lecture : `logo_club/` (96 images, 16 Mo, lu par aucun code ni userscript) fait l'essentiel du volume archivable.
+
+## 2 bis. Changements de classe de la version 2
+
+| Dossier | Avant → après | Fichiers | Ko | Raison (nouvelle colonne « utilisé par ») | Exemples |
+|---|---|---|---|---|---|
+| `.claude/agents/` | ARCHIVER → GARDER | 3 | 21 | lancé par l'utilisateur en session ; `briefs/<date>-match.md` lu par aujourdhui_sources (MATCH_BRIEF, l. 274), `learnings.md` lu par dossier/police ; lancé par l'utilisateur en session ; `briefs/<jour>-transferts.md` lu par aujourdhui_sources (l. 259) et etat_jour.lien_brief_transferts ; lancé par l | match.md, transferts.md, veille.md |
+| `docs/etudes/` | ARCHIVER → GARDER | 8 | 52 | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) ; lu par scan_agent (motif lu en entier, aucun filtre de date) | 2026-11-10-carte-faisabilite.md, 2026-11-10-reussite-cercle-deux-points-v4-amical.md, 2026-11-10-tirs-cercle-deux-points-v4-amical.md, 2026-11-10-trois-points-competence.md … |
+| `docs/refonte-v3/` | ARCHIVER → GARDER | 1 | 56 | lu par etude_evenements_basketvibe (motif lu en entier, aucun filtre de date) | etude-evenements-basketvibe.md |
+| `docs/regles/` | ARCHIVER → GARDER | 1 | 1 | lu par contexte_budget (motif lu en entier, aucun filtre de date) | budget-dette.json |
+| `docs/superpowers/plans/` | ARCHIVER → GARDER | 1 | 5 | lu par scan_agent (motif lu en entier, aucun filtre de date) | 2026-11-10-data-scientist.md |
+| `docs/superpowers/specs/` | ARCHIVER → GARDER | 2 | 9 | lu par scan_agent (motif lu en entier, aucun filtre de date) | 2026-11-10-bv-club-roster-design.md, 2026-11-10-data-scientist-design.md |
+| `outputs/basketvibe/` | ARCHIVER → GARDER | 19 | 16 | lu par aujourdhui_sources, relier_faits, experiences_deduites, dossier (motif lu en entier, aucun filtre de date) | fait-2026-10-24.md, fait-2026-10-25.md, fait-2026-10-26.md, fait-2026-10-27.md … |
+| `outputs/basketvibe/briefs/` | ARCHIVER → GARDER | 95 | 795 | lu par aujourdhui_sources, composition, etat_jour, dossier (motif lu en entier, aucun filtre de date) | 2026-10-16-effectif.md, 2026-10-18-academie.md, 2026-10-18-entrainement.md, 2026-10-18-finances.md … |
+| `outputs/hockeynation/` | ARCHIVER → GARDER | 12 | 22 | lu par aujourdhui_hockeynation (motif lu en entier, aucun filtre de date) ; lu par aujourdhui_hockeynation, dossier (motif lu en entier, aucun filtre de date) ; lu par fiche_tactique_hockeynation (motif lu en entier, aucun filtre de date) | aujourdhui-2026-11-06.md, etude-evenements.json, fait-2026-10-23.md, fait-2026-10-24.md … |
+| `pipelines/etudes/` | ARCHIVER → GARDER | 3 | 32 | import par etudes.match_engine_2026_12_02 | premier_essai_a_joueurs.py, premier_essai_b_minutes.py, premier_essai_communs.py |
+
+Total : ARCHIVER → GARDER : 145 fichiers.
 
 ## 3. pipelines/
 
@@ -55,10 +74,7 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `pipelines/cartographe.py` | ARCHIVER | NON ATTEINT — cartes de décision (prose), recette | 3.9 | 2026-11-30 |
 | `pipelines/etudes/carte_faisabilite.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 30.2 | 2026-11-30 |
 | `pipelines/etudes/carte_faisabilite_marche_seuil.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 2.9 | 2026-11-30 |
-| `pipelines/etudes/premier_essai_a_joueurs.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 12.4 | 2026-11-30 |
-| `pipelines/etudes/premier_essai_b_minutes.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 12.5 | 2026-11-30 |
 | `pipelines/etudes/premier_essai_c_focus.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 12.3 | 2026-11-30 |
-| `pipelines/etudes/premier_essai_communs.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 7.0 | 2026-11-30 |
 | `pipelines/etudes/reussite_cercle_deux_points_v4_amical.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 6.6 | 2026-11-30 |
 | `pipelines/etudes/tirs_cercle_deux_points_v4_amical.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 5.9 | 2026-11-30 |
 | `pipelines/etudes/trois_points_competence.py` | ARCHIVER | NON ATTEINT — étude ponctuelle déjà rendue dans docs/etudes/, aucun appelant | 3.8 | 2026-11-30 |
@@ -75,51 +91,54 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `pipelines/aujourdhui.py` | GARDER | point d'entrée | 105.8 | 2026-12-02 |
 | `pipelines/aujourdhui_hockeynation.py` | GARDER | point d'entrée | 30.5 | 2026-12-01 |
 | `pipelines/aujourdhui_sources.py` | GARDER | import par aujourdhui | 18.1 | 2026-11-30 |
-| `pipelines/build_core.py` | GARDER | NON ATTEINT — génère les vues core.* depuis docs/attentes/jeux/*.yaml ; contrat_core | 8.0 | 2026-11-30 |
-| `pipelines/build_userscripts.py` | GARDER | NON ATTEINT — construit userscripts/*.user.js (en-tête des userscripts) ; test_userscripts | 3.4 | 2026-11-30 |
+| `pipelines/build_core.py` | GARDER | RACINE GARDÉE — génère les vues core.* depuis docs/attentes/jeux/*.yaml ; contrat_core | 8.0 | 2026-11-30 |
+| `pipelines/build_userscripts.py` | GARDER | RACINE GARDÉE — construit userscripts/*.user.js (en-tête des userscripts) ; test_userscripts | 3.4 | 2026-11-30 |
 | `pipelines/composition.py` | GARDER | import par que_faire_blocs | 9.5 | 2026-11-30 |
-| `pipelines/contexte_budget.py` | GARDER | NON ATTEINT — appelé par .githooks/pre-commit (même réserve) ; CLAUDE.md « budget de contexte » | 4.7 | 2026-11-30 |
-| `pipelines/contrat_core.py` | GARDER | NON ATTEINT — test de contrat des adaptateurs core (le principe : un fait = code testé) | 8.5 | 2026-11-30 |
+| `pipelines/contexte_budget.py` | GARDER | RACINE GARDÉE — appelé par .githooks/pre-commit (même réserve) ; CLAUDE.md « budget de contexte » | 4.7 | 2026-11-30 |
+| `pipelines/contrat_core.py` | GARDER | RACINE GARDÉE — test de contrat des adaptateurs core (le principe : un fait = code testé) | 8.5 | 2026-11-30 |
 | `pipelines/controle.py` | GARDER | hook Stop | 14.9 | 2026-11-30 |
-| `pipelines/decision.py` | GARDER | import par police | 12.0 | 2026-11-30 |
+| `pipelines/decision.py` | GARDER | import par evaluer_decisions | 12.0 | 2026-11-30 |
 | `pipelines/deps_cloud.py` | GARDER | hook SessionStart | 1.2 | 2026-11-30 |
 | `pipelines/dossier.py` | GARDER | point d'entrée | 22.3 | 2026-11-30 |
 | `pipelines/etat_jour.py` | GARDER | import par aujourdhui | 89.4 | 2026-12-02 |
-| `pipelines/etude_evenements_basketvibe.py` | GARDER | NON ATTEINT — importé par etudes/match_engine_2026_12_02 (étude du lundi, me_veille) | 15.8 | 2026-11-30 |
-| `pipelines/etude_evenements_calculs.py` | GARDER | NON ATTEINT — importé par etude_evenements_basketvibe ; test_etude_evenements | 25.5 | 2026-11-30 |
-| `pipelines/etude_evenements_hockeynation.py` | GARDER | NON ATTEINT — écrit outputs/hockeynation/etude-evenements.json lu par fiche_tactique_hockeynation | 13.2 | 2026-11-30 |
-| `pipelines/etudes/match_engine_2026_12_02.py` | GARDER | NON ATTEINT — commande citée par me_veille.py (étude du lundi, agent data-scientist) | 10.3 | 2026-12-02 |
-| `pipelines/evaluer_decisions.py` | GARDER | NON ATTEINT — commande proposée par aujourdhui.py et etat_jour.py ; yaml basketvibe `prochain: juge` | 9.2 | 2026-11-30 |
+| `pipelines/etude_evenements_basketvibe.py` | GARDER | RACINE GARDÉE — importé par etudes/match_engine_2026_12_02 (étude du lundi, me_veille) | 15.8 | 2026-11-30 |
+| `pipelines/etude_evenements_calculs.py` | GARDER | RACINE GARDÉE — importé par etude_evenements_basketvibe ; test_etude_evenements | 25.5 | 2026-11-30 |
+| `pipelines/etude_evenements_hockeynation.py` | GARDER | RACINE GARDÉE — écrit outputs/hockeynation/etude-evenements.json lu par fiche_tactique_hockeynation | 13.2 | 2026-11-30 |
+| `pipelines/etudes/match_engine_2026_12_02.py` | GARDER | RACINE GARDÉE — commande citée par me_veille.py (étude du lundi, agent data-scientist) | 10.3 | 2026-12-02 |
+| `pipelines/etudes/premier_essai_a_joueurs.py` | GARDER | import par etudes.match_engine_2026_12_02 | 12.4 | 2026-11-30 |
+| `pipelines/etudes/premier_essai_b_minutes.py` | GARDER | import par etudes.match_engine_2026_12_02 | 12.5 | 2026-11-30 |
+| `pipelines/etudes/premier_essai_communs.py` | GARDER | import par etudes.match_engine_2026_12_02 | 7.0 | 2026-11-30 |
+| `pipelines/evaluer_decisions.py` | GARDER | RACINE GARDÉE — commande proposée par aujourdhui.py et etat_jour.py ; yaml basketvibe `prochain: juge` | 9.2 | 2026-11-30 |
 | `pipelines/experiences_deduites.py` | GARDER | appel par passage_quotidien | 7.0 | 2026-11-30 |
 | `pipelines/export_learnings_md.py` | GARDER | import par dossier | 6.3 | 2026-11-30 |
-| `pipelines/fiche_html_hockeynation.py` | GARDER | NON ATTEINT — règle utilisateur du 01/12 (fiche publiée) ; skill hockeynation-aujourdhui | 3.9 | 2026-12-01 |
-| `pipelines/fiche_tactique_hockeynation.py` | GARDER | NON ATTEINT — commande proposée par aujourdhui_hockeynation.py ; règle utilisateur du 01/12 | 31.7 | 2026-11-30 |
-| `pipelines/fin_etape.py` | GARDER | NON ATTEINT — CLAUDE.md « fin d'étape » : lance tous les pipelines/test_*.py | 3.0 | 2026-11-30 |
+| `pipelines/fiche_html_hockeynation.py` | GARDER | RACINE GARDÉE — règle utilisateur du 01/12 (fiche publiée) ; skill hockeynation-aujourdhui | 3.9 | 2026-12-01 |
+| `pipelines/fiche_tactique_hockeynation.py` | GARDER | RACINE GARDÉE — commande proposée par aujourdhui_hockeynation.py ; règle utilisateur du 01/12 | 31.7 | 2026-11-30 |
+| `pipelines/fin_etape.py` | GARDER | RACINE GARDÉE — CLAUDE.md « fin d'étape » : lance tous les pipelines/test_*.py | 3.0 | 2026-11-30 |
 | `pipelines/forme.py` | GARDER | hook Stop | 19.4 | 2026-12-01 |
 | `pipelines/fraicheur.py` | GARDER | import par aujourdhui | 11.1 | 2026-12-02 |
-| `pipelines/fusion_main.py` | GARDER | NON ATTEINT — CLAUDE.md « fin d'étape » ; test_fusion_main | 3.1 | 2026-11-30 |
+| `pipelines/fusion_main.py` | GARDER | RACINE GARDÉE — CLAUDE.md « fin d'étape » ; test_fusion_main | 3.1 | 2026-11-30 |
 | `pipelines/garde.py` | GARDER | import par dossier | 3.1 | 2026-11-30 |
 | `pipelines/garde_heredoc.py` | GARDER | hook PreToolUse | 3.2 | 2026-11-30 |
 | `pipelines/garde_push.py` | GARDER | hook Pre/PostToolUse | 2.1 | 2026-11-30 |
 | `pipelines/heure_paris.py` | GARDER | hook UserPromptSubmit | 1.6 | 2026-11-30 |
-| `pipelines/import_discord.py` | GARDER | NON ATTEINT — CLAUDE.md règle 10 (Discord importé en base) ; seul import vers bronze.discord_messages | 6.4 | 2026-11-30 |
+| `pipelines/import_discord.py` | GARDER | RACINE GARDÉE — CLAUDE.md règle 10 (Discord importé en base) ; seul import vers bronze.discord_messages | 6.4 | 2026-11-30 |
 | `pipelines/kb.py` | GARDER | import par dossier | 4.1 | 2026-11-30 |
 | `pipelines/liens.py` | GARDER | import par aujourdhui_hockeynation | 2.9 | 2026-11-30 |
-| `pipelines/match_engine_etat.py` | GARDER | import par aujourdhui_hockeynation | 50.1 | 2026-12-01 |
+| `pipelines/match_engine_etat.py` | GARDER | import par fiche_tactique_hockeynation | 50.1 | 2026-12-01 |
 | `pipelines/me_veille.py` | GARDER | import par que_faire_blocs | 8.7 | 2026-12-02 |
-| `pipelines/mesure_session.py` | GARDER | NON ATTEINT — CLAUDE.md règle 7 ; commande proposée par police.py (H5) | 8.4 | 2026-11-30 |
+| `pipelines/mesure_session.py` | GARDER | RACINE GARDÉE — CLAUDE.md règle 7 ; commande proposée par police.py (H5) | 8.4 | 2026-11-30 |
 | `pipelines/migrer_learnings.py` | GARDER | import par export_learnings_md | 8.6 | 2026-11-30 |
 | `pipelines/passage_quotidien.py` | GARDER | point d'entrée | 36.0 | 2026-12-02 |
 | `pipelines/police.py` | GARDER | point d'entrée + hook Stop/SubagentStop | 14.0 | 2026-11-30 |
 | `pipelines/que_faire_blocs.py` | GARDER | import par aujourdhui | 62.8 | 2026-12-02 |
-| `pipelines/rafraichir_avant_aujourdhui.py` | GARDER | NON ATTEINT — skills sixzeroleague-aujourdhui et teamsoccer-aujourdhui | 2.3 | 2026-11-30 |
+| `pipelines/rafraichir_avant_aujourdhui.py` | GARDER | RACINE GARDÉE — skills sixzeroleague-aujourdhui et teamsoccer-aujourdhui | 2.3 | 2026-11-30 |
 | `pipelines/rappel_debut.py` | GARDER | hook SessionStart | 3.1 | 2026-11-30 |
 | `pipelines/relier_faits.py` | GARDER | import par aujourdhui | 4.4 | 2026-11-30 |
 | `pipelines/revue_hebdo.py` | GARDER | appel par aujourdhui | 18.5 | 2026-11-30 |
 | `pipelines/sauvegarde_bronze.py` | GARDER | point d'entrée + workflow sauvegarde.yml | 7.5 | 2026-11-30 |
-| `pipelines/scan_agent.py` | GARDER | NON ATTEINT — contrôle de la transcription data-scientist ; non branché : à appeler par passage_quotidien | 6.3 | 2026-11-30 |
-| `pipelines/scan_secrets.py` | GARDER | NON ATTEINT — appelé par .githooks/pre-commit (actif seulement si core.hooksPath = .githooks : non réglé dans ce clone) | 1.9 | 2026-11-30 |
-| `pipelines/sql.py` | GARDER | import par sauvegarde_bronze | 10.3 | 2026-11-30 |
+| `pipelines/scan_agent.py` | GARDER | RACINE GARDÉE — contrôle de la transcription data-scientist ; non branché : à appeler par passage_quotidien | 6.3 | 2026-11-30 |
+| `pipelines/scan_secrets.py` | GARDER | RACINE GARDÉE — appelé par .githooks/pre-commit (actif seulement si core.hooksPath = .githooks : non réglé dans ce clone) | 1.9 | 2026-11-30 |
+| `pipelines/sql.py` | GARDER | import par rafraichir_avant_aujourdhui | 10.3 | 2026-11-30 |
 
 ### 3.2 Tests (classe de leurs cibles)
 
@@ -240,7 +259,7 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `sql/core/040_reserve_1_semaine.sql` | GARDER | migration sans objet créé (alter, grant, cron, données) | 0.7 | 2026-12-02 |
 | `sql/gold/.gitkeep` | GARDER | migration sans objet créé (alter, grant, cron, données) | 0.0 | 2026-11-30 |
 | `sql/gold/001_bv_gold.sql` | GARDER | 3/6 objets utilisés par du code (ex. gold.bv_position_summary ← pipelines/aujourdhui.py) | 8.5 | 2026-11-30 |
-| `sql/gold/002_bv_player_outlook.sql` | GARDER | 4/4 objets utilisés par du code (ex. gold.bv_age_factor ← dépendance de gold.bv_potential_estimate) | 8.2 | 2026-11-30 |
+| `sql/gold/002_bv_player_outlook.sql` | GARDER | 4/4 objets utilisés par du code (ex. gold.bv_age_factor ← dépendance de gold.bv_player_outlook) | 8.2 | 2026-11-30 |
 | `sql/gold/003_bv_match_report.sql` | GARDER | 3/4 objets utilisés par du code (ex. gold.bv_match_report ← pipelines/revue_hebdo.py) | 7.9 | 2026-11-30 |
 | `sql/gold/004_bv_tactics.sql` | GARDER | 3/4 objets utilisés par du code (ex. gold.bv_roster_now ← pipelines/aujourdhui.py) | 9.1 | 2026-11-30 |
 | `sql/gold/005_bv_training.sql` | GARDER | 4/5 objets utilisés par du code (ex. gold.bv_level_mult ← dépendance de gold.bv_potential_estimate) | 8.3 | 2026-11-30 |
@@ -254,16 +273,16 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `sql/gold/013_sz_gold.sql` | GARDER | 1/3 objets utilisés par du code (ex. gold.sz_lineup_natural ← dépendance de gold.sz_role_report) | 3.7 | 2026-11-30 |
 | `sql/gold/014_sz_cycles.sql` | GARDER | 2/6 objets utilisés par du code (ex. gold.sz_role_report ← dépendance de gold.sz_daily_alerts) | 7.4 | 2026-11-30 |
 | `sql/gold/015_sz_agenda.sql` | GARDER | 2/3 objets utilisés par du code (ex. silver.sz_schedule ← dépendance de adapt.sixzeroleague_player_daily) | 8.1 | 2026-11-30 |
-| `sql/gold/016_ts_gold.sql` | GARDER | 5/8 objets utilisés par du code (ex. gold.ts_season_calendar ← dépendance de gold.ts_finance_status) | 10.3 | 2026-11-30 |
+| `sql/gold/016_ts_gold.sql` | GARDER | 5/8 objets utilisés par du code (ex. gold.ts_season_calendar ← dépendance de gold.ts_hpc_status) | 10.3 | 2026-11-30 |
 | `sql/gold/017_ts_match_report.sql` | GARDER | 0/3 objets lus par un script ; lus par l'agent via sql.py sur instruction de docs/attentes/jeux/teamsoccer.yaml | 8.8 | 2026-11-30 |
 | `sql/gold/018_bv_fixes_2026_10_22.sql` | GARDER | 2/2 objets utilisés par du code (ex. gold.bv_finance_projection ← pipelines/aujourdhui.py) | 8.7 | 2026-11-30 |
 | `sql/gold/018_ts_agenda.sql` | GARDER | 2/2 objets utilisés par du code (ex. gold.ts_agenda ← dépendance de gold.agenda) | 8.8 | 2026-11-30 |
 | `sql/gold/019_hn_gold.sql` | GARDER | 6/7 objets utilisés par du code (ex. gold.hn_position_keys ← pipelines/fiche_tactique_hockeynation.py) | 9.9 | 2026-11-30 |
 | `sql/gold/019_ts_decision_views.sql` | GARDER | 0/8 objets lus par un script ; lus par l'agent via sql.py sur instruction de docs/attentes/jeux/teamsoccer.yaml, docs/fiches/teamsoccer/commun.md | 17.0 | 2026-11-30 |
 | `sql/gold/020_hn_league_gold.sql` | GARDER | 0/7 objets lus par un script ; lus par l'agent via sql.py sur instruction de .claude/skills/hockeynation-adversaires/SKILL.md, .claude/skills/hockeynation-compositions-trades/SKILL.md, docs/attentes/jeux/hockeynation.yaml | 19.6 | 2026-11-30 |
-| `sql/gold/021_hn_fixes_2026_10_25.sql` | GARDER | 2/2 objets utilisés par du code (ex. gold.hn_draft_board ← dépendance de gold.hn_classe_draft) | 3.3 | 2026-11-30 |
+| `sql/gold/021_hn_fixes_2026_10_25.sql` | GARDER | 2/2 objets utilisés par du code (ex. gold.hn_draft_board ← dépendance de gold.hn_scout_targets) | 3.3 | 2026-11-30 |
 | `sql/gold/022_bv_transfer_history.sql` | GARDER | 3/4 objets utilisés par du code (ex. gold.bv_transfer_history ← pipelines/aujourdhui.py) | 5.4 | 2026-11-30 |
-| `sql/gold/023_bv_saisie_tactique.sql` | GARDER | 3/3 objets utilisés par du code (ex. gold.bv_saisie_matchs ← dépendance de gold.bv_saisie_joueurs) | 5.4 | 2026-11-30 |
+| `sql/gold/023_bv_saisie_tactique.sql` | GARDER | 3/3 objets utilisés par du code (ex. gold.bv_saisie_matchs ← dépendance de gold.bv_saisie_adversaires) | 5.4 | 2026-11-30 |
 | `sql/gold/024_sz_effectif_vd.sql` | GARDER | 0/2 objets lus par un script ; lus par l'agent via sql.py sur instruction de docs/attentes/jeux/sixzeroleague.yaml, docs/attentes/tests/sixzeroleague.yaml | 5.0 | 2026-11-30 |
 | `sql/gold/025_bv_zone_jouee.sql` | GARDER | 1/1 objets utilisés par du code (ex. gold.bv_zone_jouee ← pipelines/revue_hebdo.py) | 1.5 | 2026-11-30 |
 | `sql/gold/026_hn_routine.sql` | GARDER | 4/4 objets utilisés par du code (ex. gold.hn_daily_alerts ← dépendance de core.remplir) | 8.0 | 2026-11-30 |
@@ -362,20 +381,20 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `sql/silver/023_hn_trade_offers.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.hn_trade_offers ← dépendance de gold.hn_daily_alerts) | 2.6 | 2026-11-30 |
 | `sql/silver/031_hn_free_coaches_dernier_export.sql` | GARDER | 0/1 objets lus par un script ; lus par l'agent via sql.py sur instruction de .claude/skills/hockeynation-coachs-entrainement/references/05-vues.md | 1.6 | 2026-11-30 |
 | `sql/silver/032_hn_coach_potential_dernier_export.sql` | GARDER | migration sans objet créé (alter, grant, cron, données) | 0.3 | 2026-11-30 |
-| `sql/silver/038_hw_base.sql` | GARDER | 10/11 objets utilisés par du code (ex. silver.hw_pages ← dépendance de silver.hw_own) | 12.6 | 2026-11-30 |
-| `sql/silver/039_hw_base_fixes.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.hw_player_ids ← dépendance de silver.hw_roster) | 2.1 | 2026-11-30 |
-| `sql/silver/040_hw_games.sql` | GARDER | 2/3 objets utilisés par du code (ex. silver.hw_games ← dépendance de gold.hw_season_games) | 6.3 | 2026-11-30 |
+| `sql/silver/038_hw_base.sql` | GARDER | 10/11 objets utilisés par du code (ex. silver.hw_pages ← dépendance de silver.hw_standings) | 12.6 | 2026-11-30 |
+| `sql/silver/039_hw_base_fixes.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.hw_player_ids ← dépendance de silver.hw_player_profile) | 2.1 | 2026-11-30 |
+| `sql/silver/040_hw_games.sql` | GARDER | 2/3 objets utilisés par du code (ex. silver.hw_games ← dépendance de gold.hw_exports_state) | 6.3 | 2026-11-30 |
 | `sql/silver/041_hw_profiles_refs.sql` | GARDER | 5/9 objets utilisés par du code (ex. silver.hw_player_profile ← dépendance de adapt.hardwood_player_daily) | 10.5 | 2026-11-30 |
-| `sql/silver/042_hw_player_ids_fix.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.hw_player_ids ← dépendance de silver.hw_roster) | 1.7 | 2026-11-30 |
+| `sql/silver/042_hw_player_ids_fix.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.hw_player_ids ← dépendance de silver.hw_player_profile) | 1.7 | 2026-11-30 |
 | `sql/silver/044_hw_coach_market_fix.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.hw_coach_market ← dépendance de gold.hw_coach_board) | 1.7 | 2026-11-30 |
 | `sql/silver/047_dm_base.sql` | GARDER | 13/19 objets utilisés par du code (ex. silver.dm_n ← dépendance de silver.dm_squad) | 22.5 | 2026-11-30 |
 | `sql/silver/048_dm_base_fixes.sql` | GARDER | 2/4 objets utilisés par du code (ex. silver.dm_training_groups ← dépendance de silver.dm_training) | 4.2 | 2026-11-30 |
 | `sql/silver/049_sz_fixtures_historiques.sql` | GARDER | 2/2 objets utilisés par du code (ex. silver.sz_matches ← dépendance de adapt.sixzeroleague_player_daily) | 5.1 | 2026-11-30 |
-| `sql/silver/050_hw_pages_cloudflare.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.hw_pages ← dépendance de silver.hw_own) | 1.1 | 2026-11-30 |
+| `sql/silver/050_hw_pages_cloudflare.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.hw_pages ← dépendance de silver.hw_standings) | 1.1 | 2026-11-30 |
 | `sql/silver/051_ts_matches_admin_fantomes.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.ts_matches ← dépendance de adapt.teamsoccer_standing) | 3.5 | 2026-11-30 |
 | `sql/silver/052_dm_fixtures_premiere_ligne.sql` | GARDER | 0/1 objets lus par un script ; lus par l'agent via sql.py sur instruction de docs/fiches/derbymanager/resume.md | 2.2 | 2026-11-30 |
 | `sql/silver/053_dm_scout_youth.sql` | GARDER | 0/2 objets lus par un script ; lus par l'agent via sql.py sur instruction de docs/fiches/derbymanager/saisie-et-regles-utilisateur.md, dépendance de silver.dm_scout_youth (cité par docs/fiches/derbymanager/saisie-et-regles-utilisateur.md) | 3.4 | 2026-11-30 |
-| `sql/silver/054_bv_club_roster.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.bv_club_roster ← dépendance de gold.bv_captures_manquantes) | 5.8 | 2026-11-30 |
+| `sql/silver/054_bv_club_roster.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.bv_club_roster ← pipelines/etudes/premier_essai_communs.py) | 5.8 | 2026-11-30 |
 | `sql/silver/056_hn_games_team_level_repli.sql` | GARDER | 1/1 objets utilisés par du code (ex. silver.hn_games ← pipelines/aujourdhui_hockeynation.py) | 3.1 | 2026-11-30 |
 | `sql/silver/ops_001_role_assistant_ro.sql` | GARDER | migration sans objet créé (alter, grant, cron, données) | 1.2 | 2026-11-30 |
 | `sql/silver/ops_002_payload_at.sql` | GARDER | 1/1 objets utilisés par du code (ex. bronze.payload_at ← pipelines/sql.py) | 0.6 | 2026-11-30 |
@@ -552,18 +571,18 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | Chemin | Classe | Utilisé par (preuve) | Ko | Modifié |
 |---|---|---|---|---|
 | `.claude/agents/.gitkeep` | ARCHIVER | aucune référence | 0.0 | 2026-11-30 |
-| `.claude/agents/decideur.md` | ARCHIVER | aucune référence hors CLAUDE.md | 5.5 | 2026-11-30 |
-| `.claude/agents/match.md` | ARCHIVER | cité en prose (skills *-aujourdhui, deja-fait), lancé par aucun script | 7.4 | 2026-11-30 |
-| `.claude/agents/retro.md` | ARCHIVER | écrit de la prose (actives.md) ; cité par police.py H5 seulement en message | 2.0 | 2026-11-30 |
-| `.claude/agents/synthese.md` | ARCHIVER | prose (CLAUDE.md, skill synthese-agents) ; le format est contrôlé par forme.py | 2.9 | 2026-11-30 |
-| `.claude/agents/transferts.md` | ARCHIVER | cité dans fraicheur.py (message) et skills, lancé par aucun script | 8.9 | 2026-11-30 |
-| `.claude/agents/veille.md` | ARCHIVER | seul appelant kb_ingest (archivé) | 5.0 | 2026-11-30 |
+| `.claude/agents/decideur.md` | ARCHIVER | lancé par aucun script ; `briefs/<date>-decideur.md` lu seulement par le glob générique de dossier.py (briefs du jour), aucun lecteur nominatif | 5.5 | 2026-11-30 |
+| `.claude/agents/retro.md` | ARCHIVER | lancé par aucun script ; `outputs/retro/` lu par aucun code ; écrit de la prose (actives.md) | 2.0 | 2026-11-30 |
+| `.claude/agents/synthese.md` | ARCHIVER | lancé par aucun script ; n'écrit pas de fichier lu par le code ; format contrôlé par forme.py | 2.9 | 2026-11-30 |
 | `.claude/agents/academie.md` | GARDER | lancé par etat_jour (yaml basketvibe) → passage_quotidien | 6.3 | 2026-11-30 |
 | `.claude/agents/analyste.md` | GARDER | lancé par etat_jour (yaml basketvibe) → passage_quotidien | 3.6 | 2026-11-30 |
 | `.claude/agents/data-scientist.md` | GARDER | lancé par me_veille (yaml `etude_match_engine`) → passage_quotidien | 5.5 | 2026-11-30 |
 | `.claude/agents/entrainement.md` | GARDER | lancé par etat_jour (yaml basketvibe) → passage_quotidien | 4.4 | 2026-11-30 |
+| `.claude/agents/match.md` | GARDER | lancé par l'utilisateur en session ; `briefs/<date>-match.md` lu par aujourdhui_sources (MATCH_BRIEF, l. 274), `learnings.md` lu par dossier/police | 7.4 | 2026-11-30 |
 | `.claude/agents/police.md` | GARDER | lancé par passage_quotidien.candidats_plan + hook police.py | 6.1 | 2026-11-30 |
 | `.claude/agents/tactique.md` | GARDER | lancé par etat_jour (yaml basketvibe, table agents) → passage_quotidien `claude -p --agent` | 6.9 | 2026-11-30 |
+| `.claude/agents/transferts.md` | GARDER | lancé par l'utilisateur en session ; `briefs/<jour>-transferts.md` lu par aujourdhui_sources (l. 259) et etat_jour.lien_brief_transferts | 8.9 | 2026-11-30 |
+| `.claude/agents/veille.md` | GARDER | lancé par l'utilisateur en session ; `outputs/<jeu>/veille/` lu par dossier.py (l. 173 et 324, connaissance*.md) | 5.0 | 2026-11-30 |
 
 ### 5.2 Skills (un dossier par ligne, Ko du dossier)
 
@@ -665,11 +684,11 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `data/manual/hardwoord/…` | GARDER | manuel source, cité par les skills (00-introduction) | 1 | 12 | 2026-11-30 |
 | `docs/attentes/attentes.md` | CONVERTIR EN CODE | règles en prose (voir § 6) | 1 | 13 | 2026-12-01 |
 | `docs/attentes/charte-hockeynation.md` | CONVERTIR EN CODE | charte en prose ; aucun lecteur | 1 | 3 | 2026-11-30 |
-| `docs/attentes/experiences-amicales-basketvibe.yaml` | GARDER | lu par aujourdhui_sources | 1 | 6 | 2026-11-30 |
+| `docs/attentes/experiences-amicales-basketvibe.yaml` | GARDER | lu par aujourdhui_sources (motif lu en entier, aucun filtre de date) | 1 | 6 | 2026-11-30 |
 | `docs/attentes/gabarit-que-faire-basketvibe.md` | CONVERTIR EN CODE | CLAUDE.md règle 13 ; gabarit déjà porté par que_faire_blocs.py | 1 | 6 | 2026-11-30 |
-| `docs/attentes/jeux/…` | GARDER | lu par etat_jour, dossier | 7 | 76 | 2026-12-02 |
+| `docs/attentes/jeux/…` | GARDER | lu par etat_jour, build_core, dossier (motif lu en entier, aucun filtre de date) | 7 | 76 | 2026-12-02 |
 | `docs/attentes/regles-decision-basketvibe.yaml` | CONVERTIR EN CODE | règles de décision ; aucun lecteur | 1 | 24 | 2026-11-30 |
-| `docs/attentes/tests/…` | GARDER | lu par forme | 6 | 42 | 2026-11-30 |
+| `docs/attentes/tests/…` | GARDER | lu par forme (motif lu en entier, aucun filtre de date) | 6 | 42 | 2026-11-30 |
 | `docs/base/pages-non-lues-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 13 | 2026-11-30 |
 | `docs/checklist-basketvibe.md` | CONVERTIR EN CODE | CLAUDE.md carte du dépôt ; checklists en prose, aucun lecteur | 1 | 8 | 2026-11-30 |
 | `docs/checklist-derbymanager.md` | CONVERTIR EN CODE | CLAUDE.md carte du dépôt ; checklists en prose, aucun lecteur | 1 | 3 | 2026-11-30 |
@@ -690,36 +709,36 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `docs/couverture/teamsoccer.md` | ARCHIVER | lu seulement par recette (non atteint) | 1 | 9 | 2026-11-30 |
 | `docs/decisions/cartes/…` | CONVERTIR EN CODE | lues par dossier.py (carte du type) ; seuils et checks en prose | 50 | 233 | 2026-11-30 |
 | `docs/decisions/variables.md` | CONVERTIR EN CODE | règle citée par police.py (aveux) ; prose | 1 | 10 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-carte-faisabilite.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 13 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-hockeynation-evenements.md` | GARDER | lu par etat_jour, que_faire_blocs | 2 | 4 | 2026-12-01 |
-| `docs/etudes/AAAA-MM-JJ-hockeynation-retrait-gardien.md` | GARDER | lu par etat_jour, que_faire_blocs | 1 | 3 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-inventaire-ingestion.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 7 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-match-engine.md` | GARDER | lu par me_veille, etat_jour, que_faire_blocs | 1 | 12 | 2026-12-02 |
-| `docs/etudes/AAAA-MM-JJ-premier-essai-joueurs-minutes-focus.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 12 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-purge-base.md` | GARDER | lu par etat_jour, que_faire_blocs | 1 | 11 | 2026-12-02 |
-| `docs/etudes/AAAA-MM-JJ-q3-force-victoires.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 10 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-relance-match-engine.md` | GARDER | lu par etat_jour, que_faire_blocs | 1 | 7 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-retention-base.md` | GARDER | lu par etat_jour, que_faire_blocs | 1 | 4 | 2026-12-02 |
-| `docs/etudes/AAAA-MM-JJ-reussite-cercle-deux-points-v4-amical.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 2 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-tirs-cercle-deux-points-v4-amical.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 3 | 2026-11-30 |
-| `docs/etudes/AAAA-MM-JJ-trois-points-competence.md` | ARCHIVER | historique daté < 2026-11-18 ; etat_jour, que_faire_blocs ne lit que le plus récent | 1 | 4 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-carte-faisabilite.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 13 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-hockeynation-evenements.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 2 | 4 | 2026-12-01 |
+| `docs/etudes/AAAA-MM-JJ-hockeynation-retrait-gardien.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 3 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-inventaire-ingestion.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 7 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-match-engine.md` | GARDER | lu par me_veille, etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 12 | 2026-12-02 |
+| `docs/etudes/AAAA-MM-JJ-premier-essai-joueurs-minutes-focus.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 12 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-purge-base.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 11 | 2026-12-02 |
+| `docs/etudes/AAAA-MM-JJ-q3-force-victoires.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 10 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-relance-match-engine.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 7 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-retention-base.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 4 | 2026-12-02 |
+| `docs/etudes/AAAA-MM-JJ-reussite-cercle-deux-points-v4-amical.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 2 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-tirs-cercle-deux-points-v4-amical.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 3 | 2026-11-30 |
+| `docs/etudes/AAAA-MM-JJ-trois-points-competence.md` | GARDER | lu par etat_jour, que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 4 | 2026-11-30 |
 | `docs/etudes/demandes-traitees.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
-| `docs/etudes/interdits-t1.txt` | ARCHIVER | lu seulement par scan_agent (non atteint) | 1 | 1 | 2026-11-30 |
+| `docs/etudes/interdits-t1.txt` | GARDER | lu par scan_agent (motif lu en entier, aucun filtre de date) | 1 | 1 | 2026-11-30 |
 | `docs/etudes/match-engine-etat.json` | ARCHIVER | lu par aucun code | 1 | 0 | 2026-12-02 |
 | `docs/etudes/test-data-scientist-basketvibe.md` | ARCHIVER | lu par aucun code | 1 | 8 | 2026-11-30 |
 | `docs/faq-utilisateur.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
-| `docs/fiches/basketvibe/…` | GARDER | lu par dossier | 11 | 60 | 2026-12-02 |
+| `docs/fiches/basketvibe/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 11 | 60 | 2026-12-02 |
 | `docs/fiches/basketvibe/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 5 | 2026-12-02 |
 | `docs/fiches/derbymanager/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 8 | 2026-11-30 |
-| `docs/fiches/derbymanager/…` | GARDER | lu par dossier | 1 | 3 | 2026-11-30 |
+| `docs/fiches/derbymanager/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 3 | 2026-11-30 |
 | `docs/fiches/grille-match.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
-| `docs/fiches/hardwood/…` | GARDER | lu par dossier | 2 | 5 | 2026-11-30 |
+| `docs/fiches/hardwood/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 2 | 5 | 2026-11-30 |
 | `docs/fiches/hardwood/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 6 | 2026-11-30 |
-| `docs/fiches/hockeynation/…` | GARDER | lu par dossier | 9 | 21 | 2026-11-30 |
+| `docs/fiches/hockeynation/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 9 | 21 | 2026-11-30 |
 | `docs/fiches/hockeynation/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 14 | 2026-11-30 |
-| `docs/fiches/sixzeroleague/…` | GARDER | lu par dossier | 10 | 37 | 2026-11-30 |
+| `docs/fiches/sixzeroleague/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 10 | 37 | 2026-11-30 |
 | `docs/fiches/sixzeroleague/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 8 | 2026-11-30 |
-| `docs/fiches/teamsoccer/…` | GARDER | lu par dossier | 10 | 37 | 2026-11-30 |
+| `docs/fiches/teamsoccer/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 10 | 37 | 2026-11-30 |
 | `docs/fiches/teamsoccer/…` | GARDER | lu par dossier.py, me_veille.py (section régénérée) ; page des agents | 1 | 7 | 2026-11-30 |
 | `docs/jeux.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
 | `docs/memoire-claude/LISEZMOI.md` | GARDER | CLAUDE.md règle 11 (copie de la mémoire, décision de l'utilisateur) ; lu par aucun code | 1 | 0 | 2026-11-30 |
@@ -794,7 +813,7 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `docs/memoire-claude/project-veille-integrale-autres-jeux.md` | GARDER | CLAUDE.md règle 11 (copie de la mémoire, décision de l'utilisateur) ; lu par aucun code | 1 | 2 | 2026-11-30 |
 | `docs/memoire-claude/reference-hn-plan-de-jeu-libelles.md` | GARDER | CLAUDE.md règle 11 (copie de la mémoire, décision de l'utilisateur) ; lu par aucun code | 1 | 2 | 2026-11-30 |
 | `docs/mesures/gain-hebdomadaire.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
-| `docs/ordre-export/basketvibe-entrainement.json` | GARDER | lu par forme | 1 | 0 | 2026-11-30 |
+| `docs/ordre-export/basketvibe-entrainement.json` | GARDER | lu par forme (motif lu en entier, aucun filtre de date) | 1 | 0 | 2026-11-30 |
 | `docs/plan-basketvibe-100.md` | ARCHIVER | lu par aucun code | 1 | 6 | 2026-11-30 |
 | `docs/plan-conception-iso-basketvibe.md` | ARCHIVER | lu par aucun code | 1 | 11 | 2026-11-30 |
 | `docs/refonte-v2/journal.md` | ARCHIVER | lu par aucun code | 1 | 28 | 2026-11-30 |
@@ -804,16 +823,16 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `docs/refonte-v3/conception-5n-que-faire.md` | ARCHIVER | lu par aucun code | 1 | 17 | 2026-11-30 |
 | `docs/refonte-v3/diagnostic-boucle-apprentissage.md` | ARCHIVER | lu par aucun code | 1 | 11 | 2026-11-30 |
 | `docs/refonte-v3/etude-evenements-basketvibe-sortie.md` | ARCHIVER | lu par aucun code | 1 | 12 | 2026-11-30 |
-| `docs/refonte-v3/etude-evenements-basketvibe.md` | ARCHIVER | lu seulement par etude_evenements_basketvibe (non atteint) | 1 | 56 | 2026-11-30 |
+| `docs/refonte-v3/etude-evenements-basketvibe.md` | GARDER | lu par etude_evenements_basketvibe (motif lu en entier, aucun filtre de date) | 1 | 56 | 2026-11-30 |
 | `docs/refonte-v3/inventaire-sources-meilleurs-basketvibe.md` | ARCHIVER | lu par aucun code | 1 | 26 | 2026-11-30 |
-| `docs/refonte-v3/journal-aujourdhui.md` | GARDER | lu par aujourdhui, aujourdhui_hockeynation | 1 | 219 | 2026-12-02 |
+| `docs/refonte-v3/journal-aujourdhui.md` | GARDER | lu par aujourdhui, aujourdhui_hockeynation (motif lu en entier, aucun filtre de date) | 1 | 219 | 2026-12-02 |
 | `docs/refonte-v3/journal-hockeynation.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `docs/refonte-v3/journal-matchengine.md` | ARCHIVER | lu par aucun code | 1 | 14 | 2026-11-30 |
 | `docs/refonte-v3/journal.md` | ARCHIVER | CLAUDE.md (refonte v3) ; remplacé par docs/simplification/ | 1 | 74 | 2026-11-30 |
 | `docs/refonte-v3/mesures-s4/…` | ARCHIVER | lu par aucun code | 4 | 9 | 2026-11-30 |
-| `docs/refonte-v3/plan-5n-que-faire.md` | GARDER | lu par que_faire_blocs | 1 | 52 | 2026-11-30 |
+| `docs/refonte-v3/plan-5n-que-faire.md` | GARDER | lu par que_faire_blocs (motif lu en entier, aucun filtre de date) | 1 | 52 | 2026-11-30 |
 | `docs/refonte-v3/plan.md` | ARCHIVER | CLAUDE.md (refonte v3) ; remplacé par docs/simplification/ | 1 | 62 | 2026-11-30 |
-| `docs/refonte-v3/playbook-basketvibe.md` | GARDER | lu par revue_hebdo | 1 | 42 | 2026-11-30 |
+| `docs/refonte-v3/playbook-basketvibe.md` | GARDER | lu par revue_hebdo (motif lu en entier, aucun filtre de date) | 1 | 42 | 2026-11-30 |
 | `docs/refonte-v3/preanalyse-matchs-basketvibe-sortie.md` | ARCHIVER | lu par aucun code | 1 | 9 | 2026-11-30 |
 | `docs/refonte-v3/preanalyse-matchs-basketvibe.md` | ARCHIVER | lu par aucun code | 1 | 50 | 2026-11-30 |
 | `docs/refonte-v3/preanalyse-scores-basketvibe-sortie.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
@@ -821,13 +840,15 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `docs/regles/actives.md` | CONVERTIR EN CODE | lu par rappel_debut.py ; règles en prose (voir § 6) | 1 | 6 | 2026-12-01 |
 | `docs/regles/arbitrages.md` | CONVERTIR EN CODE | CLAUDE.md règle 12 ; arbitrages en prose | 1 | 4 | 2026-11-30 |
 | `docs/regles/archive/…` | ARCHIVER | lu par aucun code | 4 | 89 | 2026-11-30 |
-| `docs/regles/budget-dette.json` | ARCHIVER | lu seulement par contexte_budget (non atteint) | 1 | 1 | 2026-11-30 |
+| `docs/regles/budget-dette.json` | GARDER | lu par contexte_budget (motif lu en entier, aucun filtre de date) | 1 | 1 | 2026-11-30 |
 | `docs/regles/triage.md` | ARCHIVER | lu par migrer_learnings (migration v2) ; classement de l'ancien CLAUDE.md | 1 | 25 | 2026-11-30 |
 | `docs/routine-quotidienne.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `docs/sauvegarde-workflow.yml` | ARCHIVER | lu par aucun code | 1 | 4 | 2026-11-30 |
 | `docs/sauvegarde.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
-| `docs/superpowers/plans/…` | ARCHIVER | lu seulement par scan_agent (non atteint) | 1 | 5 | 2026-11-30 |
-| `docs/superpowers/specs/…` | ARCHIVER | lu seulement par scan_agent (non atteint) | 2 | 9 | 2026-11-30 |
+| `docs/simplification/inventaire-fichiers.csv` | ARCHIVER | lu par aucun code | 1 | 195 | 2026-12-02 |
+| `docs/simplification/inventaire.md` | ARCHIVER | lu par aucun code | 1 | 140 | 2026-12-02 |
+| `docs/superpowers/plans/…` | GARDER | lu par scan_agent (motif lu en entier, aucun filtre de date) | 1 | 5 | 2026-11-30 |
+| `docs/superpowers/specs/…` | GARDER | lu par scan_agent (motif lu en entier, aucun filtre de date) | 2 | 9 | 2026-11-30 |
 | `logo_club/ben_ahmed_NxN.png` | ARCHIVER | lu par aucun code | 11 | 537 | 2026-11-30 |
 | `logo_club/ben_ahmed_filly_NxN.png` | ARCHIVER | lu par aucun code | 11 | 490 | 2026-11-30 |
 | `logo_club/ben_ahmed_filly_transparent_full.png` | ARCHIVER | lu par aucun code | 1 | 1590 | 2026-11-30 |
@@ -847,72 +868,68 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `outputs/analyse-v2-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 13 | 2026-11-30 |
 | `outputs/analyse-v2-avis2-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 20 | 2026-11-30 |
 | `outputs/basketvibe/.gitkeep` | ARCHIVER | lu par aucun code | 1 | 0 | 2026-11-30 |
-| `outputs/basketvibe/aujourdhui-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; passage_quotidien, aujourdhui_hockeynation ne lit que le plus récent | 7 | 104 | 2026-11-30 |
-| `outputs/basketvibe/aujourdhui-AAAA-MM-JJ.md` | GARDER | lu par passage_quotidien, aujourdhui_hockeynation | 14 | 268 | 2026-12-02 |
+| `outputs/basketvibe/aujourdhui-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : passage_quotidien.py : `aujourdhui-{jour}.md` (l. 122) | 7 | 104 | 2026-11-30 |
+| `outputs/basketvibe/aujourdhui-AAAA-MM-JJ.md` | GARDER | lu par passage_quotidien | 14 | 268 | 2026-12-02 |
 | `outputs/basketvibe/base-indisponible-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 2 | 1 | 2026-11-30 |
-| `outputs/basketvibe/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, composition, etat_jour, dossier ne lit que le plus récent | 95 | 795 | 2026-11-30 |
-| `outputs/basketvibe/briefs/…` | GARDER | lu par aujourdhui_sources, composition, etat_jour, dossier | 42 | 297 | 2026-12-02 |
+| `outputs/basketvibe/briefs/…` | GARDER | lu par aujourdhui_sources, composition, etat_jour, dossier (motif lu en entier, aucun filtre de date) | 137 | 1092 | 2026-12-02 |
 | `outputs/basketvibe/controle-saisies-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `outputs/basketvibe/discussion-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 7 | 2026-11-30 |
 | `outputs/basketvibe/dossier/…` | ARCHIVER | lu par aucun code | 24 | 2 | 2026-11-30 |
-| `outputs/basketvibe/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 8 | 495 | 2026-11-30 |
+| `outputs/basketvibe/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 8 | 495 | 2026-11-30 |
 | `outputs/basketvibe/dossier/…` | GARDER | lu par police | 16 | 1040 | 2026-12-02 |
 | `outputs/basketvibe/exports-a-faire-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
 | `outputs/basketvibe/exports-a-faire/…` | GARDER | lu par etat_jour | 3 | 2 | 2026-11-30 |
-| `outputs/basketvibe/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, relier_faits, experiences_deduites, dossier ne lit que le plus récent | 19 | 16 | 2026-11-30 |
-| `outputs/basketvibe/fait-AAAA-MM-JJ.md` | GARDER | lu par aujourdhui_sources, relier_faits, experiences_deduites, dossier | 8 | 4 | 2026-12-02 |
+| `outputs/basketvibe/fait-AAAA-MM-JJ.md` | GARDER | lu par aujourdhui_sources, relier_faits, experiences_deduites, dossier (motif lu en entier, aucun filtre de date) | 27 | 20 | 2026-12-02 |
 | `outputs/basketvibe/jugement-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
-| `outputs/basketvibe/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 150 | 2026-12-02 |
+| `outputs/basketvibe/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 150 | 2026-12-02 |
 | `outputs/basketvibe/police-AAAA-MM-JJ-b.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `outputs/basketvibe/police-AAAA-MM-JJ-c.md` | ARCHIVER | lu par aucun code | 1 | 4 | 2026-11-30 |
-| `outputs/basketvibe/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 4 | 12 | 2026-11-30 |
+| `outputs/basketvibe/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 4 | 12 | 2026-11-30 |
 | `outputs/basketvibe/police-AAAA-MM-JJ.md` | GARDER | lu par aujourdhui_sources, etat_jour, police | 12 | 40 | 2026-12-02 |
-| `outputs/basketvibe/que-faire-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; passage_quotidien ne lit que le plus récent | 1 | 11 | 2026-11-30 |
+| `outputs/basketvibe/que-faire-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : passage_quotidien.py : `que-faire-{jour}.md` (l. 617) | 1 | 11 | 2026-11-30 |
 | `outputs/basketvibe/que-faire-AAAA-MM-JJ.md` | GARDER | lu par passage_quotidien | 13 | 255 | 2026-12-02 |
 | `outputs/basketvibe/resume-session-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
 | `outputs/basketvibe/revue-club-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 8 | 2026-11-30 |
-| `outputs/basketvibe/revue-hebdo-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui, revue_hebdo ne lit que le plus récent | 1 | 4 | 2026-11-30 |
-| `outputs/basketvibe/revue-hebdo/…` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui, revue_hebdo ne lit que le plus récent | 1 | 0 | 2026-11-30 |
+| `outputs/basketvibe/revue-hebdo-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : aujourdhui.py : `revue-hebdo-{jour}.md` (l. 1312) | 1 | 4 | 2026-11-30 |
+| `outputs/basketvibe/revue-hebdo/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : aujourdhui.py : `revue-hebdo-{jour}.md` (l. 1312) | 1 | 0 | 2026-11-30 |
 | `outputs/basketvibe/session-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 2 | 13 | 2026-11-30 |
 | `outputs/basketvibe/veille/…` | ARCHIVER | lu par aucun code | 12 | 298 | 2026-11-30 |
-| `outputs/basketvibe/veille/…` | GARDER | lu par dossier | 1 | 41 | 2026-11-30 |
+| `outputs/basketvibe/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 41 | 2026-11-30 |
 | `outputs/basketvibe/wiki/…` | ARCHIVER | lu par aucun code | 6 | 15 | 2026-11-30 |
-| `outputs/derbymanager/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; dossier ne lit que le plus récent | 6 | 55 | 2026-11-30 |
+| `outputs/derbymanager/briefs/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) ; fiche_tactique_hockeynation : `{jour}-tactique-…` (l. 486, 509) | 6 | 55 | 2026-11-30 |
 | `outputs/derbymanager/dossier/…` | ARCHIVER | lu par aucun code | 24 | 6830 | 2026-11-30 |
-| `outputs/derbymanager/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 16 | 113 | 2026-11-30 |
-| `outputs/derbymanager/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; dossier, aujourdhui_hockeynation ne lit que le plus récent | 5 | 8 | 2026-11-30 |
-| `outputs/derbymanager/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 9 | 2026-11-30 |
-| `outputs/derbymanager/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 2 | 12 | 2026-11-30 |
+| `outputs/derbymanager/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 16 | 113 | 2026-11-30 |
+| `outputs/derbymanager/fait-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) | 5 | 8 | 2026-11-30 |
+| `outputs/derbymanager/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 9 | 2026-11-30 |
+| `outputs/derbymanager/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 2 | 12 | 2026-11-30 |
 | `outputs/derbymanager/veille/…` | ARCHIVER | lu par aucun code | 5 | 279 | 2026-11-30 |
-| `outputs/derbymanager/veille/…` | GARDER | lu par dossier | 1 | 91 | 2026-11-30 |
-| `outputs/hardwood/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; dossier ne lit que le plus récent | 3 | 11 | 2026-11-30 |
+| `outputs/derbymanager/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 91 | 2026-11-30 |
+| `outputs/hardwood/briefs/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) ; fiche_tactique_hockeynation : `{jour}-tactique-…` (l. 486, 509) | 3 | 11 | 2026-11-30 |
 | `outputs/hardwood/dossier/…` | ARCHIVER | lu par aucun code | 1 | 0 | 2026-11-30 |
-| `outputs/hardwood/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 1 | 38 | 2026-11-30 |
-| `outputs/hardwood/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; dossier, aujourdhui_hockeynation ne lit que le plus récent | 5 | 4 | 2026-11-30 |
-| `outputs/hardwood/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 5 | 2026-11-30 |
-| `outputs/hardwood/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 1 | 0 | 2026-11-30 |
+| `outputs/hardwood/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 1 | 38 | 2026-11-30 |
+| `outputs/hardwood/fait-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) | 5 | 4 | 2026-11-30 |
+| `outputs/hardwood/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 5 | 2026-11-30 |
+| `outputs/hardwood/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 1 | 0 | 2026-11-30 |
 | `outputs/hardwood/session-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `outputs/hardwood/veille/…` | ARCHIVER | lu par aucun code | 2 | 11 | 2026-11-30 |
 | `outputs/hardwood/veille/…` | ARCHIVER | lu seulement par migrer_kb (non atteint) | 4 | 68 | 2026-11-30 |
-| `outputs/hardwood/veille/…` | GARDER | lu par dossier | 1 | 3 | 2026-11-30 |
-| `outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; passage_quotidien, aujourdhui_hockeynation ne lit que le plus récent | 1 | 8 | 2026-11-30 |
-| `outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md` | GARDER | lu par passage_quotidien, aujourdhui_hockeynation | 3 | 52 | 2026-12-01 |
-| `outputs/hockeynation/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; dossier ne lit que le plus récent | 27 | 421 | 2026-11-30 |
-| `outputs/hockeynation/briefs/…` | GARDER | lu par dossier | 12 | 132 | 2026-12-01 |
+| `outputs/hardwood/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 3 | 2026-11-30 |
+| `outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md` | GARDER | lu par aujourdhui_hockeynation (motif lu en entier, aucun filtre de date) | 4 | 60 | 2026-12-01 |
+| `outputs/hockeynation/briefs/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) ; fiche_tactique_hockeynation : `{jour}-tactique-…` (l. 486, 509) | 27 | 421 | 2026-11-30 |
+| `outputs/hockeynation/briefs/…` | GARDER | lu par dossier, fiche_tactique_hockeynation | 12 | 132 | 2026-12-01 |
 | `outputs/hockeynation/diagnostic-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 7 | 2026-11-30 |
 | `outputs/hockeynation/dossier/…` | ARCHIVER | lu par aucun code | 3 | 0 | 2026-11-30 |
-| `outputs/hockeynation/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 3 | 150 | 2026-11-30 |
-| `outputs/hockeynation/etude-evenements.json` | ARCHIVER | lu seulement par fiche_tactique_hockeynation (non atteint) | 1 | 1 | 2026-12-01 |
+| `outputs/hockeynation/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 3 | 150 | 2026-11-30 |
+| `outputs/hockeynation/etude-evenements.json` | GARDER | lu par fiche_tactique_hockeynation (motif lu en entier, aucun filtre de date) | 1 | 1 | 2026-12-01 |
 | `outputs/hockeynation/exports-a-faire-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
 | `outputs/hockeynation/exports-a-faire.md` | ARCHIVER | lu par aucun code | 1 | 3 | 2026-11-30 |
 | `outputs/hockeynation/exports-a-faire/…` | ARCHIVER | lu par aucun code | 1 | 10 | 2026-12-01 |
-| `outputs/hockeynation/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; dossier, aujourdhui_hockeynation ne lit que le plus récent | 10 | 14 | 2026-11-30 |
-| `outputs/hockeynation/fait-AAAA-MM-JJ.md` | GARDER | lu par dossier, aujourdhui_hockeynation | 2 | 1 | 2026-11-30 |
-| `outputs/hockeynation/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 31 | 2026-11-30 |
-| `outputs/hockeynation/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 1 | 21 | 2026-11-30 |
+| `outputs/hockeynation/fait-AAAA-MM-JJ.md` | GARDER | lu par aujourdhui_hockeynation, dossier (motif lu en entier, aucun filtre de date) | 12 | 15 | 2026-11-30 |
+| `outputs/hockeynation/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 31 | 2026-11-30 |
+| `outputs/hockeynation/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 1 | 21 | 2026-11-30 |
 | `outputs/hockeynation/session-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 3 | 13 | 2026-11-30 |
 | `outputs/hockeynation/veille/…` | ARCHIVER | lu par aucun code | 3 | 19 | 2026-11-30 |
-| `outputs/hockeynation/veille/…` | GARDER | lu par dossier | 4 | 164 | 2026-11-30 |
+| `outputs/hockeynation/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 4 | 164 | 2026-11-30 |
 | `outputs/optimisation/AAAA-MM-JJ-baseline.md` | ARCHIVER | lu par aucun code | 1 | 4 | 2026-11-30 |
 | `outputs/optimisation/AAAA-MM-JJ-basketvibe.md` | ARCHIVER | lu par aucun code | 1 | 6 | 2026-11-30 |
 | `outputs/optimisation/AAAA-MM-JJ-conception-iso.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
@@ -932,24 +949,24 @@ NON ATTEINT = absent du graphe depuis les points d'entrée ; la raison de la cla
 | `outputs/retro/AAAA-MM-JJ-session-cloud.md` | ARCHIVER | lu par aucun code | 1 | 2 | 2026-11-30 |
 | `outputs/retro/AAAA-MM-JJ-soir.md` | ARCHIVER | lu par aucun code | 1 | 6 | 2026-11-30 |
 | `outputs/retro/AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 15 | 65 | 2026-12-01 |
-| `outputs/sixzeroleague/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; dossier ne lit que le plus récent | 46 | 383 | 2026-11-30 |
+| `outputs/sixzeroleague/briefs/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) ; fiche_tactique_hockeynation : `{jour}-tactique-…` (l. 486, 509) | 46 | 383 | 2026-11-30 |
 | `outputs/sixzeroleague/dossier/…` | ARCHIVER | lu par aucun code | 5 | 0 | 2026-11-30 |
-| `outputs/sixzeroleague/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 5 | 322 | 2026-11-30 |
-| `outputs/sixzeroleague/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; dossier, aujourdhui_hockeynation ne lit que le plus récent | 12 | 8 | 2026-11-30 |
-| `outputs/sixzeroleague/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 67 | 2026-11-30 |
-| `outputs/sixzeroleague/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 3 | 3 | 2026-11-30 |
+| `outputs/sixzeroleague/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 5 | 322 | 2026-11-30 |
+| `outputs/sixzeroleague/fait-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) | 12 | 8 | 2026-11-30 |
+| `outputs/sixzeroleague/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 67 | 2026-11-30 |
+| `outputs/sixzeroleague/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 3 | 3 | 2026-11-30 |
 | `outputs/sixzeroleague/session-AAAA-MM-JJ.md` | ARCHIVER | lu par aucun code | 2 | 9 | 2026-11-30 |
 | `outputs/sixzeroleague/veille/…` | ARCHIVER | lu par aucun code | 6 | 65 | 2026-11-30 |
-| `outputs/sixzeroleague/veille/…` | GARDER | lu par dossier | 1 | 57 | 2026-11-30 |
+| `outputs/sixzeroleague/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 57 | 2026-11-30 |
 | `outputs/sixzeroleague/wiki/…` | ARCHIVER | lu par aucun code | 5 | 17 | 2026-11-30 |
-| `outputs/teamsoccer/briefs/…` | ARCHIVER | historique daté < 2026-11-18 ; dossier ne lit que le plus récent | 40 | 393 | 2026-11-30 |
+| `outputs/teamsoccer/briefs/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) ; fiche_tactique_hockeynation : `{jour}-tactique-…` (l. 486, 509) | 40 | 393 | 2026-11-30 |
 | `outputs/teamsoccer/dossier/…` | ARCHIVER | lu par aucun code | 2 | 0 | 2026-11-30 |
-| `outputs/teamsoccer/dossier/…` | ARCHIVER | historique daté < 2026-11-18 ; police ne lit que le plus récent | 2 | 159 | 2026-11-30 |
-| `outputs/teamsoccer/fait-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; dossier, aujourdhui_hockeynation ne lit que le plus récent | 8 | 8 | 2026-11-30 |
-| `outputs/teamsoccer/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat | 1 | 60 | 2026-11-30 |
-| `outputs/teamsoccer/police-AAAA-MM-JJ.md` | ARCHIVER | historique daté < 2026-11-18 ; aujourdhui_sources, etat_jour, police ne lit que le plus récent | 1 | 15 | 2026-11-30 |
+| `outputs/teamsoccer/dossier/…` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : police.py : date du jour seulement (l. 161, 168) | 2 | 159 | 2026-11-30 |
+| `outputs/teamsoccer/fait-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : dossier.py ne lit que la date du dossier (l. 264, 265, 371, 378 : `{a.date}-*.md`, `fait-{a.date}.md`) | 8 | 8 | 2026-11-30 |
+| `outputs/teamsoccer/learnings.md` | GARDER | lu par dossier, police, export_learnings_md, migrer_learnings, match_engine_etat (motif lu en entier, aucun filtre de date) | 1 | 60 | 2026-11-30 |
+| `outputs/teamsoccer/police-AAAA-MM-JJ.md` | ARCHIVER | daté < 2026-11-18 ; filtre prouvé : fenêtre de 14 jours : aujourdhui_sources.lire_refus_police (l. 219-229) ; police.py : date du jour (l. 161, 173) ; etat_jour : dernier fichier | 1 | 15 | 2026-11-30 |
 | `outputs/teamsoccer/veille/…` | ARCHIVER | lu par aucun code | 3 | 27 | 2026-11-30 |
-| `outputs/teamsoccer/veille/…` | GARDER | lu par dossier | 1 | 32 | 2026-11-30 |
+| `outputs/teamsoccer/veille/…` | GARDER | lu par dossier (motif lu en entier, aucun filtre de date) | 1 | 32 | 2026-11-30 |
 | `outputs/teamsoccer/wiki/…` | ARCHIVER | lu par aucun code | 5 | 19 | 2026-11-30 |
 
 ## 6. Règles en prose
@@ -1110,6 +1127,12 @@ Les tests cités sont des fonctions `yield "<cas>", condition` des fichiers `pip
 
 Bilan compté sur les tableaux 6.1 à 6.4 : 129 règles — classes : ARCHIVER 78, CONVERTIR EN CODE 31, GARDER 20 ; statuts : garantie (au moins en partie) 85, décision 22, convertible 14, obsolète 8.
 
-## 7. Ce que ce document ne fait pas
+## 7. Lot 1 (archivé le 02/12 par `git rm`, un commit par zone)
 
-Aucune suppression, aucune modification de code, aucun `drop` en base. Étape suivante proposée : écrire les tests de la colonne « CONVERTIR EN CODE » (§ 6), puis archiver par lots (un commit par zone), `fin_etape.py` vert à chaque lot.
+- `logo_club/` entier ;
+- les modules de `pipelines/` classés ARCHIVER au § 3.1 et les tests classés ARCHIVER au § 3.2 ;
+- les agents `decideur`, `retro`, `synthese`. **`veille` n'est pas archivé** : la correction 3 le classe GARDER (`outputs/<jeu>/veille/` est lu par `dossier.py`, l. 173 et 324).
+
+Rien d'autre : aucun `drop` en base, aucune règle en prose retirée. Seule retouche de `CLAUDE.md`, imposée par `test_agents.py` (chaque agent cité doit exister) : `decideur`, `synthese`, `retro` retirés de la section Agents et de la règle 7. Il cite encore `recette.py`, archivé : à corriger avec les règles.
+
+`fin_etape.py` avant et après le lot : un seul test rouge, le même, `test_bv_club_roster.py` 4/5 (donnée en base : 14 joueurs sans `team_id`), sans lien avec le lot.
