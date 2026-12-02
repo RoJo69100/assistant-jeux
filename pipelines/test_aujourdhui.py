@@ -931,6 +931,12 @@ def cas_academie():
         lignes({"prospects": PROS, "cote_potentiel": COTE}, [cle]) == []
     ancien = dict(cle, jour=dt.date(2026, 11, 4))
     yield "K3 présent : clé Académie antérieure au rapport, la ligne reste (une seule, L5)", len(lignes({"prospects": PROS}, [ancien])) == 1
+    # 02/12 (règle du 30/11, commit 4425b5b, skill basketvibe-academie 01) : un prospect du rapport déjà dans l'effectif = rapport
+    # consommé ; plus aucun « signer » pour les autres (Bourdon signé, Robert et Cousin proposés à tort dans le plan du 02/12)
+    signe = {"prospects": PROS, "fatigue_roster": (["name", "fatigue", "day"], [("Nathan Vidal", 10, "2026-11-08")])}
+    ls = lignes(signe)
+    yield "02/12 académie : prospect déjà signé → une ligne « rapport consommé », aucun autre prospect proposé", \
+        len(ls) == 1 and "Nathan Vidal déjà signé" in ls[0][2] and "Lopez" not in ls[0][2] + ls[0][3] and ls[0][1] == 3
     yield from cas_academie_verdict()
     # instantané du jeudi 12/11 : rapport du 05/11 en base, nouveau rapport du jour pas encore exporté : aucune ligne d'académie
     def jeudi(donnees, cles=(), quand=dt.datetime(2026, 11, 12, 14, 51)):
@@ -1133,7 +1139,7 @@ def cas_boucle():
 def cas_marche_5i():
     """5i (X2, X3, X4, X6, X8) : Marché ancien, joueur de besoin, deux plafonds ; chaque cas présent et absent."""
     cb = ["name", "position", "ps", "price_now", "ref_n", "ref_reliable", "bid_ceiling_resale", "resale_margin_p25", "ends_paris"]
-    cc = ["name", "position", "ps", "would_rank_in_slot", "enters_top8", "current_price", "price_now", "ends_paris", "ref_p75"]
+    cc = ["name", "position", "ps", "would_rank_in_slot", "enters_top8", "current_price", "price_now", "ends_paris", "ref_median"]
     vieux = (["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"],
              [(8, "Marché (enchères)", "cibles", "2026-11-05T13:00:00", 30, "🟧 à refaire")])
     mince = (["position", "depth", "ps_avg", "ps_max"], [("PG", 2, 49.4, 56.2), ("SG", 4, 46.4, 51.6)])
@@ -1167,7 +1173,7 @@ def cas_marche_5i():
     # X3 : joueur de besoin au poste PG (note ≥ 57,2), capacité 279 666 (capacite_invest, aucune enchère ouverte)
     cands = [("Dupuis", "PG", 58.0, 1, True, 100000, 100000, "2026-11-06T21:00:00", 150000),
              ("Borne", "PG", 58.5, 1, True, 200000, 200000, "2026-11-07T10:00:00", 400000),
-             ("Cher", "PG", 59.0, 1, True, 300000, 300000, "2026-11-07T10:00:00", 400000),
+             ("Cher", "PG", 59.0, 1, True, 300000, 300000, "2026-11-07T10:00:00", 250000),
              ("Bas", "PG", 56.0, 2, True, 1000, 1000, "2026-11-07T10:00:00", 5000),
              ("Ailier", "SF", 60.0, 1, True, 1000, 1000, "2026-11-07T10:00:00", 5000),
              ("Tard", "PG", 60.0, 1, True, 1000, 1000, "2026-11-06T08:00:00", 5000)]
@@ -1175,7 +1181,11 @@ def cas_marche_5i():
     ach = next((a for a in p3["actions"] if a[2].startswith("Acheter un PG")), None)
     yield "X3 présent : nomme les annonces au poste qui atteignent la note, prix à l'export, fin, plafond de besoin à valider", ach is not None \
         and "Dupuis (PS 58.0) : 100 000 à l'export, fin 06/11 21:00, plafond de besoin 150 000, à valider" in ach[2]
-    yield "X3 présent : plafond de besoin borné par la capacité (p75 400 000 → 279 666)", ach is not None and "Borne (PS 58.5) : 200 000 à l'export, fin 07/11 10:00, plafond de besoin 279 666, à valider" in ach[2]
+    # 02/12 (règle de l'utilisateur) : plafond = médiane de la tranche, jamais la capacité ; la capacité vérifie la somme des plafonds
+    yield "X3 présent : plafond de besoin = médiane de la tranche (400 000), jamais borné par la capacité (279 666)", ach is not None \
+        and "Borne (PS 58.5) : 200 000 à l'export, fin 07/11 10:00, plafond de besoin 400 000, à valider" in ach[2]
+    yield "X3 somme des plafonds 550 000 > capacité restante 279 666 : dite dans le détail", ach is not None \
+        and "somme des plafonds 550 000 > capacité restante 279 666" in ach[3] and "p75" not in ach[3]
     yield "X3 absent : note non atteinte, autre poste, fin passée, prix au-dessus du plafond", ach is not None \
         and not any(n in ach[2] for n in ("Bas", "Ailier", "Tard", "Cher"))
     frais = (vieux[0], [(8, "Marché (enchères)", "cibles", "2026-11-06T13:00:00", 6, "🟩 à jour")])
@@ -1335,10 +1345,37 @@ def cas_reserve():
     yield "02/12 charges inconnues : pas de ligne de capacité", "capacité d'investissement" not in auj.rendre(auj.plan(vieux, {}, j, h, "", {}), j)
 
 
+def cas_marche_6h():
+    """02/12 (règle de l'utilisateur) : Marché de plus de 6 h → aucune ligne d'achat ni de vente, seulement l'Étape 0
+    « exporte le Marché » ; le reste du plan (composition…) reste. Seuil lu par fraicheur.verifier."""
+    import fraicheur as fr
+    maint = dt.datetime(2026, 12, 2, 10, 0)
+    etat = lambda h: {"gold.bv_exports_state": (["ecran", "dernier_paris"], [(fr.MARCHE, (maint - dt.timedelta(hours=h)).isoformat()),
+                                                                           (fr.FINANCES, (maint - dt.timedelta(hours=1)).isoformat())])}
+    marche = lambda h: [m for m in fr.verifier(etat(h), maint) if m["ecran"] == fr.MARCHE]
+    yield "02/12 Marché de 7 h → porte transferts fermée ; 5 h → ouverte", \
+        [m["porte"] for m in marche(7)] == ["transferts"] and marche(5) == []
+    res = {"actions": [(None, 2, "Acheter un SG de note ≥ 53,3 : Isaac Martin (PS 58.8) : 777 777 à l'export", "", "s"),
+                       (None, 2, "Enchère maximale 147 250 sur Pietro Belluzzi (SF, PS 50.9)", "", "s"),
+                       (None, 1, "Vendre Étienne Bourdon : police d'abord", "", "s")],
+           "exports": [], "garder": [], "infos": [], "capacite": 1401243}
+    manq = [{"porte": "transferts", "ecran": fr.MARCHE, "quoi": "exporte le Marché (toutes les pages)",
+             "age": "export de 12 h (capture du 01/12 22:00)", "pourquoi": "achat, vente, enchère : prix du Marché de moins de 6 h"}]
+    verifier, fr.verifier = fr.verifier, lambda donnees, maintenant: manq
+    try:
+        aff, _ = auj.rendre_jour(res, {}, {}, maint.date(), maint, {}, etudes=[], base=ESSAI)
+    finally:
+        fr.verifier = verifier
+    yield "02/12 Marché de 12 h : le plan commence par l'Étape 0 « exporte le Marché », le reste suit (Bloc 2)", \
+        aff.startswith("## Étape 0 : exporte le Marché") and "exporte le Marché (toutes les pages) — export de 12 h" in aff and "## Bloc 2 — " in aff
+    yield "02/12 Marché de 12 h : ni « Acheter », ni « Enchère », ni « Qui acheter », ni « Qui vendre », ni « Vendre »", \
+        not any(m in aff for m in ("Acheter", "Enchère", "Qui acheter", "Qui vendre", "Vendre Étienne", "Isaac Martin", "Belluzzi"))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = 0
-    jeux = list(cas()) + list(cas_t7()) + list(cas_reserve()) + (list(cas_base()) if "--base" in sys.argv else [])
+    jeux = list(cas()) + list(cas_t7()) + list(cas_reserve()) + list(cas_marche_6h()) + (list(cas_base()) if "--base" in sys.argv else [])
     for nom, ok in jeux:
         echecs += not ok
         print(("OK " if ok else "ECHEC "), nom)
