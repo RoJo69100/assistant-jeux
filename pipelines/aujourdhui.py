@@ -716,40 +716,58 @@ def conforme(regle, r):
     return True
 
 
-def verifier(experiences, joues, exclus=()):
+def verifier(experiences, joues, exclus=(), debuts=None):
     """M3-M4 : {id: {'verifies', 'attente', 'ecarts'}} pour les faits déclarés (hors `exclus`).
     Match d'un fait : celui de sa clé, sinon le premier amical joué le jour du registre ou le lendemain.
     Vérifié = match exporté dont le réglage joué respecte `joue` ; écart = réglage différent ; attente = match non
-    exporté ou pas encore joué. Un amical joué avant `debut` ne compte pas (M4) ; un match compte une fois."""
+    exporté ou pas encore joué. Un amical joué avant `debut` ne compte pas (M4) ; un match compte une fois.
+    02/12 : un fait ne compte qu'après la fin de l'expérience précédente ; `debuts` (dict fourni) reçoit, par expérience
+    ouverte, (borne, stricte) : amical compté si jour > borne (stricte) ou ≥ borne ; absente = expérience pas encore ouverte."""
+    debuts = {} if debuts is None else debuts
     res = {e["id"]: {"verifies": 0, "attente": 0, "ecarts": []} for e in (experiences or {}).get("file", [])}
     if not experiences:
         return res
     debut = experiences.get("debut")
-    regles = {e["id"]: e.get("joue") or {} for e in experiences["file"]}
     lignes = sorted(({**r, "jour": _jour(r["match_day"])} for r in joues or []), key=lambda r: r["jour"])
-    vus = set()
-    for f in experiences["faits"]:
-        if f in exclus or f["id"] not in res:
-            continue
-        c = f["cle"]
-        if c:
-            r = next((r for r in lignes if cle_match([c], r["opponent"], r["jour"])), None)
-            quand = c["date"] or f["jour"]
-        else:
-            r = next((r for r in lignes if f["jour"] <= r["jour"] <= f["jour"] + dt.timedelta(days=1)), None)
-            quand = f["jour"]
-        if debut and ((r and r["jour"] < debut) or (not r and quand < debut)):
-            continue  # M4 : amical d'avant le test, ne compte pour aucune expérience
-        if r is None:
-            res[f["id"]]["attente"] += 1
-            continue
-        if (f["id"], r["fixture_id"]) in vus:
-            continue
-        vus.add((f["id"], r["fixture_id"]))
-        if conforme(regles[f["id"]].get(f["niveau"]), r):
-            res[f["id"]]["verifies"] += 1
-        else:
-            res[f["id"]]["ecarts"].append(f"{r['opponent']} {r['jour']:%d/%m}")
+    # 02/12 (règle de l'utilisateur) : un fait ne compte qu'après la fin de l'expérience précédente (jour de son dernier amical
+    # vérifié requis) ; tant qu'elle n'est pas terminée, les faits des suivantes ne comptent pas (E5 écrit pendant E1).
+    depuis, strict, ouverte = debut, False, True
+    for e in experiences["file"]:
+        if not ouverte:
+            continue  # expérience précédente non terminée
+        ouverte = False
+        dates = []
+        vus = set()
+        for f in experiences["faits"]:
+            if f in exclus or f["id"] != e["id"]:
+                continue
+            c = f["cle"]
+            if c:
+                r = next((r for r in lignes if cle_match([c], r["opponent"], r["jour"])), None)
+                quand = c["date"] or f["jour"]
+            else:
+                r = next((r for r in lignes if f["jour"] <= r["jour"] <= f["jour"] + dt.timedelta(days=1)), None)
+                quand = f["jour"]
+            j = r["jour"] if r else quand
+            if depuis and (j <= depuis if strict else j < depuis):
+                continue  # M4 : amical d'avant le test ; 02/12 : amical d'avant la fin de l'expérience précédente
+            if r is None:
+                res[e["id"]]["attente"] += 1
+                continue
+            if r["fixture_id"] in vus:
+                continue
+            vus.add(r["fixture_id"])
+            if conforme((e.get("joue") or {}).get(f["niveau"]), r):
+                res[e["id"]]["verifies"] += 1
+                dates.append(r["jour"])
+            else:
+                res[e["id"]]["ecarts"].append(f"{r['opponent']} {r['jour']:%d/%m}")
+        debuts[e["id"]] = (depuis, strict)
+        n = int(e.get("amicaux_vises") or 0)
+        if len(dates) >= n:
+            ouverte = True
+            if n:
+                depuis, strict = sorted(dates)[n - 1], True
     return res
 
 
@@ -790,7 +808,8 @@ def test_en_cours(experiences, amical, joues=()):
     if not experiences or not amical:
         return None
     ici = faits_ici(experiences, amical)
-    v = verifier(experiences, joues, exclus=ici)
+    debuts = {}
+    v = verifier(experiences, joues, exclus=ici, debuts=debuts)
     for e in experiences["file"]:
         fait = next((f for f in ici if f["id"] == e["id"]), None)
         if fait:
@@ -798,10 +817,12 @@ def test_en_cours(experiences, amical, joues=()):
         if v[e["id"]]["verifies"] < int(e["amicaux_vises"]):
             ordre = e["ordre"]
             # 18/11 : le niveau alterne sur le dernier niveau saisi avant cet amical (E1 : A puis B puis A…), pas sur un compte
-            debut = experiences.get("debut")
+            # 02/12 : seulement les faits d'après la fin de l'expérience précédente (borne de verifier)
+            borne, stricte = debuts.get(e["id"], (None, False))
+            apres = lambda d: not borne or (d > borne if stricte else d >= borne)  # noqa: E731
             quand = lambda f: (f["cle"] or {}).get("date") or f["jour"]  # noqa: E731
             prec = sorted((f for f in experiences["faits"] if f["id"] == e["id"] and f not in ici
-                           and (not debut or quand(f) >= debut) and quand(f) < amical["date"] and not ecart_fait(f, e, joues)), key=quand)
+                           and apres(quand(f)) and quand(f) < amical["date"] and not ecart_fait(f, e, joues)), key=quand)
             if prec and prec[-1]["niveau"] in ordre:
                 return e, ordre[(ordre.index(prec[-1]["niveau"]) + 1) % len(ordre)], False
             return e, ordre[(v[e["id"]]["verifies"] + v[e["id"]]["attente"]) % len(ordre)], False

@@ -796,11 +796,12 @@ def cas_experiences(COLS_CAL, MIDI):
         CLUBS = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Fox", "Golf", "Hotel", "India", "Juliet", "Kilo", "Lima",
                  "Mike", "Nova", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Ultra", "Victor", "Whisky",
                  "Xray", "Yankee", "Zulu", "Ares", "Bora", "Ceres", "Dune", "Eris", "Faro", "Gaia"]
+        jour_i = lambda i: dt.date(2026, 11, 1) + dt.timedelta(days=i)  # 02/12 : une date par club, croissante (règle E5)
         def joue(i, cran=0, pq=0, t4=0):
-            return {"fixture_id": f"f{i}", "match_day": f"2026-11-{1 + i % 8:02d}", "opponent": f"{CLUBS[i]} BC",
+            return {"fixture_id": f"f{i}", "match_day": jour_i(i).isoformat(), "opponent": f"{CLUBS[i]} BC",
                     "agress_cran": cran, "primary_quarts": pq, "tir_cran4_joueurs": t4}
         def fait(i, exp, niv):
-            return f"- [x] [clé={CLUBS[i]} BC {1 + i % 8:02d}/11] [expérience={exp}:{niv}]"
+            return f"- [x] [clé={CLUBS[i]} BC {jour_i(i):%d/%m}] [expérience={exp}:{niv}]"
         e1v = lambda n: ([fait(i, "E1", "ABAB"[i]) for i in range(n)], [joue(i, cran=(2, 4)["ABAB"[i] == "B"]) for i in range(n)])
         yield "H7 E1 alternance, absent (aucun fait) : niveau A", niveau(exps()) == ("E1", "A", False)
         yield "H7 E1 alternance, présent : A,B,A,B (1 fait -> B, 2 -> A, 3 -> B)", \
@@ -809,6 +810,21 @@ def cas_experiences(COLS_CAL, MIDI):
         f4, j4 = e1v(4)
         yield "H7 passage à E2, absent (E1 à 3 vérifiés sur 4) : encore E1", niveau(exps(*f3), j3) == ("E1", "B", False)
         yield "H7 passage à E5 (5j : E5 entre E1 et E2), présent (E1 à 4 vérifiés sur 4) : E5 niveau A", niveau(exps(*f4), j4) == ("E5", "A", False)
+        # 02/12 (règle de l'utilisateur) : un fait d'une expérience ne compte qu'après la fin de la précédente (4e vérifié d'E1).
+        # Registre réel : E5 B (BG Bangers 19/11), E5 A (Saile 28/11), E5 A (LA TreePlanter 29/11) écrits pendant E1.
+        f_tot = [fait(0, "E1", "A"), fait(1, "E5", "B"), fait(2, "E1", "B"), fait(3, "E5", "A"), fait(4, "E1", "A"), fait(5, "E5", "A"),
+                 fait(6, "E1", "B")]
+        j_tot = [joue(i, cran=c) for i, c in enumerate((2, 2, 4, 2, 2, 2, 4))]
+        yield "02/12 E5 pendant E1, présent (3 faits E5 avant le 4e vérifié d'E1) : E5 niveau A, pas E2 ni C", \
+            niveau(exps(*f_tot), j_tot) == ("E5", "A", False)
+        yield "02/12 E5 pendant E1 : ces faits ne comptent pas (0 vérifié, 0 en attente)", \
+            auj.verifier(exps(*f_tot), j_tot)["E5"] == {"verifies": 0, "attente": 0, "ecarts": []}
+        f_apres = f_tot + [fait(7, "E5", "A")]
+        yield "02/12 E5 après E1, présent (un fait E5 A après la fin d'E1) : 1 vérifié, niveau suivant B", \
+            auj.verifier(exps(*f_apres), j_tot + [joue(7, cran=2)])["E5"]["verifies"] == 1 \
+            and niveau(exps(*f_apres), j_tot + [joue(7, cran=2)]) == ("E5", "B", False)
+        yield "02/12 E1 non terminée (3 vérifiés) : les faits E5 ne comptent pas, encore E1", \
+            niveau(exps(*f_tot[:-1]), j_tot[:-1]) == ("E1", "B", False) and auj.verifier(exps(*f_tot[:-1]), j_tot[:-1])["E5"]["verifies"] == 0
         suite = [(i, e, n, kw) for i, (e, n, kw) in enumerate([("E5", "A", {})] * 3 + [("E2", "A", {"t4": 2})] * 3 + [("E3", "A", {"pq": 4})] * 7
                                                               + [("E4", "habituel", {})] * 16, start=4)]
         toutes = f4 + [fait(i, e, n) for i, e, n, _ in suite]
