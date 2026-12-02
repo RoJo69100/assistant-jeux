@@ -1133,4 +1133,6 @@ Bilan compté sur les tableaux 6.1 à 6.4 : 129 règles — classes : ARCHIVER 7
 - les modules de `pipelines/` classés ARCHIVER au § 3.1 et les tests classés ARCHIVER au § 3.2 ;
 - les agents `decideur`, `retro`, `synthese`. **`veille` n'est pas archivé** : la correction 3 le classe GARDER (`outputs/<jeu>/veille/` est lu par `dossier.py`, l. 173 et 324).
 
-Rien d'autre : aucun `drop` en base, aucune règle en prose retirée, `CLAUDE.md` inchangé (il cite encore `recette.py`, archivé : à corriger avec les règles).
+Rien d'autre : aucun `drop` en base, aucune règle en prose retirée. Seule retouche de `CLAUDE.md`, imposée par `test_agents.py` (chaque agent cité doit exister) : `decideur`, `synthese`, `retro` retirés de la section Agents et de la règle 7. Il cite encore `recette.py`, archivé : à corriger avec les règles.
+
+`fin_etape.py` avant et après le lot : un seul test rouge, le même, `test_bv_club_roster.py` 4/5 (donnée en base : 14 joueurs sans `team_id`), sans lien avec le lot.
