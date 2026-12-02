@@ -1,6 +1,6 @@
 """Contrôle de silver.bv_club_roster sur la vraie base (effectifs des autres clubs BasketVibe, 2026-11-10).
 
-Lancer : python -I pipelines/test_bv_club_roster.py   (code 1 si un contrôle échoue)
+Lancer : python -I pipelines/controles_donnees/test_bv_club_roster.py   (code 1 si un contrôle échoue)
 Contrôles :
   1. nombre de clubs de la vue = nombre de clubs ayant un appel /clubs/<slug>/season-roster dans silver.bv_api ;
   2. nombre de joueurs de la vue = nombre de joueurs des payloads d'effectif ;
@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("sqlmod", Path(__file__).resolve().parent / "sql.py")
+spec = importlib.util.spec_from_file_location("sqlmod", Path(__file__).resolve().parent.parent / "sql.py")
 sqlmod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sqlmod)
 
