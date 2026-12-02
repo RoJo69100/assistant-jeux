@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-02 19:58 -->
+<!-- généré le 2026-12-02 20:03 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 39, 2026-12-02)
 
 Dernière capture il y a moins d'1 h
@@ -7,13 +7,7 @@ Dernière capture il y a moins d'1 h
 
 ## 1. Exports
 
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Roster (relevé du 2026-11-30 20:27, 49 h) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de PRO (2026-12-02, Ticera Rangers) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de FRM (2026-12-02, Sheffield Forge) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U21 (2026-12-02, Sweet Lake City Crusaders) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U17 (2026-12-02, Las Vegas Thunder U17) |
+Aucun export en retard parmi Roster, pages de match et Scouting.
 
 ## 2. Scouts
 
@@ -30,24 +24,29 @@ Dernière capture il y a moins d'1 h
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
+| U21 — expérience sans notre choix | match n° 26 du 2026-12-01 contre Dakota Chickens U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | U21 — expérience sans notre choix | match n° 27 du 2026-12-01 contre Oklahoma City Rhinos U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | FRM — expérience sans notre choix | match n° 27 du 2026-12-01 contre Shelton Red Dogs FRM | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | PRO | match n° 27 du 2026-12-01 contre Essen Ravens | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | U17 — expérience sans notre choix | match n° 27 du 2026-12-02 contre Rhode Island Thunder U17 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
-| U21 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Sweet Lake City Crusaders | Défaite | détail absent : exporte la page du match | aucune règle concernée |
-| PRO | match n° 28 du 2026-12-02 contre levice levice | Victoire | détail absent : exporte la page du match | aucune règle concernée |
-| PRO | match n° 1 du 2026-12-02 contre Ticera Rangers | Victoire | détail absent : exporte la page du match | aucune règle concernée |
-| FRM — expérience sans notre choix | match n° 28 du 2026-12-02 contre Sheffield Forge | Victoire | détail absent : exporte la page du match | aucune règle concernée |
-| U17 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Las Vegas Thunder U17 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| U21 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Sweet Lake City Crusaders | Défaite | mérité, sur 55 matchs | défense en infériorité (but adverse en jeu de puissance) : pour |
+| PRO | match n° 28 du 2026-12-02 contre levice levice | Victoire | mérité, sur 62 matchs | aucune règle concernée |
+| PRO | match n° 1 du 2026-12-02 contre Ticera Rangers | Victoire | mérité, sur 62 matchs | aucune règle concernée |
+| FRM — expérience sans notre choix | match n° 28 du 2026-12-02 contre Sheffield Forge | Victoire | mérité, sur 56 matchs | aucune règle concernée |
+| U17 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Las Vegas Thunder U17 | Victoire | non mérité, sur 46 matchs | aucune règle concernée |
+
+| Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
+|---|---|---|---|---|
+| U21 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Sweet Lake City Crusaders | force relative : xG 2.88 contre 4.45 · hasard : écart non décelable · tactique non mesurable | non : xG 2.88 contre 4.45, tirs 30 contre 42 | non : volume contre nous dans 2 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 239 sur 478 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.6–50.8 % contre IC95 49.2–51.4 %) (n = 239 sur 478 équipes-matchs ; D 49.7 % ; V 50.3 %)
-- PK plus bas en défaite : confirmé (n = 230 sur 478 équipes-matchs ; PK D 75.5 % (1014 sup. adverses) ; PK V 87.0 % ; 18 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 239 sur 478 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
+- réalisation, pas volume : confirmé (n = 244 sur 488 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.6–50.8 % contre IC95 49.2–51.4 %) (n = 244 sur 488 équipes-matchs ; D 49.7 % ; V 50.3 %)
+- PK plus bas en défaite : confirmé (n = 235 sur 488 équipes-matchs ; PK D 75.4 % (1035 sup. adverses) ; PK V 87.1 % ; 18 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 244 sur 488 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Roster ; page du match PRO ; page du match FRM ; page du match U21 ; page du match U17
+Exports à faire aujourd'hui : aucun
 
 # Hockey Nation — temps 2 : Agir (2026-12-02)
 
@@ -55,7 +54,7 @@ Exports à faire aujourd'hui : Roster ; page du match PRO ; page du match FRM ; 
 
 | Export | Âge | Pourquoi |
 |---|---|---|
-| Roster | 49 h (relevé du 2026-11-30 20:27) | forme, fatigue et effectif des 4 équipes |
+| Lineups PRO | 25 h (relevé du 2026-12-01 20:32) | lignes en place, base de la fiche tactique |
 
 Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de 24 h (exports arrivés en base, pas déclarés).
 
@@ -102,14 +101,12 @@ Ordre de choix FRM
 | 4 | Zhitnik | SKA | Gauvin |
 | 5 | Hateboer | DSC | Gauvin |
 | 6 | Kaneda | PWR | Blake |
-| 7 | Fink | SKA | Gauvin |
-| 8 | van den Berg | SKA | Gauvin |
+| 7 | van den Berg | SKA | Gauvin |
+| 8 | Fink | SKA | Gauvin |
 | 9 | Matouš | BLO | Skaug |
 | 10 | von Arx | SKA | Gauvin |
-| 11 | Gmür | PWR | Blake |
-| 12 | Stampfli | FOF | Beňo |
-| fin de liste | Kerr | aucune compétence ouverte |  |
-| fin de liste | Suomela | aucune compétence ouverte |  |
+| 11 | Stampfli | FOF | Beňo |
+| fin de liste | Gmür | aucune compétence ouverte |  |
 | fin de liste | Chromý | aucune compétence ouverte |  |
 | fin de liste | Busch | aucune compétence ouverte |  |
 | fin de liste | Vahvanen | aucune compétence ouverte |  |
@@ -118,6 +115,8 @@ Ordre de choix FRM
 | fin de liste | Ahmala | aucune compétence ouverte |  |
 | fin de liste | Berg | aucune compétence ouverte |  |
 | fin de liste | Višňovský | aucune compétence ouverte |  |
+| fin de liste | Kerr | aucune compétence ouverte |  |
+| fin de liste | Suomela | aucune compétence ouverte |  |
 
 Ordre de choix U21
 
@@ -136,7 +135,7 @@ Ordre de choix U21
 | 11 | Dosymkhanov | DEF | Ahmala |
 | 12 | Bischoff | DEF | Ahmala |
 | 13 | Daněk | SKA | Fellner |
-| 14 | Barrett | PAS | Fellner |
+| 14 | Barrett | SKA | Fellner |
 | 15 | Hrdlička | PAS | Fellner |
 | 16 | Bashirian | SHO | Kovacs |
 | 17 | Krejčí | POS | Fellner |
@@ -161,11 +160,11 @@ Ordre de choix U17
 | 7 | Palmer | PAD | Dunka |
 | 8 | Caron | SHO | Dyck |
 | 9 | van Gerwen | DEF | Dunka |
-| 10 | Hardie | SKA | Dunka |
+| 10 | Hardie | PAS | Dyck |
 | 11 | Marchenko | CHK | Dyck |
 | 12 | Antonsen | SKA | Dunka |
 | 13 | Dunn | SHO | Dyck |
-| 14 | Sluka | POS | Robertson |
+| 14 | Sluka | PAD | Dunka |
 | 15 | Vandervort | CHK | Dyck |
 | 16 | Klose | SHO | Dyck |
 | 17 | Duguay | CHK | Dyck |
@@ -174,4 +173,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : Roster ; page du match PRO ; page du match FRM ; page du match U21 ; page du match U17
+Exports à faire aujourd'hui : aucun
