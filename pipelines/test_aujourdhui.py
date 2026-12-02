@@ -1320,10 +1320,25 @@ def cas_t7():
     yield "T7 main : imprime le rendu en blocs (rendre_jour), plus rendre/plier", "rendre_jour(" in source.split("def main")[1] and "plier(rendre(" not in source
 
 
+def cas_reserve():
+    """02/12 (règle de l'utilisateur) : réserve passée de 2 à 1 semaine de charges ; le plan affiche la nouvelle capacité et
+    l'ancienne (avec 2 semaines) du 02/12 au 08/12, sans le mot « réserve » (PB8)."""
+    j, h = dt.date(2026, 12, 2), dt.datetime(2026, 12, 2, 10, 0)
+    d = figees(**{"gold.finance_health": (["capacite_invest", "charges_periode", "reserve_periodes"], [(1401243, 408430, 1)])})
+    t = auj.rendre(auj.plan(d, {}, j, h, "", {}), j)
+    yield "02/12 capacité 1 semaine affichée avec l'ancienne (2 semaines)", \
+        "capacité d'investissement 1 401 243 (1 semaine de charges gardée)" in t and "992 813 avec 2 semaines" in t
+    yield "02/12 la ligne de capacité ne dit pas « réserve » (PB8)", not any("réserve" in l for l in t.splitlines() if "capacité d'investissement" in l)
+    t9 = auj.rendre(auj.plan(d, {}, JOUR9, TOT, "", {}), JOUR9)
+    yield "02/12 ligne de capacité absente hors de la semaine du changement", "capacité d'investissement 1 401 243" not in t9
+    vieux = figees()  # gold.finance_health sans charges_periode (requête d'avant) : aucune ligne, aucune erreur
+    yield "02/12 charges inconnues : pas de ligne de capacité", "capacité d'investissement" not in auj.rendre(auj.plan(vieux, {}, j, h, "", {}), j)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = 0
-    jeux = list(cas()) + list(cas_t7()) + (list(cas_base()) if "--base" in sys.argv else [])
+    jeux = list(cas()) + list(cas_t7()) + list(cas_reserve()) + (list(cas_base()) if "--base" in sys.argv else [])
     for nom, ok in jeux:
         echecs += not ok
         print(("OK " if ok else "ECHEC "), nom)
