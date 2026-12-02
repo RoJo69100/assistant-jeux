@@ -11,6 +11,9 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import passage_quotidien as pq  # noqa: E402
+import etat_jour as ej  # noqa: E402
+
+RACINE = ICI.parent
 
 JOUR = dt.date(2026, 11, 17)
 
@@ -515,6 +518,14 @@ def cas_validation_fiche():
         vus = []
         pq.valider_fiches([dict(e, agent="academie"), dict(e, lance=False)], base=tmp, valider=lambda p: vus.append(p) or (0, ""))
         yield "validation : ni autre agent, ni agent non lancé", vus == []
+        # 02/12 (étape 1b) : entrée réelle de etat_jour.agents_a_lancer (aucune clé « type » avant ce correctif) : validée quand même
+        cfg = {"agents": [{"type": "match", "genre": "ligue", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-{cle}.md"}]}
+        etats = [{"type": "match", "genre": "ligue", "prochain": "fiche", "action": True, "cle": "x", "id": "m1", "evenement": "ligue X"}]
+        reel = ej.agents_a_lancer(etats, cfg, tmp, dt.date(2026, 12, 2), dossier_agents=RACINE / ".claude" / "agents")[0]
+        vus = []
+        pq.valider_fiches([dict(reel, lance=True, sortie="briefs/2026-12-02-tactique-x.md")], base=tmp, valider=lambda p: vus.append(p) or (0, ""))
+        yield "validation : entrée réelle d'agents_a_lancer (type, genre) → fiche validée", len(vus) == 1 \
+            and reel.get("type") == "match" and reel.get("genre") == "ligue"
 
 
 CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche]

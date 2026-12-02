@@ -1083,7 +1083,9 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
             continue
         champs = _Champs(l, jour=jour.isoformat())
         sortie = r["sortie"].format_map(champs)
-        e = {"agent": r["agent"], "id": l.get("id"), "evenement": l.get("evenement"), "sortie": sortie,
+        # 02/12 (étape 1b) : type, genre et clé portés par l'entrée (passage_quotidien : validation des fiches, amical par le code)
+        e = {"agent": r["agent"], "id": l.get("id"), "type": l.get("type"), "genre": l.get("genre"), "cle": l.get("cle"),
+             "evenement": l.get("evenement"), "sortie": sortie,
              "consigne": " ; ".join(x for x in (l.get("consigne"), l.get("test"), r.get("consigne", "").format_map(champs)) if x),
              "avant": r.get("avant"), "statut": "a_lancer", "raison": None}
         f = base / sortie
