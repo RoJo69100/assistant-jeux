@@ -1,0 +1,4 @@
+# Fichiers en ajout seul, écrits par plusieurs sessions en parallèle :
+# en cas de conflit, git garde les lignes des deux côtés (fusion vers main sans échec).
+docs/refonte-v3/journal-aujourdhui.md merge=union
+docs/regles-utilisateur.md merge=union
