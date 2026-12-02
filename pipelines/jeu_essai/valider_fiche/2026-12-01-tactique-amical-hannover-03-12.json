@@ -1,0 +1,271 @@
+{
+ "fiche": "2026-12-01-tactique-amical-hannover-03-12.md",
+ "jour_fiche": "2026-12-01",
+ "avant": "2026-12-01T22:02",
+ "genre": "amical",
+ "date_match": "2026-12-03",
+ "adversaire": "Hannover Gamblers",
+ "joueurs": [
+  {
+   "nom": "Baron",
+   "poste": "PG",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Boyer",
+   "poste": "PG",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Richard",
+   "poste": "PG",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Bonnet",
+   "poste": "SG",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Leclerc",
+   "poste": "SG",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Bourdon",
+   "poste": "SF",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Gimenez",
+   "poste": "SF",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Lefebvre",
+   "poste": "PF",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Legrand",
+   "poste": "PF",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Bernard",
+   "poste": "C",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  },
+  {
+   "nom": "Fournier",
+   "poste": "C",
+   "fatigue": null,
+   "jour_releve": null,
+   "blesse_jusqu_au": null
+  }
+ ],
+ "height_eff": {
+  "Baron": {
+   "PG": 100.0,
+   "SG": 94.0,
+   "SF": 82.2,
+   "PF": 73.2,
+   "C": 56.6
+  },
+  "Boyer": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 99.2,
+   "PF": 96.0,
+   "C": 80.6
+  },
+  "Richard": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 98.4,
+   "PF": 94.0,
+   "C": 76.2
+  },
+  "Bonnet": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 98.4,
+   "PF": 94.0,
+   "C": 76.2
+  },
+  "Leclerc": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 98.4,
+   "PF": 94.0,
+   "C": 76.2
+  },
+  "Bourdon": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 98.4,
+   "PF": 94.0,
+   "C": 76.2
+  },
+  "Gimenez": {
+   "PG": 100.0,
+   "SG": 100.0,
+   "SF": 100.0,
+   "PF": 98.8,
+   "C": 89.4
+  },
+  "Lefebvre": {
+   "PG": 85.4,
+   "SG": 91.6,
+   "SF": 98.4,
+   "PF": 100.0,
+   "C": 100.0
+  },
+  "Legrand": {
+   "PG": 90.2,
+   "SG": 94.8,
+   "SF": 99.2,
+   "PF": 100.0,
+   "C": 100.0
+  },
+  "Bernard": {
+   "PG": 83.0,
+   "SG": 90.0,
+   "SF": 98.0,
+   "PF": 100.0,
+   "C": 100.0
+  },
+  "Fournier": {
+   "PG": 83.0,
+   "SG": 90.0,
+   "SF": 98.0,
+   "PF": 100.0,
+   "C": 100.0
+  }
+ },
+ "adversaires": [
+  {
+   "nom": "Chester",
+   "poste": "PG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Marciniak",
+   "poste": "PG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Scholz",
+   "poste": "PG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Engel",
+   "poste": "SG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Hofmann",
+   "poste": "SG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Rivera",
+   "poste": "SG",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Buchholz",
+   "poste": "SF",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Maurer",
+   "poste": "SF",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Bologna",
+   "poste": "PF",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Jung",
+   "poste": "PF",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Stojanović",
+   "poste": "PF",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Groß",
+   "poste": "C",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Moretti",
+   "poste": "C",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  },
+  {
+   "nom": "Vlachos",
+   "poste": "C",
+   "part_tirs": null,
+   "part_3pts": null,
+   "export_paris": "2026-12-01T19:08"
+  }
+ ],
+ "test": {
+  "id": "E5",
+  "niveau": "C",
+  "source": "déclaré par la fiche (ligne 3)"
+ }
+}

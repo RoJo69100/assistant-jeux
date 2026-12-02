@@ -103,6 +103,29 @@ def lancer_agent(e: dict, jour, base=BASE, executer=subprocess.run, claude=_CLAU
     return True, None
 
 
+def _valider_fiche(chemin: Path) -> tuple:
+    r = subprocess.run([sys.executable, "-I", str(RACINE / "pipelines" / "valider_fiche_basketvibe.py"), str(chemin)], cwd=RACINE,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    return r.returncode, (r.stdout or r.stderr).strip()
+
+
+def valider_fiches(res: list, base=BASE, valider=_valider_fiche) -> tuple:
+    """02/12 (étape 1a) : chaque fiche de match écrite par l'agent tactique passe le validateur. Refusée ou non validée :
+    l'agent est compté non lancé (la fiche n'est jamais présentée comme valide) et une ligne d'alerte est rendue."""
+    sortie, alertes = [], []
+    for e in res:
+        f = Path(base) / e.get("sortie", "")
+        if e.get("agent") == "tactique" and e.get("type") == "match" and e.get("lance") and f.is_file():
+            code, texte = valider(f)
+            if code:
+                detail = "; ".join(l.lstrip("- ") for l in texte.splitlines()[1:4]) or texte.splitlines()[0] if texte else "sans sortie"
+                etat = "refusée par le validateur" if code == 1 else "non validée (données illisibles)"
+                e = dict(e, lance=False, raison=f"fiche {etat} : {detail}")
+                alertes.append(f"🟥 Tactique : fiche {e['sortie']} {etat} — ne pas la saisir ({detail})")
+        sortie.append(e)
+    return sortie, alertes
+
+
 def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, **kw) -> list:
     res = []
     for e in prevus:
@@ -605,15 +628,17 @@ def main() -> int:
     if alerte or a.sans_agents:
         raison = alerte or "passage sans agents (--sans-agents)"
         res = [dict(e, statut="refus", raison=raison) if e["statut"] == "a_lancer" else e for e in prevus]
+        alertes_fiches = []
     else:
         res = lancer_tous(prevus, jour, timeout_min=cfg.get("agent_timeout_min", 15), vendus=joueurs_en_vente(rendu))
+        res, alertes_fiches = valider_fiches(res)  # 02/12 : juste après l'agent tactique
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
     print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     sorties = "\n".join((BASE / e["sortie"]).read_text(encoding="utf-8") for e in res if (BASE / e["sortie"]).is_file())
-    gardes = garde_fous(rendu + "\n" + sorties, src.lire_police(BASE, jour))
+    gardes = alertes_fiches + garde_fous(rendu + "\n" + sorties, src.lire_police(BASE, jour))
     f = BASE / f"que-faire-{jour.isoformat()}.md"
     gardes += [f"🟥 Composition : la fiche {x} fait jouer {n}, dont la vente est proposée au plan — retire-le de la fiche"
                for x, n in fiches_avec_vendus(BASE, [e["fiche"] for e in etats if e.get("fiche")], joueurs_en_vente(rendu))]

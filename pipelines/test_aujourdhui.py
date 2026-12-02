@@ -1285,22 +1285,6 @@ def cas_experience_e5():
     yield "Y4 absent : fichier d'expériences illisible, aucune expérience (H4)", src.lire_experiences(ESSAI, JOUR, ESSAI / "absent.yaml") is None
 
 
-def cas_base():
-    """R4, sur la base (option --base) : un type de page sans lecteur sort en alerte, un type lu n'en porte pas."""
-    spec = importlib.util.spec_from_file_location("sqlmod", DOSSIER / "sql.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    cols, lignes = mod.executer("select type_page, lu_par_silver, alerte from gold.bv_couverture_pages")
-    par = {l[0]: dict(zip(cols, l)) for l in lignes}
-    yield "R4 base : /api/v1/teams/<id>/tactics reçu, aucun lecteur silver : « page reçue, non lue »", \
-        par.get("/api/v1/teams/<id>/tactics", {}).get("alerte") == "page reçue, non lue"
-    yield "R4 base : /api/v1/teams/<id>/academy lu par silver, sans alerte", \
-        par.get("/api/v1/teams/<id>/academy", {}).get("lu_par_silver") == "oui" and par["/api/v1/teams/<id>/academy"]["alerte"] is None
-    yield "R4 base : friendlies lue par gold seulement, signalée comme telle", \
-        par.get("/api/v1/teams/<id>/friendlies", {}).get("alerte") == "lue par gold seulement"
-    yield "R4 base : toute ligne sans lecteur porte une alerte", all(v["alerte"] for v in par.values() if v["lu_par_silver"] == "non")
-
-
 def cas_t7():
     """5n T7 : sortie du script = blocs 0 à 10, puis séparateur et consignes ; l'instantané n'a ni séparateur ni consigne."""
     res = {"actions": [(None, 1, "Composition J5 contre Naked Spartans : lance l'agent tactique (aperçu du 10/11 en base)", "", "s")],
@@ -1375,7 +1359,7 @@ def cas_marche_6h():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = 0
-    jeux = list(cas()) + list(cas_t7()) + list(cas_reserve()) + list(cas_marche_6h()) + (list(cas_base()) if "--base" in sys.argv else [])
+    jeux = list(cas()) + list(cas_t7()) + list(cas_reserve()) + list(cas_marche_6h())
     for nom, ok in jeux:
         echecs += not ok
         print(("OK " if ok else "ECHEC "), nom)

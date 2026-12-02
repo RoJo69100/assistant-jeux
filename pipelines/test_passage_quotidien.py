@@ -497,7 +497,27 @@ def cas_vues_perimees():
         yield "vues : ni étiquettes, ni plan, ni agents", engages == []
 
 
-CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance]
+def cas_validation_fiche():
+    """02/12 (étape 1a) : fiche tactique refusée par le validateur = ligne d'alerte et agent compté non lancé."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "briefs").mkdir()
+        f = Path(tmp) / "briefs" / "2026-12-02-tactique-x.md"
+        f.write_text("J14 : X (02/12)\n", encoding="utf-8")
+        e = {"agent": "tactique", "type": "match", "statut": "a_lancer", "lance": True, "sortie": "briefs/2026-12-02-tactique-x.md"}
+        refus = lambda p: (1, "FICHE REFUSÉE : x — 1 écart(s)\n- minutes_max — Écran 2 Bonnet Min : trouvé 48, attendu ≤ 36")  # noqa: E731
+        res, al = pq.valider_fiches([e], base=tmp, valider=refus)
+        yield "validation : fiche refusée → agent non lancé, raison avec l'écart", res[0]["lance"] is False and "minutes_max" in res[0]["raison"]
+        yield "validation : fiche refusée → une ligne d'alerte 🟥, « ne pas la saisir »", len(al) == 1 and al[0].startswith("🟥") and "ne pas la saisir" in al[0]
+        res, al = pq.valider_fiches([e], base=tmp, valider=lambda p: (0, "FICHE VALIDE : x"))
+        yield "validation : fiche valide → inchangée, aucune alerte", res[0]["lance"] is True and al == []
+        res, al = pq.valider_fiches([e], base=tmp, valider=lambda p: (2, "FICHE NON VALIDÉE : données du jour illisibles"))
+        yield "validation : données illisibles → jamais présentée comme valide", res[0]["lance"] is False and "non validée" in al[0]
+        vus = []
+        pq.valider_fiches([dict(e, agent="academie"), dict(e, lance=False)], base=tmp, valider=lambda p: vus.append(p) or (0, ""))
+        yield "validation : ni autre agent, ni agent non lancé", vus == []
+
+
+CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

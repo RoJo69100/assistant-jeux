@@ -1,11 +1,11 @@
 """Vues lentes du plan BasketVibe (18/11) : « vendre » (gold.bv_sell_candidates) et « matchs_autres » doivent répondre en moins de
 5 s et ne jamais donner « vue … illisible » dans le plan. Test sur la base réelle (lecture seule, mêmes requêtes que aujourdhui.py).
-Lancer : python -I pipelines/test_vues_lentes.py   (code 1 si un cas se trompe)"""
+Lancer : python -I pipelines/controles_donnees/test_vues_lentes.py   (code 1 si un cas se trompe)"""
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import aujourdhui as auj  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
 import sql as sqlmod  # noqa: E402
