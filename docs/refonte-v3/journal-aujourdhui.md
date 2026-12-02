@@ -2061,3 +2061,5 @@ HEAD dans origin/main : oui
 | 2026-12-02 20:53 | aujourd'hui | 125.1 | 66 |
 | 2026-12-02 20:56 | aujourd'hui | 179.5 | 66 |
 | 2026-12-02 20:59 | aujourd'hui | 96.5 | 66 |
+| 2026-12-02 21:02 | aujourd'hui | 115.6 | 66 |
+| 2026-12-02 21:05 | aujourd'hui | 100.2 | 66 |
