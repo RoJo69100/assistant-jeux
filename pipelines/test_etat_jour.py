@@ -1182,7 +1182,24 @@ def cas_passage_30_11():
     yield "30/11 : entraînement « rien à ressaisir » → plus une action", action_e is False
 
 
-CAS = [cas_passage_30_11, cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+def cas_battre_le_meilleur():
+    """02/12 (utilisateur) : une amélioration doit battre de gain_ajustement_min le MEILLEUR de l'effectif au poste, pas le titulaire
+    le plus utilisé ni via un glissement du cinq (Baran SG 56,5 contre Bonnet 52,3 alors que Gimenez vaut 60,5 au SG)."""
+    d = marche(**_plan_19())
+    cols, fit = d["slot_fit"]
+    d = dict(d, slot_fit=(cols, fit + [["durand", "Léo Durand", "SF", "SG", 60.0]]))
+    cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
+    ann = lambda f: (ANN + ["height_cm", "best_slot", "best_fit"], [["f2", "Tom Gain", "SG", 24, 50, 100000, "2026-11-20T10:00:00", 10000, None, "SG", f]])  # noqa: E731
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann(58.1), prix_cases_poste=cas), O, 600000)
+    yield "02/12 : SG 58,1 bat Bonnet (56,1) mais pas Durand (60,0 au SG) → pas d'amélioration", \
+        not [x for x in r["offres"] if x["type"] == "amélioration"]
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann(61.5), prix_cases_poste=cas), O, 600000)
+    a = [x for x in r["offres"] if x["type"] == "amélioration"]
+    yield "02/12 : SG 61,5 bat le meilleur (Durand 60,0) de 1,5 → amélioration nommée contre Durand", \
+        len(a) == 1 and a[0]["faible"] == "Léo Durand" and round(a[0]["gain_fit"], 1) == 1.5
+
+
+CAS = [cas_battre_le_meilleur, cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

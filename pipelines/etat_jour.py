@@ -783,6 +783,14 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             gain_fit, occ, occ_fit, _ = gain_cinq(cinq, fits, poste, fit_c)
             f = next((x for x in rot_jouee if str(x["player_id"]) == occ), f)
             fit_t = (f["name"], occ_fit, f.get("position")) if f is not None and occ_fit is not None else fit_t
+        # 02/12 (utilisateur) : battre le MEILLEUR de l'effectif au poste (gold.bv_slot_fit), pas le titulaire ni via un glissement du cinq
+        meilleur = max(((pid, v) for (pid, s), v in fits.items() if s == poste), key=lambda x: x[1][1], default=None)
+        if meilleur is not None and fit_c is not None and gain_fit is not None:
+            direct = fit_c - meilleur[1][1]
+            if direct < gain_fit:
+                gain_fit, fit_t = direct, meilleur[1]
+                f = {"player_id": meilleur[0], "name": meilleur[1][0], "ps": next(
+                    (x["ps"] for x in _rows(donnees, "rotation") if str(x["player_id"]) == meilleur[0]), meilleur[1][1])}
         titulaire = gain_fit is not None and gain_fit >= gain_min
         if "slot_fit" not in donnees:  # appelant sans la requête slot_fit (anciens rejeux) : note brute, comme avant le 19/11
             f = titulaires.get(r["position"])
