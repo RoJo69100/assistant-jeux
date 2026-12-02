@@ -234,3 +234,30 @@ etat_jour:
   # 02/12 (règle de l'utilisateur) : étude du Match Engine lancée par le passage (pipelines/me_veille.py), le lundi (jour 0),
   # si ≥ 20 nouveaux matchs de ligue v4, un nouvel amical E1 vérifié ou un focus Lock/Intense qui atteint 8 matchs.
   etude_match_engine: { jour: 0, nouveaux_matchs_min: 20, niveau_focus_min: 8, agent: data-scientist, timeout_min: 30 }
+
+# ---- Fiche tactique : règles vérifiables (étape 1a, 02/12/2026) --------------------------------------------------------
+# Lu par pipelines/valider_fiche_basketvibe.py (charger_regles) ; aucun seuil dans le code. Chaque entrée porte sa source.
+tactique:
+  quarts: [Q1, Q2, Q3, Q4]                       # skill basketvibe-tactique 01-composition [M§6.2]
+  prolongation: Prol.                            # ligne OT de l'écran 1 ; exclue des minutes (consigne de l'utilisateur 02/12)
+  emplacements: [PG, SG, SF, PF, C]              # [M§6.2] ; ecrans.composition.colonnes ci-dessus
+  minutes_par_quart: 12                          # [M§6.2] 4 × 12 = 48
+  minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min)" }
+  minutes_total:   { valeur: 240, source: "20 emplacements × 12 min (Q1-Q4), [M§6.2]" }
+  lignes_max_avant_separateur: { valeur: 40, source: ".claude/agents/tactique.md « Sortie » ; règle N31 (docs/regles/actives.md)" }
+  height_eff_min:  { valeur: 95, source: "docs/fiches/basketvibe/tactique.md règle 1 (sinon justifier en annexe)" }
+  fatigue:         # fatigue estimée au coup d'envoi = relevé − (0,5 + 10 %) par nuit
+    genres: [ligue, coupe]                       # amical : aucun contrôle de fatigue (docs/regles-utilisateur.md, 24/11 ; M§1.2)
+    recup_fixe: 0.5
+    recup_taux: 0.10
+    seuil_remplacer: 22                          # au-delà : le joueur sort du cinq ; de 20 à 22 : on ne coupe pas
+    tolerance_annexe: 0.3                        # écart toléré entre la valeur écrite en annexe et le recalcul
+    source: "docs/regles-utilisateur.md 25/11 ; docs/fiches/basketvibe/tactique.md règle 1 ; skill basketvibe-joueurs 06-fatigue. N31 (« fatigue > 20 : 0 min ») remplacée par ce seuil le 25/11"
+  focus_echelle: { 1: Give up, 2: Light, 3: Normal, 4: Intense, 5: Lock }   # skill basketvibe-tactique 04 [M§6.6.1]
+  focus_intense_max: { valeur: 1, niveau_min: 4, source: "L-033 (Intense sur deux volumes : les Light prennent 52 pts) ; C-149 (Intense sur un seul) ; consigne de l'utilisateur 02/12" }
+  light:           { niveau_max: 2, plus_gros_volumes: 2, source: "M§6.6.5 (Light seulement sur les peu utilisés) ; L-033 ; L-043 (Light sur Díaz et Navarro : 51 % des tirs)" }
+  agressivite_uniforme_si_test: { tests: [E1], source: "docs/attentes/experiences-amicales-basketvibe.yaml (E1 : uniforme sur nos cinq) ; L-004, L-032" }
+  experiences: docs/attentes/experiences-amicales-basketvibe.yaml   # constantes de zone et de focus du test en cours
+  zones: [Perimeter, Middle, Rim]                # area_step 1 / 3 / 5 (docs/fiches/basketvibe/resume.md) ; L-027 (Middle = pire mesure en amical)
+  zone_rim_part3_max: { valeur: 40, source: "News 2026-10-19 (« un grand qui tire à 3 » : Rim donne jusqu'à +5 % de 3P%) ; seuil de 40 % DÉCIDÉ par Claude le 02/12, contestable" }
+  ordre_ecran: "par poste PG, SG, SF, PF, C puis alphabétique (R-10, docs/attentes/attentes.md) ; référence = gold.bv_saisie_joueurs / gold.bv_saisie_adversaires (ordre)"
