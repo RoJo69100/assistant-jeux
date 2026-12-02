@@ -860,7 +860,7 @@ def defaites_suite(donnees) -> int:
 MARQUEUR_ETUDE_LANCEE = "étude data-scientist lancée"
 
 
-def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "") -> tuple:
+def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "", dossier_me=None) -> tuple:
     """Bloc 6 : Match Engine. (lignes affichées, consignes de session). Première ligne :
     « matchs ajoutés : n (ligue a, amical b ; autres clubs c) · N en base · étude à jour au JJ/MM, k de nos matchs pas encore étudiés ; c d'autres clubs » (R5). n = matchs dont la
     page de match a été captée pour la première fois depuis hier (A3, bronze.raw_pages) ; a et b : nos matchs (« ligue » comprend la coupe) ;
@@ -895,28 +895,22 @@ def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "") -> 
             else:
                 ajoutes = f"{a + b} (ligue {a}, amical {b} ; autres clubs {vue_illisible('matchs_autres')})"
         lignes.append(f"matchs ajoutés : {ajoutes} · {total} en base · {suite}")
-    lignes += [f"{d} (étude du {date:%d/%m})" for d, date in _demandes(etudes)]
-
-    prochaine = None
-    if experiences and experiences.get("file"):
-        v = auj.verifier(experiences, auj.lignes_de(donnees, "amical_reglage"))
-        lignes.append("Avancement des expériences : " + " ; ".join(auj.texte_avancement(e, v[e["id"]]) for e in experiences["file"]))
-        e = next((e for e in experiences["file"] if v[e["id"]]["verifies"] < int(e["amicaux_vises"])), None)
-        prochaine = f"{e['id']} — {e['reglage']}" if e else None
-        lignes.append(f"prochaine hypothèse : {prochaine}" if prochaine else "prochaine hypothèse : file d'expériences terminée")
-
-    if k is not None and etude_a_lancer(defaites_suite(donnees), jour, derniere, k):
-        ouverte = next((e for e in etudes if not e["carte"] and any("indéterminé" in x or "donnée absente" in x for x in e["verdicts"])), None)
-        question = f"{ouverte['sujet']} (étude du {ouverte['date']:%d/%m})" if ouverte else (prochaine or "prochaine hypothèse de la file d'expériences")
-        if MARQUEUR_ETUDE_LANCEE in fait.lower().replace("’", "'"):
-            lignes.append("étude lancée, résultat attendu")
-        else:
-            consignes.append(f"lancer l'agent data-scientist (BasketVibe, horizon aujourd'hui) en arrière-plan (un lancement a duré plus de 19 minutes) "
-                             f"sur la question ouverte : {question} ; n'attends pas son résultat ; au plus une fois par jour : inscris d'abord "
-                             f"« {MARQUEUR_ETUDE_LANCEE} à HH:MM » dans le registre du jour outputs/basketvibe/fait-AAAA-MM-JJ.md, puis affiche "
-                             "« étude lancée, résultat attendu » sous le bloc 6 ; "
-                             "ne demande un export que pour les groupes de moteur encore ouverts (v4 ligue, v5 amical)")
-    return lignes, consignes
+    # 02/12 (règle de l'utilisateur) : 5 lignes au plus — confirmé, nouveau, puis les exports qui débloquent le plus, lus dans la
+    # dernière docs/etudes/*-match-engine.md. L'étude elle-même est lancée par le passage du lundi (pipelines/me_veille.py) :
+    # plus de consigne de session. L'avancement des expériences reste au bloc 2.
+    import me_veille
+    d, f = me_veille.derniere_etude(DOSSIER_ETUDES if dossier_me is None else dossier_me)
+    if f is None:
+        lignes.append("aucune étude du Match Engine dans docs/etudes/ (le passage du lundi la lance)")
+    else:
+        t = f.read_text(encoding="utf-8")
+        court = lambda xs: " ; ".join(x.split(" — ")[0] for x in xs[:3])
+        if me_veille.acquis(t):
+            lignes.append(f"Confirmé (étude du {d:%d/%m}) : {court(me_veille.acquis(t))}")
+        if me_veille.nouveaux(t):
+            lignes.append(f"Nouveau (étude du {d:%d/%m}) : {court(me_veille.nouveaux(t))}")
+        lignes += me_veille.exports(t)[:max(0, 5 - len(lignes))]
+    return lignes[:5], consignes
 
 
 # ---- Blocs 5, 7, 8, 9, 10 et assemblage ------------------------------------------------------------------------

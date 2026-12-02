@@ -554,6 +554,20 @@ def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, pla
     return annoter(rendu, res, src.lire_police(BASE, jour), _date(m.get("dernier_paris")), maintenant), res
 
 
+def etude_match_engine(cfg, jour, rendu, lancer=True, passer=None) -> list:
+    """02/12 (règle de l'utilisateur) : le lundi, étude du Match Engine par l'agent data-scientist si un déclencheur est atteint
+    (pipelines/me_veille.py, seuils `etude_match_engine` du yaml) ; sinon « rien de neuf ». Sans agents : jamais lancée."""
+    import me_veille
+    passer = passer or me_veille.passer
+    c = me_veille.config(cfg)
+    lanceur = (lambda e: lancer_agent(e, jour, base=me_veille.ETUDES, timeout_min=int(c["timeout_min"]))) if lancer \
+        else (lambda e: (False, "passage sans agents"))
+    try:
+        return passer(cfg, jour, rendu, lanceur)
+    except Exception as x:  # noqa: BLE001 — une étude ratée n'arrête pas le passage
+        return [f"étude du Match Engine : comptes illisibles ({type(x).__name__}: {str(x)[:120]})"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--sans-agents", action="store_true", help="calcule les agents prévus sans les lancer")
@@ -595,6 +609,7 @@ def main() -> int:
         res = lancer_tous(prevus, jour, timeout_min=cfg.get("agent_timeout_min", 15), vendus=joueurs_en_vente(rendu))
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
+    print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     sorties = "\n".join((BASE / e["sortie"]).read_text(encoding="utf-8") for e in res if (BASE / e["sortie"]).is_file())
@@ -611,7 +626,7 @@ def main() -> int:
         print(l)
     code = 2 if alerte else 0
     if not a.sans_git:
-        ok, msg = commit_push(["outputs"], jour, base_sha=base_sha)
+        ok, msg = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour, base_sha=base_sha)  # 02/12 : étude ME
         print(f"git : {msg}")
         code = code or (0 if ok else 1)
     return code

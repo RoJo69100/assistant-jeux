@@ -231,3 +231,6 @@ etat_jour:
   agents_plafond: 3                       # agents d'analyse par passage (CLAUDE.md), hors ceux de agents_hors_plafond
   agents_hors_plafond: [analyste, police, tactique]  # 23/11 : 3 fiches tactiques avaient rempli le plafond et bloqué l académie
   agent_timeout_min: 15
+  # 02/12 (règle de l'utilisateur) : étude du Match Engine lancée par le passage (pipelines/me_veille.py), le lundi (jour 0),
+  # si ≥ 20 nouveaux matchs de ligue v4, un nouvel amical E1 vérifié ou un focus Lock/Intense qui atteint 8 matchs.
+  etude_match_engine: { jour: 0, nouveaux_matchs_min: 20, niveau_focus_min: 8, agent: data-scientist, timeout_min: 30 }
