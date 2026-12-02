@@ -170,20 +170,27 @@ def cas_etiquettes():
         echec = pq.etiqueter_experiences(lambda c, **k: subprocess.CompletedProcess(c, 1, "", "base injoignable\n"))
         yield "étiquettes : échec → une ligne, pas d'arrêt", echec.startswith("étiquettes d'expérience en échec (code 1")
     ordre = []
-    sauve = (pq.etiqueter_experiences, pq.rejouer, sys.argv)
+    # 02/12 : main() sondait la vraie base ; vues périmées → base-indisponible-*.md écrit dans outputs/ et test rouge.
+    # Sondes neutralisées et BASE dans un dossier temporaire : le test n'écrit plus rien dans outputs/.
+    sauve = (pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_perimees, pq.BASE)
     pq.etiqueter_experiences = lambda: ordre.append("etiquettes") or "ok"
+    pq.sonde_base, pq.vues_perimees = (lambda *a, **k: None), (lambda *a, **k: None)
 
     def rejouer():
         ordre.append("plan")
         raise RuntimeError("arrêt du test")
     pq.rejouer, sys.argv = rejouer, ["passage_quotidien.py", "--sans-git", "--sans-agents"]
-    try:
-        pq.main()
-    except RuntimeError:
-        pass
-    finally:
-        pq.etiqueter_experiences, pq.rejouer, sys.argv = sauve
+    with tempfile.TemporaryDirectory() as tmp:
+        pq.BASE = Path(tmp)
+        try:
+            pq.main()
+        except RuntimeError:
+            pass
+        finally:
+            pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_perimees, pq.BASE = sauve
+        ecrit = list(Path(tmp).glob("base-indisponible-*.md"))
     yield "étiquettes : écrites avant le plan dans main()", ordre == ["etiquettes", "plan"]
+    yield "étiquettes : main() en test n'écrit aucun base-indisponible-*.md", ecrit == []
     yield "étiquettes : fait-*.md dans outputs/, publié par commit_push(['outputs']) sur la branche de la routine", \
         "commit_push([\"outputs\"]" in Path(pq.__file__).read_text(encoding="utf-8") and pq.BRANCHE_PASSAGE != "main"
 
