@@ -1,13 +1,13 @@
-<!-- généré le 2026-12-02 10:41 -->
+<!-- généré le 2026-12-02 10:19 -->
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Composition | corrige l'écran du match de ligue contre Póvoa Riptide (02/12) puis sauvegarde : mets focus offensif de Gimenez à 3 ([outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md)) — ❌ écran : Gimenez focus offensif 4 (fiche 3) — échéance 02/12 19:45 — données de 14,1 h |
-| 🟧 IMPORTANT | Composition | saisis et sauvegarde l'écran du match amical contre Juve Caserta Fidenza (04/12) selon la fiche ([outputs/basketvibe/briefs/2026-12-02-tactique-amical-juve-caserta-fidenza-04-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-02-tactique-amical-juve-caserta-fidenza-04-12.md)) — échéance 04/12 07:45 |
-| 🟧 IMPORTANT | Transferts | offres du Marché : inconnu : export de 13 h, à refaire |
-| 🟧 IMPORTANT | Export | exporte le Marché (toutes les pages) — export de 13 h |
-| 🟩 SUIVI | Export | exporte la page du match amical contre Benyo Fighters (02/12) — données de 14,1 h |
+| 🟥 URGENT | Composition | corrige l'écran du match de ligue contre Póvoa Riptide (02/12) puis sauvegarde : mets focus offensif de Gimenez à 3 ([outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-01-tactique-povoa-riptide-02-12.md)) — ❌ écran : Gimenez focus offensif 4 (fiche 3) — échéance 02/12 19:45 — données de 13,7 h |
+| 🟧 IMPORTANT | Composition | agent tactique à lancer : fiche du match amical contre Juve Caserta Fidenza (04/12) — échéance 04/12 07:45 |
+| 🟧 IMPORTANT | Transferts | offres du Marché : inconnu : export de 12 h, à refaire |
+| 🟧 IMPORTANT | Export | exporte le Marché (toutes les pages) — export de 12 h |
+| 🟩 SUIVI | Export | exporte la page du match amical contre Benyo Fighters (02/12) — données de 13,7 h |
 | 🟩 SUIVI | Transferts | Ventes : aucune à proposer (11 joueurs évalués, en rotation : 9 ; jeune de 16 à 18 ans sans test Low ou Decent : 2) |
 | 🟩 SUIVI | Composition | 🟩 info : Richard fatigue relevé 25,7 le 30/11, ≈ 19,9 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
 | 🟩 SUIVI | Composition | 🟩 info : Bonnet fatigue relevé 27,33 le 30/11, ≈ 21,2 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
@@ -54,63 +54,64 @@ composition de l'amical en préparation
 
 | Nom | Poste | Âge | Note | Prix actuel | Médiane de la case | Plafond | Fin | Gain pour mon cinq | Achetable |
 |---|---|---|---|---|---|---|---|---|---|
-| Emanuele Colonna | C | 22 | 39,0 | 1 000 | 126 | 126 | dans 0,1 h | -15,0 | non (prix au-dessus de la médiane de la case) |
-| Andrea Cenci | SF | 28 | 48,7 | 1 000 | 10 000 | 10 000 | dans 0,5 h | -11,0 | oui |
-| Simon Gorenc | SG | 19 | 43,5 | 100 000 | 350 000 | 350 000 | dans 0,9 h | -13,4 | oui |
-| Nerijus Ambrazevičius | PF | 27 | 50,2 | 125 000 | 485 000 | 485 000 | dans 0,9 h | -9,1 | oui |
-| Suat Sezer | SG | 24 | 42,6 | 0 | 5 000 | 5 000 | dans 1,0 h | -14,4 | oui |
-| Ethan Hawkins | PG | 20 | 48,2 | 500 000 | 1 010 000 | 1 010 000 | dans 1,6 h | -8,8 | oui |
-| Andrea Conti | C | 31 | 41,0 | 0 | 751 | 751 | dans 1,8 h | -13,4 | oui |
-| Daiki Yamamoto | SG | 31 | 42,4 | 0 | 751 | 751 | dans 1,8 h | -14,7 | oui |
-| Nicola Casadei | PF | 25 | 48,6 | 1 000 | 99 000 | 99 000 | dans 1,8 h | -11,4 | oui |
-| Rafael Ferreira | SG | 31 | 46,2 | 0 | 10 000 | 10 000 | dans 1,8 h | -11,1 | oui |
-| Angelo Conti | SF | 17 | 43,1 | 830 001 | 350 000 | 350 000 | dans 1,8 h | -13,3 | non (prix au-dessus de la médiane de la case) |
-| Nam-joon Paik | SG | 29 | 43,7 | 0 | 1 000 | 1 000 | dans 2,0 h | -17,0 | oui |
-| Antoni Kolenda | PF | 31 | 45,3 | 1 000 | 10 000 | 10 000 | dans 2,1 h | -15,7 | oui |
-| Gildo Amato | SG | 25 | 48,0 | 195 000 | 99 000 | 99 000 | dans 3,4 h | -9,0 | non (prix au-dessus de la médiane de la case) |
-| Cédric Arnaud | SG | 17 | 38,5 | 400 000 | 50 000 | 50 000 | dans 4,2 h | -18,6 | non (prix au-dessus de la médiane de la case) |
-| Szymon Kolenda | SG | 29 | 50,0 | 150 000 | 485 000 | 485 000 | dans 4,3 h | -6,7 | oui |
-| Alejandro Pozo | SF | 29 | 59,6 | 600 000 | 1 009 999 | 1 009 999 | dans 4,6 h | +3,0 | oui |
-| Julian Ehlert | PF | 29 | 59,1 | 600 000 | 1 009 999 | 1 009 999 | dans 4,6 h | -0,4 | oui |
-| Rok Dolenc | PF | 31 | 45,2 | 1 000 | 10 000 | 10 000 | dans 5,3 h | -14,5 | oui |
-| Damjan Pavlin | SF | 25 | 39,2 | 1 000 | 126 | 126 | dans 5,3 h | -19,9 | non (prix au-dessus de la médiane de la case) |
-| Jacinto Barrios | PG | 31 | 49,1 | 25 000 | 10 000 | 10 000 | dans 5,8 h | -8,5 | non (prix au-dessus de la médiane de la case) |
-| Ignazio Milani | SF | 24 | 36,9 | 1 | 126 | 126 | dans 5,8 h | -17,8 | oui |
-| József Kovács | SG | 30 | 48,4 | 15 000 | 10 000 | 10 000 | dans 6,9 h | -8,2 | non (prix au-dessus de la médiane de la case) |
-| Adam Bartczak | PG | 16 | 46,3 | 2 000 000 | 1 010 000 | 1 010 000 | dans 7,2 h | -11,9 | non (prix au-dessus de la médiane de la case) |
-| Bronius Stankevičius | SF | 29 | 56,6 | 550 000 | 1 009 999 | 731 500 | dans 7,2 h | +0,1 | oui |
-| Idzi Jasiński | PF | 28 | 59,9 | 1 499 999 | 1 009 999 | 1 009 999 | dans 7,9 h | +0,4 | non (prix au-dessus de la médiane de la case) |
-| Recep Uslu | PF | 30 | 41,1 | 0 | 751 | 751 | dans 7,9 h | -18,6 | oui |
-| Maciej Grabowski | PF | 27 | 48,8 | 100 000 | 10 000 | 10 000 | dans 8,1 h | -10,6 | non (prix au-dessus de la médiane de la case) |
-| Valentín Colombo | PG | 26 | 53,5 | 800 000 | 485 000 | 485 000 | dans 8,2 h | -3,8 | non (prix au-dessus de la médiane de la case) |
-| Ryan Wilson | SG | 28 | 56,5 | 1 000 000 | 1 009 999 | 1 009 999 | dans 8,4 h | -0,1 | oui |
-| Alfonso Antonelli | PF | 27 | 39,9 | 5 000 | 100 | 100 | dans 8,4 h | -19,4 | non (prix au-dessus de la médiane de la case) |
-| Rinaldo Cattaneo | C | 29 | 57,0 | 999 999 | 1 009 999 | 1 009 999 | dans 8,4 h | +3,3 | oui |
-| Rami Mansour | PF | 26 | 49,1 | 10 000 | 10 000 | 10 000 | dans 9,0 h | -10,3 | oui |
-| Pietro Belluzzi | SF | 29 | 50,9 | 10 000 | 485 000 | 147 250 | dans 9,7 h | -9,6 | oui |
-| Isaac Martin | SG | 29 | 58,8 | 777 777 | 1 009 999 | 1 009 999 | dans 10,2 h | +2,2 | oui |
-| Pavle Stanković | C | 17 | 41,7 | 500 000 | 350 000 | 350 000 | dans 10,4 h | -19,1 | non (prix au-dessus de la médiane de la case) |
-| Valentín Bolaños | SF | 16 | 39,2 | 1 499 000 | 50 000 | 50 000 | dans 10,4 h | -16,8 | non (prix au-dessus de la médiane de la case) |
-| Alan Lis | PF | 27 | 48,9 | 47 187 | 10 000 | 10 000 | dans 10,4 h | -8,7 | non (prix au-dessus de la médiane de la case) |
-| Ambroży Biernacki | SF | 28 | 60,3 | 1 500 000 | 1 575 000 | 1 401 243 | dans 10,4 h | +3,6 | non (au-dessus de la capacité restante) |
-| Manuel Gil | PG | 29 | 55,1 | 185 000 | 1 009 999 | 1 009 999 | dans 10,4 h | -2,0 | oui |
-| Helmut Brandt | C | 30 | 49,1 | 0 | 10 000 | 10 000 | dans 10,5 h | -10,1 | oui |
-| Ante Kovač | SF | 23 | 43,7 | 10 | 5 000 | 5 000 | dans 10,5 h | -11,8 | oui |
-| Suat Bozkurt | SG | 23 | 51,2 | 825 000 | 750 000 | 750 000 | dans 10,5 h | -5,5 | non (prix au-dessus de la médiane de la case) |
-| Grégoire Legrand | C | 26 | 53,6 | 850 000 | 485 000 | 485 000 | dans 10,5 h | -0,3 | non (prix au-dessus de la médiane de la case) |
-| Krešimir Perić | C | 29 | 48,2 | 1 | 10 000 | 10 000 | dans 10,5 h | -5,6 | oui |
-| Željko Lončar | PG | 25 | 47,3 | 25 000 | 99 000 | 99 000 | dans 10,6 h | -9,9 | oui |
-| Thierry Schneider | SF | 23 | 53,9 | 1 200 000 | 750 000 | 750 000 | dans 10,6 h | -6,8 | non (prix au-dessus de la médiane de la case) |
-| Clément Roux | C | 17 | 42,8 | 199 999 | 350 000 | 350 000 | dans 11,1 h | -11,1 | oui |
-| Petar Angelovski | SF | 26 | 47,7 | 355 000 | 10 000 | 10 000 | dans 11,3 h | -7,4 | non (prix au-dessus de la médiane de la case) |
-| Jelani Mensah | PF | 26 | 48,7 | 299 000 | 10 000 | 10 000 | dans 11,3 h | -10,6 | non (prix au-dessus de la médiane de la case) |
-| Gregorio Farina | PF | 25 | 62,3 | 5 500 000 | 2 567 750 | 1 401 243 | dans 11,3 h | +2,8 | non (prix au-dessus de la médiane de la case) |
-| Marcos Paredes | SF | 17 | 44,0 | 800 000 | 350 000 | 350 000 | dans 11,4 h | -11,8 | non (prix au-dessus de la médiane de la case) |
-| Jin-ho Hwang | PF | 25 | 58,8 | 1 111 111 | 1 473 675 | 1 401 243 | dans 12,4 h | -0,9 | oui |
+| Oskaras Stonys | C | 17 | 51,7 | 5 999 999 | 3 792 730 | 1 401 243 | dans 0,3 h | -2,0 | non (prix au-dessus de la médiane de la case) |
+| Emanuele Colonna | C | 22 | 39,0 | 1 000 | 126 | 126 | dans 0,5 h | -15,0 | non (prix au-dessus de la médiane de la case) |
+| Andrea Cenci | SF | 28 | 48,7 | 1 000 | 10 000 | 10 000 | dans 0,8 h | -11,0 | oui |
+| Simon Gorenc | SG | 19 | 43,5 | 100 000 | 350 000 | 350 000 | dans 1,3 h | -13,4 | oui |
+| Nerijus Ambrazevičius | PF | 27 | 50,2 | 125 000 | 485 000 | 485 000 | dans 1,3 h | -9,1 | oui |
+| Suat Sezer | SG | 24 | 42,6 | 0 | 5 000 | 5 000 | dans 1,4 h | -14,4 | oui |
+| Ethan Hawkins | PG | 20 | 48,2 | 500 000 | 1 010 000 | 1 010 000 | dans 1,9 h | -8,8 | oui |
+| Andrea Conti | C | 31 | 41,0 | 0 | 751 | 751 | dans 2,2 h | -13,4 | oui |
+| Daiki Yamamoto | SG | 31 | 42,4 | 0 | 751 | 751 | dans 2,2 h | -14,7 | oui |
+| Nicola Casadei | PF | 25 | 48,6 | 1 000 | 99 000 | 99 000 | dans 2,2 h | -11,4 | oui |
+| Rafael Ferreira | SG | 31 | 46,2 | 0 | 10 000 | 10 000 | dans 2,2 h | -11,1 | oui |
+| Angelo Conti | SF | 17 | 43,1 | 830 001 | 350 000 | 350 000 | dans 2,2 h | -13,3 | non (prix au-dessus de la médiane de la case) |
+| Nam-joon Paik | SG | 29 | 43,7 | 0 | 1 000 | 1 000 | dans 2,4 h | -17,0 | oui |
+| Antoni Kolenda | PF | 31 | 45,3 | 1 000 | 10 000 | 10 000 | dans 2,5 h | -15,7 | oui |
+| Gildo Amato | SG | 25 | 48,0 | 195 000 | 99 000 | 99 000 | dans 3,8 h | -9,0 | non (prix au-dessus de la médiane de la case) |
+| Cédric Arnaud | SG | 17 | 38,5 | 400 000 | 50 000 | 50 000 | dans 4,6 h | -18,6 | non (prix au-dessus de la médiane de la case) |
+| Szymon Kolenda | SG | 29 | 50,0 | 150 000 | 485 000 | 485 000 | dans 4,7 h | -6,7 | oui |
+| Alejandro Pozo | SF | 29 | 59,6 | 600 000 | 1 009 999 | 1 009 999 | dans 5,0 h | +3,0 | oui |
+| Julian Ehlert | PF | 29 | 59,1 | 600 000 | 1 009 999 | 1 009 999 | dans 5,0 h | -0,4 | oui |
+| Rok Dolenc | PF | 31 | 45,2 | 1 000 | 10 000 | 10 000 | dans 5,7 h | -14,5 | oui |
+| Damjan Pavlin | SF | 25 | 39,2 | 1 000 | 126 | 126 | dans 5,7 h | -19,9 | non (prix au-dessus de la médiane de la case) |
+| Jacinto Barrios | PG | 31 | 49,1 | 25 000 | 10 000 | 10 000 | dans 6,1 h | -8,5 | non (prix au-dessus de la médiane de la case) |
+| Ignazio Milani | SF | 24 | 36,9 | 1 | 126 | 126 | dans 6,2 h | -17,8 | oui |
+| József Kovács | SG | 30 | 48,4 | 15 000 | 10 000 | 10 000 | dans 7,3 h | -8,2 | non (prix au-dessus de la médiane de la case) |
+| Adam Bartczak | PG | 16 | 46,3 | 2 000 000 | 1 010 000 | 1 010 000 | dans 7,5 h | -11,9 | non (prix au-dessus de la médiane de la case) |
+| Bronius Stankevičius | SF | 29 | 56,6 | 550 000 | 1 009 999 | 1 009 999 | dans 7,6 h | +0,1 | oui |
+| Idzi Jasiński | PF | 28 | 59,9 | 1 499 999 | 1 009 999 | 1 009 999 | dans 8,3 h | +0,4 | non (prix au-dessus de la médiane de la case) |
+| Recep Uslu | PF | 30 | 41,1 | 0 | 751 | 751 | dans 8,3 h | -18,6 | oui |
+| Maciej Grabowski | PF | 27 | 48,8 | 100 000 | 10 000 | 10 000 | dans 8,5 h | -10,6 | non (prix au-dessus de la médiane de la case) |
+| Valentín Colombo | PG | 26 | 53,5 | 800 000 | 485 000 | 485 000 | dans 8,6 h | -3,8 | non (prix au-dessus de la médiane de la case) |
+| Ryan Wilson | SG | 28 | 56,5 | 1 000 000 | 1 009 999 | 1 009 999 | dans 8,8 h | -0,1 | oui |
+| Alfonso Antonelli | PF | 27 | 39,9 | 5 000 | 100 | 100 | dans 8,8 h | -19,4 | non (prix au-dessus de la médiane de la case) |
+| Rinaldo Cattaneo | C | 29 | 57,0 | 999 999 | 1 009 999 | 1 009 999 | dans 8,8 h | +3,3 | oui |
+| Rami Mansour | PF | 26 | 49,1 | 10 000 | 10 000 | 10 000 | dans 9,4 h | -10,3 | oui |
+| Pietro Belluzzi | SF | 29 | 50,9 | 10 000 | 485 000 | 147 250 | dans 10,0 h | -9,6 | oui |
+| Isaac Martin | SG | 29 | 58,8 | 777 777 | 1 009 999 | 1 009 999 | dans 10,6 h | +2,2 | oui |
+| Pavle Stanković | C | 17 | 41,7 | 500 000 | 350 000 | 350 000 | dans 10,7 h | -19,1 | non (prix au-dessus de la médiane de la case) |
+| Valentín Bolaños | SF | 16 | 39,2 | 1 499 000 | 50 000 | 50 000 | dans 10,8 h | -16,8 | non (prix au-dessus de la médiane de la case) |
+| Alan Lis | PF | 27 | 48,9 | 47 187 | 10 000 | 10 000 | dans 10,8 h | -8,7 | non (prix au-dessus de la médiane de la case) |
+| Ambroży Biernacki | SF | 28 | 60,3 | 1 500 000 | 1 575 000 | 1 401 243 | dans 10,8 h | +3,6 | non (au-dessus de la capacité restante) |
+| Suat Bozkurt | SG | 23 | 51,2 | 825 000 | 750 000 | 750 000 | dans 10,8 h | -5,5 | non (prix au-dessus de la médiane de la case) |
+| Manuel Gil | PG | 29 | 55,1 | 185 000 | 1 009 999 | 1 009 999 | dans 10,8 h | -2,0 | oui |
+| Željko Lončar | PG | 25 | 47,3 | 25 000 | 99 000 | 99 000 | dans 10,9 h | -9,9 | oui |
+| Helmut Brandt | C | 30 | 49,1 | 0 | 10 000 | 10 000 | dans 10,9 h | -10,1 | oui |
+| Ante Kovač | SF | 23 | 43,7 | 10 | 5 000 | 5 000 | dans 10,9 h | -11,8 | oui |
+| Grégoire Legrand | C | 26 | 53,6 | 850 000 | 485 000 | 485 000 | dans 10,9 h | -0,3 | non (prix au-dessus de la médiane de la case) |
+| Krešimir Perić | C | 29 | 48,2 | 1 | 10 000 | 10 000 | dans 10,9 h | -5,6 | oui |
+| Thierry Schneider | SF | 23 | 53,9 | 1 200 000 | 750 000 | 750 000 | dans 11,0 h | -6,8 | non (prix au-dessus de la médiane de la case) |
+| Clément Roux | C | 17 | 42,8 | 199 999 | 350 000 | 350 000 | dans 11,5 h | -11,1 | oui |
+| Gregorio Farina | PF | 25 | 62,3 | 5 500 000 | 2 567 750 | 1 401 243 | dans 11,6 h | +2,8 | non (prix au-dessus de la médiane de la case) |
+| Petar Angelovski | SF | 26 | 47,7 | 355 000 | 10 000 | 10 000 | dans 11,7 h | -7,4 | non (prix au-dessus de la médiane de la case) |
+| Jelani Mensah | PF | 26 | 48,7 | 299 000 | 10 000 | 10 000 | dans 11,7 h | -10,6 | non (prix au-dessus de la médiane de la case) |
+| Marcos Paredes | SF | 17 | 44,0 | 800 000 | 350 000 | 350 000 | dans 11,7 h | -11,8 | non (prix au-dessus de la médiane de la case) |
+| Jin-ho Hwang | PF | 25 | 58,8 | 1 111 111 | 1 473 675 | 1 401 243 | dans 12,8 h | -0,9 | oui |
 
 **Offres et ventes du jour (mêmes lignes que l'état par événement)**
 
-- offres du Marché : inconnu : export de 13 h, à refaire
+- offres du Marché : inconnu : export de 12 h, à refaire
 - Ventes : aucune à proposer (11 joueurs évalués, en rotation : 9 ; jeune de 16 à 18 ans sans test Low ou Decent : 2)
 
 **Qui vendre (joueurs vendables et s'ils sont nécessaires)**
@@ -131,11 +132,11 @@ composition de l'amical en préparation
 
 **Enchères, achats et ventes déjà proposés**
 
-- Acheter un SG de note ≥ 53,3 : Isaac Martin (PS 58.8) : 777 777 à l'export, fin 02/12, plafond de besoin 1 397 156, à valider ; Ryan Wilson (PS 56.5) : 1 000 000 à l'export, fin 02/12, plafond de besoin 1 397 156, à valider — poste SG : profondeur 2, PS moyen 47.9 ; plafond de besoin = p75 des prix de la tranche de PS et d'âge, borné par la capacité ; page du Marché de 13 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
+- Acheter un SG de note ≥ 53,3 : Isaac Martin (PS 58.8) : 777 777 à l'export, fin 02/12, plafond de besoin 1 397 156, à valider ; Ryan Wilson (PS 56.5) : 1 000 000 à l'export, fin 02/12, plafond de besoin 1 397 156, à valider — poste SG : profondeur 2, PS moyen 47.9 ; plafond de besoin = p75 des prix de la tranche de PS et d'âge, borné par la capacité ; page du Marché de 12 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
 - Vendre Étienne Bourdon : police d'abord : python pipelines/dossier.py basketvibe vente
-- Enchère sur Manuel Gil (PG, PS 55.1) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 02/12 ; page du Marché de 13 h : le prix a pu monter
-- Enchère maximale 731 500 sur Bronius Stankevičius (SF, PS 56.6) — plafond de revente (95 % du p25) ; prix à l'export 550 000 ; fin 02/12 ; marge de revente p25 181 500 ; page du Marché de 13 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
-- Enchère maximale 147 250 sur Pietro Belluzzi (SF, PS 50.9) — plafond de revente (95 % du p25) ; prix à l'export 10 000 ; fin 02/12 ; marge de revente p25 137 250 ; page du Marché de 13 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
+- Enchère sur Manuel Gil (PG, PS 55.1) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 02/12 ; page du Marché de 12 h : le prix a pu monter
+- Enchère sur Bronius Stankevičius (SF, PS 56.6) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 02/12 ; page du Marché de 12 h : le prix a pu monter
+- Enchère maximale 147 250 sur Pietro Belluzzi (SF, PS 50.9) — plafond de revente (95 % du p25) ; prix à l'export 10 000 ; fin 02/12 ; marge de revente p25 137 250 ; page du Marché de 12 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
 
 
 ## Bloc 5 — Les meilleurs et les failles du jeu
@@ -156,7 +157,7 @@ Pour comprendre le Match Engine, j'ai besoin de : exporte la page match (Details
 Pour comprendre le Match Engine, j'ai besoin de : exporte la page des réglages utilisés d'un match entre deux autres clubs, ou d'un de nos matchs vue côté adversaire, si le jeu l'affiche. Parce que la tactique (`player_directives`, `defensive_focus`) des autres clubs est absente : `silver.bv_match_tactics` ne contient qu'1 équipe. *Hypothèse* : cette page existe. Sinon, la partie tactique de 3b reste hors d'atteinte. (étude du 11/11)
 Pour comprendre le Match Engine, j'ai besoin de : exporte la page Classement des trois ligues après chaque journée, parce que le vainqueur de chaque match entre deux autres clubs manque hors score brut. L'écart de victoires d'un relevé à l'autre, croisé avec `silver.bv_fixtures`, donnerait qui a battu qui, sans utiliser de score. Aujourd'hui, le classement n'est relevé jour par jour que pour notre ligue. (étude du 11/11)
 Pour comprendre le Match Engine, j'ai besoin de : exporte la page des réglages utilisés d'un match vue côté adversaire (si le jeu l'affiche), parce que le `defensive_focus` adverse est absent : 0 ligne adverse sur 53 dans `silver.bv_match_tactics`, toutes les captures `match-tactics-used` ont `viewer_is_primary` = true. Hypothèse : cette page existe. Si le jeu ne la montre pas, la question 1c est hors d'atteinte. (étude du 10/11)
-Avancement des expériences : E1 : 3 vérifiés sur 4 ; E5 : 3 vérifiés sur 3 ; E2 : 0 vérifié sur 3 ; E3 : 0 vérifié sur 7 ; E4 : 0 vérifié sur 16
+Avancement des expériences : E1 : 3 vérifiés sur 4 ; E5 : 2 vérifiés sur 3 ; E2 : 0 vérifié sur 3 ; E3 : 0 vérifié sur 7 ; E4 : 0 vérifié sur 16
 prochaine hypothèse : E1 — agressivité défensive, uniforme sur nos cinq
 
 ## Bloc 7 — Analyse détaillée
@@ -167,7 +168,7 @@ aucune défaite de ligue ou de coupe non analysée
 ## Bloc 8 — Économie
 
 carte de faisabilité du 10/11 : 2 prix : PS et âge : faisable maintenant ; 2 prix : poste : dans 334 jours ; 4a rendement d'un achat-revente (marché) : faisable maintenant ; 4b usage de notre argent et rendement : bloquée par : une seule équipe observée (aucun export connu ne la lève)
-- finances : seuil non atteint (résultat hebdo estimé +159 746, la réduction de charges commence sous 0)
+- Finances : capacité d'investissement 1 401 243 (1 semaine de charges gardée), 992 813 avec 2 semaines (règle d'avant le 02/12) — solde − 1 × charges de la semaine (408 430)
 
 ## Bloc 9 — Académie, personnel, entraînement
 

@@ -65,7 +65,8 @@ REQUETES = {
     "gold.bv_exports_state": "select ordre, ecran, pour_quoi, dernier_paris, age_h, statut from gold.bv_exports_state order by ordre",
     "gold.bv_daily_alerts": "select priority, category, alert from gold.bv_daily_alerts order by priority limit 30",
     "gold.bv_finance_health": "select * from gold.bv_finance_health limit 3",  # balance = solde (jamais le budget des achats)
-    "gold.finance_health": "select capacite_invest from gold.finance_health where game = 'basketvibe'",  # 18/11 : capacité = capacite_invest − enchères ouvertes
+    "gold.finance_health": "select capacite_invest, charges_periode, reserve_periodes from gold.finance_health "
+                           "where game = 'basketvibe'",  # 18/11 : capacité = capacite_invest − enchères ouvertes
     "gold.bv_position_summary": "select * from gold.bv_position_summary limit 10",
     # 5i : seules les annonces encore ouvertes (fin à venir ou inconnue) ; le prix est celui de la page exportée
     "gold.bv_market_bargains": "select name, position, ps, price_now, ref_n, ref_reliable, bid_ceiling_resale, resale_margin_p25, "
@@ -949,6 +950,23 @@ def solde_projete(donnees, erreurs, fh, ajoute):
            "gold.bv_finance_projection, gold.bv_finance_health")
 
 
+RESERVE_AVANT, RESERVE_CHANGEE = 2, (dt.date(2026, 12, 2), dt.date(2026, 12, 8))  # règle de l'utilisateur du 02/12
+
+
+def ligne_capacite(donnees, jour, ajoute):
+    """02/12 : la réserve passe de 2 à 1 semaine de charges (core.game_params.reserve_periodes). Pendant la semaine du
+    changement, une ligne 🟩 donne la capacité d'investissement et celle qu'aurait donnée l'ancienne règle. Charges inconnues : rien."""
+    if not RESERVE_CHANGEE[0] <= jour <= RESERVE_CHANGEE[1]:
+        return
+    f = next(iter(lignes_de(donnees, "gold.finance_health")), None)
+    if not f or any(f.get(k) in (None, "") for k in ("capacite_invest", "charges_periode", "reserve_periodes")):
+        return
+    cap, charges, k = float(f["capacite_invest"]), float(f["charges_periode"]), float(f["reserve_periodes"])
+    ajoute(None, 3, f"Finances : capacité d'investissement {montant(cap)} ({montant(k)} semaine de charges gardée), "
+                    f"{montant(cap - (RESERVE_AVANT - k) * charges)} avec 2 semaines (règle d'avant le 02/12)",
+           f"solde − {montant(k)} × charges de la semaine ({montant(charges)})", "gold.finance_health")
+
+
 DISPONIBLES_APRES_VENTE = 9  # L3 (étape 5f, règle de l'utilisateur) : joueurs disponibles qui doivent rester après une vente
 
 
@@ -1487,6 +1505,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         else:
             garder.append(f"finances : seuil non atteint (résultat hebdo estimé +{montant(res)}, la réduction de charges commence sous 0)")
         solde_projete(donnees, erreurs, fh[0], ajoute)
+    ligne_capacite(donnees, jour, ajoute)
     m = manque(donnees, erreurs, "gold.bv_market_bargains", "Marché (enchères)")
     if m:
         ajoute(None, 2, m)
