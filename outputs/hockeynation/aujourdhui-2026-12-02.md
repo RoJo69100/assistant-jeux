@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-02 20:03 -->
+<!-- généré le 2026-12-02 20:09 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 39, 2026-12-02)
 
 Dernière capture il y a moins d'1 h
@@ -24,11 +24,14 @@ Aucun export en retard parmi Roster, pages de match et Scouting.
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
+| HUA | match n° 18 du 2026-12-01 contre Corunna Giants | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | U21 — expérience sans notre choix | match n° 26 du 2026-12-01 contre Dakota Chickens U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | U21 — expérience sans notre choix | match n° 27 du 2026-12-01 contre Oklahoma City Rhinos U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | FRM — expérience sans notre choix | match n° 27 du 2026-12-01 contre Shelton Red Dogs FRM | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | PRO | match n° 27 du 2026-12-01 contre Essen Ravens | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match n° 19 du 2026-12-02 contre Hudson Hawks | Victoire | non mérité, sur 18 matchs | aucune règle concernée |
 | U17 — expérience sans notre choix | match n° 27 du 2026-12-02 contre Rhode Island Thunder U17 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match n° 20 du 2026-12-02 contre Sheffield Shadows | Victoire | mérité, sur 18 matchs | aucune règle concernée |
 | U21 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Sweet Lake City Crusaders | Défaite | mérité, sur 55 matchs | défense en infériorité (but adverse en jeu de puissance) : pour |
 | PRO | match n° 28 du 2026-12-02 contre levice levice | Victoire | mérité, sur 62 matchs | aucune règle concernée |
 | PRO | match n° 1 du 2026-12-02 contre Ticera Rangers | Victoire | mérité, sur 62 matchs | aucune règle concernée |
@@ -40,10 +43,10 @@ Aucun export en retard parmi Roster, pages de match et Scouting.
 | U21 — expérience sans notre choix | match n° 1 du 2026-12-02 contre Sweet Lake City Crusaders | force relative : xG 2.88 contre 4.45 · hasard : écart non décelable · tactique non mesurable | non : xG 2.88 contre 4.45, tirs 30 contre 42 | non : volume contre nous dans 2 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 244 sur 488 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.6–50.8 % contre IC95 49.2–51.4 %) (n = 244 sur 488 équipes-matchs ; D 49.7 % ; V 50.3 %)
-- PK plus bas en défaite : confirmé (n = 235 sur 488 équipes-matchs ; PK D 75.4 % (1035 sup. adverses) ; PK V 87.1 % ; 18 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 244 sur 488 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
+- réalisation, pas volume : confirmé (n = 246 sur 492 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.6–50.8 % contre IC95 49.2–51.4 %) (n = 246 sur 492 équipes-matchs ; D 49.7 % ; V 50.3 %)
+- PK plus bas en défaite : confirmé (n = 236 sur 492 équipes-matchs ; PK D 75.3 % (1037 sup. adverses) ; PK V 87.1 % ; 20 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 246 sur 492 équipes-matchs ; D 87.9 % (IC95 87.1–88.6 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
 Exports à faire aujourd'hui : aucun
