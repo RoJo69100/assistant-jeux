@@ -1,5 +1,9 @@
 # Règles actives (≤ 40 lignes) — remplace `regles-apprises.md` (archivé le 2026-11-03)
 Format : `Quand <déclencheur> → <action vérifiable>`. Classes : `docs/regles/triage.md`. Retirées, corrigées en code et déjà bloquées par un hook : `docs/regles/archive/actives-2026-11-30.md`.
+## Nouvelles (2026-12-02)
+N42. Quand je fais le bloc 1 Hockey Nation → chaque match joué sans page (toutes les 7 équipes, tournoi et Islande compris) et chaque calendrier de plus de 24 h = une ligne Export. Script à corriger (conception).
+N43. Quand je propose un entraînement → comparé au réglage réel (bronze `training-settings`.trainingOn, `coach-pick-order`) lu dans le même tour ; seules les cases qui changent sont proposées.
+N44. Quand je donne des actions à saisir → une page publiée ou un tableau, une ligne par joueur, changements en rouge, tout d'un coup ; jamais de liste en ligne. Hook à écrire (`forme.py`).
 ## Nouvelles (2026-12-01)
 N38. Quand le plan (`aujourdhui.py`) annonce une requête en échec ou « plan non fiable » → je n'affiche aucune ligne de décision, seulement l'erreur ; jamais « absent » ou « aucun » tiré d'une requête expirée. RÉCIDIVE de N28/E6 (erreur 16) : monter dans `CLAUDE.md`, hook à écrire.
 N39. Quand je cite un plafond de revente → comparables du même âge lus dans le même tour ; la case ≤21 ans mêle 16-17 et 19 ans (L-029), jamais relayée telle quelle. RÉCIDIVE de N29.
