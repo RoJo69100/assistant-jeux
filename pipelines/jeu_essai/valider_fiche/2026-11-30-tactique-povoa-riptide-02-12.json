@@ -164,5 +164,13 @@
   }
  },
  "adversaires": [],
- "test": null
+ "test": null,
+ "autres_fiches": [
+  {
+   "fichier": "2026-12-01-tactique-povoa-riptide-02-12.md",
+   "titre": "J14 : Póvoa Riptide (02/12)",
+   "horodatage": "2026-12-01T19:17",
+   "test": null
+  }
+ ]
 }

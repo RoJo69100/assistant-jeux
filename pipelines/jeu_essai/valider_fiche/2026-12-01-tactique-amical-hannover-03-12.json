@@ -267,5 +267,21 @@
   "id": "E5",
   "niveau": "C",
   "source": "déclaré par la fiche (ligne 3)"
- }
+ },
+ "test_attendu": {
+  "id": "E1",
+  "niveau": "A",
+  "deja_saisi": false
+ },
+ "autres_fiches": [
+  {
+   "fichier": "2026-12-01-tactique-amical-hannover-gamblers-03-12.md",
+   "titre": "Amical contre Hannover Gamblers (03/12)",
+   "horodatage": "2026-12-01T10:49",
+   "test": [
+    "E1",
+    "A"
+   ]
+  }
+ ]
 }
