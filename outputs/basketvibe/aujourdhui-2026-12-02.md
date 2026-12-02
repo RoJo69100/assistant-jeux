@@ -1,22 +1,17 @@
-<!-- généré le 2026-12-02 20:22 -->
-## Étape 0 : exporte le Marché
-
-Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste du plan suit.
-
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟥 URGENT | Export | exporte le Marché (toutes les pages) — export de 9 h (capture du 02/12 11:10) — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
-
+<!-- généré le 2026-12-02 23:00 -->
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Composition | saisis et sauvegarde l'écran du match amical contre Juve Caserta Fidenza (04/12) selon la fiche ([outputs/basketvibe/briefs/2026-12-02-tactique-amical-juve-caserta-fidenza-04-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-02-tactique-amical-juve-caserta-fidenza-04-12.md)) — échéance 04/12 07:45 |
-| 🟧 IMPORTANT | Export | exporte la page Personnel — export de 175 h |
-| 🟧 IMPORTANT | Export | exporte le Classement de ma ligue (Tier 3 - League 13) — export de 9 h |
-| 🟧 IMPORTANT | Export | exporte le Classement de la Tier 2 - League 4 — export de 46 h |
-| 🟧 IMPORTANT | Export | exporte le Classement de l'European Premier League — export de 46 h |
-| 🟩 SUIVI | Export | exporte la page du match amical contre Benyo Fighters (02/12) — données de 23,7 h |
+| 🟥 URGENT | Transferts | priorité : plafonds additionnés 2 161 577 > capacité 1 675 393 ; enchéris dans cet ordre (gain attendu) : 1. Paweł Baran (max 712 600), 2. Rashid Al-Zoubi (max 746 880), 3. Alejandro Pozo (max 702 097) ; tiennent ensemble à leur plafond : Paweł Baran, Rashid Al-Zoubi ; chaque enchère gagnée retire son prix de la capacité et baisse les plafonds suivants |
+| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de ligue contre Póvoa Riptide (02/12) — données de 2,2 h |
+| 🟧 IMPORTANT | Transferts | revente : Paweł Baran (SG, 29 ans, note 56,9), enchère max 712 600, à 155 000 (export du Marché de 2 h) ; médiane du poste 965 000, fourchette 540 000 à 2 635 500 ; REVENTE (n'entre pas dans le cinq) : revente nette 890 750 = médiane 965 000 × 0,95 − salaire 26 000 × 1 sem. ; marge 178 150 à l'enchère max, 735 750 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 26 000) ; fin 03/12 15:38 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police |
+| 🟧 IMPORTANT | Transferts | revente : Rashid Al-Zoubi (PG, 25 ans, note 55,9), enchère max 746 880, à 410 000 (export du Marché de 2 h) ; médiane du poste 1 010 000, fourchette 791 000 à 2 467 500 ; REVENTE (n'entre pas dans le cinq) : revente nette 933 600 = médiane 1 010 000 × 0,95 − salaire 25 900 × 1 sem. ; marge 186 720 à l'enchère max, 523 600 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 25 900) ; fin 03/12 14:44 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police |
+| 🟧 IMPORTANT | Transferts | revente : Alejandro Pozo (SF, 29 ans, note 59,6), enchère max 702 097, à 400 000 (export du Marché de 2 h) ; médiane du poste 954 444, fourchette 175 000 à 1 700 000 ; REVENTE (n'entre pas dans le cinq) : revente nette 877 621 = médiane 954 444 × 0,95 − salaire 29 100 × 1 sem. ; marge 175 524 à l'enchère max, 477 621 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 29 100) ; fin 04/12 16:52 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police |
+| 🟧 IMPORTANT | Transferts | pas d'enchère avant le test ; Police : ne pas acheter — tester le potentiel (25 000) : Oleksandr Stepanenko (PF, 17 ans, 197 cm, note 43,7), fin 04/12 15:15 ; taille dans la plage du poste (règle de signature d'académie) ; seul « High » justifie une enchère (au plus 1 test et 25 000 par jour) — proposition seulement (règle 2) |
+| 🟧 IMPORTANT | Export | exporte le Classement de la Tier 2 - League 4 — export de 48 h |
+| 🟧 IMPORTANT | Export | exporte le Classement de l'European Premier League — export de 48 h |
+| 🟩 SUIVI | Transferts | Ventes : aucune à proposer (11 joueurs évalués, en rotation : 9 ; jeune de 16 à 18 ans sans test Low ou Decent : 2) |
 | 🟩 SUIVI | Composition | 🟩 info : Richard fatigue relevé 25,7 le 30/11, ≈ 19,9 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
 | 🟩 SUIVI | Composition | 🟩 info : Bonnet fatigue relevé 27,33 le 30/11, ≈ 21,2 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
 | 🟩 SUIVI | Composition | 🟩 info : Lefebvre fatigue relevé 26,52 le 30/11, ≈ 20,5 au coup d'envoi (2 nuits de récupération) : rien à changer (signalée au-dessus de 22) |
@@ -71,7 +66,143 @@ Test en cours (un seul réglage à la fois) : test E1 niveau A : agressivité 3 
 
 ## Bloc 4 — Transferts
 
-aucune ligne d'achat ni de vente : le Marché est trop ancien (Étape 0 en tête)
+**Table des prix (ventes conclues, par tranche d'âge et palier de note de 5)**
+
+| Âge | Note (dès) | Ventes | Prix bas (p25) | Médian | Prix haut (p75) | Dernière vente |
+|---|---|---|---|---|---|---|
+| ≤21 | 25 | 5 | 1 500 | 1 750 | 2 250 | 27/11 |
+| ≤21 | 30 | 12 | 875 | 7 375 | 55 250 | 30/11 |
+| ≤21 | 35 | 77 | 2 500 | 51 000 | 199 000 | 02/12 |
+| ≤21 | 40 | 136 | 90 000 | 363 000 | 811 250 | 02/12 |
+| ≤21 | 45 | 83 | 535 000 | 1 010 000 | 2 539 031 | 02/12 |
+| ≤21 | 50 | 17 | 1 680 000 | 3 792 730 | 4 800 000 | 28/11 |
+| 22-25 | 30 | 1 | 251 | 251 | 251 | 22/11 |
+| 22-25 | 35 | 9 | 1 | 251 | 1 000 | 02/12 |
+| 22-25 | 40 | 46 | 750 | 5 000 | 34 750 | 30/11 |
+| 22-25 | 45 | 70 | 26 250 | 97 000 | 238 749 | 02/12 |
+| 22-25 | 50 | 45 | 500 000 | 750 000 | 970 000 | 01/12 |
+| 22-25 | 55 | 54 | 1 010 000 | 1 473 675 | 1 889 722 | 01/12 |
+| 22-25 | 60 | 12 | 2 153 286 | 2 567 750 | 2 784 404 | 01/12 |
+| 26-29 | 35 | 13 | 1 | 100 | 1 000 | 30/11 |
+| 26-29 | 40 | 41 | 1 | 1 000 | 11 001 | 28/11 |
+| 26-29 | 45 | 94 | 1 088 | 10 000 | 54 500 | 02/12 |
+| 26-29 | 50 | 108 | 153 750 | 472 500 | 700 000 | 02/12 |
+| 26-29 | 55 | 121 | 770 000 | 1 009 999 | 1 389 150 | 02/12 |
+| 26-29 | 60 | 45 | 1 155 000 | 1 575 000 | 1 994 568 | 30/11 |
+| 30+ | 35 | 4 | 7 687 | 40 125 | 77 500 | 17/11 |
+| 30+ | 40 | 9 | 251 | 751 | 1 000 | 27/11 |
+| 30+ | 45 | 54 | 316 | 10 000 | 25 000 | 01/12 |
+| 30+ | 50 | 27 | 25 625 | 61 000 | 86 500 | 01/12 |
+
+**Qui acheter (annonces du Marché qui se terminent dans les 24 h)**
+
+| Nom | Poste | Âge | Note | Prix actuel | Médiane de la case | Plafond | Fin | Gain pour mon cinq | Achetable |
+|---|---|---|---|---|---|---|---|---|---|
+| Jin-ho Hwang | PF | 25 | 58,8 | 1 111 111 | 1 473 675 | 1 473 675 | dans 0,1 h | -0,9 | oui |
+| Danai Wannasiri | PF | 25 | 59,0 | 1 178 691 | 1 473 675 | 1 473 675 | dans 0,3 h | +2,8 | oui |
+| Isaac Fernandez | SG | 23 | 46,3 | 20 000 | 97 000 | 97 000 | dans 0,6 h | -11,0 | oui |
+| Yong-jun Dahan | SG | 28 | 43,3 | 0 | 1 000 | 1 000 | dans 0,9 h | -13,2 | oui |
+| Hugo Zavala | C | 25 | 57,4 | 2 817 187 | 1 473 675 | 1 473 675 | dans 1,1 h | +3,6 | non (prix au-dessus de la médiane de la case) |
+| Nikoloz Kakabadze | C | 30 | 46,9 | 125 000 | 10 000 | 10 000 | dans 1,4 h | -12,3 | non (prix au-dessus de la médiane de la case) |
+| Elmārs Eglītis | SF | 23 | 51,8 | 875 000 | 750 000 | 750 000 | dans 1,5 h | -9,1 | non (prix au-dessus de la médiane de la case) |
+| Filip Crnčević | SG | 28 | 53,6 | 600 000 | 472 500 | 472 500 | dans 1,5 h | -3,1 | non (prix au-dessus de la médiane de la case) |
+| Clément Leroy | SG | 29 | 49,5 | 5 000 | 10 000 | 10 000 | dans 2,2 h | -6,6 | oui |
+| Horst Zimmermann | PF | 25 | 42,6 | 100 000 | 5 000 | 5 000 | dans 2,3 h | -16,8 | non (prix au-dessus de la médiane de la case) |
+| Slobodan Ivanović | PG | 24 | 40,5 | 1 000 | 5 000 | 5 000 | dans 2,6 h | -16,9 | oui |
+| Feliciano Ferrari | SF | 30 | 37,4 | 10 000 | 40 125 | 40 125 | dans 4,7 h | -21,2 | non (case peu fiable : 4 ventes) |
+| Mees Berg | SG | 23 | 45,1 | 79 000 | 97 000 | 97 000 | dans 5,6 h | -15,7 | oui |
+| Viktor Gavrilović | SG | 17 | 37,0 | 25 000 | 51 000 | 51 000 | dans 5,6 h | -20,1 | oui |
+| Borislav Trajković | C | 22 | 46,1 | 300 000 | 97 000 | 97 000 | dans 6,0 h | -8,1 | non (prix au-dessus de la médiane de la case) |
+| Edgar Amador | C | 29 | 46,8 | 200 000 | 10 000 | 10 000 | dans 6,7 h | -6,9 | non (prix au-dessus de la médiane de la case) |
+| Narcyz Witkowski | SG | 17 | 51,2 | 4 444 444 | 3 792 730 | 1 675 393 | dans 9,0 h | -6,3 | non (prix au-dessus de la médiane de la case) |
+| Nenad Babić | PG | 27 | 61,0 | 1 870 000 | 1 575 000 | 1 575 000 | dans 9,3 h | +4,3 | non (prix au-dessus de la médiane de la case) |
+| Vinko Horvat | PF | 28 | 56,4 | 1 500 000 | 1 009 999 | 1 009 999 | dans 9,3 h | -3,4 | non (prix au-dessus de la médiane de la case) |
+| Zoran Franić | SF | 24 | 59,2 | 2 900 000 | 1 473 675 | 1 473 675 | dans 9,3 h | -1,9 | non (prix au-dessus de la médiane de la case) |
+| Denis Cindrić | C | 25 | 54,6 | 2 300 000 | 750 000 | 750 000 | dans 9,3 h | +0,5 | non (prix au-dessus de la médiane de la case) |
+| Aivis Ozoliņš | C | 26 | 55,9 | 2 550 000 | 1 009 999 | 1 009 999 | dans 9,8 h | +2,1 | non (prix au-dessus de la médiane de la case) |
+| Idan Katz | PG | 17 | 40,8 | 130 000 | 363 000 | 363 000 | dans 10,2 h | -16,3 | oui |
+| Metodija Zafirov | SF | 17 | 39,8 | 950 000 | 51 000 | 51 000 | dans 10,3 h | -17,2 | non (prix au-dessus de la médiane de la case) |
+| Idan Chowdhury | PF | 25 | 45,1 | 100 000 | 97 000 | 97 000 | dans 10,3 h | -14,2 | non (prix au-dessus de la médiane de la case) |
+| Hiroshi Lim | SG | 23 | 43,7 | 85 000 | 5 000 | 5 000 | dans 10,3 h | -12,1 | non (prix au-dessus de la médiane de la case) |
+| Sasho Pavlov | PF | 16 | 37,4 | 950 000 | 51 000 | 51 000 | dans 10,3 h | -20,0 | non (prix au-dessus de la médiane de la case) |
+| Yusuke Nguyen | C | 20 | 41,2 | 80 000 | 363 000 | 363 000 | dans 10,3 h | -12,7 | oui |
+| Oiva Lehtinen | PF | 18 | 36,5 | 500 000 | 51 000 | 51 000 | dans 11,1 h | -20,5 | non (prix au-dessus de la médiane de la case) |
+| Carlo Moretti | C | 17 | 40,5 | 375 000 | 363 000 | 363 000 | dans 11,7 h | -13,3 | non (prix au-dessus de la médiane de la case) |
+| Anatoliy Marchenko | SF | 26 | 46,5 | 1 | 10 000 | 10 000 | dans 11,9 h | -14,6 | oui |
+| Andriy Marchenko | C | 24 | 46,7 | 1 | 97 000 | 97 000 | dans 11,9 h | -7,5 | oui |
+| Marko Janković | PF | 27 | 45,6 | 500 000 | 10 000 | 10 000 | dans 12,0 h | -13,8 | non (prix au-dessus de la médiane de la case) |
+| Nestor Moroz | SG | 30 | 49,2 | 1 | 10 000 | 10 000 | dans 12,0 h | -7,7 | oui |
+| Germán Morales | PG | 26 | 43,1 | 1 | 1 000 | 1 000 | dans 12,2 h | -14,3 | oui |
+| Padraig Power | PF | 28 | 41,3 | 1 | 1 000 | 1 000 | dans 12,6 h | -12,7 | oui |
+| Dániel Rácz | PG | 26 | 56,9 | 1 699 999 | 1 009 999 | 1 009 999 | dans 12,6 h | -0,2 | non (prix au-dessus de la médiane de la case) |
+| Patrik Klarić | PG | 30 | 42,8 | 0 | 751 | 751 | dans 13,1 h | -14,7 | oui |
+| Vadym Savchenko | PF | 30 | 41,8 | 100 | 751 | 751 | dans 14,4 h | -17,4 | oui |
+| Carmine Armani | SF | 19 | 41,8 | 500 000 | 363 000 | 363 000 | dans 14,7 h | -18,8 | non (prix au-dessus de la médiane de la case) |
+| Jan Hess | C | 23 | 44,6 | 300 000 | 5 000 | 5 000 | dans 15,0 h | -14,8 | non (prix au-dessus de la médiane de la case) |
+| Alexis Vlachos | C | 20 | 51,1 | 1 850 000 | 3 792 730 | 1 675 393 | dans 15,0 h | -2,7 | non (au-dessus de la capacité restante) |
+| Leon Bader | C | 17 | 41,0 | 500 000 | 363 000 | 363 000 | dans 15,1 h | -18,2 | non (prix au-dessus de la médiane de la case) |
+| António Barbosa | PF | 26 | 61,2 | 2 250 000 | 1 575 000 | 1 575 000 | dans 15,4 h | +1,0 | non (prix au-dessus de la médiane de la case) |
+| Talgat Abayev | PG | 28 | 53,3 | 0 | 472 500 | 472 500 | dans 15,5 h | -4,2 | oui |
+| Enzo Dias | PF | 23 | 44,6 | 0 | 5 000 | 5 000 | dans 15,5 h | -15,6 | oui |
+| Eduardo Mendes | C | 27 | 48,4 | 0 | 10 000 | 10 000 | dans 15,5 h | -5,3 | oui |
+| Emmanuel Lazaro | PG | 24 | 56,2 | 710 000 | 1 473 675 | 1 473 675 | dans 15,6 h | -0,8 | oui |
+| Rashid Al-Zoubi | PG | 25 | 55,9 | 410 000 | 1 473 675 | 1 473 675 | dans 15,7 h | -1,2 | oui |
+| Meir Naeem | C | 28 | 43,3 | 2 | 1 000 | 1 000 | dans 15,8 h | -10,7 | oui |
+| Paweł Baran | SG | 29 | 56,9 | 155 000 | 1 009 999 | 1 009 999 | dans 16,6 h | 0,0 | oui |
+| Sebastián Cejas | C | 28 | 41,5 | 0 | 1 000 | 1 000 | dans 16,7 h | -12,5 | oui |
+| Greg Kemp | PF | 25 | 44,0 | 1 | 5 000 | 5 000 | dans 17,0 h | -15,7 | oui |
+| Gabriel Balmes | PF | 20 | 51,7 | 2 400 000 | 3 792 730 | 1 675 393 | dans 17,1 h | -7,7 | non (au-dessus de la capacité restante) |
+| Rayan Bonnet | SG | 29 | 61,3 | 1 000 000 | 1 575 000 | 1 575 000 | dans 17,2 h | +4,7 | oui |
+| Federico Costa | PF | 23 | 42,4 | 49 999 | 5 000 | 5 000 | dans 17,8 h | -16,9 | non (prix au-dessus de la médiane de la case) |
+| Faustino Segura | C | 25 | 55,5 | 1 250 000 | 1 473 675 | 1 473 675 | dans 19,4 h | +1,6 | oui |
+| Paul Hofmann | SG | 27 | 51,3 | 550 000 | 472 500 | 472 500 | dans 19,5 h | -5,2 | non (prix au-dessus de la médiane de la case) |
+| Daniel Bronowski | C | 28 | 55,6 | 899 999 | 1 009 999 | 1 009 999 | dans 19,9 h | +1,9 | oui |
+| Alfonsas Daukša | PF | 29 | 56,9 | 1 500 000 | 1 009 999 | 1 009 999 | dans 20,1 h | -2,4 | non (prix au-dessus de la médiane de la case) |
+| Kazimierz Drozd | SG | 28 | 60,8 | 1 000 023 | 1 575 000 | 1 575 000 | dans 20,3 h | +4,0 | oui |
+| Kaan Kurt | SG | 25 | 59,2 | 1 725 000 | 1 473 675 | 1 473 675 | dans 20,4 h | +2,5 | non (prix au-dessus de la médiane de la case) |
+| Grzegorz Kubiak | PG | 16 | 51,9 | 20 000 000 | 3 792 730 | 1 675 393 | dans 20,6 h | -5,6 | non (prix au-dessus de la médiane de la case) |
+| Umut Sarı | C | 26 | 59,1 | 1 423 275 | 1 009 999 | 1 009 999 | dans 20,8 h | +5,3 | non (prix au-dessus de la médiane de la case) |
+| Lucjan Wiśniewski | SF | 28 | 62,1 | 1 500 000 | 1 575 000 | 1 575 000 | dans 22,4 h | +1,4 | oui |
+| Algot Pettersson | SF | 31 | 49,5 | 0 | 10 000 | 10 000 | dans 22,6 h | -11,6 | oui |
+| Lloyd Hamilton | SG | 17 | 40,7 | 185 000 | 363 000 | 363 000 | dans 22,9 h | -16,4 | oui |
+| Tae-hoon Choi | PF | 17 | 40,6 | 390 000 | 363 000 | 363 000 | dans 22,9 h | -16,9 | non (prix au-dessus de la médiane de la case) |
+| Luca Monti | SG | 20 | 48,0 | 250 000 | 1 010 000 | 1 010 000 | dans 22,9 h | -8,9 | oui |
+| Juliusz Żebrowski | SF | 27 | 40,3 | 100 000 | 1 000 | 1 000 | dans 23,2 h | -17,9 | non (prix au-dessus de la médiane de la case) |
+| Baldomero Roldán | PG | 26 | 42,7 | 50 000 | 1 000 | 1 000 | dans 23,9 h | -14,7 | non (prix au-dessus de la médiane de la case) |
+
+**Offres et ventes du jour (mêmes lignes que l'état par événement)**
+
+- priorité : plafonds additionnés 2 161 577 > capacité 1 675 393 ; enchéris dans cet ordre (gain attendu) : 1. Paweł Baran (max 712 600), 2. Rashid Al-Zoubi (max 746 880), 3. Alejandro Pozo (max 702 097) ; tiennent ensemble à leur plafond : Paweł Baran, Rashid Al-Zoubi ; chaque enchère gagnée retire son prix de la capacité et baisse les plafonds suivants
+- Ventes : aucune à proposer (11 joueurs évalués, en rotation : 9 ; jeune de 16 à 18 ans sans test Low ou Decent : 2)
+- revente : Paweł Baran (SG, 29 ans, note 56,9), enchère max 712 600, à 155 000 (export du Marché de 2 h) ; médiane du poste 965 000, fourchette 540 000 à 2 635 500 ; REVENTE (n'entre pas dans le cinq) : revente nette 890 750 = médiane 965 000 × 0,95 − salaire 26 000 × 1 sem. ; marge 178 150 à l'enchère max, 735 750 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 26 000) ; fin 03/12 15:38 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police
+- revente : Rashid Al-Zoubi (PG, 25 ans, note 55,9), enchère max 746 880, à 410 000 (export du Marché de 2 h) ; médiane du poste 1 010 000, fourchette 791 000 à 2 467 500 ; REVENTE (n'entre pas dans le cinq) : revente nette 933 600 = médiane 1 010 000 × 0,95 − salaire 25 900 × 1 sem. ; marge 186 720 à l'enchère max, 523 600 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 25 900) ; fin 03/12 14:44 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police
+- revente : Alejandro Pozo (SF, 29 ans, note 59,6), enchère max 702 097, à 400 000 (export du Marché de 2 h) ; médiane du poste 954 444, fourchette 175 000 à 1 700 000 ; REVENTE (n'entre pas dans le cinq) : revente nette 877 621 = médiane 954 444 × 0,95 − salaire 29 100 × 1 sem. ; marge 175 524 à l'enchère max, 477 621 au prix actuel ; max = min(revente nette / 1,25, capacité 1 675 393 − salaire 29 100) ; fin 04/12 16:52 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police
+- pas d'enchère avant le test ; Police : ne pas acheter — tester le potentiel (25 000) : Oleksandr Stepanenko (PF, 17 ans, 197 cm, note 43,7), fin 04/12 15:15 ; taille dans la plage du poste (règle de signature d'académie) ; seul « High » justifie une enchère (au plus 1 test et 25 000 par jour) — proposition seulement (règle 2)
+
+**Qui vendre (joueurs vendables et s'ils sont nécessaires)**
+
+| Nom | Poste | Âge | Note | Salaire hebdomadaire | Rang au poste | Minutes (4 derniers matchs de ligue) | Remplaçant | Écart de force | Prix attendu (médiane de la case) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Léo Lefebvre | PF | 29 | 63,3 | 32 322 | 1 (C) | 36,0 | Hadrien Gimenez | 4,1 | 1 575 000 | nécessaire (écart de force 4,1 supérieur à la tolérance 1,0) |
+| Hadrien Gimenez | SF | 26 | 60,5 | 29 159 | 1 (SG) | 30,0 | Oscar Richard | 4,3 | 1 575 000 | nécessaire (écart de force 4,3 supérieur à la tolérance 1,0) |
+| Oscar Richard | PG | 25 | 57,0 | 25 605 | 2 (PG) | 36,0 | Étienne Bourdon | 4,5 | 1 473 675 | nécessaire (écart de force 4,5 supérieur à la tolérance 1,0) |
+| Étienne Bourdon | SF | 16 | 52,5 | 22 954 | 5 (SG) | 18,0 | Thibault Bonnet | 0,4 | 3 792 730 | police d'abord (prix attendu au-dessus de 250 000) |
+| Armand Fournier | C | 28 | 52,8 | 22 846 | 3 (C) | 36,0 | Oscar Richard | 2,1 | 472 500 | nécessaire (écart de force 2,1 supérieur à la tolérance 1,0) |
+| Thibault Bonnet | SG | 26 | 52,3 | 21 187 | 3 (SG) | 36,0 | Naël Boyer | 4,2 | 472 500 | nécessaire (écart de force 4,2 supérieur à la tolérance 1,0) |
+| Maël Bernard | C | 18 | 49,3 | 19 655 | 5 (PF) | 21,0 | Étienne Bourdon | 0,3 | 1 010 000 | police d'abord (prix attendu au-dessus de 250 000) |
+| Naël Boyer | PG | 20 | 49,0 | 19 361 | 6 (PG) | 12,0 | Nolan Baron | 3,4 | 1 010 000 | nécessaire (écart de force 3,4 supérieur à la tolérance 1,0) |
+| Noé Legrand | PF | 23 | 50,2 | 19 227 | 4 (C) | 15,0 | Maël Bernard | 0,9 | 750 000 | police d'abord (prix attendu au-dessus de 250 000) |
+| Nolan Baron | PG | 17 | 45,6 | 17 135 | 8 (PG) | 0,0 | Noé Legrand | 2,3 | 1 010 000 | nécessaire (écart de force 2,3 supérieur à la tolérance 1,0) |
+| Sacha Leclerc | SG | 17 | 43,4 | 15 114 | 10 (SG) | 0,0 | Nolan Baron | 1,5 | 363 000 | nécessaire (écart de force 1,5 supérieur à la tolérance 1,0) |
+
+**Enchères, achats et ventes déjà proposés**
+
+- Acheter un SG de note ≥ 53,3 : Rayan Bonnet (PS 61.3) : 1 000 000 à l'export, fin 03/12, plafond de besoin 1 575 000, à valider ; Kazimierz Drozd (PS 60.8) : 1 000 023 à l'export, fin 03/12, plafond de besoin 1 575 000, à valider ; Miguel Navarro (PS 58.4) : 900 000 à l'export, fin 04/12, plafond de besoin 1 009 999, à valider — poste SG : profondeur 2, PS moyen 47.9 ; plafond de besoin = médiane des prix de la tranche de PS et d'âge (comparables de même âge) ; somme des plafonds 4 159 999 > capacité restante 1 675 393 : une enchère à la fois, dans cet ordre ; page du Marché de 2 h : le prix a pu monter ; fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond
+- Vendre Étienne Bourdon : police d'abord : python pipelines/dossier.py basketvibe vente
+- Enchère sur Paweł Baran (SG, PS 56.9) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 03/12 ; page du Marché de 2 h : le prix a pu monter
+- Enchère sur Rashid Al-Zoubi (PG, PS 55.9) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 03/12 ; page du Marché de 2 h : le prix a pu monter
+- Enchère sur Yamil Miranda (SG, PS 50) : police d'abord : python pipelines/dossier.py basketvibe achat — fin 04/12 ; page du Marché de 2 h : le prix a pu monter
+
 
 ## Bloc 5 — Les meilleurs et les failles du jeu
 
@@ -79,7 +210,7 @@ carte de faisabilité du 10/11 : 3a force du club et victoires : faisable mainte
 
 ## Bloc 6 — Match Engine
 
-matchs ajoutés : 0 (ligue 0, amical 0 ; autres clubs 0) · 577 en base · étude à jour au 02/12, 0 de nos matchs pas encore étudiés ; 0 d'autres clubs
+matchs ajoutés : 0 (ligue 0, amical 0 ; autres clubs 0) · 578 en base · étude à jour au 02/12, 0 de nos matchs pas encore étudiés ; 0 d'autres clubs
 Confirmé (étude du 02/12) : Deux points → éval/min (par +10 pts) aux trois postes : arrières +0,031 [+0,011 ; +0,048] (129 joueurs / 236 matchs), ailiers +0,038 [+0,013 ; +0,062] (73 / 231), intérieurs +0,043 [+0,024 ; +0,062] (155 / 240) ; Athlétisme des ailiers +0,033 éval/min [+0,009 ; +0,064] (73 / 231) ; rebond des intérieurs +0,029 [+0,003 ; +0,052] (155 / 240) ; Baisse de production au Q4 : −0,110 éval/min [−0,144 ; −0,077] (699 joueurs-matchs / 228 matchs)
 Nouveau (étude du 02/12) : Focus Intense sur un joueur adverse : −8,80 pts/36 [−13,36 ; −4,55] (11 joueurs-matchs / 8 matchs, nos matchs) ; Focus Light : +4,87 pts de part des tirs [+2,37 ; +8,25] (18 / 8) ; Équipes qui jouent leurs 5 titulaires 48 min : baisse au Q4 −0,073 éval/min [−0,137 ; −0,006] (230 / 46)
 Pour comprendre le Match Engine, j'ai besoin de : exporte la page Effectif (roster) de chaque club de notre ligue et des autres ligues suivies, parce que l'étude A n'a les compétences que de 357 joueurs sur 782 (silver.bv_club_roster : 926 lignes, 6 jours) et que 1 172 des 3 801 relevés sont postérieurs au match.
@@ -93,7 +224,7 @@ aucune défaite de ligue ou de coupe non analysée
 ## Bloc 8 — Économie
 
 carte de faisabilité du 10/11 : 2 prix : PS et âge : faisable maintenant ; 2 prix : poste : dans 334 jours ; 4a rendement d'un achat-revente (marché) : faisable maintenant ; 4b usage de notre argent et rendement : bloquée par : une seule équipe observée (aucun export connu ne la lève)
-- Finances : capacité d'investissement 1 419 393 (1 semaine de charges gardée), 1 010 963 avec 2 semaines (règle d'avant le 02/12) — solde − 1 × charges de la semaine (408 430)
+- Finances : capacité d'investissement 1 675 393 (1 semaine de charges gardée), 1 266 963 avec 2 semaines (règle d'avant le 02/12) — solde − 1 × charges de la semaine (408 430)
 
 ## Bloc 9 — Académie, personnel, entraînement
 

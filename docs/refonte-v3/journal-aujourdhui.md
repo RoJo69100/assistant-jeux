@@ -58,6 +58,7 @@ Constat avant le branchement : `basketvibe-aujourdhui` ne citait pas `pipelines/
 | Jour | Verdict | Il manquait | En trop | Faux |
 |---|---|---|---|---|
 | 2026-11-30 | plan mauvais : fiches écrites sur données périmées. | une règle d'arrêt tant que Roster et J12 manquent ; l'export Roster dans la liste. | deux agents tactiques lancés sans les exports ; classements et historique (72 h) devant le Roster. | « agent à lancer » pour Cordoba (la fiche existe) ; Bonnet 13,5 (la fiche calcule 19,5). |
+| 2026-12-02 | « sinon c'est bien » | l'export Finances dans la liste des exports réclamés. | achats proposés : « pk prendre un vieux, Bonnet est très fort, pas nécessaire » ; « on a déjà deux PG, pourquoi faire ça ??? » | cibles Baran / Gil / Al-Zoubi : comparées à Bonnet (3e SG) et à Richard au lieu du meilleur au poste ; « gain 2,2 / 3,0 » alors que 55 et 55,8 < 57 (table « Gain pour mon cinq » : 0,0 / −2,0 / −1,2). |
 
 ### Rejets de hooks pendant la Porte
 | Jour | Hook | Ligne rejetée | Correction |
@@ -2062,3 +2063,9 @@ HEAD dans origin/main : oui
 | 2026-12-02 20:03 | hockeynation temps 2 (2026-12-02) | 26.2 | 10 |
 | 2026-12-02 20:09 | hockeynation temps 2 (2026-12-02) | 19.1 | 10 |
 | 2026-12-02 20:19 | hockeynation temps 2 (2026-12-02) | 16.2 | 10 |
+| 2026-12-02 20:53 | aujourd'hui | 125.1 | 66 |
+| 2026-12-02 20:56 | aujourd'hui | 179.5 | 66 |
+| 2026-12-02 20:59 | aujourd'hui | 96.5 | 66 |
+| 2026-12-02 21:02 | aujourd'hui | 115.6 | 66 |
+| 2026-12-02 21:05 | aujourd'hui | 100.2 | 66 |
+| 2026-12-02 23:00 | aujourd'hui | 102.9 | 66 |

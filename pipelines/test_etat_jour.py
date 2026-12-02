@@ -1056,7 +1056,7 @@ def cas_plan_19_11():
     gain = ["f2", "Tom Gain", "SG", 24, 50, 100000, "2026-11-20T10:00:00", 10000, None, "SG", 58.1]
     ann = (ANN + ["height_cm", "best_slot", "best_fit"], [fontana, gain])
     cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
-    r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), O, 600000)
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), dict(O, motif_achat=["amélioration", "jeune", "revente"]), 600000)
     yield "Fontana (ajustement SG 51,7 < titulaire 56,1) : pas d'amélioration, seulement « revente » (25/11) ; Tom Gain (+2,0) → amélioration", \
         sorted((x["nom"], x["type"]) for x in r["offres"]) == [("Fontana", "revente"), ("Tom Gain", "amélioration")]
     t = ej.texte_transfert(next(x for x in r["offres"] if x["type"] == "amélioration"), O)
@@ -1128,10 +1128,10 @@ def cas_motif_achat():
     yield "motif : 17 ans testé Decent, prix haut → aucun motif", ej.motif_achat(O, age=17, potentiel="decent", prix=900000, case=case, salaire=28400, capacite=955391) is None
     x = ej.plafond_revente(case, 955391, 28400, O)
     yield "plafond de revente = (1 010 000 × 0,95 − 28 400) / 1,25 = 744 880", round(x) == 744880
-    yield "motif : prix 39 000 ≤ plafond → revente", ej.motif_achat(O, gain_fit=-1.4, age=27, prix=39000, case=case, salaire=28400, capacite=955391) == "revente"
+    yield "motif : prix 39 000 ≤ plafond → revente", ej.motif_achat(dict(O, motif_achat=["amélioration", "jeune", "revente"]), gain_fit=-1.4, age=27, prix=39000, case=case, salaire=28400, capacite=955391) == "revente"
     yield "motif : prix 744 881 > plafond → aucun motif", ej.motif_achat(O, age=27, prix=744881, case=case, salaire=28400, capacite=955391) is None
     yield "motif : case de 2 ventes → pas de revente", ej.motif_achat(O, age=27, prix=1000, case=dict(case, n=2), salaire=28400, capacite=955391) is None
-    yield "yaml : motif_achat liste les trois motifs, sans banc", O.get("motif_achat") == ["amélioration", "jeune", "revente"]
+    yield "yaml : motif_achat sans banc ni revente (02/12)", O.get("motif_achat") == ["amélioration", "jeune"]
     # Cinq du 25/11 : Lefebvre (PF naturel) joue C, Fournier (C naturel) joue PF ; un C à 55,5 ne bat pas Lefebvre (63,2) au C
     fits = {("ri", "PG"): ("Richard", 56.8, "PG"), ("ri", "SG"): ("Richard", 56.3, "PG"), ("bo", "SG"): ("Bonnet", 52.1, "SG"),
             ("bo", "PG"): ("Bonnet", 51.8, "SG"), ("gi", "SF"): ("Gimenez", 60.3, "SF"), ("gi", "SG"): ("Gimenez", 60.7, "SF"),
@@ -1182,7 +1182,35 @@ def cas_passage_30_11():
     yield "30/11 : entraînement « rien à ressaisir » → plus une action", action_e is False
 
 
-CAS = [cas_passage_30_11, cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+def cas_battre_le_meilleur():
+    """02/12 (utilisateur) : une amélioration doit battre de gain_ajustement_min le MEILLEUR de l'effectif au poste, pas le titulaire
+    le plus utilisé ni via un glissement du cinq (Baran SG 56,5 contre Bonnet 52,3 alors que Gimenez vaut 60,5 au SG)."""
+    d = marche(**_plan_19())
+    cols, fit = d["slot_fit"]
+    d = dict(d, slot_fit=(cols, fit + [["durand", "Léo Durand", "SF", "SG", 60.0]]))
+    cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
+    ann = lambda f: (ANN + ["height_cm", "best_slot", "best_fit"], [["f2", "Tom Gain", "SG", 24, 50, 100000, "2026-11-20T10:00:00", 10000, None, "SG", f]])  # noqa: E731
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann(58.1), prix_cases_poste=cas), O, 600000)
+    yield "02/12 : SG 58,1 bat Bonnet (56,1) mais pas Durand (60,0 au SG) → pas d'amélioration", \
+        not [x for x in r["offres"] if x["type"] == "amélioration"]
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann(61.5), prix_cases_poste=cas), O, 600000)
+    a = [x for x in r["offres"] if x["type"] == "amélioration"]
+    yield "02/12 : SG 61,5 bat le meilleur (Durand 60,0) de 1,5 → amélioration nommée contre Durand", \
+        len(a) == 1 and a[0]["faible"] == "Léo Durand" and round(a[0]["gain_fit"], 1) == 1.5
+
+
+def cas_sans_revente():
+    """02/12 (utilisateur) : « la revente je m'en fous » : motif_achat sans « revente » → aucune ligne de revente."""
+    d = marche(**_plan_19())
+    fontana = ["f1", "Fontana", "SG", 24, 52, 100000, "2026-11-20T10:00:00", 10000, None, "SG", 51.7]
+    ann = (ANN + ["height_cm", "best_slot", "best_fit"], [fontana])
+    cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), dict(O, motif_achat=["amélioration", "jeune"]), 600000)
+    yield "02/12 : motif_achat sans revente → Fontana n'est plus proposé", r["offres"] == []
+    yield "02/12 : yaml BasketVibe sans revente", "revente" not in O.get("motif_achat", [])
+
+
+CAS = [cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":
