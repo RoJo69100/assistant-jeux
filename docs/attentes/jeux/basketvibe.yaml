@@ -106,7 +106,7 @@ offres:
   # 25/11, règle de l'utilisateur (etat_jour.motif_achat) : un achat n'est proposé que s'il entre dans le cinq (gain_ajustement_min
   # sur notre TITULAIRE), si c'est un jeune à potentiel (jeune_age_*, test High) ou pour une revente à prix très bas, étiquetée
   # « revente » avec sa marge. Le gain sur notre n°2 (« gain de banc ») n'est plus un motif d'achat.
-  motif_achat: [amélioration, jeune, revente]
+  motif_achat: [amélioration, jeune]   # 02/12 (utilisateur) : plus de revente ; but = meilleure compo, jeunes qui montent, victoires
   taxe_vente: 0.05                    # le vendeur reçoit 95 % (basketvibe-transferts, 01-vendre)
   revente_semaines: 1                 # semaines de salaire payées avant la revente (hypothèse, à valider)
   minutes_hors_rotation: 6

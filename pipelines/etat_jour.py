@@ -704,7 +704,7 @@ def motif_achat(o, gain_fit=None, age=None, potentiel=None, prix=None, case=None
         return "amélioration"
     if age is not None and int(o["jeune_age_min"]) <= int(age) <= int(o["jeune_age_max"]) and potentiel == "high":
         return "jeune"
-    if case is not None and int(float(case["n"])) >= int(o["case_min_ventes"]) and prix is not None:
+    if "revente" in o.get("motif_achat", ["revente"]) and case is not None and int(float(case["n"])) >= int(o["case_min_ventes"]) and prix is not None:
         x = plafond_revente(case, capacite, salaire, o)
         if x is not None and x > 0 and float(prix) <= x:
             return "revente"
