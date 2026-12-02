@@ -445,3 +445,36 @@ aucune fiche : lance l'agent tactique
 - **Suite (~21:15)** : critères `sql` écrits pour 14 des 16 (D-2, 5, 6, 7, 16, 27, 34, 39, 49, 60, 62, 66, 81, 132) ; requêtes testées par le connecteur avant écriture. Effet mesuré pour 5 (eFG% adverse ≤ 46,0), 66 (tov < 20), 132 (2P% adverse ≤ 45,5, seuil de confirmation) ; conformité (écarts = 0) pour les autres. Non réécrits : D-18 (fiche du brief non en base), D-69 (entraînement de Dang et Albano invisible avant le relevé du 13/11 : donnée absente). Parties non mesurées : D-6 (Lefebvre selon la forme), D-27 (solde après le 26/10).
 - **Évaluation** : 7 confirmés (2, 6, 7, 27, 62, 66, 81), 5 contredits (5 : 51,35 ; 16 : 15 lignes < 30 min ; 34 : amical du 27/10 sans agressivité saisie ; 39 : 1 écart ; 132 : 66,0). D-49 et D-60 refusés par le pare-feu Cloudflare de l'accès HTTPS (403) ; lus par le connecteur : 1 et 2 écarts (contredits dès que l'évaluateur pourra les lire ; non écrits). `learn.outcome` : 16 → 28 (16 confirmed, 12 contradicted) ; `gold.decisions_a_evaluer` : 2 (D-49, D-60).
 - **Correctif** : `evaluer_decisions.py` (`mesure_sure`) ; un 403 laissait sortir le script avant les décisions suivantes. `test_evaluer.py` : 38/38.
+
+## Étape 1b — fiche d'amical générée par le code (2026-12-02 ~18:30 Paris)
+- **Voie courte** (plan de l'utilisateur, 4 choix du 02/12 : poste naturel + voisin ; titulaires = top 5 minutes de ligue, pris en dernier ; faits d'expérience d'avant la fin de la précédente ignorés). Commits : 0ffabf2 (E5), bfe25fd (générateur), db07cb1 (validateur jamais appelé au passage), 8178500 (passage).
+- **E5** : registre réel E5 B (BG Bangers 19/11), E5 A (Saile 28/11), E5 A (LA TreePlanter 29/11), écrits pendant E1 → E5 était à 3/3 et le code passait à E2 après E1. Désormais E5 0/3 ; avec Cordoba (01/12, cran 2) déclaré E1 A (4e vérifié), le test suivant est **E5 niveau A** (réglage neutre, mêmes écrans qu'E1 A), jamais C.
+- **Défaut de l'étape 1a trouvé** : `valider_fiches` exigeait `type == "match"`, clé absente des entrées réelles de `agents_a_lancer` → aucune fiche validée au passage. Corrigé (type, genre, clé portés par l'entrée), cas de régression.
+- **Contrôle du 02/12 17:40 (réel)** : `fiche_amical_basketvibe.py 2026-12-02 juve-caserta-fidenza-04-12` → « Étape 0 : exporte la page de l'amical Benyo Fighters (02/12) » (`gold.bv_etat_match.page_paris` vide).
+- **Limite** : `silver.bv_player_daily` garde une capture par jour (30/11 : celle de 21:47, pas celle de 11:49) ; une fiche générée avant cette capture a forme et fatigue « inconnues ». `gold.bv_slot_fit` (taille par emplacement) n'a pas d'historique : valeur du jour figée dans les fixtures.
+
+### Comparaison case par case avec les fiches existantes (fixtures `pipelines/jeu_essai/fiche_amical/`)
+**Cordoba Knicks (01/12)** — ancienne : `2026-11-29-…-cordoba-knicks-01-12.md` ; générée : 30/11 13:32.
+- Le 29/11 à 21:00 : **aucune fiche** (porte : page de LA TreePlanter capturée le 30/11 11:46).
+- Durand absent (effectif du 30/11 : 11 joueurs) : écran 2 à 11 lignes au lieu de 12 ; vérification « Durand absent » supprimée.
+- Q1-Q2 SG Leclerc → Boyer ; Q2 SF Bourdon → Leclerc ; Q3 PG Boyer → Baron ; Q4 PG Baron → Boyer, SG Boyer → Leclerc, SF Gimenez → Bourdon : jeunes maximisés, 15 emplacements sur 20 (Boyer 36 au lieu de 24) grâce aux postes voisins (Boyer SG, Leclerc SF).
+- Q3 PF Fournier (C hors poste) → Legrand (PF, 23 ans) ; Q4 PF Legrand → Lefebvre (poste de l'effectif avant voisin) : Gimenez 12 → 0, Fournier 24 → 12, Lefebvre 0 → 12.
+- Prol. Boyer, Richard, Gimenez, Lefebvre, Fournier → Richard, Bonnet, Gimenez, Lefebvre, Fournier : d'abord ceux qui ont joué le moins de quarts (au-delà de 36 min, M§5.7).
+- « À exporter » : « une fois sauvegardé, avant 07:45 » retiré (amical : jamais d'export avant le match, `etat_jour.matchs.amical`). Test E1 A, réglages : identiques.
+
+**Benyo Fighters (02/12)** — ancienne : `2026-11-30-…-benyo-fighters-02-12.md` (agent, ~11:55) ; générée : 30/11 11:55.
+- **Test E1 B → E1 A**, Agress. 5 → 3 pour les 11 : `test_en_cours` alterne sur le dernier fait E1 du registre (FuzzyTeam B, 20/11) ; l'agent supposait Cordoba saisi en A sans fait au registre. Le validateur 1a refusait déjà cette fiche (`test_amical`).
+- Ligue J14 le 02/12 20:00 (< 24 h) : titulaires ménagés Richard, Bonnet, Gimenez, Fournier, Lefebvre pris en dernier : Gimenez 12 → 0 ; Lefebvre et Fournier 12 (seuls à combler PF et C au Q4).
+- Mêmes déplacements de jeunes que Cordoba (Boyer 24 → 36, Leclerc SF au Q2) ; Q3 C Fournier → Bernard.
+- Prol. Boyer, Richard, Gimenez, Lefebvre, Fournier (3 ménagés) → Baron, Leclerc, Bourdon, Legrand, Bernard : aucun ménagé.
+- Forme et fatigue : chiffres du 30/11 → « inconnue » (capture en silver de 21:47, postérieure à la génération).
+
+**Hannover Gamblers (03/12)** — ancienne : `2026-12-01-…-hannover-gamblers-03-12.md` (10:49) ; générée : 01/12 22:02.
+- Le 01/12 à 10:49 : **aucune fiche** (porte : page de Cordoba capturée le 01/12 19:09).
+- Ligne Verrou « à domicile » → « à l'extérieur » (`core.fixture.home` = false : l'ancienne fiche était fausse).
+- Écran 3 : « Tous les joueurs » → 14 noms de l'aperçu du 01/12 19:08, dans l'ordre de l'écran.
+- Bonnet, Lefebvre, Fournier mis à 0 par l'agent pour la fatigue estimée de J14 : pas de contrôle de fatigue en amical (règle du 24/11) et J14 (02/12) est **avant** l'amical (ménagement = ligue dans les 24 h après) → Lefebvre et Fournier 12 à leur poste ; Richard (SF hors poste) 12 → 0 ; Gimenez (PF hors poste) 24 → 0 ; Legrand C → PF.
+- Prol. : Richard, Bonnet, Gimenez, Lefebvre, Fournier (moins de quarts joués).
+- Seconde fiche du 01/12 22:02 (`…-hannover-03-12.md`, **E5 C, zone Rim**) : remplacée ; le code donne E1 A, ou E5 A si Cordoba est déclaré E1 A ; aucune fiche Rim avant un E5 A joué.
+
+- **Tests** : `test_fiche_amical_basketvibe.py` 64/64, `test_passage_quotidien.py` 102/102, `test_aujourdhui.py` 331/331, `test_etat_jour.py` 316/316, `test_valider_fiche_basketvibe.py` 40/40, `test_regles_utilisateur.py` 67/67.
