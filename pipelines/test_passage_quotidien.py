@@ -253,7 +253,8 @@ def cas_police_plan():
     ann = (T.ANN + ["height_cm", "best_slot", "best_fit"], [["g1", "Gros Gain", "SG", 24, 50, 260000, "2026-11-19T22:00:00", 10000, None, "SG", 58.1],
                                                                ["g2", "Petit Gain", "SG", 24, 50, 1000, "2026-11-19T22:00:00", 10000, None, "SG", 58.1]])
     cases = T._plan_19()["prix_cases_poste"]
-    cases = (cases[0], cases[1] + [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
+    # 02/12 : enchère max = médiane de la case (et non plus le p75) ; médiane 300 000 pour garder un max au-dessus de 250 000
+    cases = (cases[0], cases[1] + [["SG", 50, "22-25", 4, 100000, 300000, 400000, 90000, 500000]])
     d = dict(T.marche(**T._plan_19()), annonces_actives=ann, prix_cases_poste=cases, tolerance_vente=(["value"], [[1.0]]),
              **{"gold.finance_health": (["capacite_invest"], [[900000]])})
     S = {"cibles": [], "police": "", "refus_police": ""}

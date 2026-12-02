@@ -73,9 +73,9 @@ REQUETES = {
                                "ends_paris from gold.bv_market_bargains "
                                "where ends_paris is null or ends_paris > now() at time zone 'Europe/Paris' "
                                "order by resale_margin_p25 desc nulls last limit 8",
-    # plafond de besoin = p75 de la tranche de PS et d'âge (gold.bv_price_ref_ps n'a pas de colonne poste)
+    # plafond de besoin = médiane de la tranche de PS et d'âge (02/12, comparables de même âge, L-029 ; gold.bv_price_ref_ps sans poste)
     "gold.bv_market_candidates": "select c.name, c.position, c.ps, c.would_rank_in_slot, c.enters_top8, c.current_price, "
-                                 "greatest(c.current_price, c.starting_price) as price_now, c.ends_paris, r.p75 as ref_p75 "
+                                 "greatest(c.current_price, c.starting_price) as price_now, c.ends_paris, r.median as ref_median "
                                  "from gold.bv_market_candidates c left join gold.bv_price_ref_ps r "
                                  "on r.ps_band = (floor(c.ps / 5) * 5)::int and r.age_band = case when c.age <= 21 then '≤21' "
                                  "when c.age <= 25 then '22-25' when c.age <= 29 then '26-29' else '30+' end "
@@ -1130,6 +1130,15 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
         return
     if any(norm(c["nom"]) == "academie" and c["jour"] >= rapport.date() for c in cles):
         return
+    # 02/12 (règle du 30/11, skill basketvibe-academie 01) : un seul prospect se signe par rapport ; s'il est déjà dans l'effectif,
+    # le rapport est consommé et aucun autre prospect n'est proposé (même test que etat_jour._tests_academie).
+    effectif = [str(r.get("name") or "").lower() for r in lignes_de(donnees, "fatigue_roster")]
+    signes = [p["name"] for p in pros if p.get("name") and any(e.endswith(str(p["name"]).lower().split()[-1]) for e in effectif)]
+    if signes:
+        ajoute(None, 3, f"Académie, rapport du {rapport:%d/%m} : {', '.join(signes)} déjà signé, rapport consommé "
+                        "(un seul prospect par rapport) : aucun autre à signer",
+               "les autres prospects du rapport disparaissent à la signature", "gold.bv_academy_prospects, gold.bv_roster_now, skill basketvibe-academie 01")
+        return
     postes = {r["position"]: (float(r["ps_min"]), float(r["ps_max"])) for r in lignes_de(donnees, "ps_poste")}
     n = len(pros)
     if any(p["position"] not in PLAGE_TAILLE or p.get("height_cm") in (None, "") for p in pros):
@@ -1442,13 +1451,13 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         minces = [r for r in pos if int(r["depth"]) <= 2]
         cible = minces[0] if minces else faible
         x = round(float(cible["ps_max"]) + 1, 1)
-        offres = []  # X3 : annonces ouvertes au poste de la cible dont le PS atteint la note ; plafond de besoin = p75 PS/âge borné par la capacité
+        offres = []  # X3 : annonces ouvertes au poste de la cible dont le PS atteint la note ; plafond de besoin = médiane PS/âge (02/12)
         for r in lignes_de(donnees, "gold.bv_market_candidates"):
             if r["position"] != cible["position"] or float(r["ps"]) < x or not libre(r) or not pas_finie(r):
                 continue
             prix = r.get("price_now") if r.get("price_now") is not None else r.get("current_price")
-            p75 = r.get("ref_p75")
-            plafond = None if p75 is None else (float(p75) if reste_cap is None else min(float(p75), reste_cap))
+            med = r.get("ref_median")
+            plafond = None if med is None else float(med)  # 02/12 : jamais au-dessus de la médiane ; la capacité ne borne pas
             if plafond is None and not finance(prix) or plafond is not None and prix is not None and float(prix) > plafond:
                 continue  # le prix à l'export dépasse déjà le plafond de besoin ou la capacité
             offres.append((r, prix, plafond))
@@ -1474,7 +1483,11 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             fins = [f for f in (fin_de(r) for r, _, _ in offres) if f]
             detail = f"poste {cible['position']} : profondeur {cible['depth']}, PS moyen {cible['ps_avg']}"
             if offres:
-                detail += f" ; plafond de besoin = p75 des prix de la tranche de PS et d'âge, borné par la capacité ; {page} ; {MISE}"
+                detail += " ; plafond de besoin = médiane des prix de la tranche de PS et d'âge (comparables de même âge)"
+                somme = sum(pl for _, _, pl in offres if pl is not None)
+                if reste_cap is not None and somme > reste_cap:  # 02/12 : la capacité vérifie la somme des plafonds
+                    detail += f" ; somme des plafonds {montant(somme)} > capacité restante {montant(reste_cap)} : une enchère à la fois, dans cet ordre"
+                detail += f" ; {page} ; {MISE}"
             ajoute(min(fins) if fins else None, prio_fin(min(fins)) if fins else 2, tete, detail, "gold.bv_position_summary")
         else:
             garder.append(f"effectif, acheter : seuil non atteint (le poste le plus faible, {faible['position']} PS {faible['ps_avg']}, "
@@ -1579,7 +1592,10 @@ def rendre_jour(res, donnees, erreurs, jour, maintenant, S, etudes=None, base=No
     import fraicheur
     texte, consignes = qfb.rendre_blocs(res, donnees, erreurs, jour, maintenant, S, etudes=etudes, base=base, fait=fait)
     manquants = fraicheur.verifier(donnees, maintenant)  # 30/11 : porte de fraîcheur — le plan s'arrête à l'Étape 0
-    if manquants:
+    if manquants and fraicheur.portes_fermees(manquants) == {"transferts"}:  # 02/12 : Marché > 6 h, le reste du plan suit
+        texte = fraicheur.etape0_transferts(manquants) + "\n" + fraicheur.sans_transferts(texte)
+        consignes = fraicheur.filtrer_consignes(consignes, {"transferts"})
+    elif manquants:
         texte = fraicheur.etape0(manquants)
         consignes = fraicheur.filtrer_consignes(consignes, fraicheur.portes_fermees(manquants))
     if not consignes:

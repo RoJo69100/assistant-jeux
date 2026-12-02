@@ -1,0 +1,43 @@
+name: Fusion des branches claude dans main
+
+# À chaque push sur claude/** : fusion --no-ff dans main, poussée avec GITHUB_TOKEN.
+# Conflit : le workflow échoue, rien n'est poussé.
+on:
+  push:
+    branches:
+      - "claude/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fusion-main
+  cancel-in-progress: false
+
+jobs:
+  fusion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fusionner la branche dans main
+        env:
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "refs/heads/${BRANCHE}:refs/remotes/origin/${BRANCHE}"
+          if git merge-base --is-ancestor "origin/${BRANCHE}" HEAD; then
+            echo "Déjà dans main : rien à fusionner."
+            exit 0
+          fi
+          if ! git merge --no-ff --no-edit "origin/${BRANCHE}" -m "Fusion de ${BRANCHE} dans main"; then
+            git merge --abort || true
+            echo "::error::Conflit entre ${BRANCHE} et main : rien n'est poussé."
+            exit 1
+          fi
+          git push origin HEAD:main

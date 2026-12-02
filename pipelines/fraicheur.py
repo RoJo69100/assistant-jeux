@@ -31,10 +31,44 @@ SEUILS = [
     ("tactique_ligue", "fiche tactique de ligue", "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; "
      "page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h"),
     ("tactique_amical", "fiche tactique d'amical", "Roster de moins de 72 h"),
-    ("transferts", "police, achat, vente", "Marché et Finances de moins de 24 h"),
+    ("transferts", "police, achat, vente", "Marché de moins de 6 h, Finances de moins de 24 h"),
     ("entrainement", "entraînement", "page Entraînement postérieure au dernier dimanche 04:00"),
 ]
 NOMS = {k: n for k, n, _ in SEUILS}
+MARCHE_MAX_H = 6  # 01/12 et 02/12, consigne de l'utilisateur : Marché périmé après 6 h (aujourdhui.MARCHE_FRAIS_H)
+
+# 02/12 : porte « transferts » seule fermée → le plan reste (composition, entraînement…) sans aucune ligne d'achat, de vente
+# ni d'enchère ; l'Étape 0 « exporte le Marché » passe en tête.
+_ACHAT_VENTE = ("Acheter", "Enchère", "Qui acheter", "Qui vendre", "Vendre ", "Mets ", "offres du Marché", "à valider par écrit")
+
+
+def etape0_transferts(manquants) -> str:
+    t = ["## Étape 0 : exporte le Marché", "",
+         "Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste du plan suit.", "",
+         "| Priorité | Catégorie | Action |", "|---|---|---|"]
+    t += [f"| 🟥 URGENT | Export | {m['quoi']} — {m['age']} — pourquoi : {m['pourquoi']} |" for m in manquants]
+    return "\n".join(t) + "\n"
+
+
+def sans_transferts(texte) -> str:
+    """Retire du plan tout achat, vente ou enchère : lignes Transferts de l'état, demandes d'export du Marché (déjà en Étape 0),
+    corps du bloc 4 remplacé par une ligne, et toute autre ligne qui propose un achat ou une vente."""
+    sortie, dans_b4 = [], False
+    for l in texte.splitlines():
+        if l.startswith("## Bloc "):
+            dans_b4 = l.startswith("## Bloc 4 — ")
+            sortie += [l, "", "aucune ligne d'achat ni de vente : le Marché est trop ancien (Étape 0 en tête)", ""] if dans_b4 else [l]
+            continue
+        if dans_b4:
+            continue
+        cellules = [c.strip() for c in l.split("|")] if l.startswith("|") else []
+        if len(cellules) > 3 and (cellules[2] == "Transferts" or (cellules[2] == "Export" and "Marché" in cellules[3])):
+            continue
+        corps = l.lstrip("-*| ").lstrip()
+        if any(corps.startswith(m) for m in _ACHAT_VENTE):
+            continue
+        sortie.append(l)
+    return "\n".join(sortie).rstrip() + "\n"
 
 
 def _rows(donnees, nom):
@@ -122,8 +156,9 @@ def verifier(donnees, maintenant) -> list:
                             "pourquoi": "fiche de ligue : joueurs adverses du jour"})
     if _a_jouer(donnees, maintenant, ("amical",)):
         trop_vieux("tactique_amical", ROSTER, "fiche d'amical : forme et fatigue (Roster de moins de 72 h)", 72)
-    for ecran in (MARCHE, FINANCES):  # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)
-        trop_vieux("transferts", ecran, "police, achat, vente : prix et trésorerie de moins de 24 h", 24)
+    # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)
+    trop_vieux("transferts", MARCHE, f"achat, vente, enchère : prix du Marché de moins de {MARCHE_MAX_H} h", MARCHE_MAX_H)  # 02/12
+    trop_vieux("transferts", FINANCES, "police, achat, vente : trésorerie de moins de 24 h", 24)
     trop_vieux("entrainement", ENTRAINEMENT, "entraînement : traitement du dimanche 04:00 non lu", None, dim)
     return res
 

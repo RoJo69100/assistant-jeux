@@ -644,13 +644,13 @@ def _f(v):
 
 
 def enchere_max(case, capacite, salaire, revente_marge=None):
-    """Enchère maximale d'une offre (18/11, règle de l'utilisateur) : min(p75 de la case, capacité − salaire hebdo de la recrue) ;
-    revente : min(médiane / revente_marge, capacité − salaire), au-delà la marge de revente disparaît. Capacité = capacite_invest
+    """Enchère maximale d'une offre (02/12, règle de l'utilisateur) : médiane de la case (comparables de même âge, L-029), jamais
+    au-dessus ; la capacité ne borne plus le plafond, elle vérifie la somme des plafonds (ligne offres-priorite).
+    Revente : médiane / revente_marge, au-delà la marge de revente disparaît. Capacité = capacite_invest
     (gold.finance_health) moins les enchères déjà décidées, jamais le solde. Capacité ou salaire inconnus : None (pas d'offre)."""
     if capacite is None or salaire is None:
         return None
-    haut = float(case["p75"]) if revente_marge is None else float(case["median"]) / float(revente_marge)
-    return min(haut, float(capacite) - float(salaire))
+    return float(case["median"]) if revente_marge is None else float(case["median"]) / float(revente_marge)
 
 
 def revente_nette(case, salaire, o) -> float:
@@ -941,14 +941,14 @@ def texte_transfert(x, o) -> str:
     else:
         if x["type"] == "amélioration" and x.get("gain_fit") is None:
             seuil = (f"note > {_virg(x['faible_note'])} de {x['faible']} (notre titulaire au poste, le plus de minutes sur {o['matchs_rotation']} matchs de ligue ; ajustement au poste non lu) ; "
-                     f"max = min(p75 {_m(x['p75'])}, capacité {_m(x['capacite'])} − salaire {_m(x['salaire'])})")
+                     f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
         elif x["type"] == "amélioration":
             seuil = (f"ajustement {x['slot']} {_virg(x['fit'])} contre {_virg(x['faible_fit'])} pour {x['faible']} (notre titulaire au poste, le plus "
                      f"de minutes sur {o['matchs_rotation']} matchs de ligue), gain {_virg1(x['gain_fit'])} (≥ {_virg1(o.get('gain_ajustement_min', 1.0))}), "
-                     f"coût par point gagné {_m(x['cout_point'])} (enchère max / gain) ; max = min(p75 {_m(x['p75'])}, capacité {_m(x['capacite'])} − salaire {_m(x['salaire'])})")
+                     f"coût par point gagné {_m(x['cout_point'])} (enchère max / gain) ; max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
         elif x["type"] == "jeune":
             seuil = (f"remplaçant {o['jeune_age_min']}-{o['jeune_age_max']} ans, test de potentiel connu High ; "
-                     f"max = min(p75 {_m(x['p75'])}, capacité {_m(x['capacite'])} − salaire {_m(x['salaire'])})")
+                     f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
         elif x.get("revente_nette") is not None:  # 25/11 : revente étiquetée, marge après taxe et salaire
             seuil = (f"REVENTE (n'entre pas dans le cinq) : revente nette {_m(x['revente_nette'])} = médiane {_m(x['mediane'])} × "
                      f"{_virg(1 - float(o.get('taxe_vente', 0.05)))} − salaire {_m(x['salaire'])} × {_virg(o.get('revente_semaines', 1))} sem. ; "
@@ -1032,7 +1032,7 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
     res = [ligne("offres-inconnu", "offre", f"offres du Marché : {of['inconnu']}")] if of["inconnu"] else []
     offres = sorted(of["offres"][:int(o["max_offres"])], key=lambda x: -x["gain"])
     somme = sum(x["max"] for x in offres)
-    if capacite is not None and len(offres) > 1 and somme > float(capacite):  # 18/11 : plafonds additionnés > capacité
+    if capacite is not None and offres and somme > float(capacite):  # 18/11 : plafonds additionnés > capacité (02/12 : dès une offre)
         cumul, tient = 0.0, []
         for x in offres:
             if cumul + x["max"] <= float(capacite):

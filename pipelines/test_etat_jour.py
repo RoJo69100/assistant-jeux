@@ -531,8 +531,11 @@ def cas_exports_periodiques():
     yield "périodiques : les captures vues en base font disparaître les lignes", b == []
     c = ej.exports_periodiques(donnees(**{"gold.bv_exports_state": (cols, []), "historique_global": (["derniere_paris"], [(None,)]), **FRAIS_19}), CFG, MAINT)
     yield "périodiques : jamais exporté (Marché, historique, Personnel, Équipe)", len(c) == 4 and all("jamais exporté" in l["consigne"] for l in c)
-    d = ej.exports_periodiques(donnees(**{"gold.bv_exports_state": (cols, [(8, "Marché (enchères)", "x", "2026-11-16T11:00:00", 23, "🟩 à jour"), (1, "Équipe (aperçu, joueurs)", "x", "2026-11-17T09:00:00", 1, "🟩"), (13, "Personnel", "x", "2026-11-10T10:00:00", 120, "🟩 à jour")]), "historique_global": h_frais, **FRAIS_19}), CFG, MAINT)
-    yield "périodiques : Marché 23 h et Personnel 120 h ne sont pas périmés", d == []
+    # 01/12 : le Marché est périmé après 6 h (consigne de l'utilisateur) ; 5 h reste à jour, 23 h est périmé
+    d = ej.exports_periodiques(donnees(**{"gold.bv_exports_state": (cols, [(8, "Marché (enchères)", "x", "2026-11-17T05:00:00", 5, "🟩 à jour"), (1, "Équipe (aperçu, joueurs)", "x", "2026-11-17T09:00:00", 1, "🟩"), (13, "Personnel", "x", "2026-11-10T10:00:00", 120, "🟩 à jour")]), "historique_global": h_frais, **FRAIS_19}), CFG, MAINT)
+    yield "périodiques : Marché 5 h et Personnel 120 h ne sont pas périmés", d == []
+    d23 = ej.exports_periodiques(donnees(**{"gold.bv_exports_state": (cols, [(8, "Marché (enchères)", "x", "2026-11-16T11:00:00", 23, "🟩 à jour"), (1, "Équipe (aperçu, joueurs)", "x", "2026-11-17T09:00:00", 1, "🟩"), (13, "Personnel", "x", "2026-11-10T10:00:00", 120, "🟩 à jour")]), "historique_global": h_frais, **FRAIS_19}), CFG, MAINT)
+    yield "périodiques : Marché 23 h périmé (seuil 6 h depuis le 01/12)", [l["ecran"] for l in d23] == ["Marché (enchères)"]
 
 
 def cas_academie_decision():
@@ -784,8 +787,8 @@ def cas_priorite_capacite():
     b = ["c2", "Bob Juste", "SF", 23, 51, 58000, "2026-11-18T10:00:00"]
     l = ej.lignes_transferts(marche(annonces=[a, b]), 100000, None, o=O)
     p = [x for x in l if x["id"] == "offres-priorite"]
-    yield "plafonds 80 000 + 80 000 > capacité 100 000 → ligne de priorité urgente", len(p) == 1 and p[0]["priorite"] == 1 \
-        and "160 000" in p[0]["consigne"] and "100 000" in p[0]["consigne"] \
+    yield "plafonds 60 000 + 60 000 (médianes, 02/12) > capacité 100 000 → ligne de priorité urgente", len(p) == 1 and p[0]["priorite"] == 1 \
+        and "120 000" in p[0]["consigne"] and "100 000" in p[0]["consigne"] \
         and p[0]["consigne"].index("Tom Gain") < p[0]["consigne"].index("Bob Juste")
     l = ej.lignes_transferts(marche(annonces=[a, b]), 300000, None, o=O)
     yield "plafonds dans la capacité → pas de ligne de priorité", not [x for x in l if x["id"] == "offres-priorite"]
@@ -823,7 +826,10 @@ def cas_offres():
     yield "offres : amélioration seule, la revente adulte ne donne plus d'enchère (règle du 18/11)", \
         [(x["nom"], x["type"]) for x in r["offres"]] == [("Tom Gain", "amélioration")] and r["inconnu"] is None
     yield "offres : l'amélioration nomme notre titulaire au poste (le plus de minutes)", r["offres"][0]["faible"] == "Jean Moyen"
-    yield "offres : hors budget → pas d'amélioration", [x["nom"] for x in ej.offres_du_jour(marche(annonces=[am]), O, 50000)["offres"]] == []
+    # 02/12 : la capacité ne supprime plus l'offre (plafond = médiane) ; elle donne la ligne de priorité « tiennent : aucune »
+    hb = ej.lignes_transferts(marche(annonces=[am]), 50000, None, o=O)
+    yield "offres : hors budget → ligne de priorité, aucune enchère ne tient", \
+        any(l["id"] == "offres-priorite" and "tiennent ensemble à leur plafond : aucune" in l["consigne"] for l in hb)
     yield "offres : aucune annonce intéressante → aucune offre", ej.offres_du_jour(marche(annonces=[rien, petite]), O, 300000)["offres"] == []
     p = ej.offres_du_jour(marche(age_h=100, annonces=[am, rv]), O, 300000)
     yield "offres : Marché périmé → inconnu, aucune offre", p["offres"] == [] and p["inconnu"].startswith("inconnu : export de 100 h")
@@ -984,17 +990,22 @@ def cas_enchere_max():
     d = lambda *a: marche(annonces=list(a), cases=cases, rotation=rot)
     t = lambda ls, nom: next((l["consigne"] for l in ls if nom in l["consigne"] and l["id"] != "offres-priorite"), None)
     ls = ej.lignes_transferts(d(nag(28250), sze(751)), 666868, None)
-    yield "enchère max : Naguib périmé à 28 250 → max 648 738 (capacité 666 868 − salaire 18 130 < p75)", \
-        "Fouad Naguib (SF, 17 ans, note 45,9), enchère max 648 738, à 28 250" in (t(ls, "Naguib") or "")
-    yield "enchère max : Szewczyk → max 641 368 (666 868 − 25 500), à 751, police d'abord (max > 250 000)", \
-        "Alan Szewczyk (SG, 28 ans, note 56,4), enchère max 641 368, à 751" in (t(ls, "Szewczyk") or "") and "police d'abord" in t(ls, "Szewczyk")
-    yield "enchère max : la ligne nomme la capacité, pas le solde", "capacité 666 868" in t(ls, "Szewczyk") and "1 500 018" not in t(ls, "Szewczyk")
+    # 02/12 (règle de l'utilisateur) : enchère max = médiane de la case (950 000 en ≤21, 1 000 000 en 26-29), jamais au-dessus,
+    # jamais bornée par la capacité ; la capacité vérifie la somme des plafonds (ligne offres-priorite).
+    yield "enchère max : Naguib périmé à 28 250 → max 950 000 (médiane de la case ≤21), pas la capacité", \
+        "Fouad Naguib (SF, 17 ans, note 45,9), enchère max 950 000, à 28 250" in (t(ls, "Naguib") or "")
+    yield "enchère max : Szewczyk → max 1 000 000 (médiane 26-29), à 751, police d'abord (max > 250 000)", \
+        "Alan Szewczyk (SG, 28 ans, note 56,4), enchère max 1 000 000, à 751" in (t(ls, "Szewczyk") or "") and "police d'abord" in t(ls, "Szewczyk")
+    yield "enchère max : la ligne nomme la médiane et la capacité, pas le p75 ni le solde", "médiane de la tranche 1 000 000" in t(ls, "Szewczyk") \
+        and "capacité 666 868" in t(ls, "Szewczyk") and "p75" not in t(ls, "Szewczyk") and "1 500 018" not in t(ls, "Szewczyk")
+    yield "enchère max : somme des plafonds 1 950 000 > capacité 666 868 → ligne de priorité", \
+        any(l["id"] == "offres-priorite" and "plafonds additionnés 1 950 000 > capacité 666 868" in l["consigne"] for l in ls)
     ls = ej.lignes_transferts(d(nag(510000)), 666868, None)
-    yield "enchère max : Naguib relu à 510 000 ≤ 648 738 → gardé, « à 510 000 »", "enchère max 648 738, à 510 000" in (t(ls, "Naguib") or "")
+    yield "enchère max : Naguib relu à 510 000 ≤ 950 000 → gardé, « à 510 000 »", "enchère max 950 000, à 510 000" in (t(ls, "Naguib") or "")
     ls = ej.lignes_transferts(d(nag(510000), sze(751)), 666868 - 550000, None, exclus=["Alan Szewczyk"])
-    yield "enchère max : Szewczyk décidé à 550 000 → capacité 116 868, Naguib relu à 510 000 > 98 738 → ligne supprimée", \
-        t(ls, "Naguib") is None and t(ls, "Szewczyk") is None
-    yield "enchère max : Szewczyk relu à 700 000 > 641 368 → ligne supprimée", t(ej.lignes_transferts(d(sze(700000)), 666868, None), "Szewczyk") is None
+    yield "enchère max : Szewczyk décidé à 550 000 → capacité 116 868 < plafond de Naguib 950 000 → ligne de priorité, Szewczyk absent", \
+        t(ls, "Szewczyk") is None and any(l["id"] == "offres-priorite" for l in ls)
+    yield "enchère max : Szewczyk relu à 1 000 001 > médiane 1 000 000 → ligne supprimée", t(ej.lignes_transferts(d(sze(1000001)), 666868, None), "Szewczyk") is None
     yield "enchère max : salaire inconnu → aucune offre", t(ej.lignes_transferts(d(sze(751)[:7] + [None]), 666868, None), "Szewczyk") is None
     p = ej.lignes_transferts(d(sze(751)), None, None)
     p = [l for l in p if l["id"] != "ventes-aucune"]
@@ -1050,7 +1061,7 @@ def cas_plan_19_11():
         sorted((x["nom"], x["type"]) for x in r["offres"]) == [("Fontana", "revente"), ("Tom Gain", "amélioration")]
     t = ej.texte_transfert(next(x for x in r["offres"] if x["type"] == "amélioration"), O)
     yield "amélioration : gain d'ajustement et coût par point gagné écrits", "ajustement SG 58,1 contre 56,1 pour Thibault Bonnet" in t \
-        and "gain 2,0 (≥ 1,0)" in t and "coût par point gagné 150 000" in t
+        and "gain 2,0 (≥ 1,0)" in t and "coût par point gagné 100 000" in t  # 02/12 : médiane 200 000 / gain 2,0
     d2 = dict(d, prix_cases_poste=(cas[0], [["PG", 45, "22-25", 2, 300000, 400000, 500000, 290000, 910000]]))
     bilan = {}
     yield "meneur sans n suffisant (2 ventes PG) : prix inconnu, aucune vente", ej.ventes_du_jour(d2, O, 1.0, "", bilan) == [] \
