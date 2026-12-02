@@ -823,7 +823,6 @@ def cas_t5():
     yield "test_demande_courte : coupe avant « parce que », sans ponctuation finale", qfb.demande_courte(DEMANDE_B) == "exporte la page des réglages utilisés vue côté adversaire" \
         and qfb.demande_courte("exporte X, parce que y") == "exporte X" and qfb.demande_courte("exporte X.") == "exporte X" \
         and qfb.demande_courte(PREFIXE_DEMANDE + "exporte la page Z (si le jeu l'affiche), parce que a") == "exporte la page Z (si le jeu l'affiche)"
-    yield "test_bloc_6_garde_le_texte_complet_des_demandes", f"{DEMANDE_B} (étude du 09/11)" in "\n".join(qfb.bloc_6(donnees_t5(), et, JOUR_T)[0])
     yield "test_requete_matchs_captes_existe", "matchs_captes" in auj.REQUETES and "min(p.captured_at)" in auj.REQUETES["matchs_captes"] \
         and "bronze.raw_pages" in auj.REQUETES["matchs_captes"]
     yield "test_requetes_t5_existent", all(k in auj.REQUETES for k in ("captures_marche", "matchs_ajoutes", "exports_hebdo"))
@@ -839,29 +838,21 @@ def cas_t5():
     yield "test_bloc_6_ligne_sans_etude", qfb.bloc_6(donnees_t5(), [], jour)[0][0] == "matchs ajoutés : 4 (ligue 2, amical 1 ; autres clubs 1) · 10 en base · aucune étude encore, 7 de nos matchs pas encore étudiés ; 3 d'autres clubs"
     yield "test_bloc_6_ligue_comprend_la_coupe", qfb.bloc_6(donnees_t5(matchs_captes=T(["kind", "premiere_jour"], [("cup", "2026-11-09"), ("cup", "2026-11-10"), ("match", "2026-11-10")])),
                                                            etu, jour)[0][0].startswith("matchs ajoutés : 4 (ligue 3, amical 0 ; autres clubs 1)")
-    yield "test_demandes_recopiees_des_etudes : bloc 6", f"{DEMANDE_A} (étude du 08/11)" in t6 and f"{DEMANDE_C} (étude du 10/11)" in t6
-    yield "test_bloc_6_consigne_session", len(c6) == 1 and "data-scientist" in c6[0] and "v4 ligue, v5 amical" in c6[0] and "horizon aujourd'hui" in c6[0]
-    yield "test_bloc_6_consigne_nomme_la_question_indeterminee", "trois-points" in c6[0]
-    yield "test_bloc_6_consigne_arriere_plan", "en arrière-plan" in c6[0] and "n'attends pas son résultat" in c6[0] \
-        and "au plus une fois par jour" in c6[0] and "étude lancée, résultat attendu" in c6[0] and qfb.MARQUEUR_ETUDE_LANCEE in c6[0]
-    l6d, c6d = qfb.bloc_6(donnees_t5(), etu, jour, None, f"- 15:55 {qfb.MARQUEUR_ETUDE_LANCEE} sur trois-points")
-    yield "test_bloc_6_etude_lancee_registre : plus de consigne, ligne « étude lancée, résultat attendu »", c6d == [] and "étude lancée, résultat attendu" in l6d
-    yield "test_bloc_6_etude_lancee_registre : la première ligne reste la ligne quotidienne", l6d[0].startswith("matchs ajoutés : ")
-    l6e, c6e = qfb.bloc_6(donnees_t5(), etu, jour, None, "- export fait")
-    yield "test_bloc_6_registre_sans_lancement : consigne maintenue, pas de ligne « étude lancée »", len(c6e) == 1 and "étude lancée, résultat attendu" not in l6e
-    l6b, c6b = qfb.bloc_6(donnees_t5(matchs_ajoutes=T(["day", "competition_kind", "n"], [("2026-11-08", "amical", 1)])), etu, jour)
-    yield "test_etude_pas_lancee_sans_nouveau_match : bloc 6", c6b == [] and "0 de nos matchs pas encore étudiés ; 1 d'autres clubs" in l6b[0]
-    l6c, c6c = qfb.bloc_6(donnees_t5(objectifs=T(OBJ_COLS, [("2026-11-11", "ligue", "BC KIT", "corriger", "serie", "serie", 1)])), etu, jour)
-    yield "test_etude_pas_lancee_un_mardi_sans_defaites : bloc 6", c6c == []
-    dim = dt.date(2026, 11, 15)
-    l6d, c6d = qfb.bloc_6(donnees_t5(objectifs=T(OBJ_COLS, [])), etu, dim)
-    yield "test_etude_a_lancer_dimanche : bloc 6", len(c6d) == 1
-    etu_j = etudes_de({"2026-11-10-trois-points.md": ETUDE_OK})
-    l6e, c6e = qfb.bloc_6(donnees_t5(matchs_ajoutes=T(["day", "competition_kind", "n"], [("2026-11-10", "ligue", 1)])), etu_j, jour)
-    yield "test_etude_pas_lancee_deux_fois_le_meme_jour : bloc 6", c6e == []
-    carte_seule = etudes_de({"2026-11-10-carte-faisabilite.md": CARTE})
-    l6f, c6f = qfb.bloc_6(donnees_t5(), carte_seule, jour)
-    yield "test_bloc_6_la_carte_du_jour_ne_bloque_pas_le_lancement", len(c6f) == 1
+    # 02/12 (règle de l'utilisateur) : 5 lignes au plus — ligne quotidienne, confirmé, nouveau, exports de la dernière étude du
+    # Match Engine ; plus aucune consigne de session (l'étude est lancée par le passage du lundi, pipelines/me_veille.py)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "2026-12-02-match-engine.md").write_text(
+            "# É\n\n## Acquis confirmés\n- Deux points → éval/min — n 129, IC [a ; b], v4, 02/12/2026\n- Q4 −0,110 — n 228\n\n"
+            "## Nouveau\n- Intense −8,80 pts/36 — n 8\n\n## (c) Exports qui débloquent le plus\n"
+            + "".join(f"- Pour comprendre le Match Engine, j'ai besoin de : exporte X{i}, parce que Y{i}\n" for i in range(5)), encoding="utf-8")
+        l6m, c6m = qfb.bloc_6(donnees_t5(), etu, jour, dossier_me=tmp)
+        l6v, _ = qfb.bloc_6(donnees_t5(), etu, jour, dossier_me=Path(tmp) / "absent")
+    yield "02/12 bloc 6 : 5 lignes au plus, aucune consigne de session", len(l6m) == 5 and c6m == [] and c6 == []
+    yield "02/12 bloc 6 : confirmé puis nouveau de la dernière étude, sans le détail après « — »", \
+        l6m[1] == "Confirmé (étude du 02/12) : Deux points → éval/min ; Q4 −0,110" and l6m[2] == "Nouveau (étude du 02/12) : Intense −8,80 pts/36"
+    yield "02/12 bloc 6 : puis les exports qui débloquent le plus (2 places restantes)", \
+        l6m[3:] == [f"Pour comprendre le Match Engine, j'ai besoin de : exporte X{i}, parce que Y{i}" for i in range(2)]
+    yield "02/12 bloc 6 : sans étude du Match Engine, une ligne le dit", l6v[1].startswith("aucune étude du Match Engine")
     yield "test_bloc_6_sans_commande_ni_heure", qfb.INTERDITS.search(t6) is None and re.search(r"\d\d:\d\d", t6) is None
     yield "test_bloc_6_passe_forme", forme.fautes_tableaux(t6, "basketvibe") == [] and forme.fautes_de(t6, "basketvibe") == []
     # A3 : ce qui compte est la première capture de la page, pas le jour du match ; une page captée plus tôt n'est pas « ajoutée »
@@ -892,8 +883,7 @@ def cas_t5():
     exp = {"debut": "2026-11-10", "faits": [], "file": [{"id": "E1", "reglage": "agressivité défensive", "niveaux": {"A": "agressivité 3", "B": "agressivité 5"},
                                                            "joue": {"A": {"agress_cran": 2}, "B": {"agress_cran": 4}}, "ordre": ["A", "B", "A", "B"], "amicaux_vises": 4}]}
     l6g, _ = qfb.bloc_6(donnees_t5(), etu, jour, experiences=exp)
-    t6g = "\n".join(l6g)
-    yield "test_bloc_6_avancement_et_prochaine_hypothese", "E1 : 0 vérifié sur 4" in t6g and "prochaine hypothèse : E1" in t6g
+    yield "02/12 bloc 6 : l'avancement des expériences n'y est plus (il reste au bloc 2)", "Avancement des expériences" not in "\n".join(l6g)
 
 
 # ---- 5n T6 : blocs 5, 7 à 10 et assemblage ---------------------------------------------------------------------

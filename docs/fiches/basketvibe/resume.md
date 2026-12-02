@@ -30,3 +30,15 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md`, `docs/attent
 
 ## Détails
 Attentes condensées (rendu, tactique R-10, amical, décider, coût), ordre des agents et pièges connus : `docs/fiches/basketvibe/resume-details.md`.
+
+## Acquis du Match Engine
+<!-- acquis-match-engine:debut -->
+
+Résultats confirmés de l'étude du 02/12/2026 (docs/etudes/2026-12-02-match-engine.md), régénérés à chaque étude ; associations du moteur v4 en ligue, pas des consignes.
+- Deux points → éval/min (par +10 pts) aux trois postes : arrières +0,031 [+0,011 ; +0,048] (129 joueurs / 236 matchs), ailiers +0,038 [+0,013 ; +0,062] (73 / 231), intérieurs +0,043 [+0,024 ; +0,062] (155 / 240) — IC 95 %, moteur v4 ligue, 02/12/2026
+- Athlétisme des ailiers +0,033 éval/min [+0,009 ; +0,064] (73 / 231) ; rebond des intérieurs +0,029 [+0,003 ; +0,052] (155 / 240) — IC 95 %, v4 ligue, 02/12/2026
+- Baisse de production au Q4 : −0,110 éval/min [−0,144 ; −0,077] (699 joueurs-matchs / 228 matchs) — IC 95 %, v4 ligue, 02/12/2026
+- +1 joueur au-delà de 36 min : −2,62 pts de marge [−3,63 ; −1,58] à force égale (930 équipes-matchs / 465 matchs) — IC 95 %, v4 ligue, 02/12/2026
+- +10 pts de part des minutes des 5 premiers : −1,34 pt de marge [−2,35 ; −0,30] à force égale (930 / 465) — IC 95 %, v4 ligue, 02/12/2026
+
+<!-- acquis-match-engine:fin -->

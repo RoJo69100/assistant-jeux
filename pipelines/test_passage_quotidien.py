@@ -192,7 +192,8 @@ def cas_etiquettes():
     yield "étiquettes : écrites avant le plan dans main()", ordre == ["etiquettes", "plan"]
     yield "étiquettes : main() en test n'écrit aucun base-indisponible-*.md", ecrit == []
     yield "étiquettes : fait-*.md dans outputs/, publié par commit_push(['outputs']) sur la branche de la routine", \
-        "commit_push([\"outputs\"]" in Path(pq.__file__).read_text(encoding="utf-8") and pq.BRANCHE_PASSAGE != "main"
+        "commit_push([\"outputs\", \"docs/etudes\", \"docs/fiches/basketvibe/resume.md\"]" in Path(pq.__file__).read_text(encoding="utf-8") \
+        and pq.BRANCHE_PASSAGE != "main"  # 02/12 : l'étude du Match Engine et les acquis du resume.md sont publiés avec outputs/
 
 
 def cas_police():

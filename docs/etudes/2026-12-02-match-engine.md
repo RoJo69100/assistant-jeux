@@ -8,6 +8,18 @@ Méthodes inchangées (scripts `premier_essai_a_joueurs.py`, `premier_essai_b_mi
 - Autres groupes (pas étudiés ici, la demande porte sur la ligue v4) : v3 ligue 22, v4 coupe 31, v4 amical 16, v5 amical 32, v3 amical 1.
 - Un seul groupe dans les tableaux ci-dessous : **v4 ligue**. Aucun chiffre ne mélange deux versions du moteur.
 
+## Acquis confirmés
+- Deux points → éval/min (par +10 pts) aux trois postes : arrières +0,031 [+0,011 ; +0,048] (129 joueurs / 236 matchs), ailiers +0,038 [+0,013 ; +0,062] (73 / 231), intérieurs +0,043 [+0,024 ; +0,062] (155 / 240) — IC 95 %, moteur v4 ligue, 02/12/2026
+- Athlétisme des ailiers +0,033 éval/min [+0,009 ; +0,064] (73 / 231) ; rebond des intérieurs +0,029 [+0,003 ; +0,052] (155 / 240) — IC 95 %, v4 ligue, 02/12/2026
+- Baisse de production au Q4 : −0,110 éval/min [−0,144 ; −0,077] (699 joueurs-matchs / 228 matchs) — IC 95 %, v4 ligue, 02/12/2026
+- +1 joueur au-delà de 36 min : −2,62 pts de marge [−3,63 ; −1,58] à force égale (930 équipes-matchs / 465 matchs) — IC 95 %, v4 ligue, 02/12/2026
+- +10 pts de part des minutes des 5 premiers : −1,34 pt de marge [−2,35 ; −0,30] à force égale (930 / 465) — IC 95 %, v4 ligue, 02/12/2026
+
+## Nouveau
+- Focus Intense sur un joueur adverse : −8,80 pts/36 [−13,36 ; −4,55] (11 joueurs-matchs / 8 matchs, nos matchs) — IC 95 %, v4 ligue, 02/12/2026
+- Focus Light : +4,87 pts de part des tirs [+2,37 ; +8,25] (18 / 8) — IC 95 %, v4 ligue, 02/12/2026
+- Équipes qui jouent leurs 5 titulaires 48 min : baisse au Q4 −0,073 éval/min [−0,137 ; −0,006] (230 / 46) — IC 95 %, v4 ligue, 02/12/2026
+
 ## (a) Confirmé, nouveau, infirmé (v4 ligue)
 
 ### A — compétences → production (bootstrap à deux voies joueurs × matchs ; 465 matchs)
