@@ -247,3 +247,80 @@ Chacun de ces points demande une migration, un commit et l'accord de l'utilisate
 
 ### Contrôle de la matérialisation n° 8
 `pipelines/controles_donnees/test_filtre_http_status.py` tourne sur la base réelle, en lecture seule, et il est lancé par `controles_donnees/lancer.py`. Pour chaque jeu, il vérifie deux points : (a) l'ancien filtre et `http_status = 200` retiennent le même ensemble de lignes ; (b) les `capture_id` de la vue sont les mêmes que les id de l'ancien filtre recalculés sur le bronze. Il faut le lancer avant la migration, puis après : 0 écart attendu les deux fois. L'option `--sans-base` ne contrôle que la construction des requêtes.
+
+## Durée réelle du passage (03/12, 14:20 → 15:40 Paris, lecture seule)
+
+### Méthode
+- **Requêtes** : texte SQL exact rendu par le code, sans filtre ajouté. 77 requêtes du plan (`aujourdhui.REQUETES`, qui
+  contient les 50 de `etat_jour.REQUETES`, les 3 sondes et `SQL_FRAICHEUR` de `passage_quotidien.py`) ; puis les requêtes de
+  `lire_donnees` des 4 générateurs (fiche d'amical, fiche de ligue, rapport d'entraînement, rapport de match). Pour ces
+  dernières, l'exécuteur de collecte rend les vraies lignes d'ancrage (`core.fixture` du 28/11 au 05/12 lu en base ; semaine
+  d'entraînement 2026-11-29) pour que le code aille jusqu'à sa dernière requête : amical Hannover Gamblers (03/12), ligue
+  Naked Spartans (05/12), rapport du match de ligue contre Póvoa Riptide (02/12). 22 requêtes de plus.
+- **Mesure** : `EXPLAIN (ANALYZE)` de chaque requête, une par une, `pg_sleep(2)` avant chacune, `statement_timeout` 58 s,
+  bloc annulé à la fin (aucune écriture). Durée = « Execution Time » du serveur, sans le transport ni le temps Python.
+- Les requêtes du plan sont lancées par 8 en parallèle (`aujourdhui.PARALLELE`) : la durée au mur n'a pas été mesurée ; la
+  somme ci-dessous est la borne haute (exécution en série).
+
+### Total
+| bloc | requêtes | somme (ms) |
+|---|---|---|
+| plan du jour (69 REQUETES, 3 sondes, fraîcheur) et 1re requête des 4 générateurs | 77 | 96 306 |
+| fiche d'amical (après `core.fixture`) | 6 | 7 366 |
+| fiche de ligue (après `core.fixture`) | 6 | 9 100 |
+| rapport d'entraînement (après la semaine) | 4 | 1 313 |
+| rapport de match (après `bv_match_report`, déjà compté dans le plan) | 5 | 29 073 |
+| **total en série** | **98** | **143 158 ≈ 2 min 23 s** |
+
+Chaque rapport de match supplémentaire du jour ajoute 45 376 ms (`bv_match_report` 16 303 + les 5 requêtes suivantes).
+Avec deux rapports de match le même jour, le total en série atteint 188,5 s, au-dessus de 3 minutes.
+
+### Les 10 requêtes les plus lentes
+| # | requête (script) | ms | objet qui la rend lente |
+|---|---|---|---|
+| 1 | `bv_match_factors_by_result` (rapport de match) | 19 365 | `gold.bv_match_report`, recalculée dedans (29 093 ms à 10:45 le même jour) |
+| 2 | `gold.bv_daily_alerts` (plan) | 18 303 | `gold.bv_match_report`, lue par la vue (19 554 ms à 10:45) |
+| 3 | `gold.bv_match_report` (rapport de match, 1re requête) | 14 370 ; 16 303 pour le 02/12 | `silver.bv_match_player_stats` + `silver.bv_matches`, recalculées sur le bronze |
+| 4 | `gold.bv_captures_manquantes` (plan) | 8 632 | `core.fixture` |
+| 5 | tirs adverses (fiche de ligue) | 6 041 | `silver.bv_match_player_stats`, `silver.bv_matches` |
+| 6 | `mesure_semaine` (plan) | 5 583 | `core.fixture`, `core.finance_daily`, `silver.bv_match_player_stats` (part de chacune non isolée) |
+| 7 | pts/36 adverses (rapport de match) | 4 500 | `silver.bv_match_player_stats`, `silver.bv_matches` |
+| 8 | minutes de ligue (fiche d'amical) | 4 448 | `silver.bv_match_player_stats`, `silver.bv_matches` |
+| 9 | `core.fixture` ±10 jours (fiche d'amical) | 3 451 | `core.fixture` (vue sur 5 jeux) |
+| 10 | `etat_match` (plan) | 3 351 | `core.fixture` |
+
+Au-dessus de 10 s : **3 requêtes** (n° 1 à 3). Au-dessus de 20 s : **aucune dans cette mesure**, mais n° 1 à 0,6 s de la limite
+et mesurée à 29,1 s le matin même (« Après ANALYZE »).
+
+### 3.3 Verdict contre la cible (total < 3 min, aucune requête > 20 s)
+- **Total** : tenu en série avec un seul rapport de match (2 min 23 s) ; pas tenu avec deux rapports le même jour (3 min 9 s).
+- **Aucune requête > 20 s** : tenu dans cette mesure, pas de façon fiable (19,4 s ici, 29,1 s le matin).
+- Une seule matérialisation suffit, n° 3 (`gold.bv_match_report` en vue matérialisée). Calcul sur les durées mesurées :
+  - `bv_match_report` : lecture de 89 lignes déjà calculées, au lieu de 14,4–16,3 s ;
+  - `bv_match_factors_by_result` : 19,4 − 16,3 = 3,1 s au plus ;
+  - `bv_daily_alerts` : 18,3 − 14,4 = 3,9 s au plus, si le rapport n'y est calculé qu'une fois (plan non isolé : à re-mesurer).
+  - Total en série : 143,2 − (14,4 + 16,3 + 14,4 ≈ 45 s) ≈ 98 s ; un rapport de match de plus n'ajoute alors que ≈ 13 s.
+  Toutes les requêtes passeraient sous 10 s (la suivante est n° 4, 8,6 s).
+- Coût : `core.rafraichir_vues` dure ≈ 15 s de plus (7 min 26 s aujourd'hui).
+- **Ordre minimal** : 1. n° 3 seule ; re-mesurer les 3 requêtes. Rien d'autre n'est nécessaire pour la cible. Les autres
+  matérialisations (n° 1, 7…) ne servent qu'au-delà de la cible.
+- Texte exact de la migration, avec contrôles et retour en arrière : `docs/etudes/2026-12-03-migration-bv-match-report.md`
+  (non exécutée, accord écrit requis).
+
+### Durées brutes (ms)
+Plan : derniere_capture 760 · base_taille 2 964 · bv_captures_manquantes 8 632 · bv_agenda 1 075 · bv_exports_state 261 ·
+bv_daily_alerts 18 303 · bv_finance_health 1 376 · finance_health 114 · bv_position_summary 1 460 · bv_market_bargains 443 ·
+bv_market_candidates 260 · bv_personnel_status 198 · joueurs_declin 992 · decisions_achat 47 · encheres_ouvertes 463 ·
+transferts_recents 471 · apercus 55 · derniere_vente 371 · alertes_match 7 · objectifs 9 · dernier_officiel 2 684 ·
+calendrier 2 582 · regles_agenda 13 · prospects 196 · tests_academie 5 · ps_poste 2 · ps_poids 0 · bv_sell_replacement 2 ·
+tolerance_vente 0 · bv_saisie_entrainement 3 · regle_entrainement 0 · blesses 993 · fatigue_avant_match 85 ·
+fatigue_amical 167 · prix_cases 516 · annonces_24h 307 · annonces_actives 276 · annonces_export 1 259 · vendre 0 ·
+captures_marche 236 · matchs_ajoutes 2 587 · matchs_captes 2 670 · matchs_autres 6 · exports_hebdo 12 · amical_reglage 1 218 ·
+apercus_matchs 2 999 · a_evaluer 35 · decisions_proposees 0 · bv_finance_projection 2 302 · etat_match 3 351 ·
+blessures_match 1 442 · ecran_joueurs 178 · adversaires_connus 66 · fatigue_roster 975 · seuil_fatigue 5 ·
+historique_global 196 · prix_achat 768 · prix_cases_poste 688 · slot_fit 1 029 · prix_cases_revente 578 · revente_stock 205 ·
+reventes_recentes 376 · pages_periodiques 4 · classements 82 · matchs_ligue 383 · matchs_en_base 256 · rotation 1 ·
+tests_marche 94 · mesure_semaine 5 583 · sondes 0 / 0 / 6 · SQL_FRAICHEUR 0 · fixture amical 3 451 · fixture ligue 2 455 ·
+semaine d'entraînement 348 · bv_match_report (03/12) 14 370.
+Générateurs : amical 322 / 375 / 1 007 / 4 448 / 29 / 1 185 · ligue 343 / 9 / 1 671 / 1 002 / 34 / 6 041 ·
+entraînement 261 / 348 / 362 / 342 · rapport de match (02/12) 16 303 (non sommé : remplacé par celui du 03/12) / 19 365 / 3 124 / 1 555 / 4 500 / 529.
