@@ -152,6 +152,19 @@ def changement(k: dict, d: dict, fen: list):
     return None
 
 
+def resumer(k: dict, d: dict):
+    """Texte court de la mesure PP de la fenêtre (verdict « non testé » d'un réglage partiellement prouvé)."""
+    if k["type"] != "pp_fenetre":
+        return None
+    ligue = _ligue_depuis(d, k["depuis"], d["match"]["scheduled_at"])[:k["matchs"]]
+    if len(ligue) < k["matchs"] or any(x.get("ppn") is None for x in ligue):
+        return None
+    buts, sup = sum(int(x["ppgn"]) for x in ligue), sum(int(x["ppn"]) for x in ligue)
+    if not sup:
+        return None
+    return f"PP {100.0 * buts / sup:.1f} % ({buts} sur {sup}) pour un seuil de {float(k['seuil']):g} %".replace(".", ",")
+
+
 def nuancer(k: dict, d: dict, tient):
     """PP conforme mais à la limite ou sur un échantillon dont l'IC95 (Wilson) contient le seuil."""
     if k["type"] != "pp_fenetre" or tient is not True:
@@ -220,8 +233,20 @@ def initialiser(date: str, cfg=None) -> list:
     return co.enregistrer(CONSEILS_INITIAUX, date, SOURCE, cfg["fichier"], cfg["journal"], ENTETE)
 
 
+RAISON_PREUVE = ("règle du 03/12 : « conforme » ou « non conforme » exige le réglage prouvé sur tous les matchs de la fenêtre "
+                 "(critère « fixé et prouvé ») ; Hakkarainen n'est prouvé en PP1 que sur 2 des 5 matchs, aucun export Lineups "
+                 "n'encadre les 3 autres")
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    if "--corriger" in sys.argv:  # 03/12 : rejuge un conseil déjà jugé (python -I … --corriger C-064)
+        from heure_paris import paris
+        cfg, base = co.config("hockeynation"), lire_base()
+        dernier = max(base["serie"], key=lambda m: me._dt(m["scheduled_at"]))
+        ids = set(sys.argv[sys.argv.index("--corriger") + 1:])
+        print(co.corriger(cfg["fichier"], ids, {**base, "match": dernier}, sys.modules[__name__], paris().strftime("%Y-%m-%d"),
+                          RAISON_PREUVE, ENTETE))
+        sys.exit(0)
     if "--juger" in sys.argv:  # 03/12 : juge les conseils ouverts dont la fenêtre est finie au dernier match PRO joué en base
         from heure_paris import paris
         cfg, base = co.config("hockeynation"), lire_base()
