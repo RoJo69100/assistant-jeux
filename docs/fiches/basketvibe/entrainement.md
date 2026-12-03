@@ -1,5 +1,7 @@
 # BasketVibe — fiche Entraînement
 
+> 03/12/2026 (étape 1d-ii) : le rapport est généré par `pipelines/rapport_entrainement_basketvibe.py` (règles : bloc `rapport_entrainement` de `docs/attentes/jeux/basketvibe.yaml`) ; l agent `entrainement` est archivé (`docs/refonte-v3/archive/agents/`). Cette fiche reste la source des règles.
+
 Lue par l'agent `entrainement` après `commun.md`. Contenu repris de l'agent BasketVibe validé (checklist BasketVibe, partie E).
 
 ## Skills à lire
@@ -42,7 +44,7 @@ Pour chaque joueur de moins de 30 ans : **garder** ou **changer**, avec la nouve
 - Rappel de saisie : sauvegarder avant dimanche 04:00 (Paris) [Obs].
 
 ### 3. Conseils suivis
-Ajoute chaque changement conseillé dans la section Conseils de `outputs/basketvibe/learnings.md` (ID `C-nnn`, critère vérifiable : `training_primary` / `training_secondary` dans `silver.bv_player_weekly`), et contrôle les conseils d'entraînement ouverts.
+Écrits par `pipelines/rapport_entrainement_basketvibe.py` dans `outputs/basketvibe/conseils.yaml` (étape 1d-ii, 03/12 : plus d agent ; critère : gain mesuré au cycle suivant contre attendu, type g), et contrôle les conseils d'entraînement ouverts.
 
 ## Sortie propre au jeu
 - En tête du brief : la **fiche de saisie** (joueur → principale / secondaire), puis le tableau des potentiels et les justifications.

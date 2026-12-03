@@ -228,10 +228,11 @@ etat_jour:
     - { type: academie,             prochain: decide,  agent: academie,  sortie: "briefs/{jour}-academie-{cle}.md" }
     # 22/11 : le rapport du 19/11 restait à l'état « teste » (tests à faire) et n'a jamais lancé l'agent ; rapport plus récent que le dernier brief -> agent
     - { type: academie,             prochain: teste,   agent: academie,  sortie: "briefs/{jour}-academie-{cle}.md", consigne: "section « ## Verdict par prospect » : un tableau (prospect | potentiel | progression | trou comblé | verdict : tester, signer, ignorer ou attendre), une ligne par prospect" }
-    - { type: entrainement,         prochain: saisi,   agent: entrainement, sortie: "briefs/{jour}-entrainement-{cle}.md" }
+    - { type: entrainement,         prochain: saisi,   agent: rapport_entrainement, sortie: "briefs/{jour}-entrainement.md" }   # 03/12 (1d-ii) : script, plus d agent
     - { type: enchere,              prochain: police,  agent: police,    sortie: "police-{jour}.md", avant: "python -I pipelines/dossier.py basketvibe achat" }
   agents_plafond: 3                       # agents d'analyse par passage (CLAUDE.md), hors ceux de agents_hors_plafond
-  agents_hors_plafond: [analyste, police, tactique]  # 23/11 : 3 fiches tactiques avaient rempli le plafond et bloqué l académie
+  agents_par_le_code: [tactique, rapport_entrainement]   # 03/12 (1d-ii) : lancés par passage_quotidien (générateurs), sans fichier .claude/agents
+  agents_hors_plafond: [analyste, police, tactique, rapport_entrainement]  # 23/11 : 3 fiches tactiques avaient rempli le plafond et bloqué l académie
   agent_timeout_min: 15
   # 02/12 (règle de l'utilisateur) : étude du Match Engine lancée par le passage (pipelines/me_veille.py), le lundi (jour 0),
   # si ≥ 20 nouveaux matchs de ligue v4, un nouvel amical E1 vérifié ou un focus Lock/Intense qui atteint 8 matchs.
@@ -399,3 +400,22 @@ rapport_match:
   # pipelines/conseils_basketvibe.py) ; le rapport juge les conseils ouverts qui visent le match et y écrit statut et verdict.
   # Seuil des conseils écrits par les fiches : marge d'un quart avec jeunes (type b) ≥ conseil_marge_quart_jeunes.
   conseil_marge_quart_jeunes: -3
+
+# Étape 1d-ii (03/12) : lu par pipelines/rapport_entrainement_basketvibe.py ; l'agent entrainement n'écrit plus de chiffres ni de
+# conseils. Règles de changement extraites du skill basketvibe-entrainement et de docs/fiches/basketvibe/entrainement.md, une par
+# ligne, chacune avec sa source et sa confiance ; évaluées dans l'ordre, la première qui s'applique décide ; aucune : « garder ».
+rapport_entrainement:
+  base: { principale: 1.0, secondaire: 0.5, source: "skill basketvibe-entrainement 02 [M§8.2]" }
+  potentiel_mult: { valeurs: [0.45, 0.65, 0.83, 1.00, 1.15, 1.35, 1.50, 1.60, 1.85, 2.20], source: "skill basketvibe-entrainement 03 [M§8.3]" }
+  # Interpolation linéaire entre paliers : hypothèse (le manuel ne donne que les paliers), comme le brief du 30/11 (Richard).
+  niveau_mult: { paliers: [[70, 1.0], [75, 0.88], [80, 0.75], [85, 0.63], [90, 0.50], [95, 0.21], [99, 0.0]], source: "skill basketvibe-entrainement 04 [M§8.4]" }
+  tolerance: { valeur: 0.15, source: "brief 2026-11-30-entrainement §5 (conseils C-145, C-146)" }
+  regles:
+    - { id: age_30,      seuil: 30, effet: garder,  confiance: élevée,  texte: "30 ans ou plus : l'entraînement n'apporte plus rien, saisie sans effet", source: "skill basketvibe-entrainement 05 [M§8.5] ; fiche entrainement §2" }
+    - { id: au_dela_80,  seuil: 80, effet: changer, confiance: élevée,  texte: "compétence entraînée à 80 ou plus (×0,75 et moins) : changer", source: "fiche entrainement §2 critère 1 [M§8.4]" }
+    - { id: ecart_gain,             effet: garder,  confiance: moyenne, texte: "gain mesuré hors tolérance : vérifier la sauvegarde du réglage ou une blessure, ne pas changer", source: "fiche entrainement §2 critère 3" }
+    - { id: entre_75_80, seuil: 75, effet: garder,  confiance: moyenne, texte: "compétence entraînée entre 75 et 80 (×0,88) : garder, à surveiller", source: "fiche entrainement §2 critère 1 [M§8.4]" }
+    - { id: defaut,                 effet: garder,  confiance: élevée,  texte: "choix cohérent : ne pas changer pour rien (4 à 5 semaines pour juger)", source: "fiche entrainement §2 critère 4 [Com 2026-09-01]" }
+  cible: { texte: "compétence non entraînée de plus grand poids au poste × multiplicateur de niveau", vue: gold.bv_training_options, source: "fiche entrainement §2 critère 2 [M§7.1, M§2.2]" }
+  potentiel: { present: true, semaines_concordantes: 2, source: "fiche entrainement, Données (gold.bv_potential_estimate) et Livrable §1" }
+  saisie: { jour: dimanche, heure: "04:00", source: "fiche entrainement §2 (sauvegarder avant dimanche 04:00, Paris) [Obs]" }
