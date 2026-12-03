@@ -39,18 +39,24 @@ Pertes : différentiel = adversaire − nous. Facteur principal (plus grand éca
 | Bruno Freitas | PG | 24,0 | 0 | 0/1 | 1,2 % | light |
 Focus de l'adversaire sur nos joueurs : inconnu (absent de la base).
 
-## 6. Contrôle des conseils (`outputs/basketvibe/learnings.md`)
-- **C-180** : ouvert — critère à écrire (aucun critère lisible par machine dans `rapport_match.criteres`).
-- **C-182** : **non conforme** (critère `rapport_match.criteres`).
-  - Gimenez min = 0 (attendu = 0) : oui
-  - Legrand min = 36 (attendu = 36) : oui
-  - Boyer min = 12 (attendu = 12) : oui
-  - Bourdon min = 24 (attendu = 24) : oui
+## 6. Contrôle des conseils (`outputs/basketvibe/conseils.yaml`, critères machine)
+- **C-180** : **conforme** — Ligue J14 Póvoa Riptide (02/12 20:00, verrou 19:45) : **Intense (écran 4) sur Monteiro seul** (SG, 21,4 % des tirs et 21 pts à 11 tirs à 3 pts le 07/11, Normal)…
+  - focus saisi sur Monteiro = intense (attendu = intense) : oui
+  - Monteiro : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = −19,6 (attendu < 0) : oui
+  - focus saisi sur Castro = normal (attendu = normal) : oui
+  - points de Castro = 18 (attendu < 20) : oui
+  - focus saisi sur Freitas = light (attendu = light) : oui
+  - joueurs au-delà de 36 min = 0 (attendu = 0) : oui
+  - marge Q2 = −3 (attendu > −5) : oui
+- **C-182** : **non conforme** — Ligue J14 Póvoa Riptide 02/12 (replan du 01/12) : Gimenez (fatigue 22,7 au coup d'envoi, > 22) à 0 min, remplacé par Legrand SF (Q1, Q2, Q4, Prol., 36 min, Rôle…
+  - Gimenez min saisies et jouées = 0 (attendu = 0) : oui
+  - Legrand min saisies et jouées = 36 (attendu = 36) : oui
+  - Boyer min saisies et jouées = 12 (attendu = 12) : oui
+  - Bourdon min saisies et jouées = 24 (attendu = 24) : oui
   - joueurs au-delà de 36 min = 0 (attendu = 0) : oui
   - marge Q1 = 5 (attendu ≥ −3) : oui
   - marge Q4 = −4 (attendu ≥ −3) : non
-  - « faux si » : marge Q1 + Q4 = 1 (attendu ≤ −10) : non
-- Autres conseils ouverts, qui ne visent pas ce match : 123.
+- Autres conseils ouverts, qui ne visent pas ce match : 127.
 
 ## 7. Pistes (règles `rapport_match.pistes`, 3 au plus)
 Aucune piste.

@@ -10,6 +10,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import rapport_match_basketvibe as rm  # noqa: E402
+import conseils_basketvibe as cs  # noqa: E402
 
 DOSSIER = ICI / "jeu_essai" / "rapport_match"
 CFG = rm.charger_config()
@@ -50,21 +51,23 @@ def cas_conseils():
     d = charger("povoa-riptide-02-12")
     t = rm.generer(d, CFG)[1]
     yield "C-182 non conforme (Q4 −4 < −3)", "**C-182** : **non conforme**" in t and "marge Q4 = −4 (attendu ≥ −3) : non" in t
-    yield "C-180 sans critère machine : critère à écrire", "**C-180** : ouvert — critère à écrire" in t
+    yield "C-180 critère machine (type a) : conforme", "**C-180** : **conforme**" in t and "Monteiro : pts/36 du match" in t
     x = copy.deepcopy(d)
     x["match"]["quarter_margins"] = []
-    yield "donnée manquante : non testé", "**C-182** : **non testé**" in rm.generer(x, CFG)[1]
-    x = copy.deepcopy(d)
-    x["match"]["quarter_margins"] = [-6, 0, 0, -5]
-    yield "« faux si » déclenché signalé", "**clause déclenchée**" in rm.generer(x, CFG)[1]
+    x["conseils"] = [c for c in x["conseils"] if c["id"] == "C-180"]
+    yield "donnée manquante, rien de faux : non testé", "**C-180** : **non testé**" in rm.generer(x, CFG)[1]
     x = copy.deepcopy(d)
     j = next(j for j in x["joueurs"] if j["name"].endswith(" Boyer"))
     x["joueurs"].remove(j)
-    yield "absent de la feuille = 0 min", rm.minutes_de(x, "Boyer") == 0.0
-    c = rm.lire_conseils((rm.BASE / "learnings.md").read_text(encoding="utf-8"))
-    yield "journal lu : C-177 et C-182 présents", {"C-177", "C-182"} <= {k["id"] for k in c}
-    yield "C-177 déjà jugé, C-182 ouvert", rm.deja_juge(next(k for k in c if k["id"] == "C-177")) and not rm.deja_juge(
-        next(k for k in c if k["id"] == "C-182"))
+    yield "absent de la feuille = 0 min", cs.mesurer(cs._min("Boyer", 12), x)[0] == 0.0
+    e = charger("eindhoven-wizards-30-11")
+    V = rm.verdicts(e)
+    yield "J13 : C-177 non conforme (Scholten 16 > 15), C-178 critère à écrire = non testé", (
+        V["C-177"][0] == "non conforme" and V["C-178"] == ("non testé", ["critère à écrire"]))
+    yield "J13 : Intense sur Huisman (0 min) : type a non mesurable", any(
+        "Huisman : pts/36" in x and "donnée manquante" in x for x in V["C-174"][1])
+    yield "conseils.yaml : C-180 et C-182 jugés, verdict daté", all(
+        c["statut"] != "ouvert" and c["verdict"] for c in cs.charger() if c["id"] in ("C-180", "C-182"))
 
 
 def cas_regles():

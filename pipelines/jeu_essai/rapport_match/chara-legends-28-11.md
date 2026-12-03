@@ -40,9 +40,14 @@ Pertes : différentiel = adversaire − nous. Facteur principal (plus grand éca
 | Yago Vargas | PG | 0,0 | 0 | 0/0 | 0,0 % | light |
 Focus de l'adversaire sur nos joueurs : inconnu (absent de la base).
 
-## 6. Contrôle des conseils (`outputs/basketvibe/learnings.md`)
-- **C-149** : déjà jugé, repris tel quel. Statut : ouvert (confiance faible : une rencontre passée, rotation Q3 testée une fois) Effet : **partiel (2026-11-30)** : `sauvegarde_match` vrai (`gold.bv_etat_match`) ; Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Durand 0, aucun `over_36` ; mais Boyer 12 (prévu 24), Bernard 24, Bourdon 24 (non prévu dans C-149, venu de C-150), Legrand 0 (prévu 12) ; Molina `our_focus` = intense mais 0 min (critère « Molina < 25 pts » vide) ; Díaz (28,0 %) et Navarro (23,0 %, 30 pts) en Light, donc critère « aucun light > 6 % » **non tenu** ; `oreb_pct` 29,3 ≥ 15 ok ; Q3 +1 > −5 ok
-- Autres conseils ouverts, qui ne visent pas ce match : 125.
+## 6. Contrôle des conseils (`outputs/basketvibe/conseils.yaml`, critères machine)
+- **C-149** : **conforme** — Ligue J12 Chara legends 28/11 20:00 (verrou 19:45) : plan SAUVEGARDÉ ; Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Boyer et Bernard 24, Legrand 12, Dur…
+  - focus saisi sur Molina = intense (attendu = intense) : oui
+  - joueurs au-delà de 36 min = 0 (attendu = 0) : oui
+  - Durand min saisies et jouées = 0 (attendu = 0) : oui
+  - marge Q3 = 1 (attendu > −5) : oui
+  - points de Molina = 0 (attendu < 25) : oui
+- Autres conseils ouverts, qui ne visent pas ce match : 128.
 
 ## 7. Pistes (règles `rapport_match.pistes`, 3 au plus)
 1. Light sur Félix Díaz (28,0 % des tirs, rang 1 du match) : Normal au moins contre ce joueur — n = 2 matchs (L-033, L-043) ; source : manuel M§6.6.5 (Light seulement sur les peu utilisés) ; learnings L-033, L-043.

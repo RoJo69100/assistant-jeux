@@ -4,133 +4,214 @@
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 12.0,
    "name": "Javier Aguayo",
    "our_focus": "normal",
    "position": "PF",
    "pts": 0.0,
+   "pts36_saison": 9.7,
    "shot_share": 0.0
   },
   {
    "fga": 13.0,
    "fgm": 7.0,
    "min": 48.0,
+   "n_saison": 12.0,
    "name": "Jordi Durán",
    "our_focus": "normal",
    "position": "C",
    "pts": 19.0,
+   "pts36_saison": 12.9,
    "shot_share": 13.0
   },
   {
    "fga": 28.0,
    "fgm": 9.0,
    "min": 48.0,
+   "n_saison": 9.0,
    "name": "Félix Díaz",
    "our_focus": "light",
    "position": "PG",
    "pts": 19.0,
+   "pts36_saison": 11.6,
    "shot_share": 28.0
   },
   {
    "fga": 12.0,
    "fgm": 1.0,
    "min": 37.0,
+   "n_saison": 12.0,
    "name": "Cándido Hernández",
    "our_focus": "normal",
    "position": "PF",
    "pts": 2.0,
+   "pts36_saison": 16.2,
    "shot_share": 12.0
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 10.0,
    "name": "Cristóbal Molina",
    "our_focus": "intense",
    "position": "SF",
    "pts": 0.0,
+   "pts36_saison": 11.6,
    "shot_share": 0.0
   },
   {
    "fga": 22.0,
    "fgm": 5.0,
    "min": 48.0,
+   "n_saison": 4.0,
    "name": "Benjamín Moreno",
    "our_focus": "normal",
    "position": "SG",
    "pts": 18.0,
+   "pts36_saison": 10.4,
    "shot_share": 22.0
   },
   {
    "fga": 23.0,
    "fgm": 12.0,
    "min": 48.0,
+   "n_saison": 1.0,
    "name": "Edmundo Navarro",
    "our_focus": "light",
    "position": "C",
    "pts": 30.0,
+   "pts36_saison": 20.3,
    "shot_share": 23.0
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": null,
    "name": "Fortunato Romero",
    "our_focus": "light",
    "position": "PG",
    "pts": 0.0,
+   "pts36_saison": null,
    "shot_share": 0.0
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 3.0,
    "name": "Fidel Soler",
    "our_focus": "light",
    "position": "C",
    "pts": 0.0,
+   "pts36_saison": 25.1,
    "shot_share": 0.0
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 2.0,
    "name": "Gorka Suárez",
    "our_focus": "light",
    "position": "SG",
    "pts": 0.0,
+   "pts36_saison": 12.9,
    "shot_share": 0.0
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 1.0,
    "name": "Yago Vargas",
    "our_focus": "light",
    "position": "PG",
    "pts": 0.0,
+   "pts36_saison": 22.0,
    "shot_share": 0.0
   },
   {
    "fga": 2.0,
    "fgm": 1.0,
    "min": 11.0,
+   "n_saison": 3.0,
    "name": "Baltasar Vázquez",
    "our_focus": "light",
    "position": "SF",
    "pts": 4.0,
+   "pts36_saison": 15.3,
    "shot_share": 2.0
   }
  ],
- "autres_ouverts": 125,
+ "autres_ouverts": 128,
  "cle": "chara-legends-28-11",
  "conseils": [
   {
-   "conseil": "Ligue J12 Chara legends 28/11 20:00 (verrou 19:45) : plan SAUVEGARDÉ ; Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Boyer et Bernard 24, Legrand 12, Durand 0 (consigne utilisateur) ; Lefebvre au repos en Q3 ; Intense (4) sur Molina seul (35,3 % des tirs en J1), Normal Durán, Aguayo, Moreno, Hernández, aucun Light sur un tireur ; agressivité écran 3 — agent Tactique, brief `2026-11-27-tactique-chara-legends-28-11.md`",
-   "critere": "`gold.bv_zone_jouee` `sauvegarde_match` vrai (ligue 2026-11-28) ; `gold.bv_match_player_lines` (J12) : `min` Richard, Bonnet, Gimenez, Lefebvre, Fournier = 36, Durand = 0, aucun `over_36` ; `gold.bv_match_opp_focus` : Molina `our_focus` = 'intense', aucun 'light' sur un joueur à plus de 6 % des tirs ; `gold.bv_match_report` : `oreb_pct` ≥ 15, `quarter_margins` Q3 > −5 ; faux si plan non sauvegardé ou Molina ≥ 25 pts",
+   "critere": [
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Molina",
+     "mesure": "focus saisi",
+     "seuil": "intense",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "tous",
+     "mesure": "joueurs au-delà de 36 min",
+     "seuil": 0,
+     "type": "c",
+     "vue": "gold.bv_match_player_lines.over_36"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Durand",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 0,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "comparaison": ">",
+     "fenetre": "match",
+     "mesure": "marge Q3",
+     "quart": 3,
+     "seuil": -5,
+     "type": "b",
+     "vue": "gold.bv_match_report.quarter_margins"
+    },
+    {
+     "comparaison": "<",
+     "fenetre": "match",
+     "joueur": "Molina",
+     "mesure": "points de Molina",
+     "seuil": 25,
+     "type": "points",
+     "vue": "silver.bv_match_player_stats"
+    }
+   ],
+   "critere_texte": "`gold.bv_zone_jouee` `sauvegarde_match` vrai (ligue 2026-11-28) ; `gold.bv_match_player_lines` (J12) : `min` Richard, Bonnet, Gimenez, Lefebvre, Fournier = 36, Durand = 0, aucun `over_36` ; `gold.bv_match_opp_focus` : Molina `our_focus` = 'intense', aucun 'light' sur un joueur à plus de 6 % des tirs ; `gold.bv_match_report` : `oreb_pct` ≥ 15, `quarter_margins` Q3 > −5 ; faux si plan non sauvegardé ou Molina ≥ 25 pts",
    "date": "2026-11-27",
-   "effet": "**partiel (2026-11-30)** : `sauvegarde_match` vrai (`gold.bv_etat_match`) ; Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Durand 0, aucun `over_36` ; mais Boyer 12 (prévu 24), Bernard 24, Bourdon 24 (non prévu dans C-149, venu de C-150), Legrand 0 (prévu 12) ; Molina `our_focus` = intense mais 0 min (critère « Molina < 25 pts » vide) ; Díaz (28,0 %) et Navarro (23,0 %, 30 pts) en Light, donc critère « aucun light > 6 % » **non tenu** ; `oreb_pct` 29,3 ≥ 15 ok ; Q3 +1 > −5 ok",
+   "detail": [],
    "id": "C-149",
-   "statut": "ouvert (confiance faible : une rencontre passée, rotation Q3 testée une fois)"
+   "match": {
+    "adversaire": "Chara legends",
+    "competition": "ligue",
+    "jour": "2026-11-28",
+    "journee": 12
+   },
+   "reglage": "Ligue J12 Chara legends 28/11 20:00 (verrou 19:45) : plan SAUVEGARDÉ ; Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Boyer et Bernard 24, Legrand 12, Durand 0 (consigne utilisateur) ; Lefebvre au repos en Q3 ; Intense (4) sur Molina seul (35,3 % des tirs en J1), Normal Durán, Aguayo, Moreno, Hernández, aucun Light sur un tireur ; agressivité écran 3 — agent Tactique, brief `2026-11-27-tactique-chara-legends-28-11.md`",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   }
  ],
  "facteurs": {

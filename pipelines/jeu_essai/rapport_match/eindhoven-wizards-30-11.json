@@ -4,179 +4,354 @@
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": null,
    "name": "Gregor Bezjak",
    "our_focus": "light",
    "position": "PG",
    "pts": 0.0,
+   "pts36_saison": null,
    "shot_share": 0.0
   },
   {
    "fga": 23.0,
    "fgm": 10.0,
    "min": 36.0,
+   "n_saison": 11.0,
    "name": "Joris Bosman",
    "our_focus": "normal",
    "position": "PF",
    "pts": 26.0,
+   "pts36_saison": 24.4,
    "shot_share": 26.1
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": null,
    "name": "Bas Bouman",
    "our_focus": "normal",
    "position": "PF",
    "pts": 0.0,
+   "pts36_saison": null,
    "shot_share": 0.0
   },
   {
    "fga": 2.0,
    "fgm": 0.0,
    "min": 12.0,
+   "n_saison": 12.0,
    "name": "Sascha Hofmann",
    "our_focus": "normal",
    "position": "PG",
    "pts": 5.0,
+   "pts36_saison": 7.3,
    "shot_share": 2.3
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": 2.0,
    "name": "Herman Huisman",
    "our_focus": "intense",
    "position": "SG",
    "pts": 0.0,
+   "pts36_saison": 36.0,
    "shot_share": 0.0
   },
   {
    "fga": 3.0,
    "fgm": 3.0,
    "min": 18.6,
+   "n_saison": 12.0,
    "name": "Dennis Kramer",
    "our_focus": "light",
    "position": "C",
    "pts": 6.0,
+   "pts36_saison": 18.7,
    "shot_share": 3.4
   },
   {
    "fga": 13.0,
    "fgm": 6.0,
    "min": 29.4,
+   "n_saison": 12.0,
    "name": "Niels Mol",
    "our_focus": "normal",
    "position": "C",
    "pts": 15.0,
+   "pts36_saison": 17.6,
    "shot_share": 14.8
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": null,
    "name": "Mark Prins",
    "our_focus": "normal",
    "position": "SF",
    "pts": 0.0,
+   "pts36_saison": null,
    "shot_share": 0.0
   },
   {
    "fga": 14.0,
    "fgm": 7.0,
    "min": 36.0,
+   "n_saison": 12.0,
    "name": "Jelle Scholten",
    "our_focus": "normal",
    "position": "SG",
    "pts": 16.0,
+   "pts36_saison": 20.9,
    "shot_share": 15.9
   },
   {
    "fga": 5.0,
    "fgm": 1.0,
    "min": 12.0,
+   "n_saison": 10.0,
    "name": "Teun Steen",
    "our_focus": "light",
    "position": "PF",
    "pts": 2.0,
+   "pts36_saison": 11.5,
    "shot_share": 5.7
   },
   {
    "fga": 6.0,
    "fgm": 4.0,
    "min": 36.0,
+   "n_saison": 12.0,
    "name": "Cornelis Venema",
    "our_focus": "normal",
    "position": "PG",
    "pts": 12.0,
+   "pts36_saison": 7.6,
    "shot_share": 6.8
   },
   {
    "fga": 2.0,
    "fgm": 0.0,
    "min": 12.0,
+   "n_saison": 12.0,
    "name": "Floris Vermeer",
    "our_focus": "normal",
    "position": "SF",
    "pts": 0.0,
+   "pts36_saison": 9.9,
    "shot_share": 2.3
   },
   {
    "fga": 17.0,
    "fgm": 9.0,
    "min": 36.0,
+   "n_saison": 12.0,
    "name": "Mark de Boer",
    "our_focus": "light",
    "position": "SF",
    "pts": 21.0,
+   "pts36_saison": 16.4,
    "shot_share": 19.3
   },
   {
    "fga": 3.0,
    "fgm": 1.0,
    "min": 12.0,
+   "n_saison": 12.0,
    "name": "Gerben de Groot",
    "our_focus": "normal",
    "position": "SG",
    "pts": 4.0,
+   "pts36_saison": 19.8,
    "shot_share": 3.4
   },
   {
    "fga": 0.0,
    "fgm": 0.0,
    "min": 0.0,
+   "n_saison": null,
    "name": "Huib van der Berg",
    "our_focus": "light",
    "position": "C",
    "pts": 0.0,
+   "pts36_saison": null,
    "shot_share": 0.0
   }
  ],
- "autres_ouverts": 125,
+ "autres_ouverts": 126,
  "cle": "eindhoven-wizards-30-11",
  "conseils": [
   {
-   "conseil": "Ligue J13 Eindhoven Wizards (30/11) : Intense (écran 4) sur Huisman seul, zone Perimeter (28,4 % des tirs en J2, 21 tirs à 3 pts sur 25, 34 pts en Normal) ; Normal sur Hofmann (12 min en J2), Light sur de Groot, Scholten et les 0 min, aucun Give up ; 11 joueurs (Durand retiré) ; Lefebvre 36 min max ; Bourdon et Bernard 24 min ; Roster du 30/11 et J12 lus (fiche refaite 11:50) — agent Tactique, brief `2026-11-30-tactique.md`",
-   "critere": "`gold.bv_match_opp_focus` (J13) : Huisman `our_focus` = 'intense' et ses points < 25 ; aucun 'give_up' ; `gold.bv_match_player_lines` (J13) : aucun `over_36`, Bourdon `min` = 24 ; faux si Kramer ou Mol > 25 pts ou 3P% adverse > 40 % (`gold.bv_match_report`)",
+   "critere": [
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Huisman",
+     "mesure": "focus saisi",
+     "seuil": "intense",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "attendu": -8.8,
+     "comparaison": "<",
+     "fenetre": "match contre saison de l'adversaire avant le match",
+     "hypothese": "acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)",
+     "joueur": "Huisman",
+     "mesure": "pts/36 du match − pts/36 de saison",
+     "seuil": 0,
+     "type": "a",
+     "vue": "silver.bv_match_player_stats (période 0)"
+    },
+    {
+     "comparaison": "<",
+     "fenetre": "match",
+     "joueur": "Huisman",
+     "mesure": "points de Huisman",
+     "seuil": 25,
+     "type": "points",
+     "vue": "silver.bv_match_player_stats"
+    },
+    {
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "tous",
+     "mesure": "joueurs au-delà de 36 min",
+     "seuil": 0,
+     "type": "c",
+     "vue": "gold.bv_match_player_lines.over_36"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Bourdon",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 24,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    }
+   ],
+   "critere_texte": "`gold.bv_match_opp_focus` (J13) : Huisman `our_focus` = 'intense' et ses points < 25 ; aucun 'give_up' ; `gold.bv_match_player_lines` (J13) : aucun `over_36`, Bourdon `min` = 24 ; faux si Kramer ou Mol > 25 pts ou 3P% adverse > 40 % (`gold.bv_match_report`)",
    "date": "2026-11-30",
-   "effet": "partiellement remplacé par C-177 pour les lignes Light (2026-11-30) ; Intense sur Huisman inchangé",
+   "detail": [],
    "id": "C-174",
-   "statut": "ouvert (confiance faible : 1 rencontre en base)"
+   "match": {
+    "adversaire": "Eindhoven Wizards",
+    "competition": "ligue",
+    "jour": "2026-11-30",
+    "journee": 13
+   },
+   "reglage": "Ligue J13 Eindhoven Wizards (30/11) : Intense (écran 4) sur Huisman seul, zone Perimeter (28,4 % des tirs en J2, 21 tirs à 3 pts sur 25, 34 pts en Normal) ; Normal sur Hofmann (12 min en J2), Light sur de Groot, Scholten et les 0 min, aucun Give up ; 11 joueurs (Durand retiré) ; Lefebvre 36 min max ; Bourdon et Bernard 24 min ; Roster du 30/11 et J12 lus (fiche refaite 11:50) — agent Tactique, brief `2026-11-30-tactique.md`",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   },
   {
-   "conseil": "Ligue J13 Eindhoven (30/11 20:00, verrou 19:45) : (1) **Light (2) → Normal (3) sur de Groot et Scholten** (J2 : 4,5 % et 3,4 % des tirs, mais de Groot 11 pts en 8,2 min ; Chara J12 : Light sur Díaz et Navarro = 49 pts) ; Intense sur Huisman seul et Normal sur tous les autres inchangés ; aucun Light sur un joueur qui a plus de 0 min en J2 ; (2) **Boyer sorti du Q2** (Q2 J12 −8 avec Boyer, Bourdon, Bernard ; Boyer −8 en 12 min) : au plus 2 juniors sur le terrain dans un quart ; Bourdon et Bernard gardent 24 min (C-150) ; Lefebvre 36 max inchangé [M§6.6.3, M§5.7] — agent Match, remplace les lignes Light de C-174",
-   "critere": "`gold.bv_match_opp_focus` (J13) : de Groot et Scholten `our_focus` = 'normal', aucun 'light' sur un joueur à `min` > 0 ; `gold.bv_match_player_lines` (J13) : `quarter_margins` Q2 > −5, Boyer `min` ≤ 12 et non présent au Q2, Bourdon `min` = 24 ; faux si de Groot ou Scholten > 15 pts",
+   "critere": [
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "de Groot",
+     "mesure": "focus saisi",
+     "seuil": "normal",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Scholten",
+     "mesure": "focus saisi",
+     "seuil": "normal",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "comparaison": ">",
+     "fenetre": "match",
+     "mesure": "marge Q2",
+     "quart": 2,
+     "seuil": -5,
+     "type": "b",
+     "vue": "gold.bv_match_report.quarter_margins"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "<=",
+     "fenetre": "match",
+     "joueur": "Boyer",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 12,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Bourdon",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 24,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "comparaison": "<=",
+     "fenetre": "match",
+     "joueur": "Scholten",
+     "mesure": "points de Scholten",
+     "seuil": 15,
+     "type": "points",
+     "vue": "silver.bv_match_player_stats"
+    },
+    {
+     "comparaison": "<=",
+     "fenetre": "match",
+     "joueur": "de Groot",
+     "mesure": "points de de Groot",
+     "seuil": 15,
+     "type": "points",
+     "vue": "silver.bv_match_player_stats"
+    }
+   ],
+   "critere_texte": "`gold.bv_match_opp_focus` (J13) : de Groot et Scholten `our_focus` = 'normal', aucun 'light' sur un joueur à `min` > 0 ; `gold.bv_match_player_lines` (J13) : `quarter_margins` Q2 > −5, Boyer `min` ≤ 12 et non présent au Q2, Bourdon `min` = 24 ; faux si de Groot ou Scholten > 15 pts",
    "date": "2026-11-30",
-   "effet": "Scholten 16 pts à 14 tirs (15,9 % des tirs contre 3,4 % en J2), de Groot 4 pts ; J13 gagné de 10 (Q4 +20). Levier Normal sur Scholten : sans effet protecteur visible (1 match) ; levier Boyer : Q2 −1 contre −8 en J12, mais Boyer hors Q2 et Q2 sans junior prouvé non vérifié. Voir brief `2026-11-30-match-eindhoven.md`",
+   "detail": [],
    "id": "C-177",
-   "statut": "**partiellement appliqué, clause « faux si » déclenchée** (2026-11-30, J13) : de Groot et Scholten en Normal, Boyer 0 min, Bourdon 24 min, Q2 −1 (> −5) ; mais Light gardé sur de Boer (36 min), Steen (12) et Kramer (18,6), et Scholten 16 pts (> 15)"
+   "match": {
+    "adversaire": "Eindhoven Wizards",
+    "competition": "ligue",
+    "jour": "2026-11-30",
+    "journee": 13
+   },
+   "reglage": "Ligue J13 Eindhoven (30/11 20:00, verrou 19:45) : (1) **Light (2) → Normal (3) sur de Groot et Scholten** (J2 : 4,5 % et 3,4 % des tirs, mais de Groot 11 pts en 8,2 min ; Chara J12 : Light sur Díaz et Navarro = 49 pts) ; Intense sur Huisman seul et Normal sur tous les autres inchangés ; aucun Light sur un joueur qui a plus de 0 min en J2 ; (2) **Boyer sorti du Q2** (Q2 J12 −8 avec Boyer, Bourdon, Bernard ; Boyer −8 en 12 min) : au plus 2 juniors sur le terrain dans un quart ; Bourdon et Bernard gardent 24 min (C-150) ; Lefebvre 36 max inchangé [M§6.6.3, M§5.7] — agent Match, remplace les lignes Light de C-174",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   },
   {
-   "conseil": "Ligue J13 Eindhoven (2e, manager actif) : **Bonnet Off. focus 5 → 4**, Tir 5 gardé, Lefebvre et Gimenez 4 : attaque répartie sur trois joueurs parce qu'un marquage adverse sur notre plus gros volume (Bonnet 17,5 % des tirs en saison) est probable (L-033 : le focus déplace les tirs vers les coéquipiers) ; Q2 sans Boyer (C-177) : Bonnet PG, Bourdon SG, Legrand SF (159,6 au poste contre 157,7, `gold.bv_slot_fit`) — session principale, demande de l'utilisateur, fiche `2026-11-30-tactique.md` mise à jour 15:25",
-   "critere": "`gold.bv_match_player_lines` (J13) : Bonnet FG% < 40 % = marqué (levier juste) ; Bonnet FG% ≥ 45 % avec part des tirs en baisse = pas marqué (levier inutile) ; Fournier ou Richard FG% < 35 % = cible du focus adverse",
+   "critere": "à écrire",
+   "critere_texte": "`gold.bv_match_player_lines` (J13) : Bonnet FG% < 40 % = marqué (levier juste) ; Bonnet FG% ≥ 45 % avec part des tirs en baisse = pas marqué (levier inutile) ; Fournier ou Richard FG% < 35 % = cible du focus adverse",
    "date": "2026-11-30",
-   "effet": "Bonnet 29 pts, 6/15 à 3 pts, +14 ; focus adverse reçu inconnu, rien déduit. Statut : **inconclusif, sans effet visible** (1 match ; le marquage de Bonnet n'a pas eu lieu d'après le FG%, le levier n'a donc pas été testé). Fournier 7 pts : signal faible. Voir brief `2026-11-30-match-eindhoven.md`",
+   "detail": [],
    "id": "C-178",
-   "statut": "**appliqué** (2026-11-30, J13) : Bonnet `offensive_focus_tier` 3 (écran 4), `shot_tier` 4 (écran 5) ; verdict critère : Bonnet FG% 47,4 (9/19) ≥ 45 % donc pas marqué ; part des tirs 23,2 % (19 sur 82), en hausse et non en baisse (17,5 % en saison) : ni « levier juste » ni « levier inutile » au sens strict ; Fournier 3/9 = 33,3 % < 35 % (critère « cible » atteint, n = 9), Richard 3/8 = 37,5 % (non)"
+   "match": {
+    "adversaire": "Eindhoven Wizards",
+    "competition": "ligue",
+    "jour": "2026-11-30",
+    "journee": 13
+   },
+   "reglage": "Ligue J13 Eindhoven (2e, manager actif) : **Bonnet Off. focus 5 → 4**, Tir 5 gardé, Lefebvre et Gimenez 4 : attaque répartie sur trois joueurs parce qu'un marquage adverse sur notre plus gros volume (Bonnet 17,5 % des tirs en saison) est probable (L-033 : le focus déplace les tirs vers les coéquipiers) ; Q2 sans Boyer (C-177) : Bonnet PG, Bourdon SG, Legrand SF (159,6 au poste contre 157,7, `gold.bv_slot_fit`) — session principale, demande de l'utilisateur, fiche `2026-11-30-tactique.md` mise à jour 15:25",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   }
  ],
  "facteurs": {

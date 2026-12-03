@@ -392,22 +392,7 @@ rapport_match:
       texte: "Intense sur {joueur}, qui n'a pas joué : l'Intense n'a porté sur personne"
       n: "1 match (L-043 : Molina 0 min en J12)"
       source: "learnings L-043 (la Preview ne dit pas qui joue)"
-  # Contrôle des conseils (learnings.md) : un conseil est lié au match si son critère cite « (J<journée>) », « ligue <jour> »
-  # ou « league, <jour> », ou s'il a une entrée ci-dessous pour ce match. Statut autre que « ouvert » ou effet constaté rempli
-  # = déjà jugé : repris tel quel. Critère lisible par machine = entrée ci-dessous ; sinon « critère à écrire ». Contrôles :
-  #   minutes {joueur, op, valeur} (absent de la feuille = 0) · over_36 {op, valeur} (nombre de joueurs) ·
-  #   quart {quart, op, valeur} · somme_quarts {quarts, op, valeur} · focus {joueur, valeur} · points_adverse {joueur, op, valeur}
-  # Verdict : conforme si tous les contrôles tiennent, non conforme sinon ; non testé si une donnée manque ; « faux si » vrai = signalé.
-  criteres:
-    C-182:
-      match: { competition: ligue, journee: 14 }
-      controles:
-        - { quoi: minutes, joueur: Gimenez, op: "=", valeur: 0 }
-        - { quoi: minutes, joueur: Legrand, op: "=", valeur: 36 }
-        - { quoi: minutes, joueur: Boyer, op: "=", valeur: 12 }
-        - { quoi: minutes, joueur: Bourdon, op: "=", valeur: 24 }
-        - { quoi: over_36, op: "=", valeur: 0 }
-        - { quoi: quart, quart: 1, op: ">=", valeur: -3 }
-        - { quoi: quart, quart: 4, op: ">=", valeur: -3 }
-      faux_si:
-        - { quoi: somme_quarts, quarts: [1, 4], op: "<=", valeur: -10 }
+  # Contrôle des conseils (étape 1d-i bis, 03/12) : outputs/basketvibe/conseils.yaml (critères machine, types a à e, format dans
+  # pipelines/conseils_basketvibe.py) ; le rapport juge les conseils ouverts qui visent le match et y écrit statut et verdict.
+  # Seuil des conseils écrits par les fiches : marge d'un quart avec jeunes (type b) ≥ conseil_marge_quart_jeunes.
+  conseil_marge_quart_jeunes: -3
