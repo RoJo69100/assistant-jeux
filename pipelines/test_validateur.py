@@ -39,9 +39,48 @@ def basketvibe():
         hasattr(vf, n) for n in ("_tableau", "lire_fiche", "_cellules"))
 
 
+FICHES = sorted((ICI / "jeu_essai" / "hockeynation" / "fiches").glob("*-tactique-pro.md"))  # copies figées du 03/12
+
+
+def controle_avant(fiche_txt, jeu, quand):
+    """fiche_tactique_hockeynation.controle tel qu'il était avant le 03/12 (référence figée du test de parité)."""
+    import match_engine_etat as me
+    ft = __import__("fiche_tactique_hockeynation")
+    if jeu is None:
+        return ["Lineups jamais exporté (ou vide) : contrôle impossible."]
+    ecarts = [f"{l} {p} : fiche {n}, jeu {jeu.get((l, p)) or 'vide'}" for (l, p), n in ft.cases_fiche(fiche_txt).items()
+              if not n.startswith("case vide") and jeu.get((l, p)) != n]
+    return [f"Export Lineups lu : {ft.paris(me._dt(quand)):%d/%m %H:%M}."] + (ecarts or ["aucun écart"])
+
+
+def hockeynation():
+    import fiche_tactique_hockeynation as ft
+    ks = va.contraintes("hockeynation")
+    yield "Hockey Nation : contraintes bloquantes = celles qui ont une source écrite", all(
+        k.get("source") for k in ks if va.bloquante(k)) and not va.bloquante(next(k for k in ks if k["regle"] == "ligne_distincte"))
+    dernier = FICHES[-1].read_text(encoding="utf-8")
+    yield "fiche PRO figée du 02/12 : valide (aucune contrainte bloquante violée)", len(ft.cases_fiche(dernier)) == 54 and ft.rejet(dernier) == []
+    double = dernier.replace("| PP2 LW | Jimi Hakkarainen | Jimi Hakkarainen |", "| PP2 LW | Jimi Hakkarainen | Alexander de Bruin |", 1)
+    r = ft.rejet(double)
+    yield "même fiche, de Bruin en PP1 C et PP2 LW : rejetée, contrainte nommée", len(r) == 1 and "unite_distincte" in r[0] and \
+        "PP1 C et PP2 LW : Alexander de Bruin deux fois en PP" in r[0] and "resume.md" in r[0]
+    yield "fiches du 25/11 et du 27/11 : doublon Burns en 4 contre 4 (corrigé le 30/11) rejeté", all(
+        "Gerard Burns deux fois en 4V4" in " ".join(ft.rejet(f.read_text(encoding="utf-8"))) for f in FICHES[:2])
+    # parité : texte_saisie (validateur commun) = ancien controle() sur les 5 fiches figées, saisie identique, modifiée ou absente
+    quand, ok = "2026-12-02T20:15:37.978+00:00", True
+    for f in FICHES:
+        t = f.read_text(encoding="utf-8")
+        cases = ft.cases_fiche(t)
+        for jeu in (dict(cases), {k: ("Autre Joueur" if i % 7 == 0 else v) for i, (k, v) in enumerate(cases.items())},
+                    {k: v for i, (k, v) in enumerate(cases.items()) if i % 5}, None):
+            ok = ok and ft.texte_saisie(t, jeu, quand) == controle_avant(t, jeu, quand)
+    yield "parité : contrôle de la saisie identique à l'ancien controle() (5 fiches × 4 saisies)", ok
+    yield "fiche_tactique.controle supprimé", not hasattr(ft, "controle")
+
+
 def main():
     ok = ko = 0
-    for gen in (commun, basketvibe):
+    for gen in (commun, basketvibe, hockeynation):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             print(("OK  " if res else "ÉCHEC ") + nom)

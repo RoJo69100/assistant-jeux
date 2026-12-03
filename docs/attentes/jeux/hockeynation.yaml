@@ -117,6 +117,19 @@ conseils:             # 03/12 (moteur unique, étape 1) : cycle commun pipelines
   journal: outputs/hockeynation/learnings.md        # numérotation C-nnn continue après les C-nnn de learnings.md
   mesures: pipelines/hockeynation_mesures.py         # mesurer(critere, donnees_du_match) -> (valeur, libellé)
 
+fiche:                # 03/12 (moteur unique, étape 3) : contraintes de la fiche PRO lues par pipelines/validateur.py
+  generateur: pipelines/fiche_tactique_hockeynation.py
+  contraintes:          # sans source écrite = informative (jamais bloquante)
+    - { regle: unite_distincte, type: distinct, par: type, champ: valeur, ignorer: ["case vide"], bloquante: true,
+        filtre: "^(PP|PK|4V4|EXT)", attendu: "un joueur une seule fois par type d'unité",
+        source: "docs/fiches/hockeynation/resume.md, Écrans : « Un joueur une seule fois par type d'unité »" }
+    - { regle: case_vide, type: non_vide, champ: valeur, motifs: ["case vide"], bloquante: false, attendu: "un joueur",
+        source: "docs/fiches/hockeynation/resume.md, Règles : case vide = amateur, −5 % d'équipe (pénalité, pas une interdiction)" }
+    - { regle: ligne_distincte, type: distinct, par: bloc, champ: valeur, ignorer: ["case vide"], filtre: "^(G|L[1-4]) ",
+        attendu: "un joueur une seule fois dans les lignes et les gardiens" }
+    - { regle: saisie, type: egal_reference, champ: valeur, ignorer: ["case vide"], bloquante: false,
+        source: "fiche_tactique_hockeynation --controle (27/11) : saisie du jeu (dernier export Lineups) contre la fiche du jour" }
+
 seuils:
   endurance: "L1 7+, L2 6+, D1 8+, D2 6+, G1 7+, tolérés à −1 (Discord talonflame1 2026-04-04)"
   cap_space: "jamais négatif"

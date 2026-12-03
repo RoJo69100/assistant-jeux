@@ -126,7 +126,7 @@ def valider(tableau_: list, contraintes_: list, reference=None) -> list:
                 continue
             for l in lignes:
                 v = l.get(k["champ"])
-                if _ignoree(v, k):
+                if any(str(v).startswith(x) for x in k.get("ignorer") or []):
                     continue
                 r = reference.get(l["cle"])
                 if r != v:
