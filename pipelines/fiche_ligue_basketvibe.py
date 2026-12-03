@@ -9,12 +9,14 @@
   Roster après le dernier dimanche 04:00 et de moins de 24 h, page du dernier match de ligue joué.
 - Règles : docs/attentes/jeux/basketvibe.yaml, blocs `fiche_ligue` et `tactique`. Composition : somme de fit_with_form maximale
   (Q1-Q4 et prolongation), 5 joueurs différents par quart, height_eff ≥ 95, 36 min au plus, aucun blessé, fatigue estimée > 22
-  hors du cinq ; jeune de l'académie seulement à fit égal.
+  hors du cinq. Jeunes de l'académie (ligue, décision de l'utilisateur du 03/12) : en Q2 ou Q3 seulement, 2 au plus par quart,
+  perte de fit du quart ≤ 3,5 par rapport à la meilleure composition ; Q1, Q4, prolongation et coupe : à fit égal seulement.
 Sortie : outputs/basketvibe/briefs/<jour>-tactique-<cle>.md (ligue) ou <jour>-tactique-coupe-<cle>.md (coupe).
 """
 import datetime as dt
 import json
 import sys
+from itertools import combinations, product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -87,28 +89,41 @@ def disponibles(donnees: dict, cfg: dict) -> tuple:
         elif not donnees["fit"].get(j["nom"]):
             exclus[j["nom"]] = "absent de gold.bv_slot_fit"
     dispo = [j for j in donnees["joueurs"] if j["nom"] not in exclus]
-    jeune = lambda j: j.get("age") is not None and j["age"] <= cfg["fiche"]["jeune_age_max"]  # noqa: E731
-    dispo.sort(key=lambda j: (not jeune(j), j.get("age") or 99, fa._cle_tri(j["nom"])))
+    dispo.sort(key=lambda j: (not est_jeune(j, cfg), j.get("age") or 99, fa._cle_tri(j["nom"])))
     return dispo, exclus, fat
 
 
+def est_jeune(j: dict, cfg: dict) -> bool:
+    """Jeune de l'académie : 21 ans ou moins et silver.bv_players.academy_junior ; drapeau absent des données (None) = âge seul."""
+    return j.get("age") is not None and j["age"] <= cfg["fiche"]["jeune_age_max"] and j.get("academie") is not False
+
+
 def composer(donnees: dict, cfg: dict) -> dict:
-    """{'Q1'…'Q4', 'Prol.': {emplacement: nom}} maximisant la somme de fit_with_form ; coût = −fit (au dixième) × 100 + rang
-    (jeunes d'abord à fit égal, puis âge, puis nom) : un jeune ne prend une place qu'à fit égal."""
-    R = cfg["tactique"]
+    """{'Q1'…'Q4', 'Prol.': {emplacement: nom}} : composition retenue (règle des jeunes appliquée), voir plan()."""
+    return plan(donnees, cfg)[0]
+
+
+def plan(donnees: dict, cfg: dict) -> tuple:
+    """(cinq retenu, cinq de référence, jeunes). Référence : somme de fit_with_form maximale, coût = −fit (au dixième) × 100 + rang
+    (jeunes d'abord à fit égal, puis âge, puis nom). En ligue, Q1, Q4 et prolongation restent la référence ; en Q2 et Q3, chaque
+    choix de 0 à 2 jeunes par quart est essayé (jeunes choisis forcés, autres jeunes interdits dans le quart) avec les quotas de
+    minutes restants ; retenu : le plus de minutes de jeunes avec une perte de fit ≤ perte_fit_max dans chaque quart, puis la plus
+    petite perte totale, puis le plus petit coût, puis les noms. jeunes = {quart: {'jeunes', 'ref', 'fit', 'perte'}}."""
+    R, J = cfg["tactique"], cfg["fiche"]["jeunes_ligue"]
     quarts, prol = R["quarts"], R["prolongation"]
     max_q = R["minutes_max"]["valeur"] // R["minutes_par_quart"]
     h_min = R["height_eff_min"]["valeur"]
     dispo, _, _ = disponibles(donnees, cfg)
     rang = {j["nom"]: i for i, j in enumerate(dispo)}
+    fit = donnees["fit"]
 
     def cout(nom, s):
-        f = donnees["fit"][nom].get(s)
+        f = fit[nom].get(s)
         if f is None or f["height_eff"] is None or f["height_eff"] < h_min or f["fit_with_form"] is None:
             return None
         return -round(float(f["fit_with_form"]) * 10) * 100 + rang[nom]
 
-    def affecter(qs, quota):
+    def affecter(qs, quota, cout_q=lambda nom, s, q: cout(nom, s)):
         n_j, n_q = len(dispo), len(qs)
         S, T = 0, 1
         P = lambda i: 2 + i  # noqa: E731
@@ -116,11 +131,13 @@ def composer(donnees: dict, cfg: dict) -> dict:
         SL = lambda q, s: 2 + n_j + n_j * n_q + q * 5 + s  # noqa: E731
         aretes = []
         for i, j in enumerate(dispo):
-            aretes.append((S, P(i), quota, 0))
+            if quota.get(j["nom"], 0) <= 0:
+                continue
+            aretes.append((S, P(i), quota[j["nom"]], 0))
             for q in range(n_q):
                 aretes.append((P(i), PQ(i, q), 1, 0))
                 for k, s in enumerate(POSTES):
-                    c = cout(j["nom"], s)
+                    c = cout_q(j["nom"], s, qs[q])
                     if c is not None:
                         aretes.append((PQ(i, q), SL(q, k), 1, c))
         aretes += [(SL(q, k), T, 1, 0) for q in range(n_q) for k in range(5)]
@@ -134,9 +151,57 @@ def composer(donnees: dict, cfg: dict) -> dict:
                 res[qs[q]][POSTES[(v - 2 - n_j - n_j * n_q) % 5]] = dispo[i]["nom"]
         return res
 
-    cinq = affecter(quarts, max_q)
-    cinq.update(affecter([prol], 1))
-    return {q: {s: cinq[q][s] for s in POSTES} for q in quarts + [prol]}
+    tous = {j["nom"]: max_q for j in dispo}
+    ref = affecter(quarts, tous)
+    ref.update(affecter([prol], {j["nom"]: 1 for j in dispo}))
+    ref = {q: {s: ref[q][s] for s in POSTES} for q in quarts + [prol]}
+    jq = [q for q in quarts if q in J["quarts"]]
+    if donnees["match"]["kind"] not in J["competitions"] or not jq:
+        return ref, ref, {}
+    jeunes = [j["nom"] for j in dispo if est_jeune(j, cfg)]
+    fixes = [q for q in quarts if q not in jq]
+    reste = {n: max_q - sum(n in ref[q].values() for q in fixes) for n in tous}
+    choix = [c for k in range(J["max_par_quart"] + 1) for c in combinations(jeunes, k)]
+    ref_q = {q: somme_fit(ref, fit, [q]) for q in jq}
+    meilleur = None
+    for ys in product(choix, repeat=len(jq)):
+        y = dict(zip(jq, ys))
+        if any(sum(n in y[q] for q in jq) > reste[n] for n in jeunes):
+            continue
+
+        def cout_q(nom, s, q, y=y):
+            c = cout(nom, s)
+            if c is None or nom not in jeunes:
+                return c
+            return c - 10 ** 7 if nom in y[q] else None
+        try:
+            r = affecter(jq, reste, cout_q)
+        except Impossible:
+            continue
+        if any(set(y[q]) - set(r[q].values()) for q in jq):
+            continue
+        perte = {q: round(ref_q[q] - somme_fit(r, fit, [q]), 1) for q in jq}
+        if any(p > J["perte_fit_max"] + 1e-9 for p in perte.values()):
+            continue
+        cle = (-sum(len(y[q]) for q in jq), round(sum(perte.values()), 1),
+               sum(cout(n, s) for q in jq for s, n in r[q].items()), tuple(tuple(sorted(y[q])) for q in jq))
+        if meilleur is None or cle < meilleur[0]:
+            meilleur = (cle, r, y, perte)
+    if meilleur is None:
+        return ref, ref, {}
+    _, r, y, perte = meilleur
+    cinq = {q: dict(ref[q]) for q in quarts + [prol]}
+    for q in jq:
+        cinq[q] = {s: r[q][s] for s in POSTES}
+    return cinq, ref, {q: {"jeunes": sorted(y[q], key=fa._cle_tri), "ref": ref_q[q], "fit": somme_fit(cinq, fit, [q]),
+                           "perte": perte[q]} for q in jq}
+
+
+def minutes_jeunes(cinq: dict, donnees: dict, cfg: dict) -> int:
+    """Minutes de jeunes de l'académie sur Q1-Q4 (la prolongation n'est pas comptée : elle peut ne pas avoir lieu)."""
+    R = cfg["tactique"]
+    jn = {j["nom"] for j in donnees["joueurs"] if est_jeune(j, cfg)}
+    return sum(n in jn for q in R["quarts"] for n in cinq[q].values()) * R["minutes_par_quart"]
 
 
 def somme_fit(cinq: dict, fit: dict, quarts) -> float:
@@ -173,13 +238,38 @@ def generer(donnees: dict, cfg: dict) -> tuple:
     if e0:
         return PORTE, e0
     try:
-        cinq = composer(donnees, cfg)
+        cinq, ref, jeunes = plan(donnees, cfg)
     except Impossible as x:
         return IMPOSSIBLE, f"fiche de {donnees['match']['kind']} non générée : {x}"
-    return 0, rendre(donnees, cfg, cinq)
+    return 0, rendre(donnees, cfg, cinq, ref, jeunes)
 
 
-def rendre(donnees, cfg, cinq) -> str:
+def annexe_jeunes(donnees, cfg, cinq, ref, jeunes) -> list:
+    """Lignes de l'annexe : règle des jeunes, minutes, bonus attendu, fit perdu par quart (avant = référence, après = retenu)."""
+    F, J = cfg["fiche"], cfg["fiche"]["jeunes_ligue"]
+    avant, apres = minutes_jeunes(ref, donnees, cfg), minutes_jeunes(cinq, donnees, cfg)
+    drapeau = all(j.get("academie") is not None for j in donnees["joueurs"])
+    L = [f"### Jeunes de l'académie ({F['jeune_age_max']} ans ou moins, "
+         + ("`silver.bv_players.academy_junior`" if drapeau else "drapeau `academy_junior` absent des données : âge seul") + ")"]
+    if donnees["match"]["kind"] not in J["competitions"]:
+        return L + [f"- {donnees['match']['kind'].capitalize()} : la règle des jeunes vaut en ligue seulement ; jeunes à fit égal. "
+                    f"Minutes de jeunes : {apres}.", ""]
+    bonus = min(apres, J["plafond_minutes_semaine"]) * F["bonus_jeune_par_minute"]
+    L += [f"- Règle (décision de l'utilisateur du 03/12) : un jeune entre en {' ou '.join(J['quarts'])} seulement, "
+          f"{J['max_par_quart']} au plus par quart, si la perte de fit du quart ≤ {str(J['perte_fit_max']).replace('.', ',')} "
+          "par rapport à la meilleure composition ; Q1, Q4 et prolongation : à fit égal seulement."]
+    for q, x in jeunes.items():
+        L.append(f"- {q} : {', '.join(x['jeunes']) or 'aucun jeune'} — fit {str(x['fit']).replace('.', ',')} contre "
+                 f"{str(x['ref']).replace('.', ',')} au meilleur, perdu {str(x['perte']).replace('.', ',')}.")
+    L += [f"- Minutes de jeunes (Q1-Q4) : {apres} (meilleur fit seul : {avant}) ; bonus attendu {bonus:,} ".replace(",", " ")
+          + f"({F['bonus_jeune_par_minute']} par minute de ligue, M§10.1.3 ; plafond {J['plafond_minutes_semaine']} min "
+          "par semaine de ligue, minutes des autres matchs de la semaine non comptées : inconnues) ; expérience plus vite jusqu'à "
+          "21 ans (M§5.4), non chiffrée.", ""]
+    return L
+
+
+def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
+    ref, jeunes = ref or cinq, jeunes or {}
     F, R = cfg["fiche"], cfg["tactique"]
     quarts, prol, mpq = R["quarts"], R["prolongation"], R["minutes_par_quart"]
     m, maintenant = donnees["match"], _dt(donnees["maintenant"])
@@ -194,6 +284,8 @@ def rendre(donnees, cfg, cinq) -> str:
     releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
     eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
     intense = [a for a, (f, _) in foc.items() if f >= R["focus_intense_max"]["niveau_min"]]
+    tm = donnees.get("tirs_match")
+    n_tirs = int(bool(tm)) if "tirs_match" in donnees else int(any(a.get("part_tirs") is not None for a in adv))
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [titre(m),
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
@@ -229,10 +321,9 @@ def rendre(donnees, cfg, cinq) -> str:
           f"{somme_fit(cinq, donnees['fit'], [prol])}. Emplacement permis si `height_eff` ≥ {R['height_eff_min']['valeur']} ; "
           f"{R['minutes_max']['valeur']} min au plus ; départage : jeune de l'académie à fit égal, puis âge, puis nom.",
           f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items()) or 'aucun'}.",
-          f"- Jeunes ({F['jeune_age_max']} ans ou moins) : n'entrent qu'à fit égal (aucune règle chiffrée jeunes contre ajustement, "
-          f"C-150) ; minutes de ligue : {sum(mins[j['nom']] for j in joueurs if (j.get('age') or 99) <= F['jeune_age_max'])} "
-          f"(bonus {F['bonus_jeune_par_minute']} par minute, M§10.1.3).", "",
-          "### Fatigue estimée au coup d'envoi (relevé − (0,5 + 10 %) par nuit ; > "
+          ""]
+    L += annexe_jeunes(donnees, cfg, cinq, ref, jeunes)
+    L += ["### Fatigue estimée au coup d'envoi (relevé − (0,5 + 10 %) par nuit ; > "
           f"{R['fatigue']['seuil_remplacer']} = hors du cinq)"]
     for j in joueurs:
         e = fat[j["nom"]]
@@ -243,9 +334,12 @@ def rendre(donnees, cfg, cinq) -> str:
                      f"(relevé {_hm(j['releve'])}, forme {j.get('forme')})")
     L += ["", "### Écrans 2 et 3 (règles sourcées seulement)",
           "- Écran 2 : aucune règle sourcée dans `fiche_ligue` pour Off. focus, Rôle, Tir, Agress. → 3 partout (neutre, à décider).",
-          "- Écran 3 : " + (f"Intense sur {intense[0]} ({next(a['part_tirs'] for a in adv if a['nom'] == intense[0])} % des tirs à la dernière "
-                            "rencontre officielle) ; " if intense else "parts de tirs inconnues : Normal pour tous ; ")
+          "- Écran 3 : " + (f"Intense sur {intense[0]} ({next(a['part_tirs'] for a in adv if a['nom'] == intense[0])} % des tirs) ; "
+                            if intense else "parts de tirs inconnues : Normal pour tous ; ")
           + "aucun Light ; zone : aucune règle « zone par poste » sourcée → Perimeter pour tous (neutre, à décider).",
+          f"- « Plus gros volume de tirs » : fenêtre = le dernier match officiel (ligue ou coupe) de {m['opponent']} dans "
+          "`silver.bv_matches`, quel que soit l'adversaire (pas la saison entière) ; matchs utilisés : "
+          + (f"{n_tirs} (le {_d(tm['jour']):%d/%m} contre {tm['contre']})." if tm else f"{n_tirs} (match non figé dans les données)."),
           "Aucun achat, vente ni enchère."]
     return "\n".join(L) + "\n"
 
@@ -287,7 +381,8 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
         f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {lit(match['team_id'])} "
         f"and p.day between {lit(jour - dt.timedelta(days=7))} and {lit(jour)}), j as (select max(day) d from c) "
-        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris from c "
+        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, "
+        "(select bp.academy_junior from silver.bv_players bp where bp.player_id = c.player_id) as academie from c "
         "where c.day = (select d from j) order by c.player_id, c.paris desc")
     fit = {}
     for h in lignes("select name, slot, height_eff, fit_with_form from gold.bv_slot_fit"):
@@ -303,10 +398,13 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p ->> 'last_name' as adversaire, p ->> 'position' as poste, mt.export_paris from mt, jsonb_array_elements("
         "case when (mt.b ->> 'is_home')::boolean then mt.b -> 'preview' -> 'away_players' else mt.b -> 'preview' -> 'home_players' end) p "
         "order by array_position(array['PG','SG','SF','PF','C'], p ->> 'position'), p ->> 'last_name'")
-    stats = lignes("with m as (select fixture_id from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' "
-                   f"and {lit(match['opponent'])} in (home_team, away_team) and match_day < {lit(match['day'])} "
-                   "order by match_day desc limit 1) select s.name, s.fga from silver.bv_match_player_stats s "
-                   f"where s.fixture_id = (select fixture_id from m) and s.period = 0 and s.team = {lit(match['opponent'])}")
+    m_tirs = lignes("select fixture_id, match_day, case when home_team = " + lit(match["opponent"]) + " then away_team else home_team end "
+                    "as contre from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' "
+                    f"and {lit(match['opponent'])} in (home_team, away_team) and match_day < {lit(match['day'])} "
+                    "order by match_day desc limit 1")
+    stats = lignes("select s.name, s.fga from silver.bv_match_player_stats s "
+                   f"where s.fixture_id = {lit(m_tirs[0]['fixture_id']) if m_tirs else 'null'} and s.period = 0 "
+                   f"and s.team = {lit(match['opponent'])}")
     total = sum(float(p["fga"] or 0) for p in stats)
     parts = {fa.nom_court(p["name"]): round(100.0 * float(p["fga"] or 0) / total, 1) for p in stats} if total else {}
     return {
@@ -317,7 +415,9 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                        "opponent": f["opponent"], "apercu": s((cap.get(f["fixture_id"]) or {}).get("apercu")),
                        "page": s((cap.get(f["fixture_id"]) or {}).get("page"))} for f in fx],
         "roster_capture": s(roster_cap),
+        "tirs_match": ({"jour": s(m_tirs[0]["match_day"])[:10], "contre": m_tirs[0]["contre"]} if m_tirs and stats else None),
         "joueurs": [{"nom": fa.nom_court(r["name"]), "poste": r["position"], "age": r["age"], "forme": r["form"],
+                     "academie": r["academie"],
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None} for r in roster],
         "fit": fit,
