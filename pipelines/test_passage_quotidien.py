@@ -454,6 +454,33 @@ def cas_base_indisponible():
         yield "base : seul ce fichier est commité", len(pousses) == 1 and len(pousses[0]) == 1 and pousses[0][0].endswith(f.name)
 
 
+def cas_alerte_rafraichissement():
+    """03/12 : dernière exécution de core.rafraichir_vues > 10 min → 🟨 ; demande non suivie d'une exécution réussie → 🟥 ;
+    illisible → rien (jamais de faux chiffre)."""
+    def etat(debut, raf, duree, demande, maint="2026-12-03T15:00:00+00:00"):
+        def run(sql):
+            assert sql == pq.SQL_RAFRAICHI
+            return (["debut_a", "rafraichi_a", "duree_ms", "demande_a", "maintenant"], [(debut, raf, duree, demande, maint)])
+        return run
+    ok = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T13:43:17+00:00"))
+    yield "rafraîchissement : 7 min 38 s → aucune alerte", ok is None
+    a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:54:31+00:00", 631000, None)) or ""
+    yield "rafraîchissement : 10 min 31 s → 🟨 avec la durée et le plafond", a.startswith("🟨") and "10 min 31 s" in a and "15 min" in a
+    a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T14:30:00+00:00")) or ""
+    yield "rafraîchissement : demandé à 15:30, rien de réussi 30 min après → 🟥 coupé ou bloqué, heures de Paris", \
+        a.startswith("🟥") and "15:30" in a and "14:51" in a and "coupé" in a
+    a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T14:50:00+00:00"))
+    yield "rafraîchissement : demande de 10 min seulement (peut encore tourner) → rien", a is None
+    a = pq.alerte_rafraichissement(etat("2026-12-03T07:00:00+00:00", "2026-12-03T07:07:00+00:00", 420000, "2026-12-03T07:40:00+00:00",
+                                        maint="2026-12-03T09:00:00+00:00"))
+    yield "rafraîchissement : demande de 08:40 (créneau du passage, bloquée par construction) → rien", a is None
+    yield "rafraîchissement : durée illisible → rien", pq.alerte_rafraichissement(etat(None, None, None, None)) is None
+
+    def casse(sql):
+        raise SystemExit("sql_ro indisponible")
+    yield "rafraîchissement : lecture impossible → rien", pq.alerte_rafraichissement(casse) is None
+
+
 def cas_vues_perimees():
     """25/11 : une vue matérialisée de plus de 3 h, avec des pages arrivées depuis → 🟥 « vues périmées », rien d'écrasé."""
     def vues(raf, last, maxp, maint="2026-11-17T17:30:00+00:00"):
@@ -605,7 +632,7 @@ def cas_rapport_match():
     yield "analyste sans rapport : aucun chiffre de match", "rapport de match absent" in c
 
 
-CAS = [cas_rapport_match, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

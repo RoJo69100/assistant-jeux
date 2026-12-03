@@ -608,6 +608,49 @@ def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
             + f" (dernier rafraîchissement le {quand:%d/%m à %H:%M}, pages arrivées depuis ; plafond {seuil_h} h)")
 
 
+# ---- Durée du rafraîchissement (03/12) -------------------------------------------------------------------------------------
+# Les jobs pg_cron coupent core.rafraichir_vues à 15 min (statement_timeout, 8 min jusqu'au 03/12, sql/core/037). Une coupure
+# annule la transaction : core.rafraichi_etat n'est pas mis à jour et les 8 vues restent périmées. assistant_ro ne lit pas
+# cron.job_run_details : une coupure se voit à une demande (demande_a) restée sans exécution réussie au-delà de la coupure + 1 min
+# de démarrage, hors créneaux bloqués du passage (core.rafraichir_bloque : 08:25-09:15, 18:15-19:05, Paris).
+COUPURE_MIN = 15
+DUREE_ALERTE_MIN = 10
+CRENEAUX_BLOQUES = ((dt.time(8, 25), dt.time(9, 15)), (dt.time(18, 15), dt.time(19, 5)))
+SQL_RAFRAICHI = ("select debut_a, rafraichi_a, duree_ms, demande_a, now() as maintenant from core.rafraichi_etat where id = 1")
+
+
+def _mmss(ms) -> str:
+    s = int(round(float(ms) / 1000))
+    return f"{s // 60} min {s % 60:02d} s"
+
+
+def alerte_rafraichissement(executer):
+    """🟥 si une demande de rafraîchissement n'a été suivie d'aucune exécution réussie (coupée ou bloquée) ; 🟨 si la dernière
+    exécution réussie a duré plus de DUREE_ALERTE_MIN minutes ; None sinon, ou si core.rafraichi_etat est illisible."""
+    from zoneinfo import ZoneInfo
+    try:
+        cols, lignes = executer(SQL_RAFRAICHI)
+    except (SystemExit, Exception):  # noqa: BLE001
+        return None
+    if not lignes:
+        return None
+    r = dict(zip(cols, lignes[0]))
+    paris = ZoneInfo("Europe/Paris")
+    raf, dem, maint = _instant(r.get("rafraichi_a")), _instant(r.get("demande_a")), _instant(r.get("maintenant"))
+    if dem is not None and maint is not None and (raf is None or raf < dem) \
+            and (maint - dem).total_seconds() > (COUPURE_MIN + 1) * 60 \
+            and not any(a <= dem.astimezone(paris).time() < b for a, b in CRENEAUX_BLOQUES):
+        vues = f"vues du {raf.astimezone(paris):%d/%m à %H:%M}" if raf is not None else "aucun rafraîchissement réussi connu"
+        return (f"🟥 Rafraîchissement des vues : demandé à {dem.astimezone(paris):%H:%M}, aucune exécution réussie depuis "
+                f"(coupé à {COUPURE_MIN} min ou bloqué) — {vues}, plan calculé sur des vues périmées")
+    d = r.get("duree_ms")
+    if d is not None and float(d) > DUREE_ALERTE_MIN * 60000:
+        quand = f" (fin à {raf.astimezone(paris):%H:%M})" if raf is not None else ""
+        return (f"🟨 Rafraîchissement des vues : dernière exécution {_mmss(d)}{quand}, au-dessus de {DUREE_ALERTE_MIN} min ; "
+                f"coupure à {COUPURE_MIN} min")
+    return None
+
+
 def sortie_base_indisponible(jour, maintenant, raison, base=None, commit=None, titre="base indisponible") -> int:
     """Écrit la ligne 🟥 en tête de base-indisponible-AAAA-MM-JJ.md (les lignes plus anciennes du jour restent dessous) ;
     ne touche à aucun autre fichier. `commit(fichiers)` (optionnel) ne pousse que ce fichier. Code retour 2.
@@ -733,6 +776,7 @@ def main() -> int:
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     sorties = "\n".join((BASE / e["sortie"]).read_text(encoding="utf-8") for e in res if (BASE / e["sortie"]).is_file())
     gardes = alertes_fiches + garde_fous(rendu + "\n" + sorties, src.lire_police(BASE, jour))
+    gardes += [x for x in [alerte_rafraichissement(executer)] if x]  # 03/12 : durée ou coupure du rafraîchissement des vues
     f = BASE / f"que-faire-{jour.isoformat()}.md"
     gardes += [f"🟥 Composition : la fiche {x} fait jouer {n}, dont la vente est proposée au plan — retire-le de la fiche"
                for x, n in fiches_avec_vendus(BASE, [e["fiche"] for e in etats if e.get("fiche")], joueurs_en_vente(rendu))]
