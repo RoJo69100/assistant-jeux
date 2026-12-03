@@ -736,26 +736,51 @@ def tranche_revente(age) -> str:
     return "16-17" if a <= 17 else "18" if a == 18 else "19-21" if a <= 21 else "22-25" if a <= 25 else "26-29" if a <= 29 else "30+"
 
 
+def percentile(valeurs, q: float) -> float:
+    """percentile_cont de Postgres (interpolation linéaire) sur une liste non vide."""
+    v = sorted(float(x) for x in valeurs)
+    k = (len(v) - 1) * q
+    i = int(k)
+    return v[i] if i + 1 >= len(v) else v[i] + (v[i + 1] - v[i]) * (k - i)
+
+
 def cases_revente(donnees) -> dict:
-    """{(poste, palier de note, tranche_revente): ligne} des ventes à au moins une enchère des revente.jours derniers jours
-    (requête prix_cases_revente)."""
-    return {(r["position"], int(float(r["ps_band"])), r["age_band"]): r for r in _rows(donnees, "prix_cases_revente")}
+    """{(poste, tranche_revente): [(note, prix), …]} des ventes à au moins une enchère des revente.jours derniers jours
+    (requête prix_cases_revente, une ligne par vente depuis le 03/12)."""
+    res = {}
+    for r in _rows(donnees, "prix_cases_revente"):
+        if _f(r.get("ps")) is not None and _f(r.get("fee")) is not None:
+            res.setdefault((r["position"], r["age_band"]), []).append((float(r["ps"]), float(r["fee"])))
+    return res
+
+
+def fenetre_revente(ventes, ps, fenetres, min_n):
+    """(fenêtre, ventes retenues) : plus petite fenêtre de `fenetres` dont les ventes à note ± fenêtre sont au moins `min_n` ;
+    (None, ventes de la plus grande fenêtre) sinon. 03/12 : mesure du 1.1 (docs/etudes/2026-12-03-revente-verdicts.md)."""
+    garde = []
+    for f in sorted(float(x) for x in fenetres):
+        garde = [v for v in ventes if abs(v[0] - float(ps)) <= f + 1e-9]
+        if len(garde) >= int(min_n):
+            return f, garde
+    return None, garde
 
 
 def candidat_revente(r, o, cases, salaire, prix):
     """Une annonce passe-t-elle les conditions de revente du 03/12 ? None sinon.
-    Prix de revente = p25 de la case (même poste, palier de note, tranche_revente), au moins revente.min_ventes ventes ;
+    Prix de revente = p25 des comparables (même poste, même tranche_revente, note à ± revente.ps_fenetre : plus petite fenêtre qui
+    garde revente.min_ventes ventes ; plus de palier de 5 points depuis la mesure du 03/12) ;
     revente nette = p25 × (1 − taxe_vente) − salaire × revente.semaines_salaire ; enchère max = revente nette / revente.marge_enchere ;
     marge à l'enchère max ≥ revente.marge_min ; prix relu ≤ enchère max. Salaire ou prix inconnus : None."""
     import aujourdhui as auj
-    import que_faire_blocs as qfb
     rv = o["revente"]
     if salaire is None or prix is None or float(prix) <= auj.PRIX_NON_SIGNIFICATIF:
         return None
-    case = cases.get((r["position"], qfb.palier_note(r["ps"]), tranche_revente(r["age"])))
-    if case is None or int(float(case["n"])) < int(rv["min_ventes"]):
+    f, ventes = fenetre_revente(cases.get((r["position"], tranche_revente(r["age"])), []), r["ps"], rv["ps_fenetre"], rv["min_ventes"])
+    if f is None:
         return None
-    p25 = float(case["p25"])
+    prix_v = [v[1] for v in ventes]
+    case = {"n": len(prix_v), "median": percentile(prix_v, 0.5), "p75": percentile(prix_v, 0.75), "mini": min(prix_v), "maxi": max(prix_v)}
+    p25 = percentile(prix_v, 0.25)
     net = p25 * (1 - float(o.get("taxe_vente", 0.05))) - float(salaire) * float(rv["semaines_salaire"])
     x = net / float(rv["marge_enchere"])
     if net - x < float(rv["marge_min"]) or float(prix) > x:
@@ -763,7 +788,7 @@ def candidat_revente(r, o, cases, salaire, prix):
     return {"type": "revente", "nom": r["name"], "poste": r["position"], "age": int(float(r["age"])), "note": float(r["ps"]),
             "prix": float(prix), "p25": p25, "mediane": float(case["median"]), "p75": float(case["p75"]), "n_case": int(float(case["n"])),
             "tranche": tranche_revente(r["age"]), "mini": _f(case.get("mini")), "maxi": _f(case.get("maxi")), "salaire": float(salaire),
-            "revente_nette": net, "max": x, "marge_au_max": net - x, "marge_au_prix": net - float(prix), "gain": net - x}
+            "revente_nette": net, "max": x, "marge_au_max": net - x, "marge_au_prix": net - float(prix), "gain": net - x, "fenetre": f}
 
 
 def arret_revente(donnees, o):
@@ -1066,7 +1091,8 @@ def texte_transfert(x, o) -> str:
         elif x.get("remise") is not None:  # 03/12 : revente rétablie sous conditions
             rv = o["revente"]
             seuil = (f"REVENTE (n'entre pas dans le cinq), marge {_m(x['marge_au_max'])} à l'enchère max (≥ {_m(float(rv['marge_min']))}) : "
-                     f"revente nette {_m(x['revente_nette'])} = p25 {_m(x['p25'])} ({x['n_case']} ventes {x['poste']} {x['tranche']} ans sur "
+                     f"revente nette {_m(x['revente_nette'])} = p25 {_m(x['p25'])} ({x['n_case']} ventes {x['poste']} {x['tranche']} ans, "
+                     f"note {_virg(x['note'])} ± {_virg(x['fenetre']) if x.get('fenetre') is not None else '?'}, sur "
                      f"{rv['jours']} j, ≥ {rv['min_ventes']}) × {_virg(1 - float(o.get('taxe_vente', 0.05)))} − salaire {_m(x['salaire'])} × "
                      f"{rv['semaines_salaire']} sem. ; max = min(revente nette / {_virg(rv['marge_enchere'])}, budget de revente {_m(x['budget'])}) ; "
                      f"si gagnée : remettre en vente le {x['remise']:%d/%m}")
@@ -1273,15 +1299,14 @@ REQUETES["prix_cases_poste"] = (
     "and t.ps_band is not null and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
     "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
 REQUETES["slot_fit"] = "select player_id, name, position, slot, fit from gold.bv_slot_fit"
-# 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+
+# 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+ ;
+# une ligne par vente (note), la fenêtre de note revente.ps_fenetre est appliquée en Python (candidat_revente)
 REQUETES["prix_cases_revente"] = (
-    "select t.position, t.ps_band, case when t.age <= 17 then '16-17' when t.age = 18 then '18' when t.age <= 21 then '19-21' "
-    "when t.age <= 25 then '22-25' when t.age <= 29 then '26-29' else '30+' end as age_band, count(*) as n, "
-    "percentile_cont(0.25) within group (order by t.fee) as p25, percentile_cont(0.5) within group (order by t.fee) as median, "
-    "percentile_cont(0.75) within group (order by t.fee) as p75, min(t.fee) as mini, max(t.fee) as maxi from gold.bv_transfer_history t "
-    "where t.fee > 0 and t.position is not null and t.ps_band is not null and t.sold_on >= (now() at time zone 'Europe/Paris')::date - 30 "
+    "select t.position, t.ps, case when t.age <= 17 then '16-17' when t.age = 18 then '18' when t.age <= 21 then '19-21' "
+    "when t.age <= 25 then '22-25' when t.age <= 29 then '26-29' else '30+' end as age_band, t.fee from gold.bv_transfer_history t "
+    "where t.fee > 0 and t.position is not null and t.ps is not null and t.sold_on >= (now() at time zone 'Europe/Paris')::date - 30 "
     "and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
-    "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
+    "and l.listing_id = t.auction_id::text and l.bids > 0))")
 # 03/12 : stock de revente = achats adultes du club depuis la reprise de la revente, pas encore revendus (cinq retiré en Python).
 # Aucune colonne « motif d'achat » : un achat adulte hors cinq depuis le 03/12 compte comme revente (borne prudente).
 def sql_revente_stock(depuis) -> str:

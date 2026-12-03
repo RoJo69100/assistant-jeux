@@ -48,6 +48,47 @@ Limites :
 ## 1.3 Correctif
 `revente_stock` lit désormais `offres.revente.depuis` du yaml (`etat_jour.sql_revente_stock`) ; test dans `test_etat_jour.py`.
 
+## Fenêtre de note (03/12, 14:10 Paris, vraie base, lecture seule)
+
+### 1.1 Le prix monte-t-il avec la note, à poste et tranche d'âge égaux ?
+Données : gold.bv_transfer_history, ventes conclues avec au moins une enchère, 30 derniers jours. On garde les 13 cases (poste, palier de 5 points, tranche d'âge) qui comptent au moins 10 ventes. Le palier est coupé en deux demi-paliers : bas = note < palier + 2,5 ; haut = le reste.
+
+| case | n | r (note, prix) | pente / point | méd. demi-palier bas (n) | méd. demi-palier haut (n) |
+|---|---|---|---|---|---|
+| C 50 26-29 | 14 | 0,56 | 211 760 | 395 000 (7) | 870 000 (7) |
+| C 55 26-29 | 13 | 0,32 | 124 208 | 1 060 500 (11) | 1 627 703 (2) |
+| PF 45 26-29 | 12 | 0,50 | 16 995 | 5 750 (4) | 17 125 (8) |
+| PF 55 22-25 | 10 | 0,58 | 236 461 | 1 005 000 (4) | 1 642 500 (6) |
+| PG 40 16-17 | 10 | 0,35 | 130 184 | 274 999 (7) | 620 250 (3) |
+| PG 50 26-29 | 13 | 0,64 | 118 831 | 51 000 (6) | 305 000 (7) |
+| PG 55 22-25 | 10 | 0,47 | 195 187 | 1 010 000 (7) | 2 373 367 (3) |
+| PG 55 26-29 | 16 | 0,57 | 295 752 | 499 420 (10) | 1 492 234 (6) |
+| SF 50 26-29 | 11 | 0,84 | 169 104 | 75 000 (6) | 610 000 (5) |
+| SF 55 26-29 | 13 | 0,45 | 103 871 | 799 444 (8) | 1 050 002 (5) |
+| SF 60 26-29 | 10 | −0,26 | −264 712 | 1 714 189 (10) | — (0) |
+| SG 50 26-29 | 12 | 0,53 | 85 620 | 142 000 (6) | 487 500 (6) |
+| SG 55 26-29 | 13 | 0,53 | 185 044 | 892 500 (6) | 1 200 000 (7) |
+
+**L'hypothèse tient.** La corrélation est positive dans 12 cases sur 13 (r de 0,32 à 0,84, médiane 0,53). Dans les 12 cases qui ont deux demi-paliers, la médiane du haut dépasse toujours celle du bas, de 1,3 à 8 fois. Dans les paliers de 55, la pente médiane est d'environ 190 000 par point. La seule exception, SF 60 26-29, a toutes ses ventes dans le demi-palier bas. Conséquence : un joueur en bas de palier est surévalué par le p25 de son palier.
+
+### 1.2 Fenêtre de note ± 1 / 1,5 / 2 (même poste, même tranche d'âge, ≥ 10 ventes sur 30 j)
+| joueur (note) | ± 1 | ± 1,5 | ± 2 |
+|---|---|---|---|
+| Al-Zoubi PG 22-25 (55,9) | n 4, p25 820 250 | n 8, p25 938 750 | n 9, p25 975 000 |
+| Baran SG 26-29 (56,9) | n 5, p25 820 000 | n 7, p25 892 500 | n 8, p25 772 750 |
+| Pozo SF 26-29 (59,6) | n 7, p25 1 056 774 | **n 12, p25 995 017** | n 14, p25 1 012 518 |
+
+| joueur | ancien (palier) | nouveau (fenêtre) |
+|---|---|---|
+| Al-Zoubi | n 10, p25 983 750, max 706 210 (borné 418 848) → **passe** | ± 2 : n 9 < 10 → **aucune proposition** |
+| Baran | n 13, p25 860 000, max 612 000, marge 153 000 → passe (non retenu : 1 par jour) | ± 2 : n 8 < 10 → **aucune proposition** |
+| Pozo | n 13, p25 710 000, max 493 040, marge 123 260 → passe (non retenu) | ± 1,5 : n 12, p25 995 017, revente nette 887 066 (× 0,95 − 2 × 29 100), max 709 653, marge 177 413 → **passe** ; seul candidat, retenu, max borné au budget de revente 418 848 ; prix 400 000 (relevé du 02/12 20:52), fin 04/12 16:52 |
+
+Avec la fenêtre, Al-Zoubi ne fait plus l'objet d'aucune proposition : il ne reste que 9 comparables, sous le minimum de 10. Pozo devient le seul candidat. Son prix au-dessus de 250 000 impose le dossier et la police avant toute enchère (inviolable 6). La police n'a pas été lancée dans cette session.
+
+### 1.3 Changement
+`offres.revente.ps_fenetre: [1, 1.5, 2]` (basketvibe.yaml). `prix_cases_revente` renvoie maintenant les ventes une par une (note, prix), sans regroupement par palier. `candidat_revente` choisit la plus petite fenêtre qui garde `min_ventes` ventes et calcule le p25 avec `percentile` (interpolation identique à percentile_cont). En dessous de 10 ventes, il n'y a aucune proposition. La ligne du plan cite la fenêtre (« note 59,6 ± 1,5 »). Tests : `cas_fenetre_note` de test_etat_jour.py, avec le cas d'un joueur en bas de palier.
+
 ## Police (12:58, `outputs/basketvibe/police-2026-12-03.md`, 10 appels sur 12)
 Verdict : **MODIFIER**. Plafond 418 848 gardé, mais seulement après l'export de la page du joueur (profil `season-profile` et
 enchère `transfer-auction` : 0 ligne en base) et la lecture du prix courant. Si le prix dépasse 418 848, on abandonne.

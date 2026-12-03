@@ -1210,8 +1210,36 @@ def cas_sans_revente():
     yield "03/12 : yaml BasketVibe, revente rétablie avec ses bornes", "revente" in O.get("motif_achat", []) and O["revente"]["min_ventes"] == 10
 
 
-RV_COLS = ["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"]
+RV_COLS = ["position", "ps", "age_band", "fee"]  # 03/12 : ventes une par une (fenêtre de note, plus de palier)
 CAP_02_12 = 1675393  # capacité du plan du 02/12 (outputs/basketvibe/aujourdhui-2026-12-02.md)
+
+
+def cas_fenetre_note():
+    """03/12 (mesure du 1.1, docs/etudes/2026-12-03-revente-verdicts.md) : comparables = même poste, même tranche d'âge, note à
+    ± revente.ps_fenetre (plus petite fenêtre qui garde min_ventes ventes), et non plus le palier de 5 points."""
+    yield "yaml : ps_fenetre = [1, 1.5, 2]", [float(x) for x in O["revente"]["ps_fenetre"]] == [1.0, 1.5, 2.0]
+    yield "percentile_cont : p25 de 1..5 = 2", ej.percentile([1, 2, 3, 4, 5], 0.25) == 2 and ej.percentile([10, 20], 0.25) == 12.5
+    # joueur en bas de palier (55,2) : 10 ventes 54-55,4 à 800 000, 10 ventes 58-59,9 à 2 000 000
+    bas = [["PG", 54.0 + i * 0.15, "22-25", 800000] for i in range(10)]
+    haut = [["PG", 58 + i * 0.19, "22-25", 2000000] for i in range(10)]
+    d = {"prix_cases_revente": (RV_COLS, bas + haut)}
+    j = {"name": "Bas", "position": "PG", "age": 24, "ps": 55.2}
+    c = ej.candidat_revente(j, O, ej.cases_revente(d), 20000, 50000)
+    yield "bas de palier : p25 pris sur les notes voisines (800 000), pas sur le haut du palier", c is not None and c["p25"] == 800000 \
+        and c["fenetre"] == 1.5 and c["n_case"] == 10
+    vieux = [r for r in bas + haut if 55 <= r[1] < 60]  # ancien palier 55-59,9 : 3 bas + 10 hauts
+    yield "contrôle : l'ancien palier aurait pris un p25 haut", ej.percentile(sorted(r[3] for r in vieux), 0.25) > 800000
+    d9 = {"prix_cases_revente": (RV_COLS, bas[:9] + haut)}
+    yield "moins de 10 ventes à ± 2 : aucune proposition", ej.candidat_revente(j, O, ej.cases_revente(d9), 20000, 50000) is None
+    yield "fenêtre élargie à 1,5 si ± 1 ne garde pas 10 ventes", ej.fenetre_revente(
+        [(55.2 + (0.9 if i < 8 else 1.4), 1) for i in range(10)], 55.2, O["revente"]["ps_fenetre"], 10)[0] == 1.5
+    yield "autre poste ou autre tranche d'âge : ignorés", ej.candidat_revente(
+        dict(j, position="SG"), O, ej.cases_revente(d), 20000, 50000) is None and ej.candidat_revente(
+        dict(j, age=27), O, ej.cases_revente(d), 20000, 50000) is None
+    t = ej.texte_transfert(dict(c, fin=None, remise=dt.date(2026, 12, 10), budget=418848, capacite=CAP_02_12, age_export_h=1.0), O)
+    yield "ligne : fenêtre de note citée", "note 55,2 ± 1,5" in t
+    yield "requête : ventes une par une (note), plus de palier", "t.ps" in ej.REQUETES["prix_cases_revente"] \
+        and "group by" not in ej.REQUETES["prix_cases_revente"]
 
 
 def _marche_02_12(p25=None, n=10, stock=(), reventes=()):
@@ -1221,9 +1249,9 @@ def _marche_02_12(p25=None, n=10, stock=(), reventes=()):
     ann = [["a1", "Paweł Baran", "SG", 29, 56.9, 155000, "2026-12-03T15:38:00", 26000, None, "SG", 40.0],
            ["a2", "Rashid Al-Zoubi", "PG", 25, 55.9, 410000, "2026-12-03T14:44:00", 25900, None, "PG", 40.0],
            ["a3", "Alejandro Pozo", "SF", 29, 59.6, 400000, "2026-12-04T16:52:00", 29100, None, "SF", 40.0]]
-    cas = [["SG", 55, "26-29", n, p25["Baran"], 965000, 1500000, 540000, 2635500],
-           ["PG", 55, "22-25", n, p25["Al-Zoubi"], 1010000, 1500000, 791000, 2467500],
-           ["SF", 55, "26-29", n, p25["Pozo"], 954444, 1500000, 175000, 1700000]]
+    # 03/12 : n ventes à la note du joueur, toutes au p25 voulu (p25 d'une série constante = sa valeur)
+    cas = [[pos, ps, ab, p25[nom]] for nom, pos, ps, ab in (("Baran", "SG", 56.9, "26-29"), ("Al-Zoubi", "PG", 55.9, "22-25"),
+                                                            ("Pozo", "SF", 59.6, "26-29")) for _ in range(n)]
     d = marche(**_plan_19())
     return dict(d, annonces_actives=(ANN + ["height_cm", "best_slot", "best_fit"], ann), prix_cases_revente=(RV_COLS, cas),
                 revente_stock=(["player_id", "name", "sold_on", "fee"], list(stock)),
@@ -1299,7 +1327,7 @@ def cas_commande_fiche():
         and "date '2027-01-15'" in ej.sql_revente_stock(dt.date(2027, 1, 15))
 
 
-CAS = [cas_revente_03_12, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+CAS = [cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":
