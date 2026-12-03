@@ -123,7 +123,7 @@ Le gain est la somme des durées mesurées des objets lents qui en dépendent. C
 | 5 | `gold.sante_collecte` | Vue réécrite sur `core.page_meta`, table déjà alimentée (à défaut : vue matérialisée) | 230 lignes | 18,8 s → moins de 0,5 s attendu : elle n'utilise que des métadonnées (jeu, type, date). | `page_meta` a du retard (18 338 lignes le 02/12 contre ~20 800 dans le bronze ; rattrapage par lots de 5 000). La santé de la collecte peut sous-estimer le jour même. |
 | 6 | `silver.bv_match_tactics` | Table incrémentale à l'ingestion (pages `…/match-tactics`) | 81 lignes | Alimente `bv_zone_jouee`, `bv_match_opp_focus` et `bv_match_player_lines`. Gain estimé : 10 à 30 s, avec #2. | Même risque d'ingestion que #1, mais volume minime. |
 | 7 | `core.fixture` | Vue matérialisée | 598 lignes, ~0,2 Mo | 6,6 s ; débloque `bv_captures_manquantes` (5,7 s) et `bv_etat_match` (3,0 s). Gain estimé : ~15 s cumulées. | Elle réunit 5 jeux (`adapt.*_fixture`) : le rafraîchissement doit suivre les exports de tous les jeux. Obsolète entre deux rafraîchissements. |
-| 8 | `silver.bv_api` (et `hn_api`, `sz_api`) | Index : filtre sur `http_status = 200` au lieu de `payload->>'status'`, index partiel `(game, source, path, captured_at desc) where http_status = 200` | Index de ~1 Mo | 6,4 s → probablement 1 à 2 s (plus de décompression pour filtrer). Effet sur toute la chaîne BasketVibe. | Il faut d'abord vérifier que `http_status` = `payload->>'status'` sur toutes les lignes (non vérifié). Changer le filtre d'une vue de base touche 234 objets : passer la recette complète. |
+| 8 | `silver.bv_api` (et `hn_api`, `sz_api`) | Index : filtre sur `http_status = 200` au lieu de `payload->>'status'`, index partiel `(game, source, path, captured_at desc) where http_status = 200` | Index de ~1 Mo | 6,4 s → probablement 1 à 2 s (plus de décompression pour filtrer). Effet sur toute la chaîne BasketVibe. | Il faut d'abord vérifier que `http_status` = `payload->>'status'` sur toutes les lignes (vérifié le 03/12 : 0 écart, voir « Après ANALYZE »). Changer le filtre d'une vue de base touche 234 objets : comparer les lignes avant/après (test_filtre_http_status.py). |
 | 9 | `core.finance_daily` | Vue matérialisée | 47 lignes | 5,4 s ; débloque `gold.finance_health` (4,4 s). Gain estimé : ~10 s. | Multi-jeux : même remarque que #7. |
 | 10 | `core.market_listing` | Vue matérialisée | 3 372 lignes, ~2,1 Mo | 3,5 s ; débloque `bv_market_candidates` (4,1 s) et `bv_market_bargains` (0,9 s). Gain estimé : ~8 s. | Le marché change toutes les heures : une vue obsolète peut fausser une enchère. Il faut la rafraîchir avant chaque lecture du marché, ou plutôt une table incrémentale à l'ingestion. |
 
@@ -155,10 +155,95 @@ Réserves :
 ## Ordre d'exécution proposé (une étape = une migration = un commit, re-mesure après chacune)
 
 1. P0 `ANALYZE bronze.raw_pages` → re-mesurer les 21 lents (si les boucles imbriquées disparaissent, les gains ci-dessus baissent).
-2. #8 vérifier `http_status` puis changer le filtre et créer l'index de `bv_api`, `hn_api`, `sz_api` → recette `python pipelines/recette.py --tous`.
+2. #8 vérifier `http_status` puis changer le filtre et créer l'index de `bv_api`, `hn_api`, `sz_api` → test `pipelines/controles_donnees/test_filtre_http_status.py` avant et après.
 3. #2 `bv_my_team` puis #4 `bv_matches` (vues matérialisées peu coûteuses, ajoutées à `core.rafraichir_vues`).
 4. #1 puis #6 : tables incrémentales `bv_match_player_stats` et `bv_match_tactics`, avec un déclencheur `after insert` isolé et un rattrapage de l'historique ; comparer les lignes avec la vue actuelle avant de basculer.
 5. #3 `bv_match_report` (vue matérialisée, peut-être inutile après l'étape 4 : à décider sur mesure).
 6. #5 `sante_collecte` sur `page_meta`.
 7. #7 `core.fixture`, #9 `core.finance_daily`, #10 `core.market_listing`, en surveillant la durée totale de `core.rafraichir_vues` (aujourd'hui 7 min 26 s ; plafond à fixer).
 8. Archivage : seulement après le passage des compteurs sur `page_meta` et la vérification de `silver.calendrier`, une sauvegarde à jour et l'accord de l'utilisateur.
+
+## Après ANALYZE (03/12, 12:55 → 13:15, Paris)
+
+Seule modification de la base, faite avec l'accord de l'utilisateur du 03/12 : `ANALYZE bronze.raw_pages` (12:54:28 Paris). Tout le reste est en lecture seule. Même méthode qu'avant : `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) select * from <objet>` dans un bloc `DO` terminé par `RAISE EXCEPTION`, `pg_sleep(2)` entre deux objets, timeout de 55 à 60 s. `select 1` : instantané.
+
+### Avant : pourquoi l'autoanalyze n'a jamais tourné
+| mesure | valeur |
+|---|---|
+| n_live_tup / n_mod_since_analyze / n_ins_since_vacuum | 516 / 516 / 516 |
+| last_analyze, last_autoanalyze, last_vacuum, last_autovacuum | tous nuls (compteurs à 0) |
+| reloptions de la table | aucune |
+| pg_class.reltuples / relpages | 20 149 / 1 702 (vrai compte : 20 800) |
+| pg_stats | présentes sur les 13 colonnes |
+| réglages de la base | autovacuum on, track_counts on, analyze_threshold 50, analyze_scale_factor 0,1, naptime 60 s (Postgres 17.6) |
+| démarrage du serveur | 02/12 10:50 UTC (`pg_postmaster_start_time`) |
+
+Explication : le redémarrage du serveur du 02/12 à 10:50 UTC (redémarrage ou restauration de la plateforme) a remis à zéro les compteurs cumulés (`pg_stat_user_tables`). Depuis, la table a reçu 516 lignes modifiées. Le seuil d'autoanalyze vaut 50 + 0,1 × reltuples = 50 + 0,1 × 20 149 = 2 065 : il n'a pas été atteint. **Les statistiques n'étaient pas absentes.** `reltuples` (20 149) et `pg_stats` venaient d'un ANALYZE antérieur, dont la date a été perdue avec les compteurs. Le constat 1 (« statistiques absentes ») est donc corrigé : seuls `n_live_tup` et les dates étaient faux. Or le planificateur se sert de `reltuples`, pas de `n_live_tup`. C'est pourquoi l'ANALYZE change peu de choses. L'estimation d'une ligne par parcours vient plutôt des filtres sur des expressions du payload (`payload->>…`), qui n'ont pas de statistiques.
+
+### Contrôle de http_status (préalable à #8)
+Lignes api lues par `bv_api`, `hn_api` et `sz_api`, `http_status` comparé à `(payload->>'status')::int` :
+
+| jeu | lignes api | écarts de valeur | écarts de filtre (= 200) | valeurs de http_status |
+|---|---|---|---|---|
+| basketvibe | 8 313 | 0 | 0 | 200, 201 |
+| hockeynation | 3 907 | 0 | 0 | 200, 201 |
+| sixzeroleague | 1 324 | 0 | 0 | 200, 202 |
+
+`silver.bv_api` comparée au filtre `http_status = 200` : différence symétrique de 0 ligne.
+
+### Après l'ANALYZE
+`last_analyze` = 03/12 11:54:28 UTC, `n_live_tup` = 20 800, `reltuples` = 20 800, `n_mod_since_analyze` = 0.
+
+| Objet | Avant (ms) | Après (ms) | Lignes | Classe après |
+|---|---|---|---|---|
+| silver.bv_my_team | 86 | 87 | 1 | rapide |
+| silver.bv_api | 6 375 | 582 | 8 303 | moyen |
+| gold.bv_zone_jouee | 38 493 | 38 296 | 94 | lent |
+| gold.bv_match_opp_focus | > 49 000 (coupée) | > 55 000 (coupée) | inconnu | lent |
+| gold.bv_daily_alerts | 21 546 | 19 554 | 6 | lent |
+| gold.bv_match_report | 21 017 | 14 519 | 89 | lent |
+| gold.bv_match_factors_by_result | 19 650 | 29 093 | 6 | lent |
+| gold.sante_collecte | 18 753 | 17 314 | 230 | lent |
+| core.fixture | 6 624 | 5 614 | 598 | lent |
+| gold.bv_captures_manquantes | 5 722 | 4 020 | 36 | lent |
+| core.finance_daily | 5 350 | 3 721 | 47 | lent |
+| gold.hn_scout_board | 4 940 | 5 050 | 16 | lent |
+| gold.bv_match_player_lines | 4 737 | 4 299 | 1 243 | lent |
+| gold.finance_health | 4 390 | 4 754 | 7 | lent |
+| silver.bv_match_events | 4 358 | 2 755 | 245 364 | lent |
+| gold.bv_market_candidates | 4 058 | 4 147 | 20 | lent |
+| silver.bv_match_player_stats | 3 874 | 3 017 | 73 628 | lent |
+| core.market_listing | 3 468 | 4 108 | 3 372 | lent |
+| silver.hn_api | 3 315 | 3 573 | 3 906 | lent |
+| gold.bv_finance_projection | 3 221 | 2 583 | 1 | lent |
+| gold.bv_etat_match | 3 010 | 3 172 | 15 | lent |
+| gold.base_taille | 2 012 | 1 706 | 1 | moyen |
+| silver.sz_api (moyen, témoin) | 1 253 | 1 045 | 1 323 | moyen |
+
+Bilan : 19 des 21 objets lents restent au-dessus de 2 s. Seuls `silver.bv_api` (6,4 → 0,6 s) et `gold.base_taille` (2,0 → 1,7 s) passent dessous. La cause de la baisse de `bv_api` (−91 %) n'est pas établie : `hn_api`, qui a le même plan, ne bouge pas (3,3 → 3,6 s). La mesure d'avant a peut-être été faite avec un cache froid. Les écarts de ±20 % sur les autres objets sont du bruit d'une seule mesure. `bv_match_factors_by_result` (+48 %) est à re-mesurer avant toute conclusion.
+
+### Les 10 matérialisations après ANALYZE
+| # | Objet | Mesure après | Verdict |
+|---|---|---|---|
+| 1 | bv_match_player_stats (table incrémentale) | 3,0 s ; lecteurs toujours à 4–29 s | **utile** |
+| 2 | bv_my_team (VM) | 87 ms seule, mais `bv_zone_jouee` et `bv_match_opp_focus` inchangées | **utile** (à confirmer en mesurant `bv_zone_jouee` après) |
+| 3 | bv_match_report (VM) | 14,5 s | **utile** |
+| 4 | bv_matches (VM) | non re-mesurée (1,2 s avant) | utile comme dépendance des lents ; à re-mesurer |
+| 5 | sante_collecte sur page_meta | 17,3 s | **utile** |
+| 6 | bv_match_tactics (table incrémentale) | `bv_zone_jouee` 38 s, `bv_match_opp_focus` > 55 s | **utile** |
+| 7 | core.fixture (VM) | 5,6 s | **utile** |
+| 8 | filtre http_status + index | bv_api 0,6 s ; hn_api 3,6 s ; sz_api 1,0 s | **tombe pour BasketVibe** (< 2 s), reste utile pour `hn_api` ; filtre sans risque (0 écart) |
+| 9 | core.finance_daily (VM) | 3,7 s | **utile** |
+| 10 | core.market_listing | 4,1 s | **utile** |
+
+L'ANALYZE ne remplace aucune matérialisation, sauf en partie la n° 8.
+
+### Proposition (non exécutée) : relancer l'ANALYZE automatiquement
+1. Ajouter `analyze bronze.raw_pages;` en **tête** de `core.rafraichir_vues`. C'est une fonction plpgsql, et un ANALYZE y est permis (pas un VACUUM). Les vues matérialisées sont alors recalculées avec des statistiques à jour. Coût : environ 1 à 2 s (échantillon de 30 000 lignes pour une table de 20 800 lignes), à comparer aux 7 min 26 s du rafraîchissement.
+2. Filet de sécurité, sur cette table seulement : `alter table bronze.raw_pages set (autovacuum_analyze_scale_factor = 0.02, autovacuum_analyze_threshold = 200)`. Le seuil passe à environ 616 lignes au lieu de 2 065, soit à peu près un autoanalyze par jour d'exports.
+3. Contrôle : `last_analyze` et `last_autoanalyze` de `raw_pages` dans `gold.sante_collecte`, avec une alerte au-delà de 48 h.
+
+Chacun de ces points demande une migration, un commit et l'accord de l'utilisateur.
+
+### Contrôle de la matérialisation n° 8
+`pipelines/controles_donnees/test_filtre_http_status.py` tourne sur la base réelle, en lecture seule, et il est lancé par `controles_donnees/lancer.py`. Pour chaque jeu, il vérifie deux points : (a) l'ancien filtre et `http_status = 200` retiennent le même ensemble de lignes ; (b) les `capture_id` de la vue sont les mêmes que les id de l'ancien filtre recalculés sur le bronze. Il faut le lancer avant la migration, puis après : 0 écart attendu les deux fois. L'option `--sans-base` ne contrôle que la construction des requêtes.
