@@ -544,8 +544,16 @@ def cas_amical_par_le_code():
             res = pq.lancer_tous(prevus, dt.date(2026, 12, 1), base=tmp, generer=gen)
         finally:
             pq.lancer_agent = orig
-        yield "amical : générateur appelé avec le jour et la clé, aucun agent tactique pour l'amical", \
-            appels == [("2026-12-01", "hannover-gamblers-03-12")] and agents == ["briefs/2026-12-01-tactique-povoa-riptide-02-12.md"]
+        yield "amical et ligue : générateurs appelés avec le jour et la clé, aucun agent tactique (étape 1c)", \
+            appels == [("2026-12-01", "hannover-gamblers-03-12"), ("2026-12-01", "povoa-riptide-02-12")] and agents == []
+        cmds = []
+        fake = lambda cmd, **kw: cmds.append(cmd) or subprocess.CompletedProcess(cmd, 3, "Étape 0 : exporte l'aperçu\n", "")  # noqa: E731
+        ok, raison = pq.generer_amical(prevus[1], dt.date(2026, 12, 1), executer=fake, base=tmp)
+        yield "ligue : fiche_ligue_basketvibe.py avec --sortie = sortie prévue ; porte → Étape 0", \
+            cmds[0][2].endswith("fiche_ligue_basketvibe.py") and cmds[0][-1].endswith(prevus[1]["sortie"]) and not ok \
+            and raison.startswith("Étape 0")
+        al = pq.alertes_amical(pq.lancer_tous(prevus[1:], dt.date(2026, 12, 1), base=tmp, generer=lambda e, j: (False, "2 emplacement(s)")))
+        yield "ligue : échec du générateur → alerte 🟥 Tactique : fiche de ligue", len(al) == 1 and al[0].startswith("🟥 Tactique : fiche de ligue")
         f = Path(tmp) / res[0]["sortie"]
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("Amical contre Hannover Gamblers (03/12)\n", encoding="utf-8")

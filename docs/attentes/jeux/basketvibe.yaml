@@ -314,3 +314,27 @@ fiche_amical:
   # Porte : pas de fiche tant que la page du dernier amical joué (coup d'envoi + etat_jour.duree_match_h passé) n'est pas en base
   # (consigne 02/12) ; le plan dit « Étape 0 : exporte la page de l'amical <adversaire> (<date>) ».
   porte_page_amical_precedent: oui
+
+# ---- Fiche de ligue et de coupe générée par le code (étape 1c, 03/12/2026) ------------------------------------------------
+# Lu par pipelines/fiche_ligue_basketvibe.py ; l'agent tactique ne fait plus ces matchs. Quarts, minutes, taille, fatigue, focus :
+# bloc `tactique` ci-dessus (mêmes règles que le validateur). Portes : pipelines/fraicheur.py (porte tactique_ligue), rien de recréé.
+fiche_ligue:
+  # Composition : maximise la somme de fit_with_form (gold.bv_slot_fit) sur Q1-Q4 et la prolongation (consigne 03/12) ;
+  # emplacement permis si height_eff ≥ tactique.height_eff_min ; fatigue estimée au coup d'envoi > tactique.fatigue.seuil_remplacer
+  # = hors du cinq ; départage stable : à fit égal (0,1 près), jeune de l'académie, puis âge, puis nom.
+  objectif: fit_with_form
+  # Jeunes de l'académie en ligue (200 par minute, plafond 40 000 par semaine, M§10.1.3) : aucune règle chiffrée d'arbitrage
+  # jeunes contre points d'ajustement (C-150 : « en face du coût en PS au poste », sans taux) → un jeune n'entre que s'il ne
+  # coûte aucun point d'ajustement (consigne 03/12). À décider par l'utilisateur.
+  jeune_age_max: 21
+  bonus_jeune_par_minute: 200        # M§10.1.3 (homegrown), information seulement
+  # Écran 2 : aucune règle sourcée dans ce fichier pour Off. focus, Rôle, Tir, Agress. (ex. « Tir 1 pour les intérieurs » : absente)
+  # → valeur neutre 3 partout, signalée dans l'annexe.
+  ecran2_neutre: { off_focus: 3, role: 3, tir: 3, agress: 3 }
+  # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
+  # (tactique.light) ; tous les autres Normal (3). Part de tirs : dernière rencontre officielle en base (comme le validateur) ;
+  # inconnue = Normal pour tous. Zone : aucune règle sourcée « zone par poste » → Perimeter (neutre) pour tous, signalée.
+  intense: { niveau: 4, sur: plus_gros_volume }
+  focus_neutre: 3
+  zone_neutre: Perimeter
+  zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }

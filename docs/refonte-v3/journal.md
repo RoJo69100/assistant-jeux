@@ -478,3 +478,24 @@ aucune fiche : lance l'agent tactique
 - Seconde fiche du 01/12 22:02 (`…-hannover-03-12.md`, **E5 C, zone Rim**) : remplacée ; le code donne E1 A, ou E5 A si Cordoba est déclaré E1 A ; aucune fiche Rim avant un E5 A joué.
 
 - **Tests** : `test_fiche_amical_basketvibe.py` 64/64, `test_passage_quotidien.py` 102/102, `test_aujourdhui.py` 331/331, `test_etat_jour.py` 316/316, `test_valider_fiche_basketvibe.py` 40/40, `test_regles_utilisateur.py` 67/67.
+
+## 03/12 — Étape 1c : fiche de ligue et de coupe générée par le code
+
+- `pipelines/fiche_ligue_basketvibe.py` (architecture de l'amical) ; règles : bloc `fiche_ligue` de `basketvibe.yaml` ; branché dans `passage_quotidien` (genres ligue et coupe : générateur, `--sortie` = sortie prévue, validateur, échec = alerte 🟥). L'agent tactique ne fait plus ces matchs.
+- Portes : `fraicheur.verifier` (porte `tactique_ligue`) sur l'état reconstitué avant la génération ; aperçu lu dans bronze (`match-tactics` le plus récent avant la génération : `gold.bv_saisie_adversaires` ne garde que le dernier).
+- Composition : flot à coût minimal, somme de `fit_with_form` maximale. Écran 2 : 3 partout (aucune règle sourcée). Écran 3 : Intense sur le plus gros volume de tirs, Normal ailleurs, zone Perimeter (aucune règle « zone par poste » sourcée).
+- Jeunes : aucune règle chiffrée jeunes contre ajustement (C-150) → un jeune n'entre qu'à fit égal. **Arbitrage à faire décider** (3 dernières fiches) : Chara −24 min de jeunes (−4 800) pour +5,3 de fit ; Eindhoven −12 min (−2 400) pour +3,4 ; Póvoa (01/12) −24 min (−4 800) pour +55,8.
+- Limite : `gold.bv_slot_fit` n'a pas d'historique → les fixtures comparent avec le fit et la forme d'aujourd'hui ; silver garde une capture par jour (Póvoa 01/12 : relevé de 20:39, après la génération → forme et fatigue « inconnue »).
+
+### Comparaison avec les 5 dernières fiches (fixtures `pipelines/jeu_essai/fiche_ligue/`)
+| Fiche | Fit Q1-Q4 ancienne → générée | Écran 3 | Validateur sur l'ancienne |
+|---|---|---|---|
+| Žirmūnai (25/11, ~11:00) | 1157,2 → 1160,9 | Intense Kavaliauskas → Morkūnas (23,8 % des tirs) ; 5 Light → Normal | aucun écart |
+| Chara legends (28/11, ~20:00 la veille) | 1163,2 → 1168,5 | Intense Molina → Durán (26,4 %) ; **Light sur Díaz (24,1 %, 2e volume)** → Normal | `light_gros_volume` |
+| Eindhoven (30/11 15:21) | 1165,1 → 1168,5 | Intense Huisman → Bosman (27,4 %) ; zones Rim → Perimeter | `forme` |
+| Póvoa (30/11 21:31) | — | **aucune fiche** : 2 jours avant le match (porte : veille ou jour même) | aucun écart |
+| Póvoa (01/12 19:17) | 1112,7 → 1168,5 | Intense Monteiro (16,5 %) → Castro (23,1 %) ; Light Freitas → Normal | aucun écart |
+
+- Différences d'écran 1 récurrentes : Lefebvre en PF et Fournier en C (l'agent les croisait), Richard et Bonnet 36 min, Bourdon (jeune, SF) titulaire Q1, Legrand passe de SF à PF/C ; moins de minutes pour Boyer et Bernard.
+- Erreur réelle évitée : les 4 matchs ont été gagnés (`my_result` = W) ; le générateur aurait évité l'écart de règle de Chara (Light sur un des deux plus gros volumes) et placé l'Intense sur le plus gros volume les 4 fois, sans preuve que cela ait changé un résultat.
+- **Tests** : `test_fiche_ligue_basketvibe.py` 42/42, `test_passage_quotidien.py` 104/104.

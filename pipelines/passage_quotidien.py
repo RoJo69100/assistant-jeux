@@ -126,18 +126,25 @@ def valider_fiches(res: list, base=BASE, valider=_valider_fiche) -> tuple:
     return sortie, alertes
 
 
+GENERATEURS = {"amical": "fiche_amical_basketvibe.py", "ligue": "fiche_ligue_basketvibe.py", "coupe": "fiche_ligue_basketvibe.py"}
+DE_GENRE = {"amical": "d'amical", "ligue": "de ligue", "coupe": "de coupe"}
+
+
 def est_amical(e: dict) -> bool:
-    """02/12 (étape 1b) : fiche d'amical = générée par le code, plus par l'agent tactique."""
-    return e.get("agent") == "tactique" and e.get("genre") == "amical"
+    """02/12 (étape 1b) : fiche d'amical générée par le code, plus par l'agent tactique ; 03/12 (étape 1c) : ligue et coupe aussi."""
+    return e.get("agent") == "tactique" and e.get("genre") in GENERATEURS
 
 
-def generer_amical(e: dict, jour, executer=subprocess.run) -> tuple:
-    """(écrite ?, raison) : python -I pipelines/fiche_amical_basketvibe.py <jour> <clé> ; porte fermée = raison « Étape 0 : … »."""
-    cmd = [sys.executable, "-I", str(RACINE / "pipelines" / "fiche_amical_basketvibe.py"), jour.isoformat(), str(e.get("cle"))]
+def generer_amical(e: dict, jour, executer=subprocess.run, base=BASE) -> tuple:
+    """(écrite ?, raison) : python -I pipelines/<générateur du genre> <jour> <clé> ; porte fermée = raison « Étape 0 : … »."""
+    genre = e.get("genre", "amical")
+    cmd = [sys.executable, "-I", str(RACINE / "pipelines" / GENERATEURS[genre]), jour.isoformat(), str(e.get("cle"))]
+    if genre != "amical" and e.get("sortie"):  # 03/12 (étape 1c) : même chemin que la sortie prévue par etat_jour
+        cmd += ["--sortie", str(Path(base) / e["sortie"])]
     try:
         r = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     except subprocess.TimeoutExpired:
-        return False, "générateur de fiche d'amical : délai de 5 min dépassé"
+        return False, f"générateur de fiche {DE_GENRE[genre]} : délai de 5 min dépassé"
     if r.returncode == 0:
         return True, None
     return False, _derniere(r.stdout or r.stderr)
@@ -149,7 +156,7 @@ def alertes_amical(res: list) -> list:
     for e in res:
         if est_amical(e) and e["statut"] == "a_lancer" and not e.get("lance") and e.get("raison"):
             r = e["raison"]
-            out.append(r if r.startswith("Étape 0") else f"🟥 Tactique : fiche d'amical {e['sortie']} non générée — {r}")
+            out.append(r if r.startswith("Étape 0") else f"🟥 Tactique : fiche {DE_GENRE[e['genre']]} {e['sortie']} non générée — {r}")
     return out
 
 
