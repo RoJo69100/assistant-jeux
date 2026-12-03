@@ -127,10 +127,10 @@ def cas():
     yield "L3 la saisie déclarée n'est pas seulement retirée", sum("Knight Jays" in l for l in lignes) == 1
     # L4 : conseils à échéance
     with tempfile.TemporaryDirectory() as tmp:
-        (Path(tmp) / "learnings.md").write_text(
-            "| C-900 | 2026-11-05 | Juger Fuchs | Test après le match du 07/11 | ouvert | |\n"
-            "| C-901 | 2026-11-05 | Autre | Test le 07/11 | **appliqué** | |\n"
-            "| C-902 | 2026-11-05 | Loin | Test le 20/11 | ouvert | |\n", encoding="utf-8")
+        (Path(tmp) / "conseils.yaml").write_text(  # 03/12 (étape 1d-ii) : bloc branché sur conseils.yaml
+            "conseils:\n- {id: C-900, reglage: Juger Fuchs, statut: ouvert, match: {competition: ligue, jour: '2026-11-07'}}\n"
+            "- {id: C-901, reglage: Autre, statut: conforme, echeance: '2026-11-07'}\n"
+            "- {id: C-902, reglage: Loin, statut: ouvert, echeance: '2026-11-20'}\n", encoding="utf-8")
         cs = src.lire_conseils(tmp, JOUR)
         yield "L4 conseil ouvert à échéance demain lu, les autres écartés", [c["id"] for c in cs] == ["C-900"]
         yield "L4 conseil dans le plan", "C-900" in texte(figees(), sources={"conseils": cs}) or "C-900" in texte(figees(), sources={"conseils": cs})
