@@ -311,6 +311,13 @@ tactique:
     nombre_lignes:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par joueur et par adversaire)" }
   ordre_ecran: "par poste PG, SG, SF, PF, C puis alphabétique (R-10, docs/attentes/attentes.md) ; référence = gold.bv_saisie_joueurs / gold.bv_saisie_adversaires (ordre)"
 
+# ---- Contraintes de fiche lues par le validateur commun (pipelines/validateur.py, moteur unique étape 3, 03/12/2026) ------
+# Chaque contrainte porte sa source ; sans source = informative. Statut bloquant final : tactique.regles_ecarts.
+fiche:
+  contraintes:
+    - { regle: valeur_ecran, type: plage, tableau: ecran2, cle: Joueur, colonnes: ["Off", "Rôle", "Tir", "Agress"], min: 1, max: 5,
+        case: "Écran 2", attendu: "1 à 5", source: "manuel M§6.3 et M§6.6.1 (échelles 1 à 5)" }
+
 # ---- Fiche d'amical générée par le code (étape 1b, 02/12/2026) -----------------------------------------------------------
 # Lu par pipelines/fiche_amical_basketvibe.py ; l'agent tactique ne fait plus les amicaux. Quarts, emplacements, minutes,
 # taille : bloc `tactique` ci-dessus. Le test vient de aujourdhui.test_en_cours (file d'expériences + registre), jamais du générateur.
