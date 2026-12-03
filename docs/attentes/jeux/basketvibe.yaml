@@ -113,6 +113,10 @@ offres:
     min_ventes: 10              # ventes comparables (même poste, palier de note, tranche d'âge) à au moins une enchère…
     jours: 30                   # …sur les 30 derniers jours ; sinon aucune proposition
     tranches_age: [16-17, "18", 19-21, 22-25, 26-29, 30+]
+    # 03/12 : comparables = note ± fenêtre (plus petite qui garde min_ventes), plus de palier de 5 points. Source : mesure du
+    # 03/12 sur 30 j (docs/etudes/2026-12-03-revente-verdicts.md, « Fenêtre de note ») : prix croissant avec la note dans
+    # 12 cases sur 13 (r médian 0,53 ; médiane du demi-palier haut > bas dans les 12 cases comparables).
+    ps_fenetre: [1, 1.5, 2]
     semaines_salaire: 2         # revente nette = p25 × 0,95 − 2 semaines de salaire
     marge_enchere: 1.25         # enchère max = revente nette / 1,25
     marge_min: 100000           # marge à l'enchère max ≥ 100 000, sinon pas de ligne
