@@ -139,6 +139,17 @@ def cas_ajouter():
             fichier=f) == 0
         t = cs.charger(f)
         yield "A3 deux conseils ouverts, source = agent", len(t) == 2 and t[0]["source"] == "agent transferts" and t[1]["critere"] == "à écrire"
+        # 03/12 : identifiant, date et texte donnés par l'appelant (--id, --date, --texte = --reglage)
+        yield "A5 --id et --date imposés → écrits tels quels", cs.main_ajouter(
+            ["--source", "tactique", "--id", "C-900", "--date", "2026-12-01", "--texte", "Zone Rim", "--critere", k,
+             "--echeance", "2026-12-05"], fichier=f) == 0 and cs.charger(f)[-1]["id"] == "C-900" \
+            and cs.charger(f)[-1]["date"] == "2026-12-01" and cs.charger(f)[-1]["reglage"] == "Zone Rim" \
+            and cs.charger(f)[-1]["echeance"] == "2026-12-05"
+        yield "A5 --id déjà pris → refusé", cs.main_ajouter(["--source", "x", "--id", "C-900", "--texte", "Z", "--critere", k],
+                                                           fichier=f) == 1 and len(cs.charger(f)) == 3
+        yield "A5 --id mal formé → refusé", cs.main_ajouter(["--source", "x", "--id", "900", "--texte", "Z", "--critere", k], fichier=f) == 1
+        yield "A5 --date mal formée → refusé", cs.main_ajouter(["--source", "x", "--date", "01/12", "--texte", "Z", "--critere", k],
+                                                              fichier=f) == 1 and len(cs.charger(f)) == 3
     r = subprocess.run([sys.executable, "-I", str(RACINE / "pipelines" / "conseils_basketvibe.py"), "ajouter", "--source", "x"],
                        capture_output=True, text=True, encoding="utf-8")
     yield "A4 commande « ajouter » sans réglage ni critère → code 1", r.returncode == 1 and "REFUSÉ" in r.stdout
