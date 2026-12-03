@@ -177,6 +177,9 @@ def appliquer(verdicts: dict, date: str, fichier, entete=ENTETE):
 # non testé (raison) ; réglage modifié (jour) — un conseil dont le réglage a changé dans la fenêtre n'est jamais non conforme.
 # Le module du jeu fournit : fenetre(c, d) -> matchs de la fenêtre joués au plus tard au match de d ; jour(m) -> date ;
 # mesurer ; facultatifs : changement(k, d, fen) -> jour du changement | None, nuancer(k, d, tient) -> texte | None,
+# resumer(k, d) -> texte court de la mesure, cité dans le verdict « non testé » d'un réglage prouvé sur une partie de la fenêtre,
+# Règle du 03/12 : « conforme » ou « non conforme » exige le réglage prouvé sur TOUS les matchs de la fenêtre ; sinon
+# « non testé : réglage prouvé sur N des M matchs » (mesures rapportées « non concluant »).
 # DEFINITIFS (types de critère dont l'absence, fenêtre finie, est définitive : clôture sans verdict).
 # Un conseil peut porter `hors_critere` (volets sans seuil écrit) : recopié dans le détail, jamais jugé.
 
@@ -184,8 +187,13 @@ def _fr(j) -> str:
     return f"{j:%d/%m}" if hasattr(j, "strftime") else str(j)
 
 
+def preuve(n: int, m: int) -> str:
+    return f"non testé : réglage prouvé sur {n} des {m} matchs"
+
+
 def reglage_fenetre(k: dict, d: dict, fen: list, mod) -> tuple:
-    """(état, texte) du critère « reglage » sur chaque match de la fenêtre : constant / modifié / violé / non lu."""
+    """(état, texte) du critère « reglage » sur chaque match de la fenêtre : constant (prouvé au seuil sur tous les matchs) /
+    modifié / violé (prouvé sur tous, différent du seuil) / partiel (prouvé sur une partie des matchs : non testé)."""
     lus = [(m, v) for m in fen if (v := mod.mesurer(k, {**d, "match": m})[0]) is not None]
     seuil = str(k["seuil"])
     jour = getattr(mod, "changement", lambda *_: None)(k, d, fen)
@@ -198,8 +206,8 @@ def reglage_fenetre(k: dict, d: dict, fen: list, mod) -> tuple:
                 break
     if jour is not None:
         return "modifié", f"{k['mesure']} : réglage modifié dans la fenêtre, le {_fr(jour)} : critère non jugé"
-    if not lus:
-        return "non lu", f"{k['mesure']} : non lu (aucun match de la fenêtre encadré par deux exports)"
+    if len(lus) < len(fen):  # 03/12 : conforme ou non conforme exige le réglage prouvé sur TOUS les matchs de la fenêtre
+        return "partiel", f"{k['mesure']} : {preuve(len(lus), len(fen))}"
     faux = [v for _, v in lus if str(v) != seuil]
     if faux:
         return "violé", f"{k['mesure']} = {faux[0]} (attendu {seuil}) sur {len(faux)}/{len(fen)} matchs : non"
@@ -218,24 +226,53 @@ def juger_fenetre(c: dict, d: dict, mod) -> tuple:
     if not isinstance(c["critere"], list):
         return "non testé", ["critère à écrire"], info
     d_fin = {**d, "match": fen[-1]}
-    detail, res, modifie = [f"fenêtre : {n} matchs, du {_fr(mod.jour(fen[0]))} au {_fr(fin)}"], [], False
-    for k in c["critere"]:
-        if k["type"] == "reglage":
-            etat, txt = reglage_fenetre(k, d, fen, mod)
+    detail, res = [f"fenêtre : {n} matchs, du {_fr(mod.jour(fen[0]))} au {_fr(fin)}"], []
+    etats = {i: reglage_fenetre(k, d, fen, mod) for i, k in enumerate(c["critere"]) if k["type"] == "reglage"}
+    modifie = any(e == "modifié" for e, _ in etats.values())
+    partiel = next((t.split(" : ", 1)[1] for e, t in etats.values() if e == "partiel"), None)
+    resumes = []
+    for i, k in enumerate(c["critere"]):
+        if i in etats:
+            etat, txt = etats[i]
             detail.append(txt)
-            modifie = modifie or etat == "modifié"
             res.append({"constant": True, "violé": False}.get(etat))
             continue
         tient, txt = evaluer(k, d_fin, mod.mesurer)
-        nuance = getattr(mod, "nuancer", lambda *_: None)(k, d_fin, tient)
+        # réglage non prouvé sur toute la fenêtre : la mesure est rapportée « non concluante », jamais « conforme »
+        nuance = None if partiel else getattr(mod, "nuancer", lambda *_: None)(k, d_fin, tient)
         detail.append(txt + (f" — {nuance}" if nuance else ""))
+        if partiel and (r := getattr(mod, "resumer", lambda *_: None)(k, d_fin)):
+            resumes.append(f"{r}, non concluant")
         res.append(tient)
         if tient is None and k["type"] in getattr(mod, "DEFINITIFS", ()):
             info["cloture"] = info["cloture"] or txt
     detail += [str(x) for x in c.get("hors_critere") or []]
     if modifie:
         return "réglage modifié", detail, {**info, "cloture": None}
+    if partiel:
+        return "non testé", [" ; ".join([partiel] + resumes)] + detail, {**info, "cloture": None}
     return ("non conforme" if False in res else "non testé" if None in res else "conforme"), detail, info
+
+
+def corriger(fichier, ids, d: dict, mod, date: str, raison: str, entete=ENTETE) -> dict:
+    """Rejuge sur sa fenêtre un conseil déjà jugé (correction d'une règle de jugement) ; la trace est gardée : clé
+    `correction` {date, raison, ancien_statut, ancien_verdict, ancien_detail} et une ligne « corrigé le … » dans le détail.
+    Un conseil dont le verdict ne change pas n'est pas touché. Retour {id: nouveau statut}."""
+    tous = charger(fichier)
+    fait = {}
+    for c in tous:
+        if c["id"] not in ids or not isinstance(c.get("echeance"), dict) or (c.get("correction") or {}).get("raison") == raison:
+            continue
+        statut, detail, info = juger_fenetre(c, d, mod)
+        if not info["complete"] or (statut, detail) == (c["statut"], c.get("detail")):
+            continue
+        c["correction"] = {"date": str(date)[:10], "raison": raison, "ancien_statut": c["statut"],
+                           "ancien_verdict": c.get("verdict"), "ancien_detail": c.get("detail")}
+        c.update(statut=statut, verdict=str(date)[:10], fin_fenetre=info["fin"],
+                 detail=detail + [f"corrigé le {_fr(dt.date.fromisoformat(str(date)[:10]))} (ancien verdict : {c['correction']['ancien_statut']}) : {raison}"])
+        fait[c["id"]] = statut
+    ecrire(tous, fichier, entete)
+    return fait
 
 
 def juger_echeances(fichier, d: dict, mod, date: str, entete=ENTETE) -> dict:
