@@ -222,6 +222,12 @@ def initialiser(date: str, cfg=None) -> list:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    if "--juger" in sys.argv:  # 03/12 : juge les conseils ouverts dont la fenêtre est finie au dernier match PRO joué en base
+        from heure_paris import paris
+        cfg, base = co.config("hockeynation"), lire_base()
+        dernier = max(base["serie"], key=lambda m: me._dt(m["scheduled_at"]))
+        print(co.juger_echeances(cfg["fichier"], {**base, "match": dernier}, sys.modules[__name__], paris().strftime("%Y-%m-%d"), ENTETE))
+        sys.exit(0)
     if "--initialiser" in sys.argv:
         from heure_paris import paris
         print("conseils Hockey Nation :", ", ".join(initialiser(paris().strftime("%Y-%m-%d"))))

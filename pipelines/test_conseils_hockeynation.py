@@ -31,6 +31,12 @@ def du_fichier():
         [(c["echeance"]["matchs"], c["echeance"]["depuis"]) for c in tous] == [(10, "2026-10-29"), (5, "2026-11-02")]
     yield "conseils.yaml : seuils repris (court = 0, verdict réussi, Hakkarainen, PP ≥ 20 %)", \
         [k["seuil"] for c in tous for k in c["critere"]] == [0, "réussi", "Hakkarainen", 20]
+    # 03/12 : jugés à la fin de leur fenêtre sur la base réelle (hockeynation_mesures.py --juger)
+    yield "conseils.yaml : C-063 clos sans verdict (comparaison court contre normal impossible)", tous[0]["statut"] == \
+        "clos sans verdict" and "comparaison impossible" in tous[0]["motif"] and tous[0]["fin_fenetre"] == "2026-11-11"
+    yield "conseils.yaml : C-064 conforme, limite 20,0 % pour 20 %, PK sans seuil écrit", tous[1]["statut"] == "conforme" and any(
+        "conforme, limite : 20,0 % pour un seuil de 20 %, échantillon trop petit pour conclure" in x for x in tous[1]["detail"]) \
+        and "infériorité (PK) : sans seuil écrit" in tous[1]["detail"] and tous[1]["fin_fenetre"] == "2026-11-08"
 
 
 def rejeu():

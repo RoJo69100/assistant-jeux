@@ -24,9 +24,13 @@ conseils:
     fenetre: 10 matchs de ligue PRO depuis le 2026-10-29
     depuis: '2026-10-29'
     requis: 10
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: clos sans verdict
+  verdict: '2026-12-03'
+  detail:
+  - 'fenêtre : 10 matchs, du 01/11 au 11/11'
+  - 'shiftLength de la lineup A PRO, fixé et prouvé (deux exports Lineups l''encadrent) = 0 sur les 10 matchs prouvés des 10 de la fenêtre : oui'
+  - 'verdict du test shift court (10/10 matchs de ligue depuis le 2026-10-29) : comparaison impossible, court contre normal : aucun match en «
+    normal » encadré par deux exports Lineups : donnée manquante (attendu = réussi)'
   source: reprise des TESTS d'aujourdhui_hockeynation.py (03/12/2026)
   echeance:
     matchs: 10
@@ -37,6 +41,9 @@ conseils:
   - 'aujourdhui_hockeynation.TESTS[''plan''] : « plan de jeu à shift length court : 10 matchs de ligue », depuis le 2026-10-29'
   - 'match_engine_etat.test_shift : verdict arrêts court contre normal (v_ecart, Wilson)'
   - docs/fiches/hockeynation/resume.md, plan de jeu (shift length short 35-40 s)
+  fin_fenetre: '2026-11-11'
+  motif: 'verdict du test shift court (10/10 matchs de ligue depuis le 2026-10-29) : comparaison impossible, court contre normal : aucun match
+    en « normal » encadré par deux exports Lineups : donnée manquante (attendu = réussi)'
 - id: C-064
   date: '2026-12-03'
   match:
@@ -60,9 +67,14 @@ conseils:
     fenetre: 5 matchs de ligue PRO depuis le 2026-11-02
     depuis: '2026-11-02'
     matchs: 5
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-03'
+  detail:
+  - 'fenêtre : 5 matchs, du 03/11 au 08/11'
+  - 'PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille) = Hakkarainen sur les 2 matchs prouvés des 5 de la fenêtre : oui'
+  - 'PP sur les 5 premiers matchs de ligue PRO depuis le 2026-11-02 (5 joués) : 5/25 = 20 (attendu ≥ 20) : oui — conforme, limite : 20,0 % pour
+    un seuil de 20 %, échantillon trop petit pour conclure'
+  - 'infériorité (PK) : sans seuil écrit'
   source: reprise des TESTS d'aujourdhui_hockeynation.py (03/12/2026)
   echeance:
     matchs: 5
@@ -74,3 +86,6 @@ conseils:
   - 'outputs/hockeynation/learnings.md C-059 (02/11) : échec si PP < 20 % ET < 1 tir par minute de PP sur 5 matchs de ligue'
   - 'docs/refonte-v3/journal-aujourdhui.md H4c : date de la décision de PP1/PP2'
   - 'partie infériorité (PK) : aucun seuil écrit, pas de critère machine'
+  hors_critere:
+  - 'infériorité (PK) : sans seuil écrit'
+  fin_fenetre: '2026-11-08'
