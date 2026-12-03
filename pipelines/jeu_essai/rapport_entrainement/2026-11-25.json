@@ -1,0 +1,2882 @@
+{
+ "conseils": [],
+ "gains": [
+  {
+   "gain": 1.6,
+   "name": "Sacha Leclerc",
+   "skill": "three_point",
+   "v_after": 47.2,
+   "v_before": 45.60000000000001,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.8,
+   "name": "Sacha Leclerc",
+   "skill": "defense",
+   "v_after": 45.6,
+   "v_before": 44.79999999999998,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.457,
+   "name": "Oscar Richard",
+   "skill": "defense",
+   "v_after": 45.417275,
+   "v_before": 44.96070347293935,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.913,
+   "name": "Oscar Richard",
+   "skill": "passing",
+   "v_after": 67.4862,
+   "v_before": 66.57305737532826,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.7,
+   "name": "Jonathan Durand",
+   "skill": "two_point",
+   "v_after": 43.679339,
+   "v_before": 42.97926372026725,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.35,
+   "name": "Jonathan Durand",
+   "skill": "defense",
+   "v_after": 37.61991,
+   "v_before": 37.269872662586835,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.595,
+   "name": "Noé Legrand",
+   "skill": "defense",
+   "v_after": 50.576212,
+   "v_before": 49.98119743836192,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.19,
+   "name": "Noé Legrand",
+   "skill": "rebounding",
+   "v_after": 59.152425,
+   "v_before": 57.96239487672381,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.194,
+   "name": "Armand Fournier",
+   "skill": "defense",
+   "v_after": 57.637495,
+   "v_before": 57.443380574302125,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.388,
+   "name": "Armand Fournier",
+   "skill": "rebounding",
+   "v_after": 63.145115,
+   "v_before": 62.75688689134242,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.75,
+   "name": "Thibault Bonnet",
+   "skill": "defense",
+   "v_after": 44.739426,
+   "v_before": 43.98942643053923,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.375,
+   "name": "Thibault Bonnet",
+   "skill": "ball_handling",
+   "v_after": 35.152569,
+   "v_before": 34.777568574052324,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.111,
+   "name": "Naël Boyer",
+   "skill": "passing",
+   "v_after": 51.714148,
+   "v_before": 50.60333284888663,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.555,
+   "name": "Naël Boyer",
+   "skill": "ball_handling",
+   "v_after": 58.63268,
+   "v_before": 58.07727238911785,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.196,
+   "name": "Léo Lefebvre",
+   "skill": "defense",
+   "v_after": 64.918414,
+   "v_before": 64.72262498708604,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.098,
+   "name": "Léo Lefebvre",
+   "skill": "athleticism",
+   "v_after": 62.973921,
+   "v_before": 62.87602678397579,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 2.2,
+   "name": "Maël Bernard",
+   "skill": "rebounding",
+   "v_after": 72.0,
+   "v_before": 69.80000000000003,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.1,
+   "name": "Maël Bernard",
+   "skill": "athleticism",
+   "v_after": 58.0,
+   "v_before": 56.90000000000001,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.287,
+   "name": "Anselmo Albano",
+   "skill": "defense",
+   "v_after": 54.77305,
+   "v_before": 54.48603772282145,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.574,
+   "name": "Anselmo Albano",
+   "skill": "rebounding",
+   "v_after": 53.921101,
+   "v_before": 53.3470754456429,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.8,
+   "name": "Nolan Baron",
+   "skill": "defense",
+   "v_after": 44.6,
+   "v_before": 43.79999999999998,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.6,
+   "name": "Nolan Baron",
+   "skill": "passing",
+   "v_after": 61.0,
+   "v_before": 59.400000000000006,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.675,
+   "name": "Hadrien Gimenez",
+   "skill": "two_point",
+   "v_after": 62.274623,
+   "v_before": 61.599623433294155,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.338,
+   "name": "Hadrien Gimenez",
+   "skill": "three_point",
+   "v_after": 57.171828,
+   "v_before": 56.834327929161766,
+   "week": "2026-11-22"
+  }
+ ],
+ "gains_tous": [
+  {
+   "gain": 1.6,
+   "name": "Sacha Leclerc",
+   "skill": "three_point",
+   "v_after": 44.00000000000001,
+   "v_before": 42.400000000000006,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.8,
+   "name": "Sacha Leclerc",
+   "skill": "defense",
+   "v_after": 43.999999999999986,
+   "v_before": 43.19999999999999,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 1.6,
+   "name": "Sacha Leclerc",
+   "skill": "three_point",
+   "v_after": 45.60000000000001,
+   "v_before": 44.00000000000001,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.8,
+   "name": "Sacha Leclerc",
+   "skill": "defense",
+   "v_after": 44.79999999999998,
+   "v_before": 43.999999999999986,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 1.6,
+   "name": "Sacha Leclerc",
+   "skill": "three_point",
+   "v_after": 47.2,
+   "v_before": 45.60000000000001,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.8,
+   "name": "Sacha Leclerc",
+   "skill": "defense",
+   "v_after": 45.6,
+   "v_before": 44.79999999999998,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.22,
+   "name": "Catalin Ungureanu",
+   "skill": "passing",
+   "v_after": 44.440085947219856,
+   "v_before": 44.22004297360993,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.44,
+   "name": "Catalin Ungureanu",
+   "skill": "rebounding",
+   "v_after": 53.88017189443971,
+   "v_before": 53.440085947219856,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.457,
+   "name": "Oscar Richard",
+   "skill": "defense",
+   "v_after": 44.50413240118281,
+   "v_before": 44.047561329426266,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.913,
+   "name": "Oscar Richard",
+   "skill": "passing",
+   "v_after": 65.65991523181518,
+   "v_before": 64.74677308830209,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.457,
+   "name": "Oscar Richard",
+   "skill": "defense",
+   "v_after": 44.96070347293935,
+   "v_before": 44.50413240118281,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.913,
+   "name": "Oscar Richard",
+   "skill": "passing",
+   "v_after": 66.57305737532826,
+   "v_before": 65.65991523181518,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.457,
+   "name": "Oscar Richard",
+   "skill": "defense",
+   "v_after": 45.417275,
+   "v_before": 44.96070347293935,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.913,
+   "name": "Oscar Richard",
+   "skill": "passing",
+   "v_after": 67.4862,
+   "v_before": 66.57305737532826,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.7,
+   "name": "Jonathan Durand",
+   "skill": "two_point",
+   "v_after": 42.27918807690722,
+   "v_before": 41.57911243354719,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.35,
+   "name": "Jonathan Durand",
+   "skill": "defense",
+   "v_after": 36.91983484090682,
+   "v_before": 36.56979701922681,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.7,
+   "name": "Jonathan Durand",
+   "skill": "two_point",
+   "v_after": 42.97926372026725,
+   "v_before": 42.27918807690722,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.35,
+   "name": "Jonathan Durand",
+   "skill": "defense",
+   "v_after": 37.269872662586835,
+   "v_before": 36.91983484090682,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.7,
+   "name": "Jonathan Durand",
+   "skill": "two_point",
+   "v_after": 43.679339,
+   "v_before": 42.97926372026725,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.35,
+   "name": "Jonathan Durand",
+   "skill": "defense",
+   "v_after": 37.61991,
+   "v_before": 37.269872662586835,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.595,
+   "name": "Noé Legrand",
+   "skill": "defense",
+   "v_after": 49.38618243314349,
+   "v_before": 48.79116742792506,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 1.19,
+   "name": "Noé Legrand",
+   "skill": "rebounding",
+   "v_after": 56.77236486628696,
+   "v_before": 55.582334855850114,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.595,
+   "name": "Noé Legrand",
+   "skill": "defense",
+   "v_after": 49.98119743836192,
+   "v_before": 49.38618243314349,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 1.19,
+   "name": "Noé Legrand",
+   "skill": "rebounding",
+   "v_after": 57.96239487672381,
+   "v_before": 56.77236486628696,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.595,
+   "name": "Noé Legrand",
+   "skill": "defense",
+   "v_after": 50.576212,
+   "v_before": 49.98119743836192,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.19,
+   "name": "Noé Legrand",
+   "skill": "rebounding",
+   "v_after": 59.152425,
+   "v_before": 57.96239487672381,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.194,
+   "name": "Armand Fournier",
+   "skill": "defense",
+   "v_after": 57.249266290475234,
+   "v_before": 57.05515200664834,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.388,
+   "name": "Armand Fournier",
+   "skill": "rebounding",
+   "v_after": 62.368658323688635,
+   "v_before": 61.98042975603485,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.194,
+   "name": "Armand Fournier",
+   "skill": "defense",
+   "v_after": 57.443380574302125,
+   "v_before": 57.249266290475234,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.388,
+   "name": "Armand Fournier",
+   "skill": "rebounding",
+   "v_after": 62.75688689134242,
+   "v_before": 62.368658323688635,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.194,
+   "name": "Armand Fournier",
+   "skill": "defense",
+   "v_after": 57.637495,
+   "v_before": 57.443380574302125,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.388,
+   "name": "Armand Fournier",
+   "skill": "rebounding",
+   "v_after": 63.145115,
+   "v_before": 62.75688689134242,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.75,
+   "name": "Thibault Bonnet",
+   "skill": "defense",
+   "v_after": 43.23942643053923,
+   "v_before": 42.48942643053923,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.375,
+   "name": "Thibault Bonnet",
+   "skill": "ball_handling",
+   "v_after": 34.402568574052324,
+   "v_before": 34.027568574052324,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.75,
+   "name": "Thibault Bonnet",
+   "skill": "defense",
+   "v_after": 43.98942643053923,
+   "v_before": 43.23942643053923,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.375,
+   "name": "Thibault Bonnet",
+   "skill": "ball_handling",
+   "v_after": 34.777568574052324,
+   "v_before": 34.402568574052324,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.75,
+   "name": "Thibault Bonnet",
+   "skill": "defense",
+   "v_after": 44.739426,
+   "v_before": 43.98942643053923,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.375,
+   "name": "Thibault Bonnet",
+   "skill": "ball_handling",
+   "v_after": 35.152569,
+   "v_before": 34.777568574052324,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.111,
+   "name": "Naël Boyer",
+   "skill": "passing",
+   "v_after": 49.4925181486542,
+   "v_before": 48.38170344842177,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.555,
+   "name": "Naël Boyer",
+   "skill": "ball_handling",
+   "v_after": 57.52186503900164,
+   "v_before": 56.96645768888543,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 1.111,
+   "name": "Naël Boyer",
+   "skill": "passing",
+   "v_after": 50.60333284888663,
+   "v_before": 49.4925181486542,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.555,
+   "name": "Naël Boyer",
+   "skill": "ball_handling",
+   "v_after": 58.07727238911785,
+   "v_before": 57.52186503900164,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 1.111,
+   "name": "Naël Boyer",
+   "skill": "passing",
+   "v_after": 51.714148,
+   "v_before": 50.60333284888663,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.555,
+   "name": "Naël Boyer",
+   "skill": "ball_handling",
+   "v_after": 58.63268,
+   "v_before": 58.07727238911785,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.0,
+   "name": "Min-jun Dang",
+   "skill": "three_point",
+   "v_after": 44.17621035949707,
+   "v_before": 44.17621035949707,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.0,
+   "name": "Min-jun Dang",
+   "skill": "defense",
+   "v_after": 43.08810517974854,
+   "v_before": 43.08810517974854,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.196,
+   "name": "Léo Lefebvre",
+   "skill": "defense",
+   "v_after": 64.52683569875596,
+   "v_before": 64.33104641042588,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.098,
+   "name": "Léo Lefebvre",
+   "skill": "athleticism",
+   "v_after": 62.77813213981075,
+   "v_before": 62.68023749564571,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.196,
+   "name": "Léo Lefebvre",
+   "skill": "defense",
+   "v_after": 64.72262498708604,
+   "v_before": 64.52683569875596,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.098,
+   "name": "Léo Lefebvre",
+   "skill": "athleticism",
+   "v_after": 62.87602678397579,
+   "v_before": 62.77813213981075,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.196,
+   "name": "Léo Lefebvre",
+   "skill": "defense",
+   "v_after": 64.918414,
+   "v_before": 64.72262498708604,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.098,
+   "name": "Léo Lefebvre",
+   "skill": "athleticism",
+   "v_after": 62.973921,
+   "v_before": 62.87602678397579,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 2.2,
+   "name": "Maël Bernard",
+   "skill": "rebounding",
+   "v_after": 67.60000000000002,
+   "v_before": 65.40000000000002,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 1.1,
+   "name": "Maël Bernard",
+   "skill": "athleticism",
+   "v_after": 55.80000000000001,
+   "v_before": 54.70000000000001,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 2.2,
+   "name": "Maël Bernard",
+   "skill": "rebounding",
+   "v_after": 69.80000000000003,
+   "v_before": 67.60000000000002,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 1.1,
+   "name": "Maël Bernard",
+   "skill": "athleticism",
+   "v_after": 56.90000000000001,
+   "v_before": 55.80000000000001,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 2.2,
+   "name": "Maël Bernard",
+   "skill": "rebounding",
+   "v_after": 72.0,
+   "v_before": 69.80000000000003,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.1,
+   "name": "Maël Bernard",
+   "skill": "athleticism",
+   "v_after": 58.0,
+   "v_before": 56.90000000000001,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.287,
+   "name": "Anselmo Albano",
+   "skill": "defense",
+   "v_after": 54.19902514854763,
+   "v_before": 53.91201257427382,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.574,
+   "name": "Anselmo Albano",
+   "skill": "rebounding",
+   "v_after": 52.77305029709527,
+   "v_before": 52.19902514854763,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.287,
+   "name": "Anselmo Albano",
+   "skill": "defense",
+   "v_after": 54.48603772282145,
+   "v_before": 54.19902514854763,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.574,
+   "name": "Anselmo Albano",
+   "skill": "rebounding",
+   "v_after": 53.3470754456429,
+   "v_before": 52.77305029709527,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.287,
+   "name": "Anselmo Albano",
+   "skill": "defense",
+   "v_after": 54.77305,
+   "v_before": 54.48603772282145,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.574,
+   "name": "Anselmo Albano",
+   "skill": "rebounding",
+   "v_after": 53.921101,
+   "v_before": 53.3470754456429,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.8,
+   "name": "Nolan Baron",
+   "skill": "defense",
+   "v_after": 42.999999999999986,
+   "v_before": 42.19999999999999,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 1.6,
+   "name": "Nolan Baron",
+   "skill": "passing",
+   "v_after": 57.800000000000004,
+   "v_before": 56.2,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.8,
+   "name": "Nolan Baron",
+   "skill": "defense",
+   "v_after": 43.79999999999998,
+   "v_before": 42.999999999999986,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 1.6,
+   "name": "Nolan Baron",
+   "skill": "passing",
+   "v_after": 59.400000000000006,
+   "v_before": 57.800000000000004,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.8,
+   "name": "Nolan Baron",
+   "skill": "defense",
+   "v_after": 44.6,
+   "v_before": 43.79999999999998,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 1.6,
+   "name": "Nolan Baron",
+   "skill": "passing",
+   "v_after": 61.0,
+   "v_before": 59.400000000000006,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.675,
+   "name": "Hadrien Gimenez",
+   "skill": "two_point",
+   "v_after": 60.92462343329416,
+   "v_before": 60.24962343329416,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.338,
+   "name": "Hadrien Gimenez",
+   "skill": "three_point",
+   "v_after": 56.49682792916177,
+   "v_before": 56.15932792916177,
+   "week": "2026-11-08"
+  },
+  {
+   "gain": 0.675,
+   "name": "Hadrien Gimenez",
+   "skill": "two_point",
+   "v_after": 61.599623433294155,
+   "v_before": 60.92462343329416,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.337,
+   "name": "Hadrien Gimenez",
+   "skill": "three_point",
+   "v_after": 56.834327929161766,
+   "v_before": 56.49682792916177,
+   "week": "2026-11-15"
+  },
+  {
+   "gain": 0.675,
+   "name": "Hadrien Gimenez",
+   "skill": "two_point",
+   "v_after": 62.274623,
+   "v_before": 61.599623433294155,
+   "week": "2026-11-22"
+  },
+  {
+   "gain": 0.338,
+   "name": "Hadrien Gimenez",
+   "skill": "three_point",
+   "v_after": 57.171828,
+   "v_before": 56.834327929161766,
+   "week": "2026-11-22"
+  }
+ ],
+ "jour": "2026-11-25",
+ "jour_releve": "2026-11-27",
+ "options": [
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 44.0
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 48.8
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 46.4
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 34.0
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 40.0
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 32.0
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 46.0
+  },
+  {
+   "name": "Sacha Leclerc",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 46.0
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 41.44
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 37.88
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 57.0
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 34.25
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 33.0
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 51.0
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Soan Henry",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 32.0
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 55.49
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 54.44
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 54.96
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 46.73
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 52.25
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.1,
+   "skill": "rebounding",
+   "value": 48.3
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 54.72
+  },
+  {
+   "name": "Étienne Bourdon",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 50.14
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 45.0
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 41.0
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 45.0
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 44.44
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 19.0
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 53.88
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Catalin Ungureanu",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 70.0
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 52.0
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 47.0
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 45.87
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.15,
+   "skill": "passing",
+   "value": 68.4
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 77.65
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 37.0
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 57.0
+  },
+  {
+   "name": "Oscar Richard",
+   "ps_weight": 0.1,
+   "skill": "athleticism",
+   "value": 58.0
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 43.68
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 53.0
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 37.62
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 29.22
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 55.0
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.1,
+   "skill": "rebounding",
+   "value": 33.0
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Jonathan Durand",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 40.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 65.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 40.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 51.17
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 38.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 39.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 60.34
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Noé Legrand",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 40.0
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 53.75
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 31.0
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 38.6
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 48.88
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 34.0
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.1,
+   "skill": "rebounding",
+   "value": 33.0
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 29.0
+  },
+  {
+   "name": "Loris Lecomte",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 34.3
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 45.0
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 50.0
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 57.83
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 46.0
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 49.0
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 63.53
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 59.0
+  },
+  {
+   "name": "Armand Fournier",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 49.44
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 78.0
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 72.0
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 45.49
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 40.0
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 35.53
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 32.0
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 52.57
+  },
+  {
+   "name": "Thibault Bonnet",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 45.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 51.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 48.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 46.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.15,
+   "skill": "passing",
+   "value": 52.82
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 59.19
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 42.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 48.0
+  },
+  {
+   "name": "Naël Boyer",
+   "ps_weight": 0.1,
+   "skill": "athleticism",
+   "value": 35.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 59.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 44.18
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 43.09
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 39.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 37.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 41.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Min-jun Dang",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 70.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 75.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 54.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 65.11
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 51.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 54.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 73.85
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 58.0
+  },
+  {
+   "name": "Léo Lefebvre",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 63.07
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 36.2
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 34.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 52.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 44.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 51.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 72.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 35.0
+  },
+  {
+   "name": "Maël Bernard",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 59.1
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 70.0
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 23.0
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 54.77
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 15.0
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 44.0
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 53.92
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Anselmo Albano",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 46.75
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 43.0
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 42.6
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 45.4
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.15,
+   "skill": "passing",
+   "value": 61.0
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 46.0
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 45.6
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 34.0
+  },
+  {
+   "name": "Nolan Baron",
+   "ps_weight": 0.1,
+   "skill": "athleticism",
+   "value": 42.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 63.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 34.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 38.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.15,
+   "skill": "passing",
+   "value": 40.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.15,
+   "skill": "ball_handling",
+   "value": 38.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.05,
+   "skill": "rebounding",
+   "value": 37.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Nael Fontaine",
+   "ps_weight": 0.1,
+   "skill": "athleticism",
+   "value": 38.0
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 62.95
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.15,
+   "skill": "three_point",
+   "value": 57.51
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 75.36
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 51.05
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 53.0
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.1,
+   "skill": "rebounding",
+   "value": 46.0
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 53.0
+  },
+  {
+   "name": "Hadrien Gimenez",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 72.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.15,
+   "skill": "two_point",
+   "value": 63.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.1,
+   "skill": "three_point",
+   "value": 28.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.15,
+   "skill": "defense",
+   "value": 66.39
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.1,
+   "skill": "passing",
+   "value": 35.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.1,
+   "skill": "ball_handling",
+   "value": 34.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.15,
+   "skill": "rebounding",
+   "value": 36.07
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.1,
+   "skill": "stamina",
+   "value": 60.0
+  },
+  {
+   "name": "Elias Klein",
+   "ps_weight": 0.15,
+   "skill": "athleticism",
+   "value": 28.65
+  }
+ ],
+ "potentiels": [
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Sacha Leclerc",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.02,
+   "implied_mult": 1.02,
+   "name": "Soan Henry",
+   "potential_est": 4,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.02,
+   "implied_mult": 1.02,
+   "name": "Soan Henry",
+   "potential_est": 4,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.035,
+   "implied_mult": 1.035,
+   "name": "Soan Henry",
+   "potential_est": 4,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.039,
+   "implied_mult": 1.189,
+   "name": "Catalin Ungureanu",
+   "potential_est": 5,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.039,
+   "implied_mult": 1.189,
+   "name": "Catalin Ungureanu",
+   "potential_est": 5,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 24,
+   "age_factor": 0.67,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.016,
+   "implied_mult": 1.584,
+   "name": "Oscar Richard",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 24,
+   "age_factor": 0.67,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.016,
+   "implied_mult": 1.584,
+   "name": "Oscar Richard",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Oscar Richard",
+   "potential_est": 7,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Oscar Richard",
+   "potential_est": 7,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Oscar Richard",
+   "potential_est": 7,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Oscar Richard",
+   "potential_est": 7,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 24,
+   "age_factor": 0.67,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.063,
+   "implied_mult": 1.213,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 24,
+   "age_factor": 0.67,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.063,
+   "implied_mult": 1.213,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Jonathan Durand",
+   "potential_est": 5,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 22,
+   "age_factor": 0.78,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.065,
+   "implied_mult": 1.665,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 22,
+   "age_factor": 0.78,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.065,
+   "implied_mult": 1.665,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 23,
+   "age_factor": 0.72,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.053,
+   "implied_mult": 1.653,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 23,
+   "age_factor": 0.72,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.053,
+   "implied_mult": 1.653,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 23,
+   "age_factor": 0.72,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.053,
+   "implied_mult": 1.653,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 23,
+   "age_factor": 0.72,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.053,
+   "implied_mult": 1.653,
+   "name": "Noé Legrand",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Loris Lecomte",
+   "potential_est": 5,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Loris Lecomte",
+   "potential_est": 5,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.15,
+   "name": "Loris Lecomte",
+   "potential_est": 5,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Armand Fournier",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.5,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.031,
+   "implied_mult": 1.531,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.031,
+   "implied_mult": 1.531,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.031,
+   "implied_mult": 1.531,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.031,
+   "implied_mult": 1.531,
+   "name": "Thibault Bonnet",
+   "potential_est": 7,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 19,
+   "age_factor": 0.94,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.063,
+   "implied_mult": 1.213,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 19,
+   "age_factor": 0.94,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.063,
+   "implied_mult": 1.213,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 20,
+   "age_factor": 0.89,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.098,
+   "implied_mult": 1.248,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 20,
+   "age_factor": 0.89,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.098,
+   "implied_mult": 1.248,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 20,
+   "age_factor": 0.89,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.098,
+   "implied_mult": 1.248,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 20,
+   "age_factor": 0.89,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "moyenne (âge interpolé)",
+   "distance_to_table": 0.098,
+   "implied_mult": 1.248,
+   "name": "Naël Boyer",
+   "potential_est": 5,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 29,
+   "age_factor": 0.12,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.033,
+   "implied_mult": 1.467,
+   "name": "Min-jun Dang",
+   "potential_est": 7,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 30,
+   "age_factor": 0.0,
+   "age_factor_source": "sans objet (≥ 30 ans)",
+   "confidence": "sans objet",
+   "distance_to_table": null,
+   "implied_mult": null,
+   "name": "Min-jun Dang",
+   "potential_est": null,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 30,
+   "age_factor": 0.0,
+   "age_factor_source": "sans objet (≥ 30 ans)",
+   "confidence": "sans objet",
+   "distance_to_table": null,
+   "implied_mult": null,
+   "name": "Min-jun Dang",
+   "potential_est": null,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.017,
+   "implied_mult": 1.617,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 29,
+   "age_factor": 0.12,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.033,
+   "implied_mult": 1.633,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 29,
+   "age_factor": 0.12,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.033,
+   "implied_mult": 1.633,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 29,
+   "age_factor": 0.12,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.033,
+   "implied_mult": 1.633,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 29,
+   "age_factor": 0.12,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.033,
+   "implied_mult": 1.633,
+   "name": "Léo Lefebvre",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 18,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 18,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 18,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 18,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 2.2,
+   "name": "Maël Bernard",
+   "potential_est": 10,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.031,
+   "implied_mult": 1.531,
+   "name": "Anselmo Albano",
+   "potential_est": 7,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Anselmo Albano",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Anselmo Albano",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Anselmo Albano",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 27,
+   "age_factor": 0.37,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.049,
+   "implied_mult": 1.551,
+   "name": "Anselmo Albano",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 16,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 17,
+   "age_factor": 1.0,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.6,
+   "name": "Nolan Baron",
+   "potential_est": 8,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 30,
+   "age_factor": 0.0,
+   "age_factor_source": "sans objet (≥ 30 ans)",
+   "confidence": "sans objet",
+   "distance_to_table": null,
+   "implied_mult": null,
+   "name": "Nael Fontaine",
+   "potential_est": null,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 30,
+   "age_factor": 0.0,
+   "age_factor_source": "sans objet (≥ 30 ans)",
+   "confidence": "sans objet",
+   "distance_to_table": null,
+   "implied_mult": null,
+   "name": "Nael Fontaine",
+   "potential_est": null,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.35,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 25,
+   "age_factor": 0.6087,
+   "age_factor_source": "règle (manuel)",
+   "confidence": "élevée",
+   "distance_to_table": 0.0,
+   "implied_mult": 1.35,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-10-25"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.028,
+   "implied_mult": 1.378,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-11-01"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.028,
+   "implied_mult": 1.378,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-11-08"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "nulle (blessé)",
+   "distance_to_table": 0.028,
+   "implied_mult": 1.378,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-11-15"
+  },
+  {
+   "age": 26,
+   "age_factor": 0.49,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.028,
+   "implied_mult": 1.378,
+   "name": "Hadrien Gimenez",
+   "potential_est": 6,
+   "week": "2026-11-22"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.071,
+   "implied_mult": 1.079,
+   "name": "Elias Klein",
+   "potential_est": 5,
+   "week": "2026-10-18"
+  },
+  {
+   "age": 28,
+   "age_factor": 0.24,
+   "age_factor_source": "hypothèse (âge interpolé)",
+   "confidence": "faible (âge interpolé, 26–29 ans)",
+   "distance_to_table": 0.071,
+   "implied_mult": 1.079,
+   "name": "Elias Klein",
+   "potential_est": 5,
+   "week": "2026-10-25"
+  }
+ ],
+ "reglages": [
+  {
+   "age": 17,
+   "athleticism_exact": 46.0,
+   "ball_handling_exact": 40.0,
+   "defense_exact": 45.6,
+   "injury_return_on": null,
+   "name": "Sacha Leclerc",
+   "passing_exact": 34.0,
+   "position": "SG",
+   "rebounding_exact": 32.0,
+   "stamina_exact": 46.0,
+   "three_point_exact": 47.2,
+   "training_primary": "three_point",
+   "training_secondary": "defense",
+   "two_point_exact": 44.0
+  },
+  {
+   "age": 16,
+   "athleticism_exact": 48.79,
+   "ball_handling_exact": 52.25,
+   "defense_exact": 54.96,
+   "injury_return_on": null,
+   "name": "Étienne Bourdon",
+   "passing_exact": 46.73,
+   "position": "SF",
+   "rebounding_exact": 48.3,
+   "stamina_exact": 54.72,
+   "three_point_exact": 54.44,
+   "training_primary": "athleticism",
+   "training_secondary": "two_point",
+   "two_point_exact": 54.81
+  },
+  {
+   "age": 25,
+   "athleticism_exact": 58.0,
+   "ball_handling_exact": 77.65209138559797,
+   "defense_exact": 45.417275,
+   "injury_return_on": null,
+   "name": "Oscar Richard",
+   "passing_exact": 67.4862,
+   "position": "PG",
+   "rebounding_exact": 37.0,
+   "stamina_exact": 57.0,
+   "three_point_exact": 47.0,
+   "training_primary": "passing",
+   "training_secondary": "defense",
+   "two_point_exact": 52.0
+  },
+  {
+   "age": 25,
+   "athleticism_exact": 40.0,
+   "ball_handling_exact": 55.0,
+   "defense_exact": 37.61991,
+   "injury_return_on": null,
+   "name": "Jonathan Durand",
+   "passing_exact": 29.21975919754679,
+   "position": "SF",
+   "rebounding_exact": 33.0,
+   "stamina_exact": 60.0,
+   "three_point_exact": 53.0,
+   "training_primary": "two_point",
+   "training_secondary": "defense",
+   "two_point_exact": 43.679339
+  },
+  {
+   "age": 23,
+   "athleticism_exact": 40.0,
+   "ball_handling_exact": 39.0,
+   "defense_exact": 50.576212,
+   "injury_return_on": null,
+   "name": "Noé Legrand",
+   "passing_exact": 38.0,
+   "position": "PF",
+   "rebounding_exact": 59.152425,
+   "stamina_exact": 60.0,
+   "three_point_exact": 40.0,
+   "training_primary": "rebounding",
+   "training_secondary": "defense",
+   "two_point_exact": 65.0
+  },
+  {
+   "age": 28,
+   "athleticism_exact": 49.435062871369084,
+   "ball_handling_exact": 49.0,
+   "defense_exact": 57.637495,
+   "injury_return_on": null,
+   "name": "Armand Fournier",
+   "passing_exact": 46.0,
+   "position": "C",
+   "rebounding_exact": 63.145115,
+   "stamina_exact": 59.0,
+   "three_point_exact": 50.0,
+   "training_primary": "rebounding",
+   "training_secondary": "defense",
+   "two_point_exact": 45.0
+  },
+  {
+   "age": 26,
+   "athleticism_exact": 45.0,
+   "ball_handling_exact": 35.152569,
+   "defense_exact": 44.739426,
+   "injury_return_on": null,
+   "name": "Thibault Bonnet",
+   "passing_exact": 40.0,
+   "position": "SG",
+   "rebounding_exact": 32.0,
+   "stamina_exact": 52.56571071756539,
+   "three_point_exact": 72.0,
+   "training_primary": "defense",
+   "training_secondary": "ball_handling",
+   "two_point_exact": 78.0
+  },
+  {
+   "age": 20,
+   "athleticism_exact": 35.0,
+   "ball_handling_exact": 58.63268,
+   "defense_exact": 46.0,
+   "injury_return_on": null,
+   "name": "Naël Boyer",
+   "passing_exact": 51.714148,
+   "position": "PG",
+   "rebounding_exact": 42.0,
+   "stamina_exact": 48.0,
+   "three_point_exact": 48.0,
+   "training_primary": "passing",
+   "training_secondary": "ball_handling",
+   "two_point_exact": 51.0
+  },
+  {
+   "age": 29,
+   "athleticism_exact": 62.973921,
+   "ball_handling_exact": 54.0,
+   "defense_exact": 64.918414,
+   "injury_return_on": null,
+   "name": "Léo Lefebvre",
+   "passing_exact": 51.0,
+   "position": "PF",
+   "rebounding_exact": 73.85391718648692,
+   "stamina_exact": 58.0,
+   "three_point_exact": 54.0,
+   "training_primary": "defense",
+   "training_secondary": "athleticism",
+   "two_point_exact": 75.0
+  },
+  {
+   "age": 18,
+   "athleticism_exact": 58.0,
+   "ball_handling_exact": 51.0,
+   "defense_exact": 52.0,
+   "injury_return_on": null,
+   "name": "Maël Bernard",
+   "passing_exact": 44.0,
+   "position": "C",
+   "rebounding_exact": 72.0,
+   "stamina_exact": 35.0,
+   "three_point_exact": 34.0,
+   "training_primary": "two_point",
+   "training_secondary": "athleticism",
+   "two_point_exact": 34.0
+  },
+  {
+   "age": 27,
+   "athleticism_exact": 46.75,
+   "ball_handling_exact": 44.0,
+   "defense_exact": 54.77305,
+   "injury_return_on": null,
+   "name": "Anselmo Albano",
+   "passing_exact": 15.0,
+   "position": "PF",
+   "rebounding_exact": 53.921101,
+   "stamina_exact": 60.0,
+   "three_point_exact": 23.0,
+   "training_primary": "rebounding",
+   "training_secondary": "defense",
+   "two_point_exact": 70.0
+  },
+  {
+   "age": 17,
+   "athleticism_exact": 42.0,
+   "ball_handling_exact": 46.0,
+   "defense_exact": 44.6,
+   "injury_return_on": null,
+   "name": "Nolan Baron",
+   "passing_exact": 61.0,
+   "position": "PG",
+   "rebounding_exact": 45.6,
+   "stamina_exact": 34.0,
+   "three_point_exact": 41.0,
+   "training_primary": "three_point",
+   "training_secondary": "defense",
+   "two_point_exact": 43.0
+  },
+  {
+   "age": 26,
+   "athleticism_exact": 72.0,
+   "ball_handling_exact": 53.0,
+   "defense_exact": 75.35954971900827,
+   "injury_return_on": null,
+   "name": "Hadrien Gimenez",
+   "passing_exact": 51.054569822904426,
+   "position": "SF",
+   "rebounding_exact": 46.0,
+   "stamina_exact": 53.0,
+   "three_point_exact": 57.171828,
+   "training_primary": "two_point",
+   "training_secondary": "three_point",
+   "two_point_exact": 62.274623
+  }
+ ],
+ "semaine": "2026-11-22"
+}
