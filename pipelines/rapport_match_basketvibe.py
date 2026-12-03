@@ -281,6 +281,11 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
         "select p.name, round(36.0 * sum(p.pts) / nullif(sum(p.min), 0), 1) as pts36, count(*) as n from o "
         f"join silver.bv_match_player_stats p on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a_} and p.min > 0 "
         "where o.season_id = (select season_id from s) group by p.name")}
+    # Zone jouée (même règle que gold.bv_zone_jouee, réglages utilisés ; la vue entière dépasse le délai en HTTPS).
+    z = lignes("select count(*) as nb, count(distinct (x ->> 'area_step')::int) as nb_zones, min((x ->> 'area_step')::int) as zone_min "
+               "from silver.bv_match_tactics t join silver.bv_my_team me on me.team_id = t.team_id "
+               f"cross join lateral jsonb_array_elements(t.defensive_focus) x where t.fixture_id = {fx}")
+    m["zone_jouee"] = zone_jouee(**z[0]) if z else None
     for a in adverses:
         r = saison.get(a["name"]) or {}
         a["pts36_saison"], a["n_saison"] = num(r.get("pts36")), num(r.get("n"))
@@ -289,6 +294,16 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
     autres = sum(1 for c in tous if c["statut"] == "ouvert" and c not in lies)
     return {"jour": jour.isoformat(), "cle": fa.cle_de(m["opponent"], jour), "match": m, "facteurs": fac, "joueurs": joueurs,
             "adverses": adverses, "conseils": lies, "autres_ouverts": autres}
+
+
+def zone_jouee(nb, nb_zones, zone_min):
+    """Zone de gold.bv_zone_jouee : Perimeter, Middle, Rim (area_step 1-2, 3-4, 5) si une seule zone, « mixte » sinon ;
+    None si aucun réglage utilisé en base (plan non lu)."""
+    if not nb:
+        return None
+    if int(nb_zones) != 1:
+        return "mixte"
+    return ["Perimeter", "Perimeter", "Middle", "Middle", "Rim"][int(zone_min) - 1]
 
 
 def chemin_sortie(donnees: dict, base=BASE) -> Path:
