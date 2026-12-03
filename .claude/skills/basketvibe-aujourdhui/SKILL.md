@@ -27,7 +27,7 @@ Si la demande est faite **le matin** (avant 12:00) ou si l'utilisateur demande �
 1. **Aujourd'hui** : les blocs 1 à 4 du script.
 2. **Alertes** : `gold.bv_daily_alerts`, une ligne chacune, avec l'action à faire.
 3. **Hier** : derniers matchs exportés (`gold.bv_match_report`, 24 h) en une ligne chacun.
-4. **Conseils ouverts** qui arrivent à échéance aujourd'hui ou demain (section Conseils de `outputs/basketvibe/learnings.md`).
+4. **Conseils ouverts** qui arrivent à échéance aujourd'hui ou demain (`outputs/basketvibe/conseils.yaml`, statut « ouvert » ; `learnings.md` est gelé depuis le 03/12).
 5. **Agents à relancer** : ceux dont l'export d'entrée est arrivé depuis leur dernier brief (match, entraînement, académie, transferts, veille) ; effectif et finances : relis les vues gold toi-même (plus d'agent depuis le 2026-11-02).
 Pas plus d'une page ; pas de nouvelle recommandation, seulement ce que les briefs ont validé.
 
