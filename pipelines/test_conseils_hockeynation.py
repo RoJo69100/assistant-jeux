@@ -36,16 +36,60 @@ def du_fichier():
 def rejeu():
     tous = {c["reglage"].split(" (")[0].split(" —")[0]: c for c in co.charger(CFG["fichier"])}
     shift = next(c for r, c in tous.items() if r.startswith("Plan de jeu"))
-    pp = next(c for r, c in tous.items() if r.startswith("PP1 LW"))
+    pp = dict(next(c for r, c in tous.items() if r.startswith("PP1 LW")), statut="ouvert", hors_critere=["infériorité (PK) : sans seuil écrit"])
     a, b = (hm.donnees_du_match(FIX, g) for g in FIX["rejoues"])
-    sa, sb = co.juger(shift, a, hm.mesurer), co.juger(shift, b, hm.mesurer)
-    pa, pb = co.juger(pp, a, hm.mesurer), co.juger(pp, b, hm.mesurer)
-    yield "08/11 shift : court saisi et prouvé ; verdict à 6/10 matchs → non testé", sa[0] == "non testé" and "= 0 (attendu = 0) : oui" in sa[1][0]
-    yield "02/12 shift : court saisi ; test_shift indéterminé (aucun match « normal » prouvé) → non testé", \
-        sb[0] == "non testé" and "indéterminé" in sb[1][1]
-    yield "08/11 PP : Hakkarainen en PP1 LW, PP 5/25 = 20 % sur les 5 matchs → conforme", pa[0] == "conforme" and "5/25" in pa[1][1]
-    yield "02/12 PP : Bélanger en PP1 LW → non conforme", pb[0] == "non conforme" and "= Bélanger" in pb[1][0]
-    yield "rejeu pur : mêmes verdicts au second passage", co.juger(pp, b, hm.mesurer) == pb
+    # 03/12 (correction) : jugement sur la fenêtre (co.juger_fenetre), le réglage lu sur chaque match de la fenêtre.
+    sa, sb = co.juger_fenetre(shift, a, hm), co.juger_fenetre(shift, b, hm)
+    pa, pb = co.juger_fenetre(pp, a, hm), co.juger_fenetre(pp, b, hm)
+    yield "08/11 shift : fenêtre incomplète (6/10) → non testé, pas de verdict", sa[0] == "non testé" and sa[1] == [
+        "fenêtre incomplète : 6/10 matchs"] and not sa[2]["complete"]
+    yield "02/12 shift : fenêtre finie le 11/11, court constant ; aucun « normal » prouvé → comparaison impossible, clôture", \
+        sb[0] == "non testé" and "= 0 sur les 10 matchs prouvés des 10" in sb[1][1] and "comparaison impossible" in (sb[2]["cloture"] or "")
+    yield "08/11 PP : fin de fenêtre, Hakkarainen prouvé, 5/25 = 20 % → conforme, limite", pa[0] == "conforme" and "5/25" in pa[1][2] \
+        and "conforme, limite : 20,0 % pour un seuil de 20 %, échantillon trop petit pour conclure" in pa[1][2] \
+        and "infériorité (PK) : sans seuil écrit" in pa[1]
+    yield "02/12 PP (Bélanger saisi après la fenêtre) : rejeu = verdict de la fin de fenêtre, jamais non conforme", pb == pa
+    yield "rejeu pur : mêmes verdicts au second passage", co.juger_fenetre(pp, b, hm) == pb
+
+
+def variante(releves=None, serie=None):
+    return {"serie": serie if serie is not None else FIX["serie"], "releves": releves if releves is not None else FIX["releves"]}
+
+
+def fenetres():
+    """Les quatre cas de la fenêtre (1.1) sur fixtures figées dérivées de la fixture réelle."""
+    pp = next(c for c in co.charger(CFG["fichier"]) if c["reglage"].startswith("PP1 LW"))
+    pp = dict(pp, statut="ouvert", hors_critere=["infériorité (PK) : sans seuil écrit"])
+    fin, apres = "f55f0624-633c-4be2-a39e-b4afa5101508", "264b6f41-3dd5-409d-b248-52f88307de8e"
+    s, det, info = co.juger_fenetre(pp, hm.donnees_du_match(variante(), fin), hm)
+    yield "fenêtre complète, réglage constant → conforme, fin au 08/11", s == "conforme" and info["fin"] == "2026-11-08"
+    # réglage modifié : Bélanger exporté le 07/11 (dans la fenêtre), après les exports Hakkarainen du 04/11
+    rel = [dict(r, pp1_lw="Darryl Bélanger") if r["captured_at"] >= "2026-11-07" else r for r in FIX["releves"]]
+    s2, det2, _ = co.juger_fenetre(pp, hm.donnees_du_match(variante(rel), apres), hm)
+    yield "fenêtre avec réglage modifié le 07/11 → « réglage modifié », jamais non conforme", s2 == "réglage modifié" and any(
+        "le 07/11" in x for x in det2)
+    rel3 = [dict(r, pp1_lw="Darryl Bélanger") for r in FIX["releves"]]
+    yield "réglage jamais appliqué (Bélanger tout du long) → non conforme", co.juger_fenetre(
+        pp, hm.donnees_du_match(variante(rel3), fin), hm)[0] == "non conforme"
+    serie = [m for m in FIX["serie"] if m["scheduled_at"] < "2026-11-06"]
+    s4, det4, info4 = co.juger_fenetre(pp, hm.donnees_du_match(variante(serie=serie), serie[-1]["game_id"]), hm)
+    yield "fenêtre incomplète (4/5) → non testé, raison dite", s4 == "non testé" and det4 == ["fenêtre incomplète : 4/5 matchs"] \
+        and not info4["complete"]
+    yield "rejeu après la fin de la fenêtre = verdict de la fin de fenêtre", co.juger_fenetre(
+        pp, hm.donnees_du_match(variante(), apres), hm) == (s, det, info)
+    with tempfile.TemporaryDirectory() as t:
+        f = Path(t) / "c.yaml"
+        co.ecrire([dict(c, statut="ouvert", detail=[], verdict=None) for c in co.charger(CFG["fichier"])], f, hm.ENTETE)
+        r1 = co.juger_echeances(f, hm.donnees_du_match(FIX, apres), hm, "2026-12-03", hm.ENTETE)
+        yield "cycle : C-063 clos sans verdict (comparaison impossible), C-064 conforme", r1 == {
+            "C-064": "conforme", "C-063": "clos sans verdict"} and "comparaison impossible" in co.charger(f)[0]["motif"]
+        yield "cycle : rejeu = aucun nouveau verdict", co.juger_echeances(f, hm.donnees_du_match(FIX, apres), hm, "2026-12-04",
+                                                                           hm.ENTETE) == {}
+        g = Path(t) / "d.yaml"
+        co.ecrire([dict(c, statut="ouvert", detail=[], verdict=None) for c in co.charger(CFG["fichier"])], g, hm.ENTETE)
+        r3 = co.juger_echeances(g, hm.donnees_du_match(FIX, FIX["rejoues"][0]), hm, "2026-12-03", hm.ENTETE)
+        yield "cycle : au 08/11, C-064 jugé (fenêtre finie), C-063 reste ouvert (6/10)", r3 == {"C-064": "conforme"} and \
+            co.charger(g)[0]["statut"] == "ouvert"
 
 
 def cycle():
@@ -68,7 +112,7 @@ def cycle():
 
 def main():
     ok = ko = 0
-    for gen in (du_fichier, rejeu, cycle):
+    for gen in (du_fichier, rejeu, fenetres, cycle):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             print(("OK  " if res else "ÉCHEC ") + nom)

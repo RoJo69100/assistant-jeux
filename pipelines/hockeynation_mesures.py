@@ -58,6 +58,7 @@ CONSEILS_INITIAUX = [
                  "outputs/hockeynation/learnings.md C-059 (02/11) : échec si PP < 20 % ET < 1 tir par minute de PP sur 5 matchs de ligue",
                  "docs/refonte-v3/journal-aujourdhui.md H4c : date de la décision de PP1/PP2",
                  "partie infériorité (PK) : aucun seuil écrit, pas de critère machine"],
+     "hors_critere": ["infériorité (PK) : sans seuil écrit"],
      "critere": [
          {"type": "reglage", "mesure": "PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille)",
           "vue": "silver.hn_api /team/:id/lineups (match_engine_etat.reglage_fixe)", "comparaison": "=", "seuil": "Hakkarainen",
@@ -97,6 +98,9 @@ def mesurer(k: dict, d: dict):
         serie = [x for x in d.get("serie") or [] if me._dt(x["scheduled_at"]) <= me._dt(m["scheduled_at"])]
         verdict = next((l for l in me.test_shift(_releves(d, "shift"), serie, k["requis"]) if l.startswith("Verdict : ")), "")
         mot = verdict[len("Verdict : "):].split(" ", 1)[0].rstrip(":")
+        if "aucun match fixé et prouvé" in verdict:  # 03/12 : aucun match d'un des deux réglages encadré par deux exports
+            return None, (lib + " : comparaison impossible, court contre normal : aucun match en « normal » encadré par deux "
+                          "exports Lineups")
         return ({"réussi": "réussi", "échoué": "échoué"}.get(mot)), lib + " : " + verdict[len("Verdict : "):].split(" ;")[0]
     if t == "pp_fenetre":
         ligue = _ligue_depuis(d, k["depuis"], m["scheduled_at"])[:k["matchs"]]
@@ -109,6 +113,84 @@ def mesurer(k: dict, d: dict):
             return None, f"{lib} : {buts}/{sup} ; tirs par minute de PP non lus"
         return pp, f"{lib} : {buts}/{sup}"
     return None, f"type de critère inconnu « {t} »"
+
+
+# ---- Jugement sur la fenêtre (03/12 : conseils.juger_fenetre) -------------------------------------------------------------
+
+DEFINITIFS = ("verdict_shift",)  # fenêtre finie sans match « normal » prouvé : la comparaison ne sera jamais possible
+
+
+def jour(m) -> dt.date:
+    return jour_paris(m["scheduled_at"])
+
+
+def fenetre(c: dict, d: dict) -> list:
+    """Matchs de la fenêtre du conseil (échéance : `matchs` premiers matchs `game_type` depuis `depuis`) joués au plus tard
+    au match de d."""
+    e = c["echeance"]
+    t, j0 = me._dt((d.get("match") or {})["scheduled_at"]), dt.date.fromisoformat(str(e["depuis"]))
+    tous = sorted((m for m in d.get("serie") or [] if m.get("game_type") == e["game_type"] and m.get("my_result")
+                   and jour_paris(m["scheduled_at"]) >= j0), key=lambda m: me._dt(m["scheduled_at"]))[:int(e["matchs"])]
+    return [m for m in tous if me._dt(m["scheduled_at"]) <= t]
+
+
+def _norme(k, v):
+    return str(v).split()[-1] if k["champ"] == "pp1_lw" and v is not None else v
+
+
+def changement(k: dict, d: dict, fen: list):
+    """Jour (Paris) du premier export Lineups pris entre le premier et le dernier match de la fenêtre qui montre un réglage
+    différent du seuil, après un export au seuil ; None sinon."""
+    t1, tn, vu = me._dt(fen[0]["scheduled_at"]), me._dt(fen[-1]["scheduled_at"]), False
+    for quand, v in sorted(_releves(d, k["champ"]), key=lambda r: me._dt(r[0])):
+        if me._dt(quand) > tn:
+            break
+        egal = str(_norme(k, v)) == str(k["seuil"])
+        if not egal and vu and me._dt(quand) > t1:
+            return jour_paris(quand)
+        vu = vu or egal
+    return None
+
+
+def nuancer(k: dict, d: dict, tient):
+    """PP conforme mais à la limite ou sur un échantillon dont l'IC95 (Wilson) contient le seuil."""
+    if k["type"] != "pp_fenetre" or tient is not True:
+        return None
+    ligue = _ligue_depuis(d, k["depuis"], d["match"]["scheduled_at"])[:k["matchs"]]
+    buts, sup = sum(int(x["ppgn"]) for x in ligue), sum(int(x["ppn"]) for x in ligue)
+    pp, s = round(100.0 * buts / sup, 1), float(k["seuil"])
+    lo, hi = me.wilson(buts, sup)
+    petit = lo * 100 <= s <= hi * 100
+    st, pt = f"{s:g}".replace(".", ","), f"{pp:.1f}".replace(".", ",")
+    if pp == s:
+        return f"conforme, limite : {pt} % pour un seuil de {st} %" + (", échantillon trop petit pour conclure" if petit else "")
+    return f"échantillon trop petit pour conclure (IC95 {100 * lo:.1f}–{100 * hi:.1f} %)".replace(".", ",") if petit else None
+
+
+# ---- Lecture de la base (lecture seule) --------------------------------------------------------------------------------------
+
+Q_SERIE = me.Q_PRO_MATCHS.replace(
+    " as xp\n",
+    " as xp,\n (d.teams->(case when g.home_is_mine then 'home' else 'away' end)->'stats'->>'ppAttempts')::int as ppn,\n"
+    " (select count(*) from jsonb_array_elements(d.summary->'scoring') s where s->>'strength'='PP'"
+    " and s->>'teamId'=d.teams->(case when g.home_is_mine then 'home' else 'away' end)->>'id')::int as ppgn\n")
+Q_RELEVES = """
+select a.captured_at, (a.body->0->'gameplan'->>'shiftLength')::int as shift, p.name as pp1_lw from silver.hn_api a
+left join silver.hn_players p on p.player_id::text = a.body->0->'lines'->'PP1'->>'LW'
+where a.route = '/team/:id/lineups' and a.endpoint like '%/50cf5f9e-4fb2-4469-9f57-e291fe5ce3cd/%' and a.body->0->>'id' = 'A'
+ and a.body->0->'gameplan' ? 'shiftLength' order by 1"""
+
+
+def lire_base(executer=None) -> dict:
+    """{serie, releves} lus en base (une requête à la fois) : même forme que la fixture."""
+    if executer is None:
+        import sql as sqlmod
+        executer = sqlmod.executer
+    out = {}
+    for nom, q in (("serie", Q_SERIE + " order by g.scheduled_at"), ("releves", Q_RELEVES)):
+        cols, lignes = executer(q)
+        out[nom] = [dict(zip(cols, l)) for l in lignes]
+    return out
 
 
 def donnees_du_match(fixture: dict, game_id: str) -> dict:

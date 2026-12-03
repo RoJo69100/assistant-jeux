@@ -21,7 +21,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 RACINE = ICI.parent
 
-STATUTS = ("ouvert", "conforme", "non conforme", "non testé", "clos sans verdict")
+STATUTS = ("ouvert", "conforme", "non conforme", "non testé", "clos sans verdict", "réglage modifié")
 DELAI_SANS_CRITERE_J = 14  # étape 1d-i ter (03/12) : un conseil sans critère machine reste ouvert 14 jours au plus
 MOTIF_SANS_CRITERE = "sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)"
 OPS = {"=": operator.eq, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
@@ -77,12 +77,17 @@ def meme_match(a: dict, b: dict) -> bool:
     return a.get("competition") == b.get("competition") and str(a.get("jour")) == str(b.get("jour"))
 
 
-def clore_sans_verdict(conseils: list, jour: str) -> list:
+def clore_sans_verdict(conseils: list, jour: str, motifs: dict | None = None) -> list:
     """Ouvert, sans critère machine et daté de plus de DELAI_SANS_CRITERE_J jours avant `jour` → « clos sans verdict »
-    (motif, date) ; jamais supprimé. Modifie la liste et renvoie les ids clos."""
+    (motif, date) ; jamais supprimé. motifs {id: motif} (03/12) : clôt aussi ces conseils ouverts avec leur motif (fenêtre
+    finie dont un critère ne pourra jamais être mesuré). Modifie la liste et renvoie les ids clos."""
     limite = dt.date.fromisoformat(str(jour)[:10]) - dt.timedelta(days=DELAI_SANS_CRITERE_J)
     clos = []
     for c in conseils:
+        if motifs and c["id"] in motifs and c["statut"] == "ouvert":
+            c.update(statut="clos sans verdict", motif=motifs[c["id"]], verdict=str(jour)[:10])
+            clos.append(c["id"])
+            continue
         if (c["statut"] == "ouvert" and not isinstance(c["critere"], list)
                 and dt.date.fromisoformat(str(c["date"])[:10]) < limite):
             c.update(statut="clos sans verdict", motif=MOTIF_SANS_CRITERE, verdict=str(jour)[:10])
@@ -103,7 +108,7 @@ def enregistrer(brouillons: list, date: str, source: str, fichier, journal, ente
         if same is None:
             same = {"id": prochain_id(tous, jt), "date": date, "match": b["match"], "reglage": b["reglage"], "critere": b["critere"],
                     "statut": "ouvert", "verdict": None, "detail": [], "source": source}
-            for k in ("echeance", "sources"):  # 03/12 (Hockey Nation) : échéance en matchs et sources du critère
+            for k in ("echeance", "sources", "hors_critere"):  # 03/12 (Hockey Nation) : échéance en matchs et sources du critère
                 if k in b:
                     same[k] = b[k]
             tous.append(same)
@@ -163,3 +168,95 @@ def appliquer(verdicts: dict, date: str, fichier, entete=ENTETE):
             c["verdict"] = date
     clore_sans_verdict(tous, date)
     ecrire(tous, fichier, entete)
+
+
+# ---- Jugement sur la fenêtre (03/12) --------------------------------------------------------------------------------------------
+# Un conseil à échéance en matchs se juge une seule fois, sur sa fenêtre (les `echeance.matchs` premiers matchs depuis
+# `echeance.depuis`), jamais sur le match rejoué : rejouer un match plus tardif donne le verdict de la fin de fenêtre.
+# Le critère « reglage » se lit sur chaque match de la fenêtre. Verdicts : conforme ; non conforme (mesuré, critère violé) ;
+# non testé (raison) ; réglage modifié (jour) — un conseil dont le réglage a changé dans la fenêtre n'est jamais non conforme.
+# Le module du jeu fournit : fenetre(c, d) -> matchs de la fenêtre joués au plus tard au match de d ; jour(m) -> date ;
+# mesurer ; facultatifs : changement(k, d, fen) -> jour du changement | None, nuancer(k, d, tient) -> texte | None,
+# DEFINITIFS (types de critère dont l'absence, fenêtre finie, est définitive : clôture sans verdict).
+# Un conseil peut porter `hors_critere` (volets sans seuil écrit) : recopié dans le détail, jamais jugé.
+
+def _fr(j) -> str:
+    return f"{j:%d/%m}" if hasattr(j, "strftime") else str(j)
+
+
+def reglage_fenetre(k: dict, d: dict, fen: list, mod) -> tuple:
+    """(état, texte) du critère « reglage » sur chaque match de la fenêtre : constant / modifié / violé / non lu."""
+    lus = [(m, v) for m in fen if (v := mod.mesurer(k, {**d, "match": m})[0]) is not None]
+    seuil = str(k["seuil"])
+    jour = getattr(mod, "changement", lambda *_: None)(k, d, fen)
+    if jour is None:  # repli : un match prouvé au seuil puis un match prouvé ailleurs
+        vu = False
+        for m, v in lus:
+            vu = vu or str(v) == seuil
+            if vu and str(v) != seuil:
+                jour = mod.jour(m)
+                break
+    if jour is not None:
+        return "modifié", f"{k['mesure']} : réglage modifié dans la fenêtre, le {_fr(jour)} : critère non jugé"
+    if not lus:
+        return "non lu", f"{k['mesure']} : non lu (aucun match de la fenêtre encadré par deux exports)"
+    faux = [v for _, v in lus if str(v) != seuil]
+    if faux:
+        return "violé", f"{k['mesure']} = {faux[0]} (attendu {seuil}) sur {len(faux)}/{len(fen)} matchs : non"
+    return "constant", f"{k['mesure']} = {seuil} sur les {len(lus)} matchs prouvés des {len(fen)} de la fenêtre : oui"
+
+
+def juger_fenetre(c: dict, d: dict, mod) -> tuple:
+    """(statut, détail, info) d'un conseil à échéance sur sa fenêtre ; info = {complete, fin, cloture}. Pur : le match de d
+    ne sert qu'à dire si la fenêtre est finie."""
+    n = int(c["echeance"]["matchs"])
+    fen = mod.fenetre(c, d)
+    if len(fen) < n:
+        return "non testé", [f"fenêtre incomplète : {len(fen)}/{n} matchs"], {"complete": False, "fin": None, "cloture": None}
+    fin = mod.jour(fen[-1])
+    info = {"complete": True, "fin": str(fin), "cloture": None}
+    if not isinstance(c["critere"], list):
+        return "non testé", ["critère à écrire"], info
+    d_fin = {**d, "match": fen[-1]}
+    detail, res, modifie = [f"fenêtre : {n} matchs, du {_fr(mod.jour(fen[0]))} au {_fr(fin)}"], [], False
+    for k in c["critere"]:
+        if k["type"] == "reglage":
+            etat, txt = reglage_fenetre(k, d, fen, mod)
+            detail.append(txt)
+            modifie = modifie or etat == "modifié"
+            res.append({"constant": True, "violé": False}.get(etat))
+            continue
+        tient, txt = evaluer(k, d_fin, mod.mesurer)
+        nuance = getattr(mod, "nuancer", lambda *_: None)(k, d_fin, tient)
+        detail.append(txt + (f" — {nuance}" if nuance else ""))
+        res.append(tient)
+        if tient is None and k["type"] in getattr(mod, "DEFINITIFS", ()):
+            info["cloture"] = info["cloture"] or txt
+    detail += [str(x) for x in c.get("hors_critere") or []]
+    if modifie:
+        return "réglage modifié", detail, {**info, "cloture": None}
+    return ("non conforme" if False in res else "non testé" if None in res else "conforme"), detail, info
+
+
+def juger_echeances(fichier, d: dict, mod, date: str, entete=ENTETE) -> dict:
+    """Juge chaque conseil OUVERT à échéance dont la fenêtre est finie au match de d ; un conseil déjà jugé ou clos n'est
+    jamais rejugé. Fenêtre finie et critère définitivement non mesurable → clos sans verdict (clore_sans_verdict).
+    Retour {id: statut}."""
+    tous = charger(fichier)
+    fait, motifs = {}, {}
+    for c in tous:
+        if c["statut"] != "ouvert" or not isinstance(c.get("echeance"), dict):
+            continue
+        statut, detail, info = juger_fenetre(c, d, mod)
+        if not info["complete"]:
+            continue
+        c["detail"], c["fin_fenetre"] = detail, info["fin"]
+        if statut == "non testé" and info["cloture"]:
+            motifs[c["id"]] = info["cloture"]
+            continue
+        c.update(statut=statut, verdict=str(date)[:10])
+        fait[c["id"]] = statut
+    for cid in clore_sans_verdict(tous, date, motifs):
+        fait[cid] = "clos sans verdict"
+    ecrire(tous, fichier, entete)
+    return fait
