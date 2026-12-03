@@ -15,61 +15,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import que_faire_blocs as qfb  # noqa: E402  (controle_forme_fiche : contrat de forme commun)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au générateur de fiche)
+import validateur as va  # noqa: E402  (03/12 : lecture des tableaux et contraintes communes, moteur unique étape 3)
 
 RACINE = Path(__file__).resolve().parent.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux" / "basketvibe.yaml"
+ECRANS = {"ecran1": "Écran 1", "ecran2": "Écran 2", "ecran3": "Écran 3"}  # tableaux lus par validateur.lire_fiche
 
 
 # ---- Lecture de la fiche (texte → tableaux) ---------------------------------------------------------------------------------
-
-def _cellules(ligne: str) -> list:
-    return [c.strip() for c in ligne.strip().strip("|").split("|")]
-
-
-def _tableau(lignes: list, titre: str) -> list:
-    """Lignes (dict colonne → valeur) du premier tableau qui suit le titre `### Écran n`."""
-    debut = next((i for i, l in enumerate(lignes) if l.startswith("###") and titre.lower() in l.lower()), None)
-    if debut is None:
-        return []
-    corps = []
-    for l in lignes[debut + 1:]:
-        if l.startswith("#") or l.strip() == "---":
-            break
-        if l.strip().startswith("|"):
-            corps.append(_cellules(l))
-        elif corps:
-            break
-    if len(corps) < 2:
-        return []
-    entete = corps[0]
-    return [dict(zip(entete, c)) for c in corps[2:]]
-
-
-def lire_fiche(texte: str) -> dict:
-    lignes = texte.splitlines()
-    avant = []
-    for l in lignes:
-        if l.strip() == "---":
-            break
-        avant.append(l)
-    titre = lignes[0].strip() if lignes else ""
-    return {"titre": titre, "lignes_avant_separateur": len(avant),  # même compte que que_faire_blocs.controle_forme_fiche
-            "ecran1": _tableau(lignes, "Écran 1"), "ecran2": _tableau(lignes, "Écran 2"), "ecran3": _tableau(lignes, "Écran 3"),
-            "texte": texte}
-
-
-def _col(ligne: dict, *noms):
-    for n in noms:
-        for k, v in ligne.items():
-            if k.lower().startswith(n.lower()):
-                return v
-    return None
-
-
-def _entier(v):
-    m = re.match(r"\s*(\d+)", v or "")
-    return int(m.group(1)) if m else None
-
 
 def _zone(v: str):
     m = re.match(r"\s*([A-Za-z]+)", v or "")
@@ -80,7 +33,7 @@ def _zone(v: str):
 
 def verifier(fiche, donnees: dict, regles: dict) -> list:
     """Écarts de la fiche (texte ou dict de lire_fiche) par rapport aux règles du bloc `tactique` et aux données du jour."""
-    f = lire_fiche(fiche) if isinstance(fiche, str) else fiche
+    f = va.lire_fiche(fiche, ECRANS) if isinstance(fiche, str) else fiche
     R = regles
     ecarts = []
 
@@ -92,8 +45,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         ecart("forme", "forme de la fiche", d, "que_faire_blocs.FORME_FICHE")
     if not f["ecran1"] or not f["ecran2"]:
         ecart("forme", "À saisir", "Écran 1 ou Écran 2 absent", "trois écrans (R-10)")
-        statut = R.get("regles_ecarts") or {}
-        return [dict(e, bloquante=bool((statut.get(e["regle"]) or {}).get("bloquante", True))) for e in ecarts]
+        return va.statuer(ecarts, R.get("regles_ecarts") or {})
 
     # Écran 1 : cinq par quart, emplacements
     cinq = {}
@@ -111,10 +63,10 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
 
     # Écran 2 : joueurs, minutes, postes, consignes
     joueurs = {j["nom"]: j for j in donnees.get("joueurs", [])}
-    lignes2 = [l for l in f["ecran2"] if (_col(l, "Joueur") or "").strip()]
+    lignes2 = [l for l in f["ecran2"] if (va.col(l, "Joueur") or "").strip()]
     total = 0
     for l in lignes2:
-        nom = _col(l, "Joueur").strip()
+        nom = va.col(l, "Joueur").strip()
         if joueurs and nom not in joueurs:
             ecart("joueur_inconnu", f"Écran 2 {nom}", nom, "joueur de l'effectif du jour")
         n_quarts = 0
@@ -130,7 +82,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
                 h = (donnees.get("height_eff") or {}).get(nom, {}).get(v)
                 if h is not None and h < R["height_eff_min"]["valeur"]:
                     ecart("taille_emplacement", f"Écran 2 {nom} {q}", f"height_eff {h} en {v}", f"≥ {R['height_eff_min']['valeur']}")
-        mn = _entier(_col(l, "Min"))
+        mn = va.entier(va.col(l, "Min"))
         attendu = n_quarts * R["minutes_par_quart"]
         if mn != attendu:
             ecart("minutes_quarts", f"Écran 2 {nom} Min", mn, attendu)
@@ -138,13 +90,11 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         if jouees > R["minutes_max"]["valeur"]:
             ecart("minutes_max", f"Écran 1 {nom}", jouees, f"≤ {R['minutes_max']['valeur']}")
         total += attendu
-        for c in ("Off", "Rôle", "Tir", "Agress"):
-            v = _entier(_col(l, c))
-            if v is None or not 1 <= v <= 5:
-                ecart("valeur_ecran", f"Écran 2 {nom} {c}", _col(l, c), "1 à 5")
         j = joueurs.get(nom)
         if j and attendu and j.get("blesse_jusqu_au") and j["blesse_jusqu_au"] > donnees["date_match"]:
             ecart("blesse", f"Écran 2 {nom}", f"{attendu} min, blessé jusqu'au {j['blesse_jusqu_au']}", "0 min")
+    for e in va.valider(lignes2, [k for k in contraintes() if k.get("tableau") == "ecran2"]):  # 03/12 : fiche.contraintes du YAML
+        ecart(e["regle"], e["case"], e["trouve"], e["attendu"])
     if total != R["minutes_total"]["valeur"]:
         ecart("minutes_total", "Écran 2 Min (somme Q1-Q4)", total, R["minutes_total"]["valeur"])
 
@@ -161,8 +111,8 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
                 e = max(e - (F["recup_fixe"] + F["recup_taux"] * e), 0.0)
             estimees[nom] = round(e, 1)
         for l in lignes2:
-            nom = _col(l, "Joueur").strip()
-            mn = _entier(_col(l, "Min")) or 0
+            nom = va.col(l, "Joueur").strip()
+            mn = va.entier(va.col(l, "Min")) or 0
             if mn and estimees.get(nom, 0) > F["seuil_remplacer"]:
                 ecart("fatigue", f"Écran 2 {nom}", f"{mn} min, fatigue estimée {estimees[nom]}", f"0 min au-delà de {F['seuil_remplacer']}")
         annexe = f["texte"].split("\n---\n", 1)[-1]
@@ -172,9 +122,9 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
 
     # Écran 3 : adversaires
     adv = donnees.get("adversaires") or []
-    lignes3 = [l for l in f["ecran3"] if (_col(l, "Adversaire") or "").strip()]
-    niv = {l["Adversaire"].strip(): _entier(_col(l, "Focus")) for l in lignes3}
-    zon = {l["Adversaire"].strip(): _zone(_col(l, "Zone")) for l in lignes3}
+    lignes3 = [l for l in f["ecran3"] if (va.col(l, "Adversaire") or "").strip()]
+    niv = {l["Adversaire"].strip(): va.entier(va.col(l, "Focus")) for l in lignes3}
+    zon = {l["Adversaire"].strip(): _zone(va.col(l, "Zone")) for l in lignes3}
     for nom, v in niv.items():
         if v is None or not 1 <= v <= 5:
             ecart("valeur_ecran", f"Écran 3 {nom} Focus", v, "1 à 5")
@@ -215,7 +165,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
     # Constantes du test de référence (agressivité uniforme ; zone et focus constants)
     test = donnees.get("test_ref") or donnees.get("test") or {}
     if test.get("id") in R["agressivite_uniforme_si_test"]["tests"]:
-        valeurs = {_entier(_col(l, "Agress")) for l in lignes2}
+        valeurs = {va.entier(va.col(l, "Agress")) for l in lignes2}
         if len(valeurs) > 1:
             ecart("agressivite_uniforme", "Écran 2 Agress.", sorted(v for v in valeurs if v is not None), "une seule valeur (test E1)")
         if test.get("agress_ecran") and valeurs != {test["agress_ecran"]}:
@@ -232,7 +182,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
     # Ordre de l'écran et nombre de lignes
     if joueurs:
         ordre = [j["nom"] for j in donnees["joueurs"]]
-        vus = [_col(l, "Joueur").strip() for l in lignes2]
+        vus = [va.col(l, "Joueur").strip() for l in lignes2]
         if [n for n in vus if n in ordre] != [n for n in ordre if n in vus]:
             ecart("ordre_joueurs", "Écran 2", ", ".join(vus), ", ".join(n for n in ordre if n in vus))
         if len(lignes2) != len(ordre):
@@ -244,8 +194,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
             ecart("ordre_adversaires", "Écran 3", ", ".join(vus), ", ".join(n for n in ordre if n in vus))
         if len(lignes3) != len(ordre):
             ecart("nombre_lignes", "Écran 3", len(lignes3), len(ordre))
-    statut = R.get("regles_ecarts") or {}
-    return [dict(e, bloquante=bool((statut.get(e["regle"]) or {}).get("bloquante", True))) for e in ecarts]
+    return va.statuer(ecarts, R.get("regles_ecarts") or {})
 
 
 def test_declare(texte: str):
@@ -256,6 +205,11 @@ def test_declare(texte: str):
 
 
 # ---- Règles (YAML) --------------------------------------------------------------------------------------------------------
+
+def contraintes(chemin=CONFIG) -> list:
+    """Contraintes de la fiche (clé fiche.contraintes du YAML, chacune avec sa source), lues par validateur.valider."""
+    return va.contraintes("basketvibe", Path(chemin).parents[3])
+
 
 def charger_regles(chemin=CONFIG) -> dict:
     import yaml
@@ -303,7 +257,7 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
 
     lit = lambda s: "'" + str(s).replace("'", "''") + "'"  # noqa: E731
     avant = avant or (jour + dt.timedelta(days=1)).isoformat()  # heure de Paris de la fiche ; défaut : fin du jour de la fiche
-    premier = next((l["Joueur"].strip() for l in lire_fiche(texte)["ecran2"] if l.get("Joueur")), "")
+    premier = next((l["Joueur"].strip() for l in va.lire_fiche(texte, ECRANS)["ecran2"] if l.get("Joueur")), "")
     kind = {"ligue": "ligue", "amical": "amical", "coupe": "coupe"}[t["genre"]]
     def releve(filtre_heure: str):
         return lignes(

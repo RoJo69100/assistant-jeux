@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import match_engine_etat as me  # noqa: E402
+import validateur as va  # noqa: E402  (03/12 : contraintes de la fiche PRO, moteur unique étape 3)
 import sql as sqlmod  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -457,13 +458,31 @@ def cases_fiche(texte):
     return res
 
 
-def controle(fiche_txt, jeu, quand):
-    """Écarts entre la saisie du jeu (dernier export Lineups) et la fiche ; [] si tout correspond."""
+def tableau_fiche(texte):
+    """Lignes du tableau de la fiche pour validateur.valider (03/12) : {case, cle, type, bloc, valeur} ; type d'unité : PP, PK4,
+    PK3, 4V4, EXT ; lignes et gardiens : bloc « lignes »."""
+    return [{"case": f"{l} {p}", "cle": (l, p), "valeur": n, "bloc": "lignes" if l == "G" or l.startswith("L") else "unités",
+             "type": "PP" if l.startswith("PP") else l.split("-")[0]} for (l, p), n in cases_fiche(texte).items()]
+
+
+def ecarts_fiche(texte, jeu=None):
+    """Écarts de la fiche aux contraintes de hockeynation.yaml (fiche.contraintes, validateur commun) ; jeu : saisie du jeu
+    {(ligne, poste): nom} pour la contrainte « saisie » (remplace controle(), 03/12)."""
+    return va.valider(tableau_fiche(texte), va.contraintes("hockeynation"), jeu)
+
+
+def texte_saisie(fiche_txt, jeu, quand):
+    """Lignes du contrôle « saisie du jeu contre la fiche » (même texte que l'ancien controle())."""
     if jeu is None:
         return ["Lineups jamais exporté (ou vide) : contrôle impossible."]
-    ecarts = [f"{l} {p} : fiche {n}, jeu {jeu.get((l, p)) or 'vide'}" for (l, p), n in cases_fiche(fiche_txt).items()
-              if not n.startswith("case vide") and jeu.get((l, p)) != n]
+    ecarts = [f"{e['case']} : fiche {e['attendu']}, jeu {e['trouve']}" for e in ecarts_fiche(fiche_txt, jeu) if e["regle"] == "saisie"]
     return [f"Export Lineups lu : {paris(me._dt(quand)):%d/%m %H:%M}."] + (ecarts or ["aucun écart"])
+
+
+def rejet(fiche_txt):
+    """Lignes du rejet d'une fiche PRO (contraintes bloquantes violées, chacune nommée avec sa source) ; [] = fiche valide."""
+    return [f"Fiche rejetée : {e['regle']} — {e['case']} : {e['trouve']} (attendu : {e['attendu']} ; source : {e['source']})"
+            for e in va.bloquants(ecarts_fiche(fiche_txt))]
 
 
 def lire(eq):
@@ -493,7 +512,7 @@ def main():
         if not cases_fiche(txt):
             print(f"- fiche absente ou sans case lisible : contrôle impossible (lance d'abord `--ecrire`).")
             return 1
-        print("\n".join("- " + x for x in controle(txt, lineup_jeu(lu, joueurs_de(roster)), quand)))
+        print("\n".join("- " + x for x in texte_saisie(txt, lineup_jeu(lu, joueurs_de(roster)), quand)))
         return 0
     classement = None
     if a.equipe == "PRO":
@@ -507,6 +526,9 @@ def main():
         plans = variations_plan([dict(zip(cols, x)) for x in r2])
         txt += "\n" + "\n".join(annexe_pro(joueurs_de(roster), jeu, verdicts, me.etudes_pro() + [""] + plans))
     sys.stdout.reconfigure(encoding="utf-8")
+    if a.equipe == "PRO" and (refus := rejet(txt)):  # 03/12 : contrainte bloquante violée = fiche rejetée, rien d'écrit
+        print("\n".join(refus))
+        return 1
     print(txt)
     if a.ecrire:
         f = BRIEFS / f"{jour}-tactique-{FICHIER[a.equipe]}.md"

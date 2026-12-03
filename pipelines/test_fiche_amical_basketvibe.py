@@ -25,7 +25,7 @@ def charger(cas):
 
 
 def ecrans(texte):
-    f = vf.lire_fiche(texte)
+    f = vf.va.lire_fiche(texte, vf.ECRANS)  # 03/12 : lecture des tableaux dans validateur.py
     return f["ecran1"], f["ecran2"], f["ecran3"]
 
 
