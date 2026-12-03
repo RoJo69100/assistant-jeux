@@ -327,6 +327,8 @@ def verifier_j_moins_1(tableau: str, donnees, genre: str = None, jour_match: dt.
     for r in auj.lignes_de(donnees, "gold.bv_daily_alerts"):
         if r.get("category") not in ("blessure", "fatigue", "forme"):
             continue
+        if genre == "amical" and r.get("category") == "fatigue":
+            continue  # 03/12 : pas de contrôle de fatigue en amical (règle du 24/11)
         m = re.match(r"(.+?)(?: blessé,| : )", r["alert"])
         for n in noms:
             if m and est(n, m.group(1)):
