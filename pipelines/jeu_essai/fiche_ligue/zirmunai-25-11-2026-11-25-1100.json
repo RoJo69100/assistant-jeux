@@ -1,0 +1,533 @@
+{
+ "apercu": [
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Baltrušaitis",
+   "part_tirs": 0.0,
+   "poste": "PG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Morkūnas",
+   "part_tirs": 23.8,
+   "poste": "PG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Rimkevičius",
+   "part_tirs": 0.0,
+   "poste": "PG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Jørgensen",
+   "part_tirs": 6.0,
+   "poste": "SG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Kavaliauskas",
+   "part_tirs": 0.0,
+   "poste": "SG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Kiaulakis",
+   "part_tirs": 13.1,
+   "poste": "SG"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Blaževičius",
+   "part_tirs": 9.5,
+   "poste": "SF"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Sakalauskas",
+   "part_tirs": 0.0,
+   "poste": "SF"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Vilkas",
+   "part_tirs": 10.7,
+   "poste": "SF"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Jovaiša",
+   "part_tirs": 16.7,
+   "poste": "PF"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Urbonavičius",
+   "part_tirs": 0.0,
+   "poste": "PF"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Aleksandravičius",
+   "part_tirs": 16.7,
+   "poste": "C"
+  },
+  {
+   "export": "2026-11-24T14:10",
+   "nom": "Dainys",
+   "part_tirs": 3.6,
+   "poste": "C"
+  }
+ ],
+ "cle": "zirmunai-25-11",
+ "fit": {
+  "Baron": {
+   "C": {
+    "fit_with_form": 25.1,
+    "height_eff": 56.6
+   },
+   "PF": {
+    "fit_with_form": 32.5,
+    "height_eff": 73.2
+   },
+   "PG": {
+    "fit_with_form": 45.1,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 36.3,
+    "height_eff": 82.2
+   },
+   "SG": {
+    "fit_with_form": 41.5,
+    "height_eff": 94.0
+   }
+  },
+  "Bernard": {
+   "C": {
+    "fit_with_form": 51.3,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 51.3,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 39.4,
+    "height_eff": 83.0
+   },
+   "SF": {
+    "fit_with_form": 48.3,
+    "height_eff": 98.0
+   },
+   "SG": {
+    "fit_with_form": 43.3,
+    "height_eff": 90.0
+   }
+  },
+  "Bonnet": {
+   "C": {
+    "fit_with_form": 40.8,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 50.4,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 55.6,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 54.9,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 56.0,
+    "height_eff": 100.0
+   }
+  },
+  "Bourdon": {
+   "C": {
+    "fit_with_form": 40.1,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 49.5,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 53.0,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 52.2,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 53.2,
+    "height_eff": 100.0
+   }
+  },
+  "Boyer": {
+   "C": {
+    "fit_with_form": 38.2,
+    "height_eff": 80.6
+   },
+   "PF": {
+    "fit_with_form": 45.5,
+    "height_eff": 96.0
+   },
+   "PG": {
+    "fit_with_form": 49.5,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 47.3,
+    "height_eff": 99.2
+   },
+   "SG": {
+    "fit_with_form": 48.6,
+    "height_eff": 100.0
+   }
+  },
+  "Fournier": {
+   "C": {
+    "fit_with_form": 56.5,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 56.5,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 45.5,
+    "height_eff": 83.0
+   },
+   "SF": {
+    "fit_with_form": 54.6,
+    "height_eff": 98.0
+   },
+   "SG": {
+    "fit_with_form": 49.5,
+    "height_eff": 90.0
+   }
+  },
+  "Gimenez": {
+   "C": {
+    "fit_with_form": 59.4,
+    "height_eff": 89.4
+   },
+   "PF": {
+    "fit_with_form": 65.7,
+    "height_eff": 98.8
+   },
+   "PG": {
+    "fit_with_form": 66.4,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 67.2,
+    "height_eff": 100.0
+   },
+   "SG": {
+    "fit_with_form": 67.5,
+    "height_eff": 100.0
+   }
+  },
+  "Leclerc": {
+   "C": {
+    "fit_with_form": 31.8,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 39.2,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 42.4,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 41.9,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 43.0,
+    "height_eff": 100.0
+   }
+  },
+  "Lefebvre": {
+   "C": {
+    "fit_with_form": 65.8,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 65.8,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 53.9,
+    "height_eff": 85.4
+   },
+   "SF": {
+    "fit_with_form": 63.8,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 58.4,
+    "height_eff": 91.6
+   }
+  },
+  "Legrand": {
+   "C": {
+    "fit_with_form": 52.2,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 52.2,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 45.0,
+    "height_eff": 90.2
+   },
+   "SF": {
+    "fit_with_form": 50.8,
+    "height_eff": 99.2
+   },
+   "SG": {
+    "fit_with_form": 47.4,
+    "height_eff": 94.8
+   }
+  },
+  "Richard": {
+   "C": {
+    "fit_with_form": 40.7,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 50.2,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 56.4,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 53.0,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 55.9,
+    "height_eff": 100.0
+   }
+  }
+ },
+ "joueurs": [
+  {
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "fatigue": 3.72,
+   "forme": 4,
+   "nom": "Leclerc",
+   "poste": "SG",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 25,
+   "blesse_jusqu_au": null,
+   "fatigue": 15.99,
+   "forme": 6,
+   "nom": "Richard",
+   "poste": "PG",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 25,
+   "blesse_jusqu_au": null,
+   "fatigue": 8.32,
+   "forme": 4,
+   "nom": "Durand",
+   "poste": "SF",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 23,
+   "blesse_jusqu_au": null,
+   "fatigue": 15.65,
+   "forme": 7,
+   "nom": "Legrand",
+   "poste": "PF",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 28,
+   "blesse_jusqu_au": null,
+   "fatigue": 14.94,
+   "forme": 8,
+   "nom": "Fournier",
+   "poste": "C",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "fatigue": 18.92,
+   "forme": 7,
+   "nom": "Bonnet",
+   "poste": "SG",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 20,
+   "blesse_jusqu_au": null,
+   "fatigue": 17.77,
+   "forme": 7,
+   "nom": "Boyer",
+   "poste": "PG",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 29,
+   "blesse_jusqu_au": null,
+   "fatigue": 18.06,
+   "forme": 8,
+   "nom": "Lefebvre",
+   "poste": "PF",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 18,
+   "blesse_jusqu_au": null,
+   "fatigue": 13.42,
+   "forme": 6,
+   "nom": "Bernard",
+   "poste": "C",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 27,
+   "blesse_jusqu_au": null,
+   "fatigue": 3.47,
+   "forme": 8,
+   "nom": "Albano",
+   "poste": "PF",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "fatigue": 3.34,
+   "forme": 5,
+   "nom": "Baron",
+   "poste": "PG",
+   "releve": "2026-11-25T13:36"
+  },
+  {
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "fatigue": 16.02,
+   "forme": 10,
+   "nom": "Gimenez",
+   "poste": "SF",
+   "releve": "2026-11-25T13:36"
+  }
+ ],
+ "jour": "2026-11-25",
+ "maintenant": "2026-11-25T11:00",
+ "match": {
+  "coup_envoi": "2026-11-25T20:00:00",
+  "day": "2026-11-25",
+  "fixture_id": "e46c4e2d-d108-47e4-a7c1-9573473edfa3",
+  "home": false,
+  "kind": "ligue",
+  "opponent": "Žirmūnai",
+  "round_no": 11,
+  "verrou": "2026-11-25T19:45:00"
+ },
+ "officiels": [
+  {
+   "apercu": "2026-11-23T17:57:00.04",
+   "coup_envoi": "2026-11-16T20:00:00",
+   "day": "2026-11-16",
+   "fixture_id": "90958ecf-712a-4006-90ed-6345cd1a6085",
+   "kind": "ligue",
+   "opponent": "Astur Hoops",
+   "page": "2026-11-17T22:35:03.255"
+  },
+  {
+   "apercu": "2026-11-19T11:55:19.983",
+   "coup_envoi": "2026-11-18T20:00:00",
+   "day": "2026-11-18",
+   "fixture_id": "7d3f35be-8550-426b-b4bc-9b4e6056f209",
+   "kind": "ligue",
+   "opponent": "C.B.Granada",
+   "page": "2026-11-19T11:55:20.171"
+  },
+  {
+   "apercu": "2026-11-23T15:40:51.824",
+   "coup_envoi": "2026-11-21T20:00:00",
+   "day": "2026-11-21",
+   "fixture_id": "d47a744c-7c90-4909-acb2-3fffbc2fc062",
+   "kind": "ligue",
+   "opponent": "Águias do Guadiana",
+   "page": "2026-11-23T15:40:52.016"
+  },
+  {
+   "apercu": "2026-11-23T20:50:59.58",
+   "coup_envoi": "2026-11-23T20:00:00",
+   "day": "2026-11-23",
+   "fixture_id": "67ee1fad-9b4d-4225-9db1-3fd1c81b169f",
+   "kind": "ligue",
+   "opponent": "Wrzos Zmigrod",
+   "page": "2026-11-23T20:50:59.853"
+  },
+  {
+   "apercu": "2026-11-24T14:10:41.16",
+   "coup_envoi": "2026-11-25T20:00:00",
+   "day": "2026-11-25",
+   "fixture_id": "e46c4e2d-d108-47e4-a7c1-9573473edfa3",
+   "kind": "ligue",
+   "opponent": "Žirmūnai",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-11-28T20:00:00",
+   "day": "2026-11-28",
+   "fixture_id": "bb439ccf-c5b9-4e12-b023-3035f4a78233",
+   "kind": "ligue",
+   "opponent": "Chara legends",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-11-30T20:00:00",
+   "day": "2026-11-30",
+   "fixture_id": "75b540ba-cc46-4cc3-a255-f006404b493b",
+   "kind": "ligue",
+   "opponent": "Eindhoven Wizards",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-12-02T20:00:00",
+   "day": "2026-12-02",
+   "fixture_id": "c2cd4cc2-9ab9-44be-b26d-87037562e0c7",
+   "kind": "ligue",
+   "opponent": "Póvoa Riptide",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-12-05T20:00:00",
+   "day": "2026-12-05",
+   "fixture_id": "09796e58-f092-4fd4-ba4c-6dc3c551a1fd",
+   "kind": "ligue",
+   "opponent": "Naked Spartans",
+   "page": null
+  }
+ ],
+ "roster_capture": "2026-11-24T21:19:47.774"
+}
