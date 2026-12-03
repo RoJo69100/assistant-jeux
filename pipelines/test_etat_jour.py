@@ -257,7 +257,7 @@ def cas_controles():
         ej.controle_e1([joueur("Alpha", 20, agress=3), joueur("Gamma", 0, agress=1)], 3) == []
     d = ej.controle_adversaire("Adv A", "Adv C")
     yield "adversaire changé depuis la fiche → ❌ + relance de la fiche", len(d) == 1 and "Adv A" in d[0]["texte"] and "Adv C" in d[0]["texte"] \
-        and "agent tactique" in d[0]["correction"]
+        and "régénère la fiche" in d[0]["correction"]
     yield "adversaire identique → rien", ej.controle_adversaire("Adv A", "Adv A") == []
     # branchement : un défaut de fiche empêche l'état « fiche valide », un écart d'écran l'état « écran conforme »
     reel = {"blessures": {"Joueur Alpha": dt.date(2026, 11, 20)}, "fatigue": {}, "seuil_fatigue": 20}
@@ -454,10 +454,10 @@ def cas_branchement():
     yield "branchement : une rangée par transition à faire, aucune pour une attente", len(rangs) == len(attendu)
     yield "branchement : tableau au format du plan (forme)", t.count("| Priorité | Catégorie | Action |") == 1 and forme.fautes_tableaux(t, "basketvibe") == []
     yield "branchement : aucune commande d'agent affichée, elle part dans les consignes de session", \
-        "lance l'agent" not in t and any("lance l'agent tactique" in c for c in consignes)
+        "lance l'agent" not in t and "python -I" not in t and any("_basketvibe.py 2026-11-1" in c for c in consignes)
     yield "branchement : la section est en tête, avant le bloc 2", texte.index("## Aujourd'hui — état par événement") < texte.index("## Bloc 2")
     yield "branchement : les blocs 2 et 4 à 9 restent là, pas de bloc 0, 1, 3 ni 10 (18/11)", all(f"## Bloc {n} — " in texte for n in (2, 4, 5, 6, 7, 8, 9)) and not any(f"## Bloc {n} — " in texte for n in (0, 1, 3, 10))
-    yield "branchement : consignes de la section dans les consignes de session", any("lance l'agent tactique" in c for c in cons)
+    yield "branchement : consignes de la section dans les consignes de session", any("_basketvibe.py 2026-11-1" in c for c in cons)
 
 
 def cas_deux_amicaux_meme_jour():
@@ -1273,13 +1273,33 @@ def cas_revente_03_12():
     yield "tranches d'âge 16-17 / 18 / 19-21 / 22-25 / 26-29 / 30+", [ej.tranche_revente(a) for a in (16, 17, 18, 19, 21, 22, 25, 26, 29, 30)] \
         == ["16-17", "16-17", "18", "19-21", "19-21", "22-25", "22-25", "26-29", "26-29", "30+"]
     yield "requête : 30 derniers jours (jour de Paris)", "::date - 30" in ej.REQUETES["prix_cases_revente"]
+
+
+def cas_commande_fiche():
+    """03/12 : le plan ne dit plus « lance l'agent tactique » (archivé) ; il donne la commande du générateur de fiche."""
+    import re as _re
+    j = dt.date(2026, 12, 3)
+    yield "amical → fiche_amical_basketvibe.py <jour> <cle>", ej.commande_fiche("amical", j, "hannover-gamblers-03-12") == \
+        "python -I pipelines/fiche_amical_basketvibe.py 2026-12-03 hannover-gamblers-03-12"
+    yield "ligue et coupe → fiche_ligue_basketvibe.py", all(ej.commande_fiche(g, j, "x-03-12").startswith(
+        "python -I pipelines/fiche_ligue_basketvibe.py 2026-12-03 ") for g in ("ligue", "coupe"))
+    ev = match(jour=j, adversaire="Hannover Gamblers")
+    _, consigne, _ = ej._match_gabarit(ev, "fiche", dt.datetime(2026, 12, 3, 10, 0), CFG)
+    yield "gabarit « fiche » : commande du générateur de ligue", \
+        "python -I pipelines/fiche_ligue_basketvibe.py 2026-12-03 hannover-gamblers-03-12" in consigne
+    yield "adversaire changé : commande de régénération", "fiche_ligue_basketvibe.py" in \
+        ej.controle_adversaire("Adv A", "Adv C", ej.commande_fiche("ligue", j, "adv-c-03-12"))[0]["correction"]
+    for f in ("etat_jour.py", "aujourdhui.py", "composition.py"):  # que_faire_blocs : contrat de brief des blocs 2-3 (reporté)
+        code = [l for l in (ICI / f).read_text(encoding="utf-8").splitlines() if not l.lstrip().startswith("#")]
+        n = sum(1 for l in code if _re.search(r"[\"'].*(lance|relance|lancer|relancer) l'agent tactique", l))
+        yield f"{f} : aucune consigne « lance l'agent tactique » ({n})", n == 0
     # 03/12 : la date de reprise du stock vient de offres.revente.depuis du yaml, jamais en dur
     depuis = ej.charger_offres()["revente"]["depuis"]
     yield "revente_stock : date de offres.revente.depuis du yaml", f"date '{depuis}'" in ej.REQUETES["revente_stock"] \
         and "date '2027-01-15'" in ej.sql_revente_stock(dt.date(2027, 1, 15))
 
 
-CAS = [cas_revente_03_12, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+CAS = [cas_revente_03_12, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

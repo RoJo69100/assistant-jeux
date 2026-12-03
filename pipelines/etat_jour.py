@@ -84,13 +84,13 @@ def _match_gabarit(ev, etat, maintenant, cfg):
         defauts = (ev.get("fiche") or {}).get("defauts")
         if defauts:
             return ev.get("verrou"), _avec_fiche(f"corrige la fiche du {quoi} : " + " ; ".join(d["correction"] for d in defauts), ev.get("fiche")), True
-        return ev.get("verrou"), f"lance l'agent tactique : fiche du {quoi}", True
+        return ev.get("verrou"), f"génère la fiche du {quoi} : {_commande_ev(ev)}", True
     if etat == "ecran":
         defauts = (ev.get("ecran") or {}).get("defauts")
         if defauts:
             return ev.get("verrou"), _avec_fiche(f"corrige l'écran du {quoi} puis sauvegarde : " + " ; ".join(d["correction"] for d in defauts), ev.get("fiche")), True
         if not (ev.get("fiche") or {}).get("fichier"):
-            return ev.get("verrou"), f"saisis et sauvegarde l'écran du {quoi} : fiche introuvable dans briefs/ (agent tactique)", True
+            return ev.get("verrou"), f"saisis et sauvegarde l'écran du {quoi} : fiche introuvable dans briefs/ ({_commande_ev(ev)})", True
         if cfg["matchs"][ev["genre"]].get("export_ecran_avant_verrou"):  # 24/11 : sans export de la page, la saisie n'est jamais contrôlée
             return ev.get("verrou"), _avec_fiche(
                 f"saisis et sauvegarde l'écran du {quoi} selon la fiche, puis exporte la page du match sauvegardé avant le verrou "
@@ -256,6 +256,24 @@ def _slug(s) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
+GENERATEURS_FICHE = {"amical": "fiche_amical_basketvibe.py", "ligue": "fiche_ligue_basketvibe.py", "coupe": "fiche_ligue_basketvibe.py"}
+
+
+def commande_fiche(genre, jour, cle) -> str:
+    """03/12 : commande du générateur de fiche (agent tactique archivé) : amical → fiche_amical, ligue et coupe → fiche_ligue."""
+    j = jour.isoformat() if hasattr(jour, "isoformat") else str(jour)
+    return f"python -I pipelines/{GENERATEURS_FICHE.get(genre, GENERATEURS_FICHE['ligue'])} {j[:10]} {cle}"
+
+
+def commande_fiche_match(genre, adversaire, jour) -> str:
+    """Commande du générateur pour un match (clé de fichier = _cle_fichier : adversaire en slug puis jj-mm)."""
+    return commande_fiche(genre, jour, _cle_fichier({"type": "match", "adversaire": adversaire, "jour": jour}))
+
+
+def _commande_ev(ev) -> str:
+    return commande_fiche(ev.get("genre"), ev.get("jour"), _cle_fichier(ev))
+
+
 def _cle_fichier(ev) -> str:
     """Morceau de nom de fichier propre à l'événement (P3) : adversaire ou objet, puis date (jj-mm)."""
     d = ev.get("jour") or ev.get("quand") or ev.get("fin")
@@ -419,11 +437,11 @@ def controle_e1(joueurs, valeur) -> list:
              "correction": f"mets l'agressivité {cible} à tous les joueurs qui jouent"}]
 
 
-def controle_adversaire(fiche_adversaire, adversaire) -> list:
+def controle_adversaire(fiche_adversaire, adversaire, commande=None) -> list:
     if not fiche_adversaire or _meme(fiche_adversaire, adversaire) or _meme(adversaire, fiche_adversaire):
         return []
     return [{"texte": f"❌ adversaire changé : fiche contre {fiche_adversaire}, match contre {adversaire}",
-             "correction": f"relance l'agent tactique pour le match contre {adversaire}"}]
+             "correction": f"régénère la fiche du match contre {adversaire}" + (f" : {commande}" if commande else "")}]
 
 
 def appliquer_controles(ev, reel, cfg) -> dict:
@@ -436,7 +454,7 @@ def appliquer_controles(ev, reel, cfg) -> dict:
     fiche = dict(ev["fiche"]) if ev.get("fiche") else None
     if fiche:
         fj = fiche.get("joueurs", [])
-        fiche["defauts"] = controle_adversaire(fiche.get("adversaire"), ev["adversaire"]) \
+        fiche["defauts"] = controle_adversaire(fiche.get("adversaire"), ev["adversaire"], _commande_ev(ev)) \
             + (controle_blessures(fj, reel.get("blessures", {}), ev["jour"]) if ev.get("jour") else []) \
             + controle_minutes(fj, cfg["minutes_max"]) \
             + (controle_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
