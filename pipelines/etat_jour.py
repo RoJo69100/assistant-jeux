@@ -1266,10 +1266,16 @@ REQUETES["prix_cases_revente"] = (
     "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
 # 03/12 : stock de revente = achats adultes du club depuis la reprise de la revente, pas encore revendus (cinq retiré en Python).
 # Aucune colonne « motif d'achat » : un achat adulte hors cinq depuis le 03/12 compte comme revente (borne prudente).
-REQUETES["revente_stock"] = (
-    "select h.player_id, h.name, h.sold_on, h.fee from gold.bv_transfer_history h where h.bought_by_me and h.sold_on >= date '2026-12-03' "
-    "and h.age > 18 and not exists (select 1 from gold.bv_transfer_history v where v.player_id = h.player_id and v.sold_by_me "
-    "and v.sold_on >= h.sold_on)")
+def sql_revente_stock(depuis) -> str:
+    """Requête du stock de revente à partir de `depuis` (offres.revente.depuis du yaml, 03/12)."""
+    d = dt.date.fromisoformat(str(depuis)[:10])
+    return ("select h.player_id, h.name, h.sold_on, h.fee from gold.bv_transfer_history h where h.bought_by_me "
+            f"and h.sold_on >= date '{d.isoformat()}' "
+            "and h.age > 18 and not exists (select 1 from gold.bv_transfer_history v where v.player_id = h.player_id and v.sold_by_me "
+            "and v.sold_on >= h.sold_on)")
+
+
+REQUETES["revente_stock"] = sql_revente_stock(charger_offres()["revente"]["depuis"])
 REQUETES["reventes_recentes"] = ("select sold_on, name, resale_net_margin from gold.bv_transfer_history where sold_by_me and is_resale "
                                  "order by sold_on desc limit 5")
 REQUETES["pages_periodiques"] = (
