@@ -211,11 +211,54 @@ def somme_fit(cinq: dict, fit: dict, quarts) -> float:
 
 # ---- Écran 3 ---------------------------------------------------------------------------------------------------------------
 
+def fenetre_tirs(donnees: dict, cfg: dict) -> dict:
+    """Part de tirs moyenne de chaque joueur adverse (consigne du 03/12, fiche.intense.fenetre).
+
+    donnees["tirs"] : matchs officiels de la saison courante de l'adversaire, du plus récent au plus ancien,
+    [{"jour", "contre", "fga": {nom complet: fga}}] (joueurs entrés en jeu seulement). Part d'un match = fga / fga de l'équipe ; moyenne sur les matchs joués par le joueur.
+    Candidat = joueur aux matchs joués ≥ matchs_faible_min (3) ; 3 ou 4 = « effectif faible » ; ≥ matchs_min (5) = sûr.
+    "saison" si un candidat existe ; sinon "dernier" (dernier match seul, tous les joueurs) ; aucun match : "inconnu".
+    Retour : {"mode", "n" (matchs de la saison), "matchs" (utilisés), "parts": {nom: (part %, matchs joués)}, "cible": {noms candidats}}.
+    """
+    W = cfg["fiche"]["intense"]["fenetre"]
+    tous = [m for m in donnees.get("tirs") or [] if sum(float(v or 0) for v in m["fga"].values()) > 0]
+
+    def moyennes(matchs):
+        cumul = {}
+        for m in matchs:
+            tot = sum(float(v or 0) for v in m["fga"].values())
+            for nom, v in m["fga"].items():
+                cumul.setdefault(nom, []).append(100.0 * float(v or 0) / tot)
+        return {nom: (round(sum(x) / len(x), 1), len(x)) for nom, x in cumul.items()}
+
+    parts = moyennes(tous)
+    cible = {nom for nom, (_, k) in parts.items() if k >= W["matchs_faible_min"]}
+    if cible:
+        return {"mode": "saison", "n": len(tous), "matchs": tous, "parts": parts, "cible": cible}
+    parts = moyennes(tous[:1])
+    return {"mode": "dernier" if tous else "inconnu", "n": len(tous), "matchs": tous[:1], "parts": parts, "cible": set(parts)}
+
+
+def parts_apercu(donnees: dict, cfg: dict) -> dict:
+    """{nom de l'aperçu (nom de famille): (part %, matchs joués) ou None} ; nom des stats = nom, ou nom complet finissant par « nom »."""
+    f = fenetre_tirs(donnees, cfg)
+    p = {k: v for k, v in f["parts"].items() if k in f["cible"]}
+    trouve = lambda nom: next((v for k, v in sorted(p.items()) if k == nom or k.endswith(" " + nom)), None)  # noqa: E731
+    return {a["nom"]: trouve(a["nom"]) for a in donnees["apercu"]}
+
+
+def parts_tirs(donnees: dict, cfg: dict) -> dict:
+    """{nom de l'aperçu: part % ou None} : fenêtre de la saison si les données la portent, sinon part figée dans l'aperçu."""
+    if "tirs" in donnees:
+        return {n: (v[0] if v else None) for n, v in parts_apercu(donnees, cfg).items()}
+    return {a["nom"]: a.get("part_tirs") for a in donnees["apercu"]}
+
+
 def focus_adverses(donnees: dict, cfg: dict) -> dict:
     """{nom: (focus, zone)} : Intense sur le plus gros volume de tirs (part connue), Normal ailleurs ; zone neutre."""
     F = cfg["fiche"]
     adv = donnees["apercu"]
-    parts = {a["nom"]: a.get("part_tirs") for a in adv}
+    parts = parts_tirs(donnees, cfg)
     connus = sorted((a for a in adv if parts[a["nom"]] is not None), key=lambda a: (-parts[a["nom"]], fa._cle_tri(a["nom"])))
     res = {a["nom"]: (F["focus_neutre"], F["zone_neutre"]) for a in adv}
     if connus and F["intense"]["sur"] == "plus_gros_volume":
@@ -284,8 +327,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
     eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
     intense = [a for a, (f, _) in foc.items() if f >= R["focus_intense_max"]["niveau_min"]]
-    tm = donnees.get("tirs_match")
-    n_tirs = int(bool(tm)) if "tirs_match" in donnees else int(any(a.get("part_tirs") is not None for a in adv))
+    parts = parts_tirs(donnees, cfg)
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [titre(m),
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
@@ -334,14 +376,46 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
                      f"(relevé {_hm(j['releve'])}, forme {j.get('forme')})")
     L += ["", "### Écrans 2 et 3 (règles sourcées seulement)",
           "- Écran 2 : aucune règle sourcée dans `fiche_ligue` pour Off. focus, Rôle, Tir, Agress. → 3 partout (neutre, à décider).",
-          "- Écran 3 : " + (f"Intense sur {intense[0]} ({next(a['part_tirs'] for a in adv if a['nom'] == intense[0])} % des tirs) ; "
+          "- Écran 3 : " + (f"Intense sur {intense[0]} ({str(parts[intense[0]]).replace('.', ',')} % des tirs en moyenne) ; "
                             if intense else "parts de tirs inconnues : Normal pour tous ; ")
-          + "aucun Light ; zone : aucune règle « zone par poste » sourcée → Perimeter pour tous (neutre, à décider).",
-          f"- « Plus gros volume de tirs » : fenêtre = le dernier match officiel (ligue ou coupe) de {m['opponent']} dans "
-          "`silver.bv_matches`, quel que soit l'adversaire (pas la saison entière) ; matchs utilisés : "
-          + (f"{n_tirs} (le {_d(tm['jour']):%d/%m} contre {tm['contre']})." if tm else f"{n_tirs} (match non figé dans les données)."),
-          "Aucun achat, vente ni enchère."]
+          + "aucun Light ; zone : aucune règle « zone par poste » sourcée → Perimeter pour tous (neutre, à décider)."]
+    L += annexe_tirs(donnees, cfg, parts) + ["Aucun achat, vente ni enchère."]
     return "\n".join(L) + "\n"
+
+
+def annexe_tirs(donnees, cfg, parts) -> list:
+    """Lignes « plus gros volume de tirs » : fenêtre, nombre de matchs, part de chaque candidat."""
+    W, m = cfg["fiche"]["intense"]["fenetre"], donnees["match"]
+    if "tirs" not in donnees:
+        return [f"- « Plus gros volume de tirs » : part figée dans l'aperçu (fenêtre non figée dans les données) ; matchs utilisés : "
+                f"{int(any(v is not None for v in parts.values()))}."]
+    f = fenetre_tirs(donnees, cfg)
+    pa = parts_apercu(donnees, cfg)
+    us = f["matchs"]
+    lim = f"{_d(us[-1]['jour']):%d/%m} au {_d(us[0]['jour']):%d/%m}" if us else ""
+    tete = {"saison": f"saison courante, matchs officiels (ligue, coupe) de {m['opponent']} du {lim}",
+            "dernier": f"**dernier match seul** (le {lim.split(' au ')[-1]} contre {us[0]['contre']}) : aucun joueur à "
+                       f"{W['matchs_faible_min']} matchs joués ou plus dans la saison ({f['n']} match(s))" if us else "",
+            "inconnu": f"aucun match officiel de {m['opponent']} dans la saison courante en base : parts inconnues"}[f["mode"]]
+    L = [f"- « Plus gros volume de tirs » (part de tirs moyenne : FGA du joueur / FGA de l'équipe, moyenne sur les matchs qu'il a "
+         f"joués ; candidat à {W['matchs_faible_min']} matchs joués au moins, {W['matchs_faible_min']} ou {W['matchs_min'] - 1} = "
+         f"effectif faible ; source : {W['source']}) — fenêtre : {tete} ; matchs utilisés : {len(us)}."]
+    pc = lambda x: str(x).replace(".", ",")  # noqa: E731
+    cand = sorted(((n, p) for n, p in parts.items() if p is not None), key=lambda x: (-x[1], fa._cle_tri(x[0])))
+    if cand:
+        L.append("- Candidats : " + " ; ".join(
+            f"{n} {pc(p)} % ({pa[n][1]} matchs" + (", **effectif faible**" if f["mode"] == "saison" and pa[n][1] < W["matchs_min"] else "")
+            + ")" for n, p in cand) + ".")
+    tout = f["parts"]
+    trouve = lambda nom: next((v for k, v in sorted(tout.items()) if k == nom or k.endswith(" " + nom)), None)  # noqa: E731
+    ecart = sorted((n for n, p in parts.items() if p is None and trouve(n)), key=fa._cle_tri)
+    absents = sorted((n for n, p in parts.items() if p is None and not trouve(n)), key=fa._cle_tri)
+    if ecart:
+        L.append(f"- Écartés (moins de {W['matchs_faible_min']} matchs joués) : "
+                 + " ; ".join(f"{n} {pc(trouve(n)[0])} % ({trouve(n)[1]} match(s))" for n in ecart) + ".")
+    if absents:
+        L.append("- Aucun match joué dans la fenêtre : " + ", ".join(absents) + ".")
+    return L
 
 
 # ---- Lecture de la base (seule fonction qui la touche) ---------------------------------------------------------------------
@@ -398,15 +472,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p ->> 'last_name' as adversaire, p ->> 'position' as poste, mt.export_paris from mt, jsonb_array_elements("
         "case when (mt.b ->> 'is_home')::boolean then mt.b -> 'preview' -> 'away_players' else mt.b -> 'preview' -> 'home_players' end) p "
         "order by array_position(array['PG','SG','SF','PF','C'], p ->> 'position'), p ->> 'last_name'")
-    m_tirs = lignes("select fixture_id, match_day, case when home_team = " + lit(match["opponent"]) + " then away_team else home_team end "
-                    "as contre from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' "
-                    f"and {lit(match['opponent'])} in (home_team, away_team) and match_day < {lit(match['day'])} "
-                    "order by match_day desc limit 1")
-    stats = lignes("select s.name, s.fga from silver.bv_match_player_stats s "
-                   f"where s.fixture_id = {lit(m_tirs[0]['fixture_id']) if m_tirs else 'null'} and s.period = 0 "
-                   f"and s.team = {lit(match['opponent'])}")
-    total = sum(float(p["fga"] or 0) for p in stats)
-    parts = {fa.nom_court(p["name"]): round(100.0 * float(p["fga"] or 0) / total, 1) for p in stats} if total else {}
+    tirs = lire_tirs(match["opponent"], match["day"], lignes)
     return {
         "jour": jour.isoformat(), "cle": cle, "maintenant": maintenant.isoformat(timespec="minutes"),
         "match": {"fixture_id": match["fixture_id"], "kind": kind, "round_no": match["round_no"], "day": s(match["day"]),
@@ -415,15 +481,34 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                        "opponent": f["opponent"], "apercu": s((cap.get(f["fixture_id"]) or {}).get("apercu")),
                        "page": s((cap.get(f["fixture_id"]) or {}).get("page"))} for f in fx],
         "roster_capture": s(roster_cap),
-        "tirs_match": ({"jour": s(m_tirs[0]["match_day"])[:10], "contre": m_tirs[0]["contre"]} if m_tirs and stats else None),
+        "tirs": tirs,
         "joueurs": [{"nom": fa.nom_court(r["name"]), "poste": r["position"], "age": r["age"], "forme": r["form"],
                      "academie": r["academie"],
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None} for r in roster],
         "fit": fit,
-        "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16],
-                    "part_tirs": parts.get(r["adversaire"])} for r in apercu],
+        "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
     }
+
+
+def lire_tirs(adversaire: str, jour_match, lignes) -> list:
+    """Matchs officiels (ligue, coupe) terminés de l'adversaire avant le match, dans la saison de son dernier match officiel,
+    du plus récent au plus ancien : [{"jour", "contre", "fga": {nom complet: fga}}] (silver.bv_matches, bv_match_player_stats,
+    période 0, joueurs entrés en jeu : min > 0)."""
+    lit = lambda v: "'" + str(v).replace("'", "''") + "'"  # noqa: E731
+    a, j = lit(adversaire), lit(str(jour_match)[:10])
+    rows = lignes(
+        "with o as (select fixture_id, season_id, match_day, case when home_team = " + a + " then away_team else home_team end as contre "
+        f"from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' and {a} in (home_team, away_team) "
+        f"and match_day < {j}), s as (select season_id from o order by match_day desc limit 1) "
+        "select o.fixture_id, o.match_day, o.contre, p.name, p.fga from o join silver.bv_match_player_stats p "
+        f"on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a} and p.min > 0 where o.season_id = (select season_id from s) "
+        "order by o.match_day desc, o.fixture_id, p.name")
+    res = {}
+    for r in rows:
+        m = res.setdefault(r["fixture_id"], {"jour": str(r["match_day"])[:10], "contre": r["contre"], "fga": {}})
+        m["fga"][r["name"]] = float(r["fga"] or 0)
+    return list(res.values())
 
 
 def chemin_sortie(jour: dt.date, cle: str, kind: str, base=BASE) -> Path:

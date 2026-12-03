@@ -3,79 +3,66 @@
   {
    "export": "2026-11-24T14:10",
    "nom": "Baltrušaitis",
-   "part_tirs": 0.0,
    "poste": "PG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Morkūnas",
-   "part_tirs": 23.8,
    "poste": "PG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Rimkevičius",
-   "part_tirs": 0.0,
    "poste": "PG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Jørgensen",
-   "part_tirs": 6.0,
    "poste": "SG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Kavaliauskas",
-   "part_tirs": 0.0,
    "poste": "SG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Kiaulakis",
-   "part_tirs": 13.1,
    "poste": "SG"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Blaževičius",
-   "part_tirs": 9.5,
    "poste": "SF"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Sakalauskas",
-   "part_tirs": 0.0,
    "poste": "SF"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Vilkas",
-   "part_tirs": 10.7,
    "poste": "SF"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Jovaiša",
-   "part_tirs": 16.7,
    "poste": "PF"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Urbonavičius",
-   "part_tirs": 0.0,
    "poste": "PF"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Aleksandravičius",
-   "part_tirs": 16.7,
    "poste": "C"
   },
   {
    "export": "2026-11-24T14:10",
    "nom": "Dainys",
-   "part_tirs": 3.6,
    "poste": "C"
   }
  ],
@@ -529,5 +516,166 @@
    "page": null
   }
  ],
- "roster_capture": "2026-11-24T21:19:47.774"
+ "roster_capture": "2026-11-24T21:19:47.774",
+ "tirs": [
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "Albinas Vilkas": 9.0,
+    "Andrius Kiaulakis": 11.0,
+    "Evaldas Morkūnas": 20.0,
+    "Kostas Blaževičius": 8.0,
+    "Noah Jørgensen": 5.0,
+    "Oskaras Dainys": 3.0,
+    "Ramūnas Jovaiša": 14.0,
+    "Saulius Aleksandravičius": 14.0
+   },
+   "jour": "2026-11-23"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "Albinas Vilkas": 7.0,
+    "Andrius Kiaulakis": 11.0,
+    "Evaldas Morkūnas": 11.0,
+    "Kostas Blaževičius": 7.0,
+    "Noah Jørgensen": 4.0,
+    "Oskaras Dainys": 7.0,
+    "Ramūnas Jovaiša": 15.0,
+    "Saulius Aleksandravičius": 16.0
+   },
+   "jour": "2026-11-21"
+  },
+  {
+   "contre": "BC Gelrode",
+   "fga": {
+    "Albinas Vilkas": 3.0,
+    "Andrius Kiaulakis": 0.0,
+    "Aurimas Kavaliauskas": 15.0,
+    "Deividas Baltrušaitis": 2.0,
+    "Evaldas Morkūnas": 8.0,
+    "Kostas Blaževičius": 6.0,
+    "Leonardas Rimkevičius": 6.0,
+    "Noah Jørgensen": 7.0,
+    "Oskaras Dainys": 4.0,
+    "Ramūnas Jovaiša": 11.0,
+    "Saulius Aleksandravičius": 22.0,
+    "Žydrūnas Sakalauskas": 1.0
+   },
+   "jour": "2026-11-18"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "Albinas Vilkas": 4.0,
+    "Aurimas Kavaliauskas": 25.0,
+    "Deividas Baltrušaitis": 3.0,
+    "Evaldas Morkūnas": 4.0,
+    "Kostas Blaževičius": 9.0,
+    "Noah Jørgensen": 4.0,
+    "Oskaras Dainys": 4.0,
+    "Ramūnas Jovaiša": 14.0,
+    "Saulius Aleksandravičius": 12.0,
+    "Žydrūnas Sakalauskas": 22.0
+   },
+   "jour": "2026-11-16"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "Albinas Vilkas": 4.0,
+    "Aurimas Kavaliauskas": 16.0,
+    "Deividas Baltrušaitis": 8.0,
+    "Evaldas Morkūnas": 2.0,
+    "Giedrius Urbonavičius": 15.0,
+    "Kostas Blaževičius": 10.0,
+    "Noah Jørgensen": 4.0,
+    "Oskaras Dainys": 6.0,
+    "Ramūnas Jovaiša": 5.0,
+    "Saulius Aleksandravičius": 10.0,
+    "Žydrūnas Sakalauskas": 6.0
+   },
+   "jour": "2026-11-14"
+  },
+  {
+   "contre": "Póvoa Riptide",
+   "fga": {
+    "Aurimas Kavaliauskas": 16.0,
+    "Deividas Baltrušaitis": 5.0,
+    "Evaldas Morkūnas": 5.0,
+    "Giedrius Urbonavičius": 16.0,
+    "Kostas Blaževičius": 12.0,
+    "Noah Jørgensen": 8.0,
+    "Oskaras Dainys": 4.0,
+    "Ramūnas Jovaiša": 10.0,
+    "Saulius Aleksandravičius": 3.0,
+    "Žydrūnas Sakalauskas": 7.0
+   },
+   "jour": "2026-11-11"
+  },
+  {
+   "contre": "Eindhoven Wizards",
+   "fga": {
+    "Aurimas Kavaliauskas": 11.0,
+    "Deividas Baltrušaitis": 11.0,
+    "Evaldas Morkūnas": 4.0,
+    "Giedrius Urbonavičius": 18.0,
+    "Kostas Blaževičius": 5.0,
+    "Noah Jørgensen": 3.0,
+    "Oskaras Dainys": 8.0,
+    "Ramūnas Jovaiša": 2.0,
+    "Saulius Aleksandravičius": 21.0,
+    "Žydrūnas Sakalauskas": 3.0
+   },
+   "jour": "2026-11-09"
+  },
+  {
+   "contre": "Chara legends",
+   "fga": {
+    "Aurimas Kavaliauskas": 12.0,
+    "Deividas Baltrušaitis": 4.0,
+    "Evaldas Morkūnas": 4.0,
+    "Giedrius Urbonavičius": 16.0,
+    "Kostas Blaževičius": 7.0,
+    "Noah Jørgensen": 1.0,
+    "Oskaras Dainys": 3.0,
+    "Ramūnas Jovaiša": 4.0,
+    "Saulius Aleksandravičius": 22.0,
+    "Žydrūnas Sakalauskas": 4.0
+   },
+   "jour": "2026-11-07"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "Aurimas Kavaliauskas": 28.0,
+    "Deividas Baltrušaitis": 3.0,
+    "Evaldas Morkūnas": 3.0,
+    "Giedrius Urbonavičius": 19.0,
+    "Kostas Blaževičius": 7.0,
+    "Noah Jørgensen": 4.0,
+    "Oskaras Dainys": 6.0,
+    "Ramūnas Jovaiša": 5.0,
+    "Saulius Aleksandravičius": 7.0,
+    "Žydrūnas Sakalauskas": 11.0
+   },
+   "jour": "2026-11-04"
+  },
+  {
+   "contre": "Wrzos Zmigrod",
+   "fga": {
+    "Aurimas Kavaliauskas": 12.0,
+    "Deividas Baltrušaitis": 5.0,
+    "Evaldas Morkūnas": 4.0,
+    "Giedrius Urbonavičius": 11.0,
+    "Kostas Blaževičius": 11.0,
+    "Noah Jørgensen": 3.0,
+    "Oskaras Dainys": 6.0,
+    "Ramūnas Jovaiša": 3.0,
+    "Saulius Aleksandravičius": 18.0,
+    "Žydrūnas Sakalauskas": 13.0
+   },
+   "jour": "2026-11-02"
+  }
+ ]
 }

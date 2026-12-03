@@ -339,9 +339,15 @@ fiche_ligue:
   # → valeur neutre 3 partout, signalée dans l'annexe.
   ecran2_neutre: { off_focus: 3, role: 3, tir: 3, agress: 3 }
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
-  # (tactique.light) ; tous les autres Normal (3). Part de tirs : dernière rencontre officielle en base (comme le validateur) ;
-  # inconnue = Normal pour tous. Zone : aucune règle sourcée « zone par poste » → Perimeter (neutre) pour tous, signalée.
-  intense: { niveau: 4, sur: plus_gros_volume }
+  # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
+  # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire
+  # dans la saison courante ; candidat = joueur à 5 matchs joués ou plus ; 3 ou 4 : candidat, annexe « effectif faible » ;
+  # moins de 3 : écarté ; aucun candidat (adversaire ou joueurs à moins de 3 matchs) : dernier match seul, signalé.
+  # Inconnue = Normal pour tous. Zone : aucune règle sourcée « zone par poste » → Perimeter (neutre) pour tous, signalée.
+  intense:
+    niveau: 4
+    sur: plus_gros_volume
+    fenetre: { matchs_min: 5, matchs_faible_min: 3, source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C : effet mesuré par écart du joueur à sa propre moyenne, 3 matchs au moins) ; consigne de l'utilisateur du 03/12" }
   focus_neutre: 3
   zone_neutre: Perimeter
   zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }

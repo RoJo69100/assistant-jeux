@@ -3,73 +3,61 @@
   {
    "export": "2026-11-27T15:39",
    "nom": "Díaz",
-   "part_tirs": 24.1,
    "poste": "PG"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Romero",
-   "part_tirs": 0.0,
    "poste": "PG"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Vargas",
-   "part_tirs": 4.6,
    "poste": "PG"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Moreno",
-   "part_tirs": 16.1,
    "poste": "SG"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Suárez",
-   "part_tirs": 0.0,
    "poste": "SG"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Molina",
-   "part_tirs": 0.0,
    "poste": "SF"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Vázquez",
-   "part_tirs": 0.0,
    "poste": "SF"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Aguayo",
-   "part_tirs": 8.0,
    "poste": "PF"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Hernández",
-   "part_tirs": 20.7,
    "poste": "PF"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Durán",
-   "part_tirs": 26.4,
    "poste": "C"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Navarro",
-   "part_tirs": 0.0,
    "poste": "C"
   },
   {
    "export": "2026-11-27T15:39",
    "nom": "Soler",
-   "part_tirs": 0.0,
    "poste": "C"
   }
  ],
@@ -523,5 +511,148 @@
    "page": null
   }
  ],
- "roster_capture": "2026-11-27T08:54:12.985"
+ "roster_capture": "2026-11-27T08:54:12.985",
+ "tirs": [
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "Benjamín Moreno": 14.0,
+    "Cándido Hernández": 18.0,
+    "Félix Díaz": 21.0,
+    "Javier Aguayo": 7.0,
+    "Jordi Durán": 23.0,
+    "Yago Vargas": 4.0
+   },
+   "jour": "2026-11-25"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "Cristóbal Molina": 13.0,
+    "Cándido Hernández": 20.0,
+    "Fidel Soler": 4.0,
+    "Félix Díaz": 19.0,
+    "Javier Aguayo": 15.0,
+    "Jordi Durán": 17.0
+   },
+   "jour": "2026-11-23"
+  },
+  {
+   "contre": "BC Gelrode",
+   "fga": {
+    "Cristóbal Molina": 17.0,
+    "Cándido Hernández": 13.0,
+    "Félix Díaz": 13.0,
+    "Javier Aguayo": 16.0,
+    "Jordi Durán": 20.0
+   },
+   "jour": "2026-11-21"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "Baltasar Vázquez": 1.0,
+    "Cristóbal Molina": 16.0,
+    "Cándido Hernández": 19.0,
+    "Félix Díaz": 20.0,
+    "Gorka Suárez": 14.0,
+    "Javier Aguayo": 21.0,
+    "Jordi Durán": 4.0
+   },
+   "jour": "2026-11-18"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "Benjamín Moreno": 10.0,
+    "Cándido Hernández": 27.0,
+    "Edmundo Navarro": 28.0,
+    "Javier Aguayo": 11.0,
+    "Jordi Durán": 15.0
+   },
+   "jour": "2026-11-16"
+  },
+  {
+   "contre": "Póvoa Riptide",
+   "fga": {
+    "Baltasar Vázquez": 3.0,
+    "Cristóbal Molina": 0.0,
+    "Cándido Hernández": 6.0,
+    "Fidel Soler": 28.0,
+    "Félix Díaz": 6.0,
+    "Javier Aguayo": 25.0,
+    "Jordi Durán": 9.0
+   },
+   "jour": "2026-11-14"
+  },
+  {
+   "contre": "Eindhoven Wizards",
+   "fga": {
+    "Cristóbal Molina": 13.0,
+    "Cándido Hernández": 22.0,
+    "Félix Díaz": 18.0,
+    "Javier Aguayo": 20.0,
+    "Jordi Durán": 21.0
+   },
+   "jour": "2026-11-11"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "Cristóbal Molina": 11.0,
+    "Cándido Hernández": 30.0,
+    "Félix Díaz": 15.0,
+    "Javier Aguayo": 17.0,
+    "Jordi Durán": 23.0
+   },
+   "jour": "2026-11-09"
+  },
+  {
+   "contre": "Žirmūnai",
+   "fga": {
+    "Baltasar Vázquez": 1.0,
+    "Cristóbal Molina": 15.0,
+    "Cándido Hernández": 26.0,
+    "Félix Díaz": 11.0,
+    "Javier Aguayo": 9.0,
+    "Jordi Durán": 17.0
+   },
+   "jour": "2026-11-07"
+  },
+  {
+   "contre": "Wrzos Zmigrod",
+   "fga": {
+    "Cristóbal Molina": 20.0,
+    "Cándido Hernández": 23.0,
+    "Félix Díaz": 13.0,
+    "Javier Aguayo": 13.0,
+    "Jordi Durán": 19.0
+   },
+   "jour": "2026-11-04"
+  },
+  {
+   "contre": "Chomelix Cow",
+   "fga": {
+    "Benjamín Moreno": 15.0,
+    "Cristóbal Molina": 30.0,
+    "Cándido Hernández": 6.0,
+    "Javier Aguayo": 15.0,
+    "Jordi Durán": 19.0
+   },
+   "jour": "2026-11-02"
+  },
+  {
+   "contre": "Basktballerz",
+   "fga": {
+    "Benjamín Moreno": 8.0,
+    "Cristóbal Molina": 14.0,
+    "Cándido Hernández": 25.0,
+    "Fidel Soler": 7.0,
+    "Gorka Suárez": 2.0,
+    "Javier Aguayo": 17.0,
+    "Jordi Durán": 15.0
+   },
+   "jour": "2026-10-28"
+  }
+ ]
 }
