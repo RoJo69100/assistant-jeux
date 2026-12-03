@@ -32,5 +32,5 @@ Horizon : toute action que tu cites est pour aujourd'hui (le prochain match se p
 
 ## Sortie
 - Ajoute ta prose à la fin du rapport, sous `## 9. Jugement (agent match)` (Edit), sans modifier les sections 1 à 8.
-- `outputs/<jeu>/learnings.md` : tu ajoutes seulement la ligne du match dans « Journal des matchs » et, si la grille le justifie, un enseignement `L-nnn` (plus grand L-nnn du fichier + 1) dont les chiffres viennent du rapport. Jamais de réécriture des lignes existantes.
+- `outputs/basketvibe/learnings.md` est **gelé** depuis le 03/12/2026 : tu n'y écris rien (contrôle `pipelines/test_learnings_gele.py`). Autres jeux : tu ajoutes seulement la ligne du match dans « Journal des matchs » de `outputs/<jeu>/learnings.md`, jamais de réécriture.
 - Renvoie un résumé de 5 lignes au plus.

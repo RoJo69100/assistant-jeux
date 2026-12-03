@@ -95,9 +95,60 @@ def cas_generateurs():
     yield "amical : aucun test → aucun conseil", fa.conseils_fiche(a, ca, None, reg) == []
 
 
+def cas_menage():
+    base = [{"id": "C-001", "date": "2026-11-18", "critere": "à écrire", "statut": "ouvert"},
+            {"id": "C-002", "date": "2026-11-19", "critere": "à écrire", "statut": "ouvert"},
+            {"id": "C-003", "date": "2026-11-01", "critere": [cs.crit_minutes_max()], "statut": "ouvert"},
+            {"id": "C-004", "date": "2026-11-01", "critere": "à écrire", "statut": "conforme"}]
+    x = copy.deepcopy(base)
+    clos = cs.clore_sans_verdict(x, "2026-12-03")
+    yield "sans critère et > 14 jours : clos sans verdict (motif, date)", clos == ["C-001"] and x[0]["statut"] == "clos sans verdict" \
+        and x[0]["motif"] and x[0]["verdict"] == "2026-12-03"
+    yield "14 jours pile, critère machine ou déjà jugé : inchangés", [c["statut"] for c in x[1:]] == ["ouvert", "ouvert", "conforme"]
+    yield "rien supprimé", [c["id"] for c in x] == [c["id"] for c in base]
+    tous = cs.charger()
+    yield "conseils.yaml : aucun ouvert sans critère de plus de 14 jours", not cs.clore_sans_verdict(copy.deepcopy(tous), "2026-12-03")
+    yield "conseils.yaml : clos sans verdict gardés avec motif", any(c["statut"] == "clos sans verdict" and c.get("motif") for c in tous)
+
+
+def cas_zone():
+    import rapport_match_basketvibe as rm
+    yield "zone : Perimeter (1), Middle (3), Rim (5)", [rm.zone_jouee(11, 1, z) for z in (1, 3, 5)] == ["Perimeter", "Middle", "Rim"]
+    yield "zone : plusieurs zones = mixte ; aucun réglage = inconnu", rm.zone_jouee(11, 2, 1) == "mixte" and rm.zone_jouee(0, 0, None) is None
+    d = json.loads((FIX / "povoa-riptide-02-12.json").read_text(encoding="utf-8"))
+    d["match"]["zone_jouee"] = "Rim"
+    yield "critère zone jugé : Rim = Rim", cs.evaluer(cs.crit_zone("Rim"), d)[0] is True
+    d["match"]["zone_jouee"] = "Perimeter"
+    yield "critère zone jugé : Perimeter ≠ Rim", cs.evaluer(cs.crit_zone("Rim"), d)[0] is False
+    d["match"]["zone_jouee"] = None
+    yield "zone non lue : non testé", cs.evaluer(cs.crit_zone("Rim"), d)[0] is None
+    q = []
+
+    def faux(sql):
+        q.append(sql)
+        if "area_step" in sql:
+            return ["nb", "nb_zones", "zone_min"], [(14, 1, 5)]
+        if "from gold.bv_match_report" in sql:
+            m = json.loads((FIX / "povoa-riptide-02-12.json").read_text(encoding="utf-8"))["match"]
+            return list(m), [tuple(m.values())]
+        return [], []
+    m = rm.lire_donnees(__import__("datetime").date(2026, 12, 2), "Póvoa Riptide", executer=faux, journal=Path(tempfile.mkdtemp()) / "c.yaml")
+    yield "rapport.lire_donnees : zone lue (Rim)", m["match"]["zone_jouee"] == "Rim"
+
+
+def cas_generateurs_critere():
+    import fiche_ligue_basketvibe as fl
+    c = fl.charger_config()
+    for f in sorted((ICI / "jeu_essai" / "fiche_ligue").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        cinq, _, jeunes = fl.plan(d, c)
+        yield f"{f.stem} : tout conseil généré a un critère machine", all(
+            isinstance(x["critere"], list) and x["critere"] for x in fl.conseils_fiche(d, c, cinq, jeunes))
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs):
+    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs, cas_menage, cas_zone, cas_generateurs_critere):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:

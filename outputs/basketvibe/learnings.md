@@ -1,5 +1,7 @@
 # Journal des enseignements — BasketVibe (Chomelix Cow's)
 
+> **GELÉ le 03/12/2026 : historique, plus de nouvelle ligne.** Paris (conseils) : `outputs/basketvibe/conseils.yaml`, écrits par les fiches du code et jugés par `pipelines/rapport_match_basketvibe.py`. Contrôle : `python -I pipelines/test_learnings_gele.py`.
+
 Tenu par l'agent Match (`.claude/agents/match.md`). Mis à jour après chaque export de match.
 
 **Dernier match analysé : 2026-10-19 — BARIUM (J19, ligue, ext.) ; dernier amical : 2026-10-21 — Vigolana Basket** (export du 2026-10-21 10:22 UTC, brief `briefs/2026-10-21-match.md`). J20 (21/10 20:00) pas encore joué.
