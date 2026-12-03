@@ -2,9 +2,11 @@
 
   python -I pipelines/conseils_basketvibe.py --reprendre     reprise des conseils ouverts de learnings.md (une seule fois)
   python -I pipelines/conseils_basketvibe.py --ouverts       liste des conseils ouverts
+  python -I pipelines/conseils_basketvibe.py --clore         clôture sans verdict des ouverts sans critère de plus de 14 jours
 
 Un conseil : id (C-nnn), date, match visé {competition (ligue/coupe/amical), jour, adversaire, journee}, reglage (texte),
-critere (liste de critères machine, ou « à écrire »), statut (ouvert / conforme / non conforme / non testé), verdict (date ou
+critere (liste de critères machine, ou « à écrire »), statut (ouvert / conforme / non conforme / non testé / clos sans verdict,
+alors avec `motif`), verdict (date ou
 null), detail (lignes du dernier jugement), source (générateur ou reprise).
 Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètres du type :
   a  joueur adverse en Intense : pts/36 du match − pts/36 de sa saison (avant le match) ; `attendu` = acquis −8,8 (hypothèse)
@@ -19,11 +21,11 @@ Compatibilité (point 4 de l'étape) : learnings.md n'est ni réécrit ni élagu
   - dossier.py : learnings.md entier (git diff du delta, l. 173 ; présence du fichier, l. 373) et learn.* (export_learnings_md.lire_base).
   - police.py : les L-nnn et leur statut (H6), via migrer_learnings.lire_jeu ; aucun C-nnn.
   - migrer_learnings.py : toutes les lignes de learnings.md (enseignements, conseils, journal) vers learn.*, avec ordre et ligne brute.
-  - export_learnings_md.py : régénère learnings.md depuis learn.* et compare (--check) : retirer une ligne de conseil le casserait.
+  - export_learnings_md.py : régénère learnings.md depuis learn.* (sauf BasketVibe, gelé le 03/12) ; --check retiré le 03/12.
   - match_engine_etat.py : outputs/hockeynation/learnings.md seulement.
   - aujourdhui_sources.lire_conseils (L4 du plan) : conseils « ouvert » de learnings.md dont la date du critère tombe aujourd'hui
     ou demain ; les conseils écrits par les fiches ne sont pas dans learnings.md (la fiche elle-même est dans le plan).
-  Donc aucun conseil clos n'est archivé hors de learnings.md : export_learnings_md et migrer_learnings en dépendent.
+  Donc aucun conseil clos n'est archivé hors de learnings.md : migrer_learnings et police (L-nnn) le lisent ; il est gelé (03/12).
 """
 import datetime as dt
 import operator
@@ -31,11 +33,28 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
 FICHIER = BASE / "conseils.yaml"
 JOURNAL = BASE / "learnings.md"
-STATUTS = ("ouvert", "conforme", "non conforme", "non testé")
+STATUTS = ("ouvert", "conforme", "non conforme", "non testé", "clos sans verdict")
+DELAI_SANS_CRITERE_J = 14  # étape 1d-i ter (03/12) : un conseil sans critère machine reste ouvert 14 jours au plus
+MOTIF_SANS_CRITERE = "sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)"
+
+
+def clore_sans_verdict(conseils: list, jour: str) -> list:
+    """Ouvert, sans critère machine et daté de plus de DELAI_SANS_CRITERE_J jours avant `jour` → « clos sans verdict »
+    (motif, date) ; jamais supprimé. Modifie la liste et renvoie les ids clos."""
+    limite = dt.date.fromisoformat(str(jour)[:10]) - dt.timedelta(days=DELAI_SANS_CRITERE_J)
+    clos = []
+    for c in conseils:
+        if (c["statut"] == "ouvert" and not isinstance(c["critere"], list)
+                and dt.date.fromisoformat(str(c["date"])[:10]) < limite):
+            c.update(statut="clos sans verdict", motif=MOTIF_SANS_CRITERE, verdict=str(jour)[:10])
+            clos.append(c["id"])
+    return clos
 OPS = {"=": operator.eq, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
 SIGNE = {">=": "≥", "<=": "≤"}
 GENRE = {"league": "ligue", "cup": "coupe", "friendly": "amical"}
@@ -95,6 +114,7 @@ def enregistrer(brouillons: list, date: str, source: str, fichier=FICHIER, journ
         if (c["statut"] == "ouvert" and c.get("source") == source and c["id"] not in gardes
                 and any(meme_match(c["match"], m) for m in matchs)):
             c.update(statut="non testé", verdict=date, detail=[f"remplacé par {', '.join(ids)} (fiche régénérée)"])
+    clore_sans_verdict(tous, date)
     ecrire(tous, fichier)
     return ids
 
@@ -141,7 +161,7 @@ def mesurer(k: dict, d: dict):
         if ch == "minutes":
             j = _nom(d["joueurs"], k["joueur"])
             return (0.0 if j is None else float(j["min"] or 0)), f"{k['joueur']} min saisies et jouées"
-        if ch == "zone":  # zone jouée : pas encore lue par le rapport → donnée manquante (non testé)
+        if ch == "zone":  # rapport_match.lire_donnees : règle de gold.bv_zone_jouee (Perimeter, Middle, Rim ou mixte)
             return d["match"].get("zone_jouee"), "zone saisie (gold.bv_zone_jouee)"
         if ch == "defense_tier":
             js = [j for j in d["joueurs"] if float(j.get("min") or 0) > 0]
@@ -187,6 +207,7 @@ def appliquer(verdicts: dict, date: str, fichier=FICHIER):
         if c["id"] in verdicts:
             c["statut"], c["detail"] = verdicts[c["id"]]
             c["verdict"] = date
+    clore_sans_verdict(tous, date)
     ecrire(tous, fichier)
 
 
@@ -307,6 +328,13 @@ def main(argv) -> int:
         r = reprendre(JOURNAL.read_text(encoding="utf-8"))
         ecrire(r)
         print(f"{len(r)} conseils repris, {sum(isinstance(c['critere'], list) for c in r)} avec critère machine")
+        return 0
+    if "--clore" in argv:
+        from heure_paris import paris
+        tous = charger()
+        clos = clore_sans_verdict(tous, paris().strftime("%Y-%m-%d"))
+        ecrire(tous)
+        print(f"{len(clos)} conseils clos sans verdict ; ouverts : {sum(c['statut'] == 'ouvert' for c in tous)}")
         return 0
     if "--ouverts" in argv:
         for c in charger():
