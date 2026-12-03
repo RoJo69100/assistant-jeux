@@ -1,0 +1,322 @@
+"""Conseils exécutables BasketVibe (étape 1d-i bis, 03/12/2026) : outputs/basketvibe/conseils.yaml.
+
+  python -I pipelines/conseils_basketvibe.py --reprendre     reprise des conseils ouverts de learnings.md (une seule fois)
+  python -I pipelines/conseils_basketvibe.py --ouverts       liste des conseils ouverts
+
+Un conseil : id (C-nnn), date, match visé {competition (ligue/coupe/amical), jour, adversaire, journee}, reglage (texte),
+critere (liste de critères machine, ou « à écrire »), statut (ouvert / conforme / non conforme / non testé), verdict (date ou
+null), detail (lignes du dernier jugement), source (générateur ou reprise).
+Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètres du type :
+  a  joueur adverse en Intense : pts/36 du match − pts/36 de sa saison (avant le match) ; `attendu` = acquis −8,8 (hypothèse)
+  b  marge d'un quart (`quart` 1 à 4)
+  c  minutes maximales (`joueur`, ou « tous » = nombre de joueurs `over_36`)
+  d  part de tirs d'un joueur adverse (FGA / FGA de l'équipe, %)
+  e  conformité de la saisie : `champ` focus (joueur adverse), minutes ou defense_tier (nos joueurs ; « tous » = ceux qui ont joué)
+Jugement : juger() pure, sur les données du rapport (rapport_match_basketvibe.lire_donnees). Numérotation : continue après le plus
+grand C-nnn de learnings.md et de conseils.yaml.
+
+Compatibilité (point 4 de l'étape) : learnings.md n'est ni réécrit ni élagué. Ce que lisent les scripts :
+  - dossier.py : learnings.md entier (git diff du delta, l. 173 ; présence du fichier, l. 373) et learn.* (export_learnings_md.lire_base).
+  - police.py : les L-nnn et leur statut (H6), via migrer_learnings.lire_jeu ; aucun C-nnn.
+  - migrer_learnings.py : toutes les lignes de learnings.md (enseignements, conseils, journal) vers learn.*, avec ordre et ligne brute.
+  - export_learnings_md.py : régénère learnings.md depuis learn.* et compare (--check) : retirer une ligne de conseil le casserait.
+  - match_engine_etat.py : outputs/hockeynation/learnings.md seulement.
+  - aujourdhui_sources.lire_conseils (L4 du plan) : conseils « ouvert » de learnings.md dont la date du critère tombe aujourd'hui
+    ou demain ; les conseils écrits par les fiches ne sont pas dans learnings.md (la fiche elle-même est dans le plan).
+  Donc aucun conseil clos n'est archivé hors de learnings.md : export_learnings_md et migrer_learnings en dépendent.
+"""
+import datetime as dt
+import operator
+import re
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+BASE = RACINE / "outputs" / "basketvibe"
+FICHIER = BASE / "conseils.yaml"
+JOURNAL = BASE / "learnings.md"
+STATUTS = ("ouvert", "conforme", "non conforme", "non testé")
+OPS = {"=": operator.eq, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
+SIGNE = {">=": "≥", "<=": "≤"}
+GENRE = {"league": "ligue", "cup": "coupe", "friendly": "amical"}
+ACQUIS_INTENSE = {"valeur": -8.8, "texte": "acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)",
+                  "source": "docs/fiches/basketvibe/resume.md, Acquis du Match Engine"}
+ENTETE = ("# Conseils exécutables BasketVibe — écrits par le code (fiche_amical, fiche_ligue), jugés par rapport_match_basketvibe.py.\n"
+          "# Format et types de critère : pipelines/conseils_basketvibe.py. learnings.md garde l'historique, sans réécriture.\n")
+
+
+# ---- Fichier --------------------------------------------------------------------------------------------------------------------
+
+def charger(fichier=FICHIER) -> list:
+    import yaml
+    f = Path(fichier)
+    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("conseils") or [] if f.exists() else []
+
+
+def ecrire(conseils: list, fichier=FICHIER):
+    import yaml
+    txt = yaml.safe_dump({"conseils": conseils}, allow_unicode=True, sort_keys=False, width=140, default_flow_style=False)
+    Path(fichier).write_text(ENTETE + txt, encoding="utf-8")
+
+
+def numero(cid: str) -> int:
+    m = re.match(r"C-(\d+)", cid or "")
+    return int(m.group(1)) if m else 0
+
+
+def prochain_id(conseils: list, journal_texte: str) -> str:
+    """C-nnn suivant : plus grand C-nnn de learnings.md et de conseils.yaml, + 1."""
+    n = max([numero(c["id"]) for c in conseils] + [int(x) for x in re.findall(r"\bC-(\d{3,})", journal_texte)] + [0])
+    return f"C-{n + 1:03d}"
+
+
+def meme_match(a: dict, b: dict) -> bool:
+    return a.get("competition") == b.get("competition") and str(a.get("jour")) == str(b.get("jour"))
+
+
+def enregistrer(brouillons: list, date: str, source: str, fichier=FICHIER, journal=JOURNAL) -> list:
+    """Ajoute les conseils d'une fiche. Idempotent : un brouillon identique (match, réglage, critère) déjà ouvert est gardé ;
+    un conseil ouvert de la même source pour le même match, absent de la nouvelle fiche, passe « non testé » (remplacé).
+    Retour : ids des conseils de la fiche."""
+    tous = charger(fichier)
+    jt = Path(journal).read_text(encoding="utf-8") if Path(journal).exists() else ""
+    ids, gardes = [], set()
+    for b in brouillons:
+        same = next((c for c in tous if c["statut"] == "ouvert" and c.get("source") == source and meme_match(c["match"], b["match"])
+                     and c["reglage"] == b["reglage"] and c["critere"] == b["critere"]), None)
+        if same is None:
+            same = {"id": prochain_id(tous, jt), "date": date, "match": b["match"], "reglage": b["reglage"], "critere": b["critere"],
+                    "statut": "ouvert", "verdict": None, "detail": [], "source": source}
+            tous.append(same)
+        ids.append(same["id"])
+        gardes.add(same["id"])
+    matchs = [b["match"] for b in brouillons]
+    for c in tous:
+        if (c["statut"] == "ouvert" and c.get("source") == source and c["id"] not in gardes
+                and any(meme_match(c["match"], m) for m in matchs)):
+            c.update(statut="non testé", verdict=date, detail=[f"remplacé par {', '.join(ids)} (fiche régénérée)"])
+    ecrire(tous, fichier)
+    return ids
+
+
+# ---- Jugement (pur) -------------------------------------------------------------------------------------------------------------
+
+def vise(c: dict, m: dict) -> bool:
+    """Le conseil vise ce match (m : ligne de gold.bv_match_report)."""
+    v = c["match"]
+    if v.get("competition") != GENRE.get(m["competition"]) or str(v.get("jour")) != str(m["match_day"])[:10]:
+        return False
+    return not v.get("adversaire") or v["adversaire"].lower() == m["opponent"].lower()
+
+
+def _nom(liste, nom):
+    return next((x for x in liste if x["name"] == nom or x["name"].endswith(" " + nom)), None)
+
+
+def mesurer(k: dict, d: dict):
+    """(valeur, libellé) d'un critère sur les données du rapport ; valeur None = donnée manquante."""
+    t, q = k["type"], d["match"].get("quarter_margins") or []
+    if t == "a":
+        a = _nom(d["adverses"], k["joueur"])
+        if a is None or not a.get("min") or a.get("pts36_saison") is None:
+            return None, f"{k['joueur']} : pts/36 du match − pts/36 de saison"
+        v = round(36.0 * float(a["pts"] or 0) / float(a["min"]) - float(a["pts36_saison"]), 1)
+        att = str(k.get("attendu", ACQUIS_INTENSE["valeur"])).replace(".", ",").replace("-", "−")
+        return v, f"{k['joueur']} : pts/36 du match − pts/36 de saison ({att} attendu, hypothèse)"
+    if t == "b":
+        return (q[k["quart"] - 1] if len(q) >= k["quart"] else None), f"marge Q{k['quart']}"
+    if t == "c":
+        if k["joueur"] == "tous":
+            return sum(1 for j in d["joueurs"] if j.get("over_36")), "joueurs au-delà de 36 min"
+        j = _nom(d["joueurs"], k["joueur"])
+        return (0.0 if j is None else float(j["min"] or 0)), f"{k['joueur']} min"
+    if t == "d":
+        a = _nom(d["adverses"], k["joueur"])
+        return (None if a is None else a.get("shot_share")), f"part de tirs de {k['joueur']} (%)"
+    if t == "e":
+        ch = k["champ"]
+        if ch == "focus":
+            a = _nom(d["adverses"], k["joueur"])
+            return (None if a is None else a.get("our_focus")), f"focus saisi sur {k['joueur']}"
+        if ch == "minutes":
+            j = _nom(d["joueurs"], k["joueur"])
+            return (0.0 if j is None else float(j["min"] or 0)), f"{k['joueur']} min saisies et jouées"
+        if ch == "zone":  # zone jouée : pas encore lue par le rapport → donnée manquante (non testé)
+            return d["match"].get("zone_jouee"), "zone saisie (gold.bv_zone_jouee)"
+        if ch == "defense_tier":
+            js = [j for j in d["joueurs"] if float(j.get("min") or 0) > 0]
+            vals = {j.get("defense_tier") for j in js}
+            if not js or None in vals:
+                return None, "defense_tier des joueurs entrés"
+            return (vals.pop() if len(vals) == 1 else "mixte " + ", ".join(sorted(map(str, vals)))), "defense_tier des joueurs entrés"
+    if t == "points":
+        a = _nom(d["adverses"], k["joueur"])
+        return (None if a is None else a.get("pts")), f"points de {k['joueur']}"
+    return None, f"type de critère inconnu « {t} »"
+
+
+def evaluer(k: dict, d: dict) -> tuple:
+    """(tient : True / False / None, texte)."""
+    v, lib = mesurer(k, d)
+    op, s = k.get("comparaison", "="), k["seuil"]
+    o = SIGNE.get(op, op)
+    if v is None:
+        return None, f"{lib} : donnée manquante (attendu {o} {s})"
+    if isinstance(v, str) or isinstance(s, str):
+        tient = str(v) == str(s) if op == "=" else False
+    else:
+        tient = OPS[op](float(v), float(s))
+    vt = v if isinstance(v, str) else (f"{float(v):g}".replace(".", ",").replace("-", "−"))
+    st = s if isinstance(s, str) else f"{float(s):g}".replace(".", ",").replace("-", "−")
+    return tient, f"{lib} = {vt} (attendu {o} {st}) : {'oui' if tient else 'non'}"
+
+
+def juger(c: dict, d: dict) -> tuple:
+    """(statut, lignes de détail) d'un conseil sur les données d'un match. Critère « à écrire » : non testé."""
+    if not isinstance(c["critere"], list):
+        return "non testé", ["critère à écrire"]
+    res = [evaluer(k, d) for k in c["critere"]]
+    statut = "non conforme" if any(t is False for t, _ in res) else "non testé" if any(t is None for t, _ in res) else "conforme"
+    return statut, [txt for _, txt in res]
+
+
+def appliquer(verdicts: dict, date: str, fichier=FICHIER):
+    """verdicts : {id: (statut, detail)} → statut, verdict (date) et detail dans conseils.yaml."""
+    tous = charger(fichier)
+    for c in tous:
+        if c["id"] in verdicts:
+            c["statut"], c["detail"] = verdicts[c["id"]]
+            c["verdict"] = date
+    ecrire(tous, fichier)
+
+
+# ---- Constructeurs de critères (générateurs) -------------------------------------------------------------------------------------
+
+def crit(type_, mesure, vue, comparaison, seuil, fenetre="match", **p) -> dict:
+    return {"type": type_, "mesure": mesure, "vue": vue, "comparaison": comparaison, "seuil": seuil, "fenetre": fenetre, **p}
+
+
+def crit_intense(joueur: str) -> list:
+    return [crit("e", "focus saisi", "silver.bv_match_tactics (gold.bv_match_opp_focus)", "=", "intense", champ="focus", joueur=joueur),
+            crit("a", "pts/36 du match − pts/36 de saison", "silver.bv_match_player_stats (période 0)", "<", 0,
+                 fenetre="match contre saison de l'adversaire avant le match", joueur=joueur, attendu=ACQUIS_INTENSE["valeur"],
+                 hypothese=ACQUIS_INTENSE["texte"])]
+
+
+def crit_quart(quart: int, seuil: float) -> dict:
+    return crit("b", f"marge Q{quart}", "gold.bv_match_report.quarter_margins", ">=", seuil, quart=quart)
+
+
+def crit_minutes_max(joueur="tous", seuil=36) -> dict:
+    if joueur == "tous":
+        return crit("c", "joueurs au-delà de 36 min", "gold.bv_match_player_lines.over_36", "=", 0, joueur="tous")
+    return crit("c", "minutes", "gold.bv_match_player_lines.min", "<=", seuil, joueur=joueur)
+
+
+def crit_saisie_minutes(joueur: str, minutes) -> dict:
+    return crit("e", "minutes saisies et jouées", "gold.bv_match_player_lines.min", "=", minutes, champ="minutes", joueur=joueur)
+
+
+def crit_agressivite(cran: int) -> dict:
+    return crit("e", "agressivité saisie (cran = écran − 1)", "gold.bv_match_player_lines.defense_tier", "=", cran,
+                champ="defense_tier", joueur="tous")
+
+
+def crit_zone(zone: str) -> dict:
+    return crit("e", "zone saisie", "gold.bv_zone_jouee", "=", zone, champ="zone", joueur="tous")
+
+
+def match_vise(competition: str, jour, adversaire: str, journee=None) -> dict:
+    return {"competition": competition, "jour": str(jour)[:10], "adversaire": adversaire, "journee": journee}
+
+
+# ---- Reprise de learnings.md (point 4) ------------------------------------------------------------------------------------------
+
+def _m(comp, jour, adv, journee=None):
+    return {"competition": comp, "jour": jour, "adversaire": adv, "journee": journee}
+
+
+def _pts(j, s, op="<"):
+    return crit("points", f"points de {j}", "silver.bv_match_player_stats", op, s, joueur=j)
+
+
+def _foc(j, f):
+    return crit("e", "focus saisi", "silver.bv_match_tactics (gold.bv_match_opp_focus)", "=", f, champ="focus", joueur=j)
+
+
+def _min(j, v, op="="):
+    return crit("e", "minutes saisies et jouées", "gold.bv_match_player_lines.min", op, v, champ="minutes", joueur=j)
+
+
+# Matchs visés et critères machine des conseils repris, écrits depuis leur colonne « critère » de learnings.md.
+REPRIS = {
+    "C-149": (_m("ligue", "2026-11-28", "Chara legends", 12),
+              [_foc("Molina", "intense"), crit_minutes_max(), _min("Durand", 0), crit("b", "marge Q3", "gold.bv_match_report.quarter_margins",
+                                                                                     ">", -5, quart=3), _pts("Molina", 25)]),
+    "C-174": (_m("ligue", "2026-11-30", "Eindhoven Wizards", 13),
+              crit_intense("Huisman") + [_pts("Huisman", 25), crit_minutes_max(), _min("Bourdon", 24)]),
+    "C-177": (_m("ligue", "2026-11-30", "Eindhoven Wizards", 13),
+              [_foc("de Groot", "normal"), _foc("Scholten", "normal"), crit("b", "marge Q2", "gold.bv_match_report.quarter_margins",
+                                                                             ">", -5, quart=2),
+               _min("Boyer", 12, "<="), _min("Bourdon", 24), _pts("Scholten", 15, "<="), _pts("de Groot", 15, "<=")]),
+    "C-178": (_m("ligue", "2026-11-30", "Eindhoven Wizards", 13), "à écrire"),
+    "C-180": (_m("ligue", "2026-12-02", "Póvoa Riptide", 14),
+              crit_intense("Monteiro") + [_foc("Castro", "normal"), _pts("Castro", 20), _foc("Freitas", "light"), crit_minutes_max(),
+                                          crit("b", "marge Q2", "gold.bv_match_report.quarter_margins", ">", -5, quart=2)]),
+    "C-182": (_m("ligue", "2026-12-02", "Póvoa Riptide", 14),
+              [_min("Gimenez", 0), _min("Legrand", 36), _min("Boyer", 12), _min("Bourdon", 24), crit_minutes_max(),
+               crit_quart(1, -3), crit_quart(4, -3)]),
+}
+
+
+def lignes_conseils(texte: str) -> list:
+    res, dedans = [], False
+    for l in texte.splitlines():
+        if l.startswith("## "):
+            dedans = l.strip() == "## Conseils"
+        if dedans and re.match(r"^\| C-\d+", l):
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            if len(c) >= 6:
+                res.append({"id": c[0], "date": c[1], "conseil": c[2], "critere": c[3], "statut": c[4], "effet": c[5]})
+    return res
+
+
+def ouvert(c: dict) -> bool:
+    return c["statut"].replace("*", "").strip().lower().startswith("ouvert") and c["effet"].strip() in ("", "—", "-")
+
+
+def reprendre(texte: str) -> list:
+    """Conseils encore ouverts de learnings.md (statut « ouvert » sans effet, plus ceux de REPRIS) → entrées de conseils.yaml."""
+    res, vus = [], set()
+    for c in lignes_conseils(texte):
+        if c["id"] in vus or not (ouvert(c) or c["id"] in REPRIS):
+            continue
+        vus.add(c["id"])
+        match, critere = REPRIS.get(c["id"], (None, "à écrire"))
+        res.append({"id": c["id"], "date": c["date"], "match": match, "reglage": c["conseil"], "critere": critere, "statut": "ouvert",
+                    "verdict": None, "detail": [], "source": "reprise de learnings.md (03/12/2026)",
+                    "critere_texte": c["critere"]})
+    return res
+
+
+def main(argv) -> int:
+    if "--reprendre" in argv:
+        if FICHIER.exists():
+            print(f"{FICHIER.relative_to(RACINE)} existe déjà : reprise non refaite")
+            return 1
+        r = reprendre(JOURNAL.read_text(encoding="utf-8"))
+        ecrire(r)
+        print(f"{len(r)} conseils repris, {sum(isinstance(c['critere'], list) for c in r)} avec critère machine")
+        return 0
+    if "--ouverts" in argv:
+        for c in charger():
+            if c["statut"] == "ouvert":
+                print(c["id"], (c["match"] or {}).get("jour"), "critère à écrire" if not isinstance(c["critere"], list) else "")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main(sys.argv[1:]))

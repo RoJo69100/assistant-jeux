@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (clé de match, dates)
+import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 
 RACINE = fa.RACINE
 BASE = fa.BASE
@@ -56,97 +57,16 @@ def court(nom: str) -> str:
 
 # ---- Journal des conseils (learnings.md) ------------------------------------------------------------------------------------
 
-def lire_conseils(texte: str) -> list:
-    """Lignes « | C-nnn | date | conseil | critère | statut | effet | » de la section « ## Conseils »."""
-    res, dedans = [], False
-    for l in texte.splitlines():
-        if l.startswith("## "):
-            dedans = l.strip() == "## Conseils"
-        if dedans and re.match(r"^\| C-\d+", l):
-            c = [x.strip() for x in l.strip().strip("|").split("|")]
-            if len(c) >= 6:
-                res.append({"id": c[0], "date": c[1], "conseil": c[2], "critere": c[3], "statut": c[4], "effet": c[5]})
-    return res
+def verdicts(donnees: dict) -> dict:
+    """{id: (statut, détail)} : chaque conseil ouvert de conseils.yaml qui vise le match, jugé par son critère (pur)."""
+    return {c["id"]: cs.juger(c, donnees) for c in donnees["conseils"]}
 
 
-def lie_au_match(c: dict, m: dict, cfg: dict) -> bool:
-    """Conseil lié au match : entrée `criteres` du YAML pour ce match, ou critère qui cite « (J<n>) », « ligue <jour> »,
-    « league, <jour> » (ligue) ou « coupe <jour> », « cup, <jour> » (coupe)."""
-    y = (cfg.get("criteres") or {}).get(c["id"])
-    if y and match_vise(y["match"], m):
-        return True
-    t, j = c["critere"], m["match_day"]
-    if m["competition"] == "league":
-        return (m.get("round_number") is not None and f"(J{m['round_number']})" in t) or f"ligue {j}" in t or f"league, {j}" in t
-    return f"coupe {j}" in t or f"cup, {j}" in t
-
-
-def match_vise(v: dict, m: dict) -> bool:
-    if GENRE.get(m["competition"]) != v.get("competition"):
-        return False
-    if v.get("journee") is not None:
-        return m.get("round_number") == v["journee"]
-    return str(v.get("jour")) == m["match_day"]
-
-
-def deja_juge(c: dict) -> bool:
-    statut = c["statut"].replace("*", "").strip().lower()
-    return not statut.startswith("ouvert") or c["effet"].strip() not in ("", "—", "-")
-
-
-# ---- Contrôle machine d'un critère ------------------------------------------------------------------------------------------
-
-def minutes_de(donnees: dict, nom: str):
-    j = next((j for j in donnees["joueurs"] if j["name"] == nom or j["name"].endswith(" " + nom)), None)
-    return 0.0 if j is None else float(j["min"] or 0)  # absent de la feuille = 0 min
-
-
-def valeur_controle(k: dict, donnees: dict):
-    """(valeur mesurée, libellé) ; valeur None = donnée manquante."""
-    q = donnees["match"]["quarter_margins"] or []
-    if k["quoi"] == "minutes":
-        return minutes_de(donnees, k["joueur"]), f"{k['joueur']} min"
-    if k["quoi"] == "over_36":
-        return sum(1 for j in donnees["joueurs"] if j.get("over_36")), "joueurs au-delà de 36 min"
-    if k["quoi"] == "quart":
-        return (q[k["quart"] - 1] if len(q) >= k["quart"] else None), f"marge Q{k['quart']}"
-    if k["quoi"] == "somme_quarts":
-        ok = all(len(q) >= i for i in k["quarts"])
-        return (sum(q[i - 1] for i in k["quarts"]) if ok else None), "marge " + " + ".join(f"Q{i}" for i in k["quarts"])
-    if k["quoi"] in ("focus", "points_adverse"):
-        a = next((a for a in donnees["adverses"] if a["name"] == k["joueur"] or a["name"].endswith(" " + k["joueur"])), None)
-        if a is None:
-            return None, k["joueur"]
-        return (a["our_focus"], f"focus sur {k['joueur']}") if k["quoi"] == "focus" else (a["pts"], f"points de {k['joueur']}")
-    return None, f"contrôle inconnu « {k['quoi']} »"
-
-
-def evaluer(k: dict, donnees: dict) -> tuple:
-    """(tient : True / False / None, texte)."""
-    v, lib = valeur_controle(k, donnees)
-    op, cible = k.get("op", "="), k["valeur"]
-    o = {">=": "≥", "<=": "≤"}.get(op, op)
-    if v is None:
-        return None, f"{lib} : donnée manquante (attendu {o} {cible})"
-    tient = OPS[op](v, cible) if not isinstance(v, str) else v == cible
-    vt = v if isinstance(v, str) else nb(v, 0 if float(v) == int(float(v)) else 1)
-    return tient, f"{lib} = {vt} (attendu {o} {nb(cible, 0) if not isinstance(cible, str) else cible}) : {'oui' if tient else 'non'}"
-
-
-def controle_conseil(c: dict, donnees: dict, cfg: dict) -> list:
-    """Lignes de rendu d'un conseil lié au match."""
-    if deja_juge(c):
-        return [f"- **{c['id']}** : déjà jugé, repris tel quel. Statut : {c['statut']} Effet : {c['effet']}"]
-    y = (cfg.get("criteres") or {}).get(c["id"])
-    if not y or not match_vise(y["match"], donnees["match"]):
-        return [f"- **{c['id']}** : ouvert — critère à écrire (aucun critère lisible par machine dans `rapport_match.criteres`)."]
-    res = [evaluer(k, donnees) for k in y["controles"]]
-    faux = [evaluer(k, donnees) for k in y.get("faux_si") or []]
-    verdict = "non testé" if any(t is None for t, _ in res) else "conforme" if all(t for t, _ in res) else "non conforme"
-    L = [f"- **{c['id']}** : **{verdict}** (critère `rapport_match.criteres`)."]
-    L += [f"  - {txt}" for _, txt in res]
-    L += [f"  - « faux si » : {txt}" + (" → **clause déclenchée**" if t else "") for t, txt in faux]
-    return L
+def controle_conseil(c: dict, v: tuple) -> list:
+    """Lignes de rendu d'un conseil jugé."""
+    statut, detail = v
+    L = [f"- **{c['id']}** : **{statut}** — {c['reglage'][:160]}{'…' if len(c['reglage']) > 160 else ''}"]
+    return L + [f"  - {t}" for t in detail]
 
 
 # ---- Calculs ------------------------------------------------------------------------------------------------------------------
@@ -283,10 +203,11 @@ def rendre(donnees: dict, cfg: dict) -> str:
                  f"{nb(a.get('shot_share')) + ' %' if a.get('shot_share') is not None else '—'} | {a['our_focus']} |")
     L += ["Focus de l'adversaire sur nos joueurs : inconnu (absent de la base).", ""]
     # 6. Conseils
-    lies = [c for c in donnees["conseils"] if lie_au_match(c, m, cfg)]
-    L.append("## 6. Contrôle des conseils (`outputs/basketvibe/learnings.md`)")
+    lies = donnees["conseils"]
+    V = verdicts(donnees)
+    L.append("## 6. Contrôle des conseils (`outputs/basketvibe/conseils.yaml`, critères machine)")
     for c in lies:
-        L += controle_conseil(c, donnees, cfg)
+        L += controle_conseil(c, V[c["id"]])
     if not lies:
         L.append("- Aucun conseil du journal ne vise ce match.")
     L += [f"- Autres conseils ouverts, qui ne visent pas ce match : {donnees.get('autres_ouverts', 0)}.", ""]
@@ -324,7 +245,7 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
 
     lit = lambda s: "'" + str(s).replace("'", "''") + "'"  # noqa: E731
     num = lambda v: None if v is None else float(v) if not isinstance(v, (bool, str, list)) else v  # noqa: E731
-    rep = lignes(f"select * from gold.bv_match_report where match_day = {lit(jour)} and competition in ('league', 'cup')")
+    rep = lignes(f"select * from gold.bv_match_report where match_day = {lit(jour)} and competition in ('league', 'cup', 'friendly')")
     a = adversaire.strip().lower()
     m = next((r for r in rep if r["opponent"].lower() == a or fa.cle_de(r["opponent"], jour) == a), None)
     if m is None:
@@ -337,7 +258,7 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
     fac = {r["my_result"]: {k: num(v) if k not in ("competition", "my_result") else v for k, v in r.items()}
            for r in lignes(f"select * from gold.bv_match_factors_by_result where competition = {lit(m['competition'])}")}
     cols = ["name", "position", "min", "pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "reb", "ast", "tov", "pf", "plus_minus",
-            "eval", "over_36"]
+            "eval", "over_36", "defense_tier"]
     joueurs = [{k: (r[k] if k in ("name", "position", "over_36") else num(r[k])) for k in cols}
                for r in lignes(f"select {', '.join(cols)} from gold.bv_match_player_lines where fixture_id = {fx}")]
     # gold.bv_match_opp_focus dépasse le délai en HTTPS (02/12) : même calcul sur silver, plus les joueurs visés sans feuille.
@@ -351,10 +272,21 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
         "coalesce(f.our_focus, case when (select count(*) from f) = 0 then 'plan non lu' else 'normal (pas de plan)' end) as our_focus "
         "from s full join f on f.player_id = s.player_id")
     adverses = [{k: (v if k in ("name", "position", "our_focus") else num(v)) for k, v in r.items()} for r in adverses]
-    journal = Path(journal) if journal else BASE / "learnings.md"
-    tous = lire_conseils(journal.read_text(encoding="utf-8"))
-    lies = [c for c in tous if lie_au_match(c, m, cfg)]
-    autres = sum(1 for c in tous if c not in lies and not deja_juge(c))
+    # pts/36 de saison des joueurs adverses avant le match (critère a : joueur visé en Intense).
+    a_, j_ = lit(m["opponent"]), lit(m["match_day"])
+    saison = {r["name"]: r for r in lignes(
+        "with o as (select fixture_id, season_id, match_day from silver.bv_matches where competition in ('league', 'cup') "
+        f"and status = 'finished' and {a_} in (home_team, away_team) and match_day < {j_}), "
+        "s as (select season_id from o order by match_day desc limit 1) "
+        "select p.name, round(36.0 * sum(p.pts) / nullif(sum(p.min), 0), 1) as pts36, count(*) as n from o "
+        f"join silver.bv_match_player_stats p on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a_} and p.min > 0 "
+        "where o.season_id = (select season_id from s) group by p.name")}
+    for a in adverses:
+        r = saison.get(a["name"]) or {}
+        a["pts36_saison"], a["n_saison"] = num(r.get("pts36")), num(r.get("n"))
+    tous = cs.charger(journal or cs.FICHIER)
+    lies = [c for c in tous if c["statut"] == "ouvert" and c.get("match") and cs.vise(c, m)]
+    autres = sum(1 for c in tous if c["statut"] == "ouvert" and c not in lies)
     return {"jour": jour.isoformat(), "cle": fa.cle_de(m["opponent"], jour), "match": m, "facteurs": fac, "joueurs": joueurs,
             "adverses": adverses, "conseils": lies, "autres_ouverts": autres}
 
@@ -381,6 +313,11 @@ def main(argv) -> int:
             return ILLISIBLE
     if opt("--figer"):
         Path(opt("--figer")).write_text(json.dumps(donnees, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    if donnees.get("conseils") and not opt("--donnees"):  # jugement écrit dans conseils.yaml (amical compris)
+        V = verdicts(donnees)
+        from heure_paris import paris
+        cs.appliquer(V, paris().strftime("%Y-%m-%d"))
+        print("conseils jugés : " + ", ".join(f"{k} {v[0]}" for k, v in V.items()))
     code, texte = generer(donnees, charger_config())
     if code:
         print(texte)

@@ -280,7 +280,8 @@ def _titre(texte: str, jour: dt.date) -> dict:
 def parts_adverses(tirs, noms) -> dict:
     """{nom d'aperçu: part de tirs % ou None} : même calcul et mêmes seuils que le générateur (volume_tirs_basketvibe)."""
     pa = vt.parts_noms(vt.fenetre(tirs, vt.charger_fenetre()), noms)
-    return {n: (v[0] if v else None) for n, v in pa.items()}
+    ind = vt.indisponibles(tirs, noms, vt.charger_disponibilite())  # 2 des 3 derniers matchs joués (03/12), comme le générateur
+    return {n: (v[0] if v and n not in ind else None) for n, v in pa.items()}
 
 
 def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, horodatage=None) -> dict:

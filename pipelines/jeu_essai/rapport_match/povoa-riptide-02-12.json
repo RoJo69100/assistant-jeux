@@ -4,131 +4,308 @@
    "fga": 5.0,
    "fgm": 0.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Hélder Almeida",
    "our_focus": "normal",
    "position": "C",
    "pts": 2.0,
+   "pts36_saison": 14.2,
    "shot_share": 6.0
   },
   {
    "fga": 12.0,
    "fgm": 8.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Fabrizio Bucci",
    "our_focus": "normal",
    "position": "PF",
    "pts": 18.0,
+   "pts36_saison": 22.6,
    "shot_share": 14.5
   },
   {
    "fga": 13.0,
    "fgm": 8.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Eduardo Castro",
    "our_focus": "normal",
    "position": "SF",
    "pts": 18.0,
+   "pts36_saison": 27.2,
    "shot_share": 15.7
   },
   {
    "fga": 10.0,
    "fgm": 7.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Diogo Fonseca",
    "our_focus": "normal",
    "position": "SF",
    "pts": 15.0,
+   "pts36_saison": 21.8,
    "shot_share": 12.0
   },
   {
    "fga": 1.0,
    "fgm": 0.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Bruno Freitas",
    "our_focus": "light",
    "position": "PG",
    "pts": 0.0,
+   "pts36_saison": 4.0,
    "shot_share": 1.2
   },
   {
    "fga": 8.0,
    "fgm": 2.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "António Henriques",
    "our_focus": "normal",
    "position": "C",
    "pts": 4.0,
+   "pts36_saison": 10.2,
    "shot_share": 9.6
   },
   {
    "fga": 6.0,
    "fgm": 2.0,
    "min": 12.0,
+   "n_saison": 8.0,
    "name": "Henrique Machado",
    "our_focus": "normal",
    "position": "C",
    "pts": 4.0,
+   "pts36_saison": 16.1,
    "shot_share": 7.2
   },
   {
    "fga": 7.0,
    "fgm": 5.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "João Mendes",
    "our_focus": "normal",
    "position": "PG",
    "pts": 12.0,
+   "pts36_saison": 10.0,
    "shot_share": 8.4
   },
   {
    "fga": 10.0,
    "fgm": 3.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Rui Monteiro",
    "our_focus": "intense",
    "position": "SG",
    "pts": 6.0,
+   "pts36_saison": 28.6,
    "shot_share": 12.0
   },
   {
    "fga": 9.0,
    "fgm": 4.0,
    "min": 24.0,
+   "n_saison": 14.0,
    "name": "Rodrigo Moura",
    "our_focus": "normal",
    "position": "PF",
    "pts": 12.0,
+   "pts36_saison": 15.9,
    "shot_share": 10.8
   },
   {
    "fga": 2.0,
    "fgm": 1.0,
    "min": 12.0,
+   "n_saison": 14.0,
    "name": "Tomás Ramos",
    "our_focus": "normal",
    "position": "PF",
    "pts": 2.0,
+   "pts36_saison": 12.3,
    "shot_share": 2.4
   }
  ],
- "autres_ouverts": 123,
+ "autres_ouverts": 127,
  "cle": "povoa-riptide-02-12",
  "conseils": [
   {
-   "conseil": "Ligue J14 Póvoa Riptide (02/12 20:00, verrou 19:45) : **Intense (écran 4) sur Monteiro seul** (SG, 21,4 % des tirs et 21 pts à 11 tirs à 3 pts le 07/11, Normal) ; Light (2) sur Freitas seul (4,8 %, 5 pts) ; Normal (3) sur tous les autres, dont Castro (19,0 % et 22 pts en Light le 07/11, 23 pts en Light le 12/10) ; Machado (nouveau, inconnu) Normal ; Perimeter PG/SG/SF, Rim PF/C ; même cinq que J13, 2 juniors au plus par quart, Bonnet Off. focus 4 (C-178) — agent Tactique, brief `2026-11-30-tactique-povoa-riptide-02-12.md`",
-   "critere": "`gold.bv_match_opp_focus` (J14) : Monteiro `our_focus` = 'intense' et pts < 21 ; Castro `our_focus` = 'normal' et pts < 20 ; aucun 'give_up' ; Freitas seul en 'light' ; `gold.bv_match_player_lines` (J14) : aucun `over_36`, Q2 > −5 ; faux si un joueur Normal dépasse 25 pts",
+   "critere": [
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Monteiro",
+     "mesure": "focus saisi",
+     "seuil": "intense",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "attendu": -8.8,
+     "comparaison": "<",
+     "fenetre": "match contre saison de l'adversaire avant le match",
+     "hypothese": "acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)",
+     "joueur": "Monteiro",
+     "mesure": "pts/36 du match − pts/36 de saison",
+     "seuil": 0,
+     "type": "a",
+     "vue": "silver.bv_match_player_stats (période 0)"
+    },
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Castro",
+     "mesure": "focus saisi",
+     "seuil": "normal",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "comparaison": "<",
+     "fenetre": "match",
+     "joueur": "Castro",
+     "mesure": "points de Castro",
+     "seuil": 20,
+     "type": "points",
+     "vue": "silver.bv_match_player_stats"
+    },
+    {
+     "champ": "focus",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Freitas",
+     "mesure": "focus saisi",
+     "seuil": "light",
+     "type": "e",
+     "vue": "silver.bv_match_tactics (gold.bv_match_opp_focus)"
+    },
+    {
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "tous",
+     "mesure": "joueurs au-delà de 36 min",
+     "seuil": 0,
+     "type": "c",
+     "vue": "gold.bv_match_player_lines.over_36"
+    },
+    {
+     "comparaison": ">",
+     "fenetre": "match",
+     "mesure": "marge Q2",
+     "quart": 2,
+     "seuil": -5,
+     "type": "b",
+     "vue": "gold.bv_match_report.quarter_margins"
+    }
+   ],
+   "critere_texte": "`gold.bv_match_opp_focus` (J14) : Monteiro `our_focus` = 'intense' et pts < 21 ; Castro `our_focus` = 'normal' et pts < 20 ; aucun 'give_up' ; Freitas seul en 'light' ; `gold.bv_match_player_lines` (J14) : aucun `over_36`, Q2 > −5 ; faux si un joueur Normal dépasse 25 pts",
    "date": "2026-11-30",
-   "effet": "—",
+   "detail": [],
    "id": "C-180",
-   "statut": "ouvert (confiance faible : rotation vue 3 fois, 10 joueurs à 24 min)"
+   "match": {
+    "adversaire": "Póvoa Riptide",
+    "competition": "ligue",
+    "jour": "2026-12-02",
+    "journee": 14
+   },
+   "reglage": "Ligue J14 Póvoa Riptide (02/12 20:00, verrou 19:45) : **Intense (écran 4) sur Monteiro seul** (SG, 21,4 % des tirs et 21 pts à 11 tirs à 3 pts le 07/11, Normal) ; Light (2) sur Freitas seul (4,8 %, 5 pts) ; Normal (3) sur tous les autres, dont Castro (19,0 % et 22 pts en Light le 07/11, 23 pts en Light le 12/10) ; Machado (nouveau, inconnu) Normal ; Perimeter PG/SG/SF, Rim PF/C ; même cinq que J13, 2 juniors au plus par quart, Bonnet Off. focus 4 (C-178) — agent Tactique, brief `2026-11-30-tactique-povoa-riptide-02-12.md`",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   },
   {
-   "conseil": "Ligue J14 Póvoa Riptide 02/12 (replan du 01/12) : Gimenez (fatigue 22,7 au coup d'envoi, > 22) à 0 min, remplacé par Legrand SF (Q1, Q2, Q4, Prol., 36 min, Rôle 4, Tir 1) et Bourdon SF en Q3 avec Boyer SG (12 min) ; Richard, Bonnet, Lefebvre, Fournier 36 ; Bourdon et Bernard 24 ; focus inchangé (Monteiro 4, Freitas 2) — agent Tactique",
-   "critere": "`gold.bv_match_player_lines` (J14) : `min` Gimenez = 0, Legrand = 36, Boyer = 12, Bourdon = 24, aucun `over_36` ; `gold.bv_match_report` : `quarter_margins` Q1 et Q4 ≥ −3 ; faux si Q1 + Q4 ≤ −10",
+   "critere": [
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Gimenez",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 0,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Legrand",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 36,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Boyer",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 12,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "champ": "minutes",
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "Bourdon",
+     "mesure": "minutes saisies et jouées",
+     "seuil": 24,
+     "type": "e",
+     "vue": "gold.bv_match_player_lines.min"
+    },
+    {
+     "comparaison": "=",
+     "fenetre": "match",
+     "joueur": "tous",
+     "mesure": "joueurs au-delà de 36 min",
+     "seuil": 0,
+     "type": "c",
+     "vue": "gold.bv_match_player_lines.over_36"
+    },
+    {
+     "comparaison": ">=",
+     "fenetre": "match",
+     "mesure": "marge Q1",
+     "quart": 1,
+     "seuil": -3,
+     "type": "b",
+     "vue": "gold.bv_match_report.quarter_margins"
+    },
+    {
+     "comparaison": ">=",
+     "fenetre": "match",
+     "mesure": "marge Q4",
+     "quart": 4,
+     "seuil": -3,
+     "type": "b",
+     "vue": "gold.bv_match_report.quarter_margins"
+    }
+   ],
+   "critere_texte": "`gold.bv_match_player_lines` (J14) : `min` Gimenez = 0, Legrand = 36, Boyer = 12, Bourdon = 24, aucun `over_36` ; `gold.bv_match_report` : `quarter_margins` Q1 et Q4 ≥ −3 ; faux si Q1 + Q4 ≤ −10",
    "date": "2026-12-01",
-   "effet": "—",
+   "detail": [],
    "id": "C-182",
-   "statut": "ouvert (confiance faible : Legrand SF 50,8 contre Gimenez 67,2, un match)"
+   "match": {
+    "adversaire": "Póvoa Riptide",
+    "competition": "ligue",
+    "jour": "2026-12-02",
+    "journee": 14
+   },
+   "reglage": "Ligue J14 Póvoa Riptide 02/12 (replan du 01/12) : Gimenez (fatigue 22,7 au coup d'envoi, > 22) à 0 min, remplacé par Legrand SF (Q1, Q2, Q4, Prol., 36 min, Rôle 4, Tir 1) et Bourdon SF en Q3 avec Boyer SG (12 min) ; Richard, Bonnet, Lefebvre, Fournier 36 ; Bourdon et Bernard 24 ; focus inchangé (Monteiro 4, Freitas 2) — agent Tactique",
+   "source": "reprise de learnings.md (03/12/2026)",
+   "statut": "ouvert",
+   "verdict": null
   }
  ],
  "facteurs": {

@@ -43,11 +43,24 @@ Pertes : différentiel = adversaire − nous. Facteur principal (plus grand éca
 | Mark Prins | SF | 0,0 | 0 | 0/0 | 0,0 % | normal |
 Focus de l'adversaire sur nos joueurs : inconnu (absent de la base).
 
-## 6. Contrôle des conseils (`outputs/basketvibe/learnings.md`)
-- **C-174** : déjà jugé, repris tel quel. Statut : ouvert (confiance faible : 1 rencontre en base) Effet : partiellement remplacé par C-177 pour les lignes Light (2026-11-30) ; Intense sur Huisman inchangé
-- **C-177** : déjà jugé, repris tel quel. Statut : **partiellement appliqué, clause « faux si » déclenchée** (2026-11-30, J13) : de Groot et Scholten en Normal, Boyer 0 min, Bourdon 24 min, Q2 −1 (> −5) ; mais Light gardé sur de Boer (36 min), Steen (12) et Kramer (18,6), et Scholten 16 pts (> 15) Effet : Scholten 16 pts à 14 tirs (15,9 % des tirs contre 3,4 % en J2), de Groot 4 pts ; J13 gagné de 10 (Q4 +20). Levier Normal sur Scholten : sans effet protecteur visible (1 match) ; levier Boyer : Q2 −1 contre −8 en J12, mais Boyer hors Q2 et Q2 sans junior prouvé non vérifié. Voir brief `2026-11-30-match-eindhoven.md`
-- **C-178** : déjà jugé, repris tel quel. Statut : **appliqué** (2026-11-30, J13) : Bonnet `offensive_focus_tier` 3 (écran 4), `shot_tier` 4 (écran 5) ; verdict critère : Bonnet FG% 47,4 (9/19) ≥ 45 % donc pas marqué ; part des tirs 23,2 % (19 sur 82), en hausse et non en baisse (17,5 % en saison) : ni « levier juste » ni « levier inutile » au sens strict ; Fournier 3/9 = 33,3 % < 35 % (critère « cible » atteint, n = 9), Richard 3/8 = 37,5 % (non) Effet : Bonnet 29 pts, 6/15 à 3 pts, +14 ; focus adverse reçu inconnu, rien déduit. Statut : **inconclusif, sans effet visible** (1 match ; le marquage de Bonnet n'a pas eu lieu d'après le FG%, le levier n'a donc pas été testé). Fournier 7 pts : signal faible. Voir brief `2026-11-30-match-eindhoven.md`
-- Autres conseils ouverts, qui ne visent pas ce match : 125.
+## 6. Contrôle des conseils (`outputs/basketvibe/conseils.yaml`, critères machine)
+- **C-174** : **non conforme** — Ligue J13 Eindhoven Wizards (30/11) : Intense (écran 4) sur Huisman seul, zone Perimeter (28,4 % des tirs en J2, 21 tirs à 3 pts sur 25, 34 pts en Normal) ; Nor…
+  - focus saisi sur Huisman = intense (attendu = intense) : oui
+  - Huisman : pts/36 du match − pts/36 de saison : donnée manquante (attendu < 0)
+  - points de Huisman = 0 (attendu < 25) : oui
+  - joueurs au-delà de 36 min = 1 (attendu = 0) : non
+  - Bourdon min saisies et jouées = 24 (attendu = 24) : oui
+- **C-177** : **non conforme** — Ligue J13 Eindhoven (30/11 20:00, verrou 19:45) : (1) **Light (2) → Normal (3) sur de Groot et Scholten** (J2 : 4,5 % et 3,4 % des tirs, mais de Groot 11 pts en…
+  - focus saisi sur de Groot = normal (attendu = normal) : oui
+  - focus saisi sur Scholten = normal (attendu = normal) : oui
+  - marge Q2 = −1 (attendu > −5) : oui
+  - Boyer min saisies et jouées = 0 (attendu ≤ 12) : oui
+  - Bourdon min saisies et jouées = 24 (attendu = 24) : oui
+  - points de Scholten = 16 (attendu ≤ 15) : non
+  - points de de Groot = 4 (attendu ≤ 15) : oui
+- **C-178** : **non testé** — Ligue J13 Eindhoven (2e, manager actif) : **Bonnet Off. focus 5 → 4**, Tir 5 gardé, Lefebvre et Gimenez 4 : attaque répartie sur trois joueurs parce qu'un marqu…
+  - critère à écrire
+- Autres conseils ouverts, qui ne visent pas ce match : 126.
 
 ## 7. Pistes (règles `rapport_match.pistes`, 3 au plus)
 1. Gimenez a joué 48 min (> 36) : plafond 36 au prochain match officiel — n = 930 équipes-matchs / 465 matchs (−2,62 pts de marge par joueur au-delà de 36 min) ; source : docs/etudes/2026-12-02-match-engine.md ; manuel M§5.7.

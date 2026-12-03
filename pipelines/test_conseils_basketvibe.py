@@ -1,0 +1,111 @@
+"""Tests de pipelines/conseils_basketvibe.py (étape 1d-i bis) : format, numérotation, enregistrement idempotent, types a à e, reprise.
+
+  python -I pipelines/test_conseils_basketvibe.py
+"""
+import copy
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import conseils_basketvibe as cs  # noqa: E402
+
+FIX = ICI / "jeu_essai" / "rapport_match"
+CLES = {"id", "date", "match", "reglage", "critere", "statut", "verdict"}
+CLES_CRIT = {"type", "mesure", "vue", "comparaison", "seuil", "fenetre"}
+
+
+def cas_fichier():
+    tous = cs.charger()
+    yield "conseils.yaml : champs du format", all(CLES <= set(c) for c in tous)
+    yield "statuts permis", all(c["statut"] in cs.STATUTS for c in tous)
+    yield "critère machine : champs du format", all(CLES_CRIT <= set(k) for c in tous if isinstance(c["critere"], list) for k in c["critere"])
+    yield "sinon « à écrire »", all(c["critere"] == "à écrire" for c in tous if not isinstance(c["critere"], list))
+    ids = [c["id"] for c in tous]
+    yield "ids uniques", len(ids) == len(set(ids))
+    yield "repris : C-149, C-174, C-177, C-178, C-180, C-182", {"C-149", "C-174", "C-177", "C-178", "C-180", "C-182"} <= set(ids)
+    yield "learnings.md non réécrit (C-186 toujours présent)", "| C-186 |" in cs.JOURNAL.read_text(encoding="utf-8")
+
+
+def cas_numerotation():
+    yield "après le plus grand C-nnn de learnings.md", cs.prochain_id([], "| C-186 | x\n| C-128b |") == "C-187"
+    yield "après le plus grand de conseils.yaml", cs.prochain_id([{"id": "C-190"}], "| C-186 |") == "C-191"
+
+
+def cas_enregistrer():
+    with tempfile.TemporaryDirectory() as t:
+        f, j = Path(t) / "c.yaml", Path(t) / "l.md"
+        j.write_text("| C-186 | x |\n", encoding="utf-8")
+        m = {"competition": "ligue", "jour": "2026-12-05", "adversaire": "X", "journee": 15}
+        b = [{"match": m, "reglage": "Intense sur A", "critere": cs.crit_intense("A")}]
+        ids = cs.enregistrer(b, "2026-12-03", "fiche_ligue", f, j)
+        yield "premier id C-187", ids == ["C-187"]
+        yield "même fiche régénérée : pas de doublon", cs.enregistrer(copy.deepcopy(b), "2026-12-03", "fiche_ligue", f, j) == ["C-187"]
+        b2 = [{"match": m, "reglage": "Intense sur B", "critere": cs.crit_intense("B")}]
+        ids2 = cs.enregistrer(b2, "2026-12-04", "fiche_ligue", f, j)
+        tous = cs.charger(f)
+        vieux = next(c for c in tous if c["id"] == "C-187")
+        yield "fiche changée : nouveau conseil, l'ancien « non testé » (remplacé)", ids2 == ["C-188"] and vieux["statut"] == "non testé" \
+            and "remplacé par C-188" in vieux["detail"][0]
+
+
+def cas_types():
+    d = json.loads((FIX / "povoa-riptide-02-12.json").read_text(encoding="utf-8"))
+    mon = next(a for a in d["adverses"] if a["name"].endswith("Monteiro"))
+    att = round(36 * mon["pts"] / mon["min"] - mon["pts36_saison"], 1)
+    yield "a : pts/36 match − saison", cs.mesurer(cs.crit_intense("Monteiro")[1], d)[0] == att
+    yield "b : marge Q4 = −4", cs.evaluer(cs.crit_quart(4, -3), d)[0] is False
+    yield "c : minutes max (tous)", cs.evaluer(cs.crit_minutes_max(), d)[0] is True
+    k = cs.crit("d", "part de tirs", "silver", "<", 100, joueur="Monteiro")
+    yield "d : part de tirs", cs.evaluer(k, d)[0] is True
+    yield "e : focus saisi", cs.evaluer(cs._foc("Monteiro", "intense"), d)[0] is True
+    x = copy.deepcopy(d)
+    for j in x["joueurs"]:
+        j["defense_tier"] = 2.0
+    k = cs.crit("e", "agressivité", "gold.bv_match_player_lines.defense_tier", "=", 2, champ="defense_tier", joueur="tous")
+    yield "e : defense_tier uniforme", cs.evaluer(k, x)[0] is True
+    next(j for j in x["joueurs"] if float(j["min"] or 0) > 0)["defense_tier"] = 4.0
+    yield "e : defense_tier mixte = non", cs.evaluer(k, x)[0] is False
+    yield "critère à écrire : non testé", cs.juger({"critere": "à écrire"}, d) == ("non testé", ["critère à écrire"])
+
+
+def cas_generateurs():
+    import fiche_amical_basketvibe as fa
+    import fiche_ligue_basketvibe as fl
+    c = fl.charger_config()
+    d = json.loads((ICI / "jeu_essai" / "fiche_ligue" / "povoa-riptide-02-12-2026-12-01-1917.json").read_text(encoding="utf-8"))
+    cinq, _, jeunes = fl.plan(d, c)
+    b = fl.conseils_fiche(d, c, cinq, jeunes)
+    yield "ligue : un conseil Intense (types e et a) sur la cible de la fiche", b[0]["reglage"].startswith("Intense (4) sur Monteiro") \
+        and [k["type"] for k in b[0]["critere"]] == ["e", "a"]
+    yield "ligue : un conseil par quart de jeunes (type b ≥ −3, minutes type e)", [x["critere"][0]["quart"] for x in b[1:]] == [2, 3] \
+        and all(x["critere"][0]["seuil"] == -3 and x["critere"][1]["type"] == "e" for x in b[1:])
+    yield "ligue : match visé", b[0]["match"] == {"competition": "ligue", "jour": "2026-12-02", "adversaire": d["match"]["opponent"],
+                                                  "journee": d["match"]["round_no"]}
+    yield "ligue : fonction pure", fl.conseils_fiche(copy.deepcopy(d), c, cinq, jeunes) == b
+    ca = fa.charger_config()
+    a = json.loads((ICI / "jeu_essai" / "fiche_amical" / "benyo-30-11-1155.json").read_text(encoding="utf-8"))
+    t = fa.test_du_match(a)
+    x = fa.conseils_fiche(a, ca, t, fa.reglages(t, ca["fiche"]))
+    yield "amical : test → agressivité saisie (e) et minutes max (c)", len(x) == 1 and [k["type"] for k in x[0]["critere"]] == ["e", "c"]
+    reg = dict(fa.reglages(t, ca["fiche"]), zone="Rim")
+    yield "amical : zone hors neutre → critère zone", [k.get("champ") for k in fa.conseils_fiche(a, ca, t, reg)[0]["critere"]][1] == "zone"
+    yield "amical : aucun test → aucun conseil", fa.conseils_fiche(a, ca, None, reg) == []
+
+
+def main():
+    ok = ko = 0
+    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs):
+        for nom, res in gen():
+            ok, ko = ok + bool(res), ko + (not res)
+            if not res:
+                print("ÉCHEC", nom)
+    print(f"{ok}/{ok + ko}")
+    return 1 if ko else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
