@@ -351,3 +351,63 @@ fiche_ligue:
   focus_neutre: 3
   zone_neutre: Perimeter
   zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }
+
+# ---- Rapport d'après-match (étape 1d-i, 03/12/2026) -------------------------------------------------------------------------
+# Lu par pipelines/rapport_match_basketvibe.py ; l'agent match n'écrit plus de chiffres. Modèles : briefs 2026-11-30-match-eindhoven.md
+# (J13) et 2026-11-30-match.md (J12), jugés bons par l'utilisateur.
+rapport_match:
+  competitions: { ligue: league, coupe: cup }
+  # Facteurs comparés aux moyennes de nos victoires et défaites (gold.bv_match_factors_by_result, même compétition).
+  # Différentiel = nous − adversaire (pertes : adversaire − nous, plus c'est haut mieux c'est).
+  facteurs:
+    - { cle: efg_pct,  nom: "eFG %",   sens: 1 }
+    - { cle: tov_pct,  nom: "pertes %", sens: -1 }
+    - { cle: oreb_pct, nom: "OREB %",  sens: 1 }
+    - { cle: ft_rate,  nom: "FT rate", sens: 1 }
+    - { cle: fg3_pct,  nom: "3 pts %", sens: 1 }
+  # Facteur principal : plus grand écart (en points) entre le différentiel du match et le différentiel moyen des matchs de même
+  # résultat, dans le sens du résultat (victoire : au-dessus ; défaite : en dessous). Règle de lecture, pas une cause prouvée.
+  joueurs:
+    minutes_min_classement: 12        # meilleurs et plus faibles : éval/min parmi les joueurs à 12 min ou plus (un quart)
+    meilleurs: 2
+    plus_faibles: 1
+  minutes_max:                        # même seuil que tactique.minutes_max
+    valeur: 36
+    acquis: "+1 joueur au-delà de 36 min : −2,62 pts de marge [IC 95 % −3,63 ; −1,58] à force égale, v4 ligue"
+    n: "930 équipes-matchs / 465 matchs"
+    source: docs/etudes/2026-12-02-match-engine.md
+  # Pistes : au plus 3, dans cet ordre, produites seulement par ces règles ; aucune phrase libre (sinon « aucune piste »).
+  pistes_max: 3
+  pistes:
+    - id: au_dela_36
+      texte: "{joueur} a joué {min} min (> 36) : plafond 36 au prochain match officiel"
+      n: "930 équipes-matchs / 465 matchs (−2,62 pts de marge par joueur au-delà de 36 min)"
+      source: "docs/etudes/2026-12-02-match-engine.md ; manuel M§5.7"
+    - id: light_gros_volume
+      gros_volumes: 2                 # les 2 plus grosses parts de tirs du match (tactique.light.plus_gros_volumes)
+      texte: "Light sur {joueur} ({part} % des tirs, rang {rang} du match) : Normal au moins contre ce joueur"
+      n: "2 matchs (L-033, L-043)"
+      source: "manuel M§6.6.5 (Light seulement sur les peu utilisés) ; learnings L-033, L-043"
+    - id: intense_absent
+      texte: "Intense sur {joueur}, qui n'a pas joué : l'Intense n'a porté sur personne"
+      n: "1 match (L-043 : Molina 0 min en J12)"
+      source: "learnings L-043 (la Preview ne dit pas qui joue)"
+  # Contrôle des conseils (learnings.md) : un conseil est lié au match si son critère cite « (J<journée>) », « ligue <jour> »
+  # ou « league, <jour> », ou s'il a une entrée ci-dessous pour ce match. Statut autre que « ouvert » ou effet constaté rempli
+  # = déjà jugé : repris tel quel. Critère lisible par machine = entrée ci-dessous ; sinon « critère à écrire ». Contrôles :
+  #   minutes {joueur, op, valeur} (absent de la feuille = 0) · over_36 {op, valeur} (nombre de joueurs) ·
+  #   quart {quart, op, valeur} · somme_quarts {quarts, op, valeur} · focus {joueur, valeur} · points_adverse {joueur, op, valeur}
+  # Verdict : conforme si tous les contrôles tiennent, non conforme sinon ; non testé si une donnée manque ; « faux si » vrai = signalé.
+  criteres:
+    C-182:
+      match: { competition: ligue, journee: 14 }
+      controles:
+        - { quoi: minutes, joueur: Gimenez, op: "=", valeur: 0 }
+        - { quoi: minutes, joueur: Legrand, op: "=", valeur: 36 }
+        - { quoi: minutes, joueur: Boyer, op: "=", valeur: 12 }
+        - { quoi: minutes, joueur: Bourdon, op: "=", valeur: 24 }
+        - { quoi: over_36, op: "=", valeur: 0 }
+        - { quoi: quart, quart: 1, op: ">=", valeur: -3 }
+        - { quoi: quart, quart: 4, op: ">=", valeur: -3 }
+      faux_si:
+        - { quoi: somme_quarts, quarts: [1, 4], op: "<=", valeur: -10 }
