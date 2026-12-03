@@ -337,18 +337,21 @@ def lire_fiche_entrainement(base, jour: dt.date):
 
 
 def lire_conseils(base, jour: dt.date) -> list[dict]:
-    """Conseils « ouvert » de learnings.md dont la dernière date du critère est aujourd'hui ou demain."""
-    f = Path(base) / "learnings.md"
+    """Conseils « ouvert » de conseils.yaml (étape 1d-ii, 03/12 : learnings.md gelé) dont l'échéance tombe aujourd'hui ou demain.
+    Échéance = champ `echeance` (entraînement, conseils d'agent) ou, à défaut, jour du match visé."""
+    import yaml
+    f = Path(base) / "conseils.yaml"
     if not f.exists():
         return []
     res = []
-    for l in f.read_text(encoding="utf-8").splitlines():
-        if not re.match(r"\| C-\d+", l):
+    for c in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("conseils") or []:
+        if c.get("statut") != "ouvert":
             continue
-        c = [x.strip() for x in l.strip().strip("|").split("|")]
-        if len(c) < 5 or not c[4].lower().startswith("ouvert"):
+        e = c.get("echeance") or (c.get("match") or {}).get("jour")
+        try:
+            e = dt.date.fromisoformat(str(e)[:10]) if e else None
+        except ValueError:
             continue
-        dates = [_jm(jour, j, m) for j, m in DATE_JM.findall(c[3]) if 1 <= int(m) <= 12 and 1 <= int(j) <= 31]
-        if dates and jour <= max(dates) <= jour + dt.timedelta(days=1):
-            res.append({"id": c[0], "conseil": _nettoie(c[2]), "echeance": max(dates)})
+        if e and jour <= e <= jour + dt.timedelta(days=1):
+            res.append({"id": c["id"], "conseil": _nettoie(str(c.get("reglage") or "")), "echeance": e})
     return res

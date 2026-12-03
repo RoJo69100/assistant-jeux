@@ -3,6 +3,10 @@
   python -I pipelines/conseils_basketvibe.py --reprendre     reprise des conseils ouverts de learnings.md (une seule fois)
   python -I pipelines/conseils_basketvibe.py --ouverts       liste des conseils ouverts
   python -I pipelines/conseils_basketvibe.py --clore         clôture sans verdict des ouverts sans critère de plus de 14 jours
+  python -I pipelines/conseils_basketvibe.py ajouter --source <agent> --reglage "<texte>" (--critere '<JSON : liste de critères>'
+         | --critere-a-ecrire "<motif>") [--echeance AAAA-MM-JJ] [--match ligue,AAAA-MM-JJ,adversaire]
+      seule voie d'écriture d'un conseil pour les agents (étape 1d-ii, 03/12 : learnings.md gelé) ; refuse un conseil sans critère
+      machine valide ni « critère à écrire » motivé (code 1).
 
 Un conseil : id (C-nnn), date, match visé {competition (ligue/coupe/amical), jour, adversaire, journee}, reglage (texte),
 critere (liste de critères machine, ou « à écrire »), statut (ouvert / conforme / non conforme / non testé / clos sans verdict,
@@ -14,6 +18,8 @@ Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètre
   c  minutes maximales (`joueur`, ou « tous » = nombre de joueurs `over_36`)
   d  part de tirs d'un joueur adverse (FGA / FGA de l'équipe, %)
   e  conformité de la saisie : `champ` focus (joueur adverse), minutes ou defense_tier (nos joueurs ; « tous » = ceux qui ont joué)
+  g  gain d'entraînement : |gain mesuré − `attendu`| de `joueur` sur `competence`, `semaine` (gold.bv_training_gains_exact) ≤ seuil
+     (étape 1d-ii ; écrit et jugé par rapport_entrainement_basketvibe.py au cycle suivant ; `echeance` = jour du traitement)
 Jugement : juger() pure, sur les données du rapport (rapport_match_basketvibe.lire_donnees). Numérotation : continue après le plus
 grand C-nnn de learnings.md et de conseils.yaml.
 
@@ -135,7 +141,13 @@ def _nom(liste, nom):
 
 def mesurer(k: dict, d: dict):
     """(valeur, libellé) d'un critère sur les données du rapport ; valeur None = donnée manquante."""
-    t, q = k["type"], d["match"].get("quarter_margins") or []
+    t, q = k["type"], (d.get("match") or {}).get("quarter_margins") or []
+    if t == "g":
+        g = next((x for x in d.get("gains") or [] if str(x["week"])[:10] == str(k["semaine"])[:10] and x["skill"] == k["competence"]
+                  and (x["name"] == k["joueur"] or x["name"].endswith(" " + k["joueur"]))), None)
+        att = f"{float(k['attendu']):g}".replace(".", ",")
+        return (None if g is None or g.get("gain") is None else round(abs(float(g["gain"]) - float(k["attendu"])), 3)), \
+            f"{k['joueur']} {k['competence']} semaine {str(k['semaine'])[:10]} : |gain − {att}|"
     if t == "a":
         a = _nom(d["adverses"], k["joueur"])
         if a is None or not a.get("min") or a.get("pts36_saison") is None:
@@ -320,7 +332,91 @@ def reprendre(texte: str) -> list:
     return res
 
 
+# ---- Ajout par un agent (étape 1d-ii, 03/12) ------------------------------------------------------------------------------------
+
+CLES_CRITERE = ("type", "mesure", "vue", "comparaison", "seuil")
+TYPES = ("a", "b", "c", "d", "e", "g", "points")
+MOTIF_MIN = 15  # caractères : « critère à écrire » sans vraie raison refusé
+
+
+def refus_conseil(reglage: str, critere, motif: str = None) -> list:
+    """Raisons de refus d'un conseil (liste vide = accepté). critere : liste de critères machine, ou None avec `motif`."""
+    r = []
+    if not (reglage or "").strip():
+        r.append("réglage vide")
+    if critere is None:
+        if len((motif or "").strip()) < MOTIF_MIN:
+            r.append(f"ni critère machine ni « critère à écrire » motivé (motif d'au moins {MOTIF_MIN} caractères)")
+        return r
+    if not isinstance(critere, list) or not critere:
+        return r + ["critère : liste non vide de critères machine attendue"]
+    for i, k in enumerate(critere, 1):
+        if not isinstance(k, dict):
+            r.append(f"critère {i} : objet attendu")
+            continue
+        manque = [c for c in CLES_CRITERE if c not in k]
+        if manque:
+            r.append(f"critère {i} : clé(s) manquante(s) {', '.join(manque)}")
+        if k.get("type") not in TYPES:
+            r.append(f"critère {i} : type « {k.get('type')} » inconnu ({', '.join(TYPES)})")
+        if k.get("comparaison") not in OPS:
+            r.append(f"critère {i} : comparaison « {k.get('comparaison')} » inconnue ({', '.join(OPS)})")
+    return r
+
+
+def ajouter(reglage: str, critere, source: str, date: str, motif: str = None, echeance: str = None, match: dict = None,
+            fichier=FICHIER, journal=JOURNAL) -> str:
+    """Ajoute un conseil ouvert et renvoie son id ; ValueError si refus_conseil n'est pas vide."""
+    r = refus_conseil(reglage, critere, motif)
+    if r:
+        raise ValueError(" ; ".join(r))
+    tous = charger(fichier)
+    jt = Path(journal).read_text(encoding="utf-8") if Path(journal).exists() else ""
+    c = {"id": prochain_id(tous, jt), "date": date, "match": match, "reglage": reglage.strip(),
+         "critere": critere if critere is not None else "à écrire", "statut": "ouvert", "verdict": None, "detail": [],
+         "source": source}
+    if critere is None:
+        c["motif_critere"] = motif.strip()
+    if echeance:
+        c["echeance"] = str(echeance)[:10]
+    tous.append(c)
+    ecrire(tous, fichier)
+    return c["id"]
+
+
+def main_ajouter(argv, fichier=FICHIER) -> int:
+    import json
+    opt = lambda k: argv[argv.index(k) + 1] if k in argv and argv.index(k) + 1 < len(argv) else None  # noqa: E731
+    try:
+        critere = json.loads(opt("--critere")) if opt("--critere") else None
+    except json.JSONDecodeError as x:
+        print(f"CONSEIL REFUSÉ : --critere n'est pas du JSON ({x})")
+        return 1
+    if critere is not None and opt("--critere-a-ecrire"):
+        print("CONSEIL REFUSÉ : --critere et --critere-a-ecrire s'excluent")
+        return 1
+    match = None
+    if opt("--match"):
+        p = [x.strip() for x in opt("--match").split(",")]
+        match = {"competition": p[0], "jour": p[1] if len(p) > 1 else None, "adversaire": p[2] if len(p) > 2 else None,
+                 "journee": None}
+    if not opt("--source"):
+        print("CONSEIL REFUSÉ : --source manquante (nom de l'agent)")
+        return 1
+    from heure_paris import paris
+    try:
+        cid = ajouter(opt("--reglage") or "", critere, f"agent {opt('--source')}", paris().strftime("%Y-%m-%d"),
+                      motif=opt("--critere-a-ecrire"), echeance=opt("--echeance"), match=match, fichier=fichier)
+    except ValueError as x:
+        print(f"CONSEIL REFUSÉ : {x}")
+        return 1
+    print(f"{cid} ajouté à {Path(fichier).name}")
+    return 0
+
+
 def main(argv) -> int:
+    if argv[:1] == ["ajouter"]:
+        return main_ajouter(argv[1:])
     if "--reprendre" in argv:
         if FICHIER.exists():
             print(f"{FICHIER.relative_to(RACINE)} existe déjà : reprise non refaite")

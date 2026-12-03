@@ -626,7 +626,7 @@ def cas_agents():
     jour = dt.date(2026, 11, 17)
     agents_repo = {f.stem for f in (ICI.parent / ".claude" / "agents").glob("*.md")}
     table = CFG["agents"]
-    yield "agents : la table n'utilise que des agents du dépôt (.claude/agents)", all(r["agent"] in agents_repo for r in table if r.get("agent"))
+    yield "agents : la table n'utilise que des agents du dépôt (.claude/agents)", all(r["agent"] in agents_repo | set(CFG.get("agents_par_le_code", [])) for r in table if r.get("agent"))  # 03/12 : générés par le code
     with tempfile.TemporaryDirectory() as tmp:
         for r in table:
             l = ligne_etat(r["type"], r["prochain"], r.get("genre") or "ligue")

@@ -28,8 +28,8 @@ Refonte en cours (v3) : `docs/refonte-v3/plan.md`, journal `docs/refonte-v3/jour
 - Prompt d'exécution : plafond d'appels d'outil donné par l'utilisateur, sessions d'exécution en `/model sonnet` et `/effort medium`, Opus et extra-high pour la conception.
 
 ## Agents (en attendant l'orchestrateur, phase 5 du plan)
-- Types propres dans `.claude/agents/` (match, tactique, entrainement, academie, transferts, veille, analyste, police, data-scientist) ; jamais `general-purpose`. Donner le jeu et la règle d'horizon dans chaque demande.
-- Un agent ne tourne que si un export plus récent que son brief est arrivé. 3 agents d'analyse au plus par passage, 20 par semaine (hors `analyste`, `police` et `tactique`) ; j'annonce le nombre avant de lancer.
+- Types propres dans `.claude/agents/` (match, academie, transferts, veille, analyste, police, data-scientist) ; jamais `general-purpose`. Donner le jeu et la règle d'horizon dans chaque demande. `tactique` et `entrainement` archivés le 03/12 (`docs/refonte-v3/archive/agents/`) : fiches et rapport d entraînement BasketVibe générés par le code.
+- Un agent ne tourne que si un export plus récent que son brief est arrivé. 3 agents d'analyse au plus par passage, 20 par semaine (hors `analyste` et `police`) ; j'annonce le nombre avant de lancer.
 - `police` seulement pour un gros transfert (inviolable 6) ; une défaite de ligue ou de coupe en base lance `analyste`, jamais un amical (arbitrage 15).
 - `data-scientist` (Opus) : à la demande, ou par le passage du lundi quand un déclencheur est atteint (`pipelines/me_veille.py`, règle du 02/12) ; 1 lancement par jour au plus, hors du plafond de 3 agents d'analyse par passage.
 - Agents d'analyse en medium + Sonnet : je demande `/effort medium` si la session n'y est pas.

@@ -1323,7 +1323,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
 
     # 3. Conseils arrivant à échéance
     for c in S.get("conseils", []):
-        ajoute(None, 3, ECHEANCE_CONSEIL.format(id=c["id"], jj=f"{c['echeance']:%d/%m}"), propre(c["conseil"]), "learnings.md")
+        ajoute(None, 3, ECHEANCE_CONSEIL.format(id=c["id"], jj=f"{c['echeance']:%d/%m}"), propre(c["conseil"]), "conseils.yaml")
 
     # 4. Agenda (aujourd'hui, et demain avant 10:00 après 18:00) : ce que les briefs ne couvrent pas déjà
     m = manque(donnees, erreurs, "gold.bv_agenda", "Équipe (aperçu, joueurs)")
