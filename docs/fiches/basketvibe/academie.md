@@ -35,7 +35,7 @@ Pour chacun : poste et taille (taille de recrutement à 16 ans [M§5.2] et crois
 Garder, baisser ou monter (0 à 100 000), avec la projection de jauge, le coût sur 8 semaines, la date à laquelle la jauge atteint 90 %, et le moment où signer. À sauvegarder **avant le jeudi 09:00** [M§4.2].
 
 ### 3. Conseils suivis
-Ajoute chaque décision conseillée dans la section Conseils de `outputs/basketvibe/learnings.md` (ID `C-nnn`, critère vérifiable : `silver.bv_academy_weekly`, nouveau junior dans `gold.bv_roster_now`).
+Écris chaque décision conseillée par `python -I pipelines/conseils_basketvibe.py ajouter` (learnings.md gelé le 03/12 ; critère machine : `silver.bv_academy_weekly`, nouveau junior dans `gold.bv_roster_now`).
 
 ## Sortie propre au jeu
 - En tête du brief : la **décision** pour chaque prospect et l'**investissement**, avec la date limite.

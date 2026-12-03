@@ -46,7 +46,7 @@ Classe mes joueurs : **vendre maintenant**, **vendre en fin de saison**, **garde
 **Moment** : la vente dure environ 2 jours et ne s'annule pas ; garder 9 joueurs disponibles ; la taxe est de 5 % [M§11.1]. Tiens compte du calendrier (matchs à jouer, maintien) et de la fin de saison (salaires recalculés, +1 an [skill saison]).
 
 ### 3. Conseils suivis
-Ajoute chaque achat ou vente conseillé dans la section Conseils de `outputs/basketvibe/learnings.md` (ID `C-nnn`, critère vérifiable : joueur présent ou absent de `gold.bv_roster_now`, `on_transfer_list`).
+Écris chaque achat ou vente conseillé par `python -I pipelines/conseils_basketvibe.py ajouter` (learnings.md gelé le 03/12 ; critère machine : joueur présent ou absent de `gold.bv_roster_now`, `on_transfer_list`).
 
 ## Sortie propre au jeu
 - En tête du brief : les **actions à faire** (enchère, montant maximum, heure limite ; mise en vente, prix de départ).
