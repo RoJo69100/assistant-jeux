@@ -157,7 +157,7 @@ def h4():
     yield "H4 : un joueur hors poste déclenche la tactique", any("hors poste" in m for m in plan(d3)["motifs"])
     ancien = hn.charger_conseils  # 03/12 : les tests sont des conseils de outputs/hockeynation/conseils.yaml (échéance en matchs)
     vrais = ancien()
-    hn.charger_conseils = lambda: [dict(c, echeance=dict(c["echeance"], matchs=4)) if c["id"] == "C-064" else c for c in vrais]
+    hn.charger_conseils = lambda: [dict(c, statut="ouvert", echeance=dict(c["echeance"], matchs=4)) if c["id"] == "C-064" else c for c in vrais]
     try:
         yield "H4 : un conseil arrivé à échéance déclenche la tactique", any("conseil arrivé à échéance : C-064" in m for m in plan(charger())["motifs"])
         for statut in ("conforme", "non conforme", "réglage modifié", "clos sans verdict"):  # 03/12 : jugé ou clos = plus de tactique
