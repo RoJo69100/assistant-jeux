@@ -3,67 +3,56 @@
   {
    "export": "2026-12-01T19:07",
    "nom": "Freitas",
-   "part_tirs": 2.2,
    "poste": "PG"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Mendes",
-   "part_tirs": 5.5,
    "poste": "PG"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Monteiro",
-   "part_tirs": 16.5,
    "poste": "SG"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Castro",
-   "part_tirs": 23.1,
    "poste": "SF"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Fonseca",
-   "part_tirs": 14.3,
    "poste": "SF"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Bucci",
-   "part_tirs": 16.5,
    "poste": "PF"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Moura",
-   "part_tirs": 5.5,
    "poste": "PF"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Ramos",
-   "part_tirs": 1.1,
    "poste": "PF"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Almeida",
-   "part_tirs": 4.4,
    "poste": "C"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Henriques",
-   "part_tirs": 2.2,
    "poste": "C"
   },
   {
    "export": "2026-12-01T19:07",
    "nom": "Machado",
-   "part_tirs": 8.8,
    "poste": "C"
   }
  ],
@@ -508,5 +497,239 @@
    "page": null
   }
  ],
- "roster_capture": "2026-11-30T22:33:58.052"
+ "roster_capture": "2026-11-30T22:33:58.052",
+ "tirs": [
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "António Henriques": 2.0,
+    "Bruno Freitas": 2.0,
+    "Diogo Fonseca": 13.0,
+    "Eduardo Castro": 21.0,
+    "Fabrizio Bucci": 15.0,
+    "Henrique Machado": 8.0,
+    "Hélder Almeida": 4.0,
+    "João Mendes": 5.0,
+    "Rodrigo Moura": 5.0,
+    "Rui Monteiro": 15.0,
+    "Tomás Ramos": 1.0
+   },
+   "jour": "2026-11-30"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "António Henriques": 7.0,
+    "Bruno Freitas": 2.0,
+    "Diogo Fonseca": 10.0,
+    "Eduardo Castro": 12.0,
+    "Fabrizio Bucci": 3.0,
+    "Henrique Machado": 9.0,
+    "Hélder Almeida": 4.0,
+    "João Mendes": 3.0,
+    "Rodrigo Moura": 8.0,
+    "Rui Monteiro": 18.0,
+    "Tomás Ramos": 6.0
+   },
+   "jour": "2026-11-28"
+  },
+  {
+   "contre": "BC Gelrode",
+   "fga": {
+    "António Henriques": 11.0,
+    "Bruno Freitas": 0.0,
+    "Diogo Fonseca": 12.0,
+    "Eduardo Castro": 13.0,
+    "Fabrizio Bucci": 8.0,
+    "Henrique Machado": 8.0,
+    "Hélder Almeida": 10.0,
+    "João Mendes": 3.0,
+    "Rodrigo Moura": 5.0,
+    "Rui Monteiro": 16.0,
+    "Tomás Ramos": 0.0
+   },
+   "jour": "2026-11-25"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "António Henriques": 1.0,
+    "Bruno Freitas": 3.0,
+    "Diogo Fonseca": 6.0,
+    "Eduardo Castro": 7.0,
+    "Fabrizio Bucci": 12.0,
+    "Henrique Machado": 3.0,
+    "Hélder Almeida": 15.0,
+    "João Mendes": 1.0,
+    "Rodrigo Moura": 12.0,
+    "Rui Monteiro": 12.0,
+    "Tomás Ramos": 10.0
+   },
+   "jour": "2026-11-23"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "António Henriques": 9.0,
+    "Bruno Freitas": 3.0,
+    "Diogo Fonseca": 13.0,
+    "Eduardo Castro": 13.0,
+    "Fabrizio Bucci": 6.0,
+    "Henrique Machado": 7.0,
+    "Hélder Almeida": 3.0,
+    "João Mendes": 6.0,
+    "Rodrigo Moura": 12.0,
+    "Rui Monteiro": 11.0,
+    "Tomás Ramos": 5.0
+   },
+   "jour": "2026-11-21"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "António Henriques": 8.0,
+    "Bruno Freitas": 1.0,
+    "Diogo Fonseca": 6.0,
+    "Eduardo Castro": 18.0,
+    "Fabrizio Bucci": 7.0,
+    "Henrique Machado": 6.0,
+    "Hélder Almeida": 6.0,
+    "João Mendes": 4.0,
+    "Rodrigo Moura": 8.0,
+    "Rui Monteiro": 13.0,
+    "Tomás Ramos": 10.0
+   },
+   "jour": "2026-11-18"
+  },
+  {
+   "contre": "Eindhoven Wizards",
+   "fga": {
+    "António Henriques": 5.0,
+    "Bruno Freitas": 5.0,
+    "Diogo Fonseca": 8.0,
+    "Eduardo Castro": 15.0,
+    "Fabrizio Bucci": 10.0,
+    "Hélder Almeida": 8.0,
+    "João Mendes": 9.0,
+    "Rodrigo Moura": 8.0,
+    "Rui Monteiro": 13.0,
+    "Tomás Ramos": 8.0
+   },
+   "jour": "2026-11-16"
+  },
+  {
+   "contre": "Budapest Deers",
+   "fga": {
+    "António Henriques": 7.0,
+    "Bruno Freitas": 2.0,
+    "Diogo Fonseca": 12.0,
+    "Eduardo Castro": 11.0,
+    "Fabrizio Bucci": 6.0,
+    "Henrique Machado": 5.0,
+    "Hélder Almeida": 6.0,
+    "João Mendes": 3.0,
+    "Rodrigo Moura": 7.0,
+    "Rui Monteiro": 14.0,
+    "Tomás Ramos": 6.0
+   },
+   "jour": "2026-11-15"
+  },
+  {
+   "contre": "Chara legends",
+   "fga": {
+    "António Henriques": 9.0,
+    "Bruno Freitas": 3.0,
+    "Diogo Fonseca": 13.0,
+    "Eduardo Castro": 9.0,
+    "Fabrizio Bucci": 8.0,
+    "Henrique Machado": 9.0,
+    "Hélder Almeida": 7.0,
+    "João Mendes": 6.0,
+    "Rodrigo Moura": 12.0,
+    "Rui Monteiro": 10.0,
+    "Tomás Ramos": 9.0
+   },
+   "jour": "2026-11-14"
+  },
+  {
+   "contre": "Žirmūnai",
+   "fga": {
+    "António Henriques": 4.0,
+    "Bruno Freitas": 3.0,
+    "Diogo Fonseca": 9.0,
+    "Eduardo Castro": 16.0,
+    "Fabrizio Bucci": 7.0,
+    "Hélder Almeida": 5.0,
+    "João Mendes": 6.0,
+    "Rodrigo Moura": 2.0,
+    "Rui Monteiro": 16.0,
+    "Tomás Ramos": 7.0
+   },
+   "jour": "2026-11-11"
+  },
+  {
+   "contre": "Wrzos Zmigrod",
+   "fga": {
+    "António Henriques": 4.0,
+    "Bruno Freitas": 1.0,
+    "Diogo Fonseca": 11.0,
+    "Eduardo Castro": 20.0,
+    "Fabrizio Bucci": 8.0,
+    "Hélder Almeida": 4.0,
+    "João Mendes": 4.0,
+    "Rodrigo Moura": 6.0,
+    "Rui Monteiro": 17.0,
+    "Tomás Ramos": 10.0
+   },
+   "jour": "2026-11-09"
+  },
+  {
+   "contre": "Chomelix Cow",
+   "fga": {
+    "António Henriques": 6.0,
+    "Bruno Freitas": 4.0,
+    "Diogo Fonseca": 9.0,
+    "Eduardo Castro": 16.0,
+    "Fabrizio Bucci": 8.0,
+    "Hélder Almeida": 8.0,
+    "João Mendes": 4.0,
+    "Rodrigo Moura": 8.0,
+    "Rui Monteiro": 18.0,
+    "Tomás Ramos": 3.0
+   },
+   "jour": "2026-11-07"
+  },
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "António Henriques": 9.0,
+    "Bruno Freitas": 2.0,
+    "Diogo Fonseca": 9.0,
+    "Eduardo Castro": 11.0,
+    "Fabrizio Bucci": 8.0,
+    "Hélder Almeida": 9.0,
+    "João Mendes": 8.0,
+    "Rodrigo Moura": 7.0,
+    "Rui Monteiro": 12.0,
+    "Tomás Ramos": 11.0
+   },
+   "jour": "2026-11-04"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "António Henriques": 6.0,
+    "Bruno Freitas": 5.0,
+    "Diogo Fonseca": 8.0,
+    "Eduardo Castro": 15.0,
+    "Fabrizio Bucci": 13.0,
+    "Hélder Almeida": 9.0,
+    "João Mendes": 5.0,
+    "Rodrigo Moura": 12.0,
+    "Rui Monteiro": 14.0,
+    "Tomás Ramos": 8.0
+   },
+   "jour": "2026-11-02"
+  }
+ ]
 }

@@ -3,91 +3,76 @@
   {
    "export": "2026-11-30T10:39",
    "nom": "Bezjak",
-   "part_tirs": 0.0,
    "poste": "PG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Hofmann",
-   "part_tirs": 1.4,
    "poste": "PG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Venema",
-   "part_tirs": 8.2,
    "poste": "PG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "de Groot",
-   "part_tirs": null,
    "poste": "SG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Huisman",
-   "part_tirs": 0.0,
    "poste": "SG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Scholten",
-   "part_tirs": 19.2,
    "poste": "SG"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "de Boer",
-   "part_tirs": null,
    "poste": "SF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Prins",
-   "part_tirs": 0.0,
    "poste": "SF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Vermeer",
-   "part_tirs": 6.8,
    "poste": "SF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Bosman",
-   "part_tirs": 27.4,
    "poste": "PF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Bouman",
-   "part_tirs": 0.0,
    "poste": "PF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Steen",
-   "part_tirs": 4.1,
    "poste": "PF"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Kramer",
-   "part_tirs": 2.7,
    "poste": "C"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "Mol",
-   "part_tirs": 12.3,
    "poste": "C"
   },
   {
    "export": "2026-11-30T10:39",
    "nom": "van der Berg",
-   "part_tirs": null,
    "poste": "C"
   }
  ],
@@ -532,5 +517,198 @@
    "page": null
   }
  ],
- "roster_capture": "2026-11-30T11:49:55.97"
+ "roster_capture": "2026-11-30T11:49:55.97",
+ "tirs": [
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "Cornelis Venema": 6.0,
+    "Dennis Kramer": 2.0,
+    "Floris Vermeer": 5.0,
+    "Gerben de Groot": 3.0,
+    "Jelle Scholten": 14.0,
+    "Joris Bosman": 20.0,
+    "Mark de Boer": 10.0,
+    "Niels Mol": 9.0,
+    "Sascha Hofmann": 1.0,
+    "Teun Steen": 3.0
+   },
+   "jour": "2026-11-28"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "Cornelis Venema": 12.0,
+    "Dennis Kramer": 7.0,
+    "Floris Vermeer": 4.0,
+    "Gerben de Groot": 6.0,
+    "Herman Huisman": 1.0,
+    "Jelle Scholten": 22.0,
+    "Mark de Boer": 11.0,
+    "Niels Mol": 10.0,
+    "Sascha Hofmann": 2.0,
+    "Teun Steen": 15.0
+   },
+   "jour": "2026-11-25"
+  },
+  {
+   "contre": "BC Gelrode",
+   "fga": {
+    "Cornelis Venema": 5.0,
+    "Dennis Kramer": 2.0,
+    "Floris Vermeer": 2.0,
+    "Gerben de Groot": 5.0,
+    "Jelle Scholten": 16.0,
+    "Joris Bosman": 16.0,
+    "Mark de Boer": 11.0,
+    "Niels Mol": 17.0,
+    "Sascha Hofmann": 0.0,
+    "Teun Steen": 3.0
+   },
+   "jour": "2026-11-23"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "Cornelis Venema": 9.0,
+    "Dennis Kramer": 8.0,
+    "Floris Vermeer": 1.0,
+    "Gerben de Groot": 9.0,
+    "Jelle Scholten": 17.0,
+    "Joris Bosman": 17.0,
+    "Mark de Boer": 10.0,
+    "Niels Mol": 10.0,
+    "Sascha Hofmann": 0.0,
+    "Teun Steen": 7.0
+   },
+   "jour": "2026-11-21"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "Cornelis Venema": 10.0,
+    "Dennis Kramer": 6.0,
+    "Floris Vermeer": 4.0,
+    "Gerben de Groot": 2.0,
+    "Jelle Scholten": 17.0,
+    "Joris Bosman": 19.0,
+    "Mark de Boer": 15.0,
+    "Niels Mol": 21.0,
+    "Sascha Hofmann": 1.0,
+    "Teun Steen": 4.0
+   },
+   "jour": "2026-11-18"
+  },
+  {
+   "contre": "Póvoa Riptide",
+   "fga": {
+    "Cornelis Venema": 4.0,
+    "Dennis Kramer": 7.0,
+    "Floris Vermeer": 6.0,
+    "Gerben de Groot": 5.0,
+    "Jelle Scholten": 13.0,
+    "Joris Bosman": 4.0,
+    "Mark de Boer": 17.0,
+    "Niels Mol": 16.0,
+    "Sascha Hofmann": 3.0,
+    "Teun Steen": 4.0
+   },
+   "jour": "2026-11-16"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "Cornelis Venema": 6.0,
+    "Dennis Kramer": 10.0,
+    "Floris Vermeer": 0.0,
+    "Gerben de Groot": 6.0,
+    "Jelle Scholten": 19.0,
+    "Joris Bosman": 20.0,
+    "Mark de Boer": 10.0,
+    "Niels Mol": 15.0,
+    "Sascha Hofmann": 3.0,
+    "Teun Steen": 5.0
+   },
+   "jour": "2026-11-14"
+  },
+  {
+   "contre": "Chara legends",
+   "fga": {
+    "Cornelis Venema": 5.0,
+    "Dennis Kramer": 2.0,
+    "Floris Vermeer": 3.0,
+    "Gerben de Groot": 3.0,
+    "Jelle Scholten": 14.0,
+    "Joris Bosman": 27.0,
+    "Mark de Boer": 12.0,
+    "Niels Mol": 17.0,
+    "Sascha Hofmann": 2.0,
+    "Teun Steen": 4.0
+   },
+   "jour": "2026-11-11"
+  },
+  {
+   "contre": "Žirmūnai",
+   "fga": {
+    "Cornelis Venema": 5.0,
+    "Dennis Kramer": 8.0,
+    "Floris Vermeer": 2.0,
+    "Gerben de Groot": 5.0,
+    "Jelle Scholten": 15.0,
+    "Joris Bosman": 19.0,
+    "Mark de Boer": 15.0,
+    "Niels Mol": 8.0,
+    "Sascha Hofmann": 2.0,
+    "Teun Steen": 6.0
+   },
+   "jour": "2026-11-09"
+  },
+  {
+   "contre": "Wrzos Zmigrod",
+   "fga": {
+    "Cornelis Venema": 5.0,
+    "Dennis Kramer": 3.0,
+    "Floris Vermeer": 3.0,
+    "Gerben de Groot": 2.0,
+    "Jelle Scholten": 15.0,
+    "Joris Bosman": 31.0,
+    "Mark de Boer": 14.0,
+    "Niels Mol": 17.0,
+    "Sascha Hofmann": 3.0,
+    "Teun Steen": 5.0
+   },
+   "jour": "2026-11-07"
+  },
+  {
+   "contre": "Chomelix Cow",
+   "fga": {
+    "Cornelis Venema": 7.0,
+    "Dennis Kramer": 13.0,
+    "Floris Vermeer": 7.0,
+    "Gerben de Groot": 4.0,
+    "Herman Huisman": 25.0,
+    "Jelle Scholten": 3.0,
+    "Joris Bosman": 8.0,
+    "Mark de Boer": 7.0,
+    "Niels Mol": 10.0,
+    "Sascha Hofmann": 4.0
+   },
+   "jour": "2026-11-04"
+  },
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "Cornelis Venema": 6.0,
+    "Dennis Kramer": 9.0,
+    "Floris Vermeer": 1.0,
+    "Gerben de Groot": 1.0,
+    "Jelle Scholten": 15.0,
+    "Joris Bosman": 21.0,
+    "Mark de Boer": 15.0,
+    "Niels Mol": 9.0,
+    "Sascha Hofmann": 6.0
+   },
+   "jour": "2026-11-02"
+  }
+ ]
 }

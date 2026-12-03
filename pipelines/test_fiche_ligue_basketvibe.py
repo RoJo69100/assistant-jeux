@@ -34,7 +34,7 @@ def donnees_validateur(d):
                    "jour_releve": j["releve"][:10] if connu else None, "blesse_jusqu_au": j.get("blesse_jusqu_au")})
     he = {n: {s: v["height_eff"] for s, v in f.items()} for n, f in d["fit"].items()}
     return {"genre": d["match"]["kind"], "date_match": d["match"]["day"][:10], "joueurs": js, "height_eff": he,
-            "adversaires": [{"nom": a["nom"], "poste": a["poste"], "part_tirs": a.get("part_tirs")} for a in d["apercu"]],
+            "adversaires": [{"nom": a["nom"], "poste": a["poste"], "part_tirs": fl.parts_tirs(d, CFG)[a["nom"]]} for a in d["apercu"]],
             "test_attendu": None, "autres_fiches": []}
 
 
@@ -90,6 +90,7 @@ def cas_contraintes():
     yield "Intense sur le plus gros volume seul", top is None or ([n for n, (v, _) in foc.items() if v == 4] == [top["nom"]])
     yield "aucun Light", all(v >= 3 for v, _ in foc.values())
     u = copy.deepcopy(d)
+    u["tirs"] = []
     for a in u["apercu"]:
         a["part_tirs"] = None
     yield "parts inconnues : Normal pour tous", all(v == 3 for v, _ in fl.focus_adverses(u, CFG).values())
@@ -136,14 +137,60 @@ def cas_jeunes():
     z["fiche"]["jeunes_ligue"]["perte_fit_max"] = 0
     cinq, ref, _ = fl.plan(d, z)
     yield "seuil 0 : aucune perte de fit", fl.somme_fit(cinq, d["fit"], R["quarts"]) == fl.somme_fit(ref, d["fit"], R["quarts"])
-    t = copy.deepcopy(d)
-    t["tirs_match"] = {"jour": "2026-11-28", "contre": "Chara Legends"}
-    yield "fenêtre de tirs figée", "matchs utilisés : 1 (le 28/11 contre Chara Legends)" in fl.generer(t, CFG)[1]
+
+
+def cas_tirs():
+    """Cible de l'Intense : part de tirs moyenne sur la saison (consigne du 03/12)."""
+    d = charger("eindhoven-wizards-30-11-2026-11-30-1521")
+    a, b, c = [x["nom"] for x in d["apercu"][:3]]
+
+    def avec(matchs):
+        t = copy.deepcopy(d)
+        t["tirs"] = [{"jour": f"2026-11-{29 - i:02d}", "contre": f"Club {i}", "fga": f} for i, f in enumerate(matchs)]
+        return t
+
+    # a domine le dernier match, b domine la saison : la saison l'emporte (≥ 5 matchs).
+    serie = [{a: 30, b: 10, c: 10}] + [{a: 5, b: 30, c: 15}] * 5
+    t = avec(serie)
+    f = fl.fenetre_tirs(t, CFG)
+    yield "≥ 5 matchs : fenêtre saison", f["mode"] == "saison" and len(f["matchs"]) == 6
+    yield "≥ 5 matchs : Intense sur le plus gros volume moyen", [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [b]
+    pb = round((20.0 + 5 * 60.0) / 6, 1)
+    yield f"part moyenne de {b} = {pb}", f["parts"][b] == (pb, 6)
+    texte = fl.generer(t, CFG)[1]
+    yield "annexe : fenêtre, nombre de matchs, candidats", all(x in texte for x in (
+        "fenêtre : saison courante", "matchs utilisés : 6", f"{b} {str(pb).replace('.', ',')} % (6 matchs)", "Candidats"))
+    yield "annexe : source étude 02/12", "étude du Match Engine du 02/12" in texte
+    # Moyenne sur les matchs joués : absent d'un match = non compté.
+    t = avec([{a: 10, b: 10}, {a: 10, c: 10}] + [{a: 10, b: 10, c: 10}] * 3)
+    yield "moyenne sur les matchs joués", fl.fenetre_tirs(t, CFG)["parts"][b] == (round((50 + 3 * 100 / 3) / 4, 1), 4)
+    # 3 ou 4 matchs : saison, annexe « effectif faible ».
+    t = avec(serie[:4])
+    f = fl.fenetre_tirs(t, CFG)
+    yield "4 matchs : saison, annexe effectif faible", (f["mode"] == "saison" and len(f["matchs"]) == 4
+                                                        and "(4 matchs, **effectif faible**)" in fl.generer(t, CFG)[1])
+    yield "3 matchs : candidat, effectif faible", "(3 matchs, **effectif faible**)" in fl.generer(avec(serie[:3]), CFG)[1]
+    # Joueur à moins de 3 matchs joués : écarté même avec la plus grosse part.
+    t = avec([{a: 40, b: 5, c: 5}] + [{b: 30, c: 15}] * 5)
+    yield "1 match joué : écarté de l'Intense", [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [b]
+    yield "1 match joué : listé parmi les écartés", f"Écartés (moins de 3 matchs joués) : {a} 80,0 % (1 match(s))" in fl.generer(t, CFG)[1]
+    # < 3 matchs : dernier match seul, signalé.
+    t = avec(serie[:2])
+    f = fl.fenetre_tirs(t, CFG)
+    yield "2 matchs : dernier match seul", f["mode"] == "dernier" and len(f["matchs"]) == 1
+    yield "2 matchs : Intense sur le volume du dernier", [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [a]
+    yield "2 matchs : signalé", "dernier match seul" in fl.generer(t, CFG)[1]
+    # Aucun match : Normal pour tous.
+    t = avec([])
+    yield "aucun match : Normal pour tous", all(v == 3 for v, _ in fl.focus_adverses(t, CFG).values())
+    yield "aucun match : annexe inconnu", "parts inconnues" in fl.generer(t, CFG)[1]
+    # Match sans tir enregistré (total 0) : ignoré.
+    yield "match à 0 tir ignoré", fl.fenetre_tirs(avec([{a: 0, b: 0}] + serie[1:]), CFG)["n"] == 5
 
 
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes, cas_jeunes):
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
