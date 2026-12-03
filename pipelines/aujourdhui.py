@@ -393,9 +393,12 @@ def ecrire_instantane(fichier, texte, erreurs, n) -> int:
     return 0
 
 
-def lire_tout(executer, jour=None):
+def lire_tout(executer, jour=None, requetes=None):
     """{nom: (colonnes, lignes) | None | 'rejeu'} ; None = lecture impossible, message dans erreurs.
-    Les requêtes partent en parallèle (K1) ; donnees et erreurs sont remplis dans l'ordre de REQUETES."""
+    Les requêtes partent en parallèle (K1) ; donnees et erreurs sont remplis dans l'ordre de REQUETES.
+    03/12 (moteur unique, étape 2) : lecteur unique de tous les jeux ; `requetes` = requêtes du jeu (Hockey Nation :
+    aujourdhui_hockeynation.REQUETES), par défaut celles de BasketVibe."""
+    REQUETES = requetes if requetes is not None else globals()["REQUETES"]
     from concurrent.futures import ThreadPoolExecutor
 
     def une(sql):
@@ -447,9 +450,10 @@ def heure(v):
     return None if v is None else str(v)[:5]
 
 
-def lire_fait(jour):
-    """Texte du registre du jour en minuscules (apostrophes droites), vide s'il n'existe pas."""
-    f = BASE / f"fait-{jour.isoformat()}.md"
+def lire_fait(jour, base=None):
+    """Texte du registre du jour en minuscules (apostrophes droites), vide s'il n'existe pas. 03/12 : registre unique de tous
+    les jeux ; `base` = dossier outputs/<jeu> (par défaut BasketVibe)."""
+    f = Path(base or BASE) / f"fait-{jour.isoformat()}.md"
     return f.read_text(encoding="utf-8").lower().replace("’", "'") if f.exists() else ""
 
 
@@ -470,8 +474,13 @@ def lire_refs_decisions(base, jour):
     return relier_faits.lire_references(Path(base), jour)
 
 
-def deja(fait, cle):
-    return any(m in fait for m in MOTS_FAIT.get(cle, ()))
+def deja(fait, cle, mots=None):
+    """La clé est dite faite dans le registre. `mots` (03/12, défaut MOTS_FAIT de BasketVibe) : {clé: (mot, …)} ; un mot
+    est une chaîne cherchée dans tout le registre, ou un tuple de chaînes qui doivent toutes être sur une même ligne
+    (Hockey Nation : (« roster », « export »))."""
+    table = MOTS_FAIT if mots is None else mots
+    return any((m in fait) if isinstance(m, str) else any(all(x in l for x in m) for l in fait.splitlines())
+               for m in table.get(cle, ()))
 
 
 def declare(fait, cles, jour, nom):

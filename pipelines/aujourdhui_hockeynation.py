@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
@@ -33,6 +34,12 @@ ACTIONS_MAX = 5
 FICHES_TACTIQUE = (("PRO", "PRO", "pro"), ("ISL", "Islande", "islande"), ("ISL21", "Islande U21", "islande-u21"), ("HUA", "Huaraz Lamas", "huaraz-lamas"))
 # 03/12 (moteur unique, étape 1) : les tests ouverts sont des conseils exécutables (outputs/hockeynation/conseils.yaml, C-063 et
 # C-064), cycle commun pipelines/conseils.py, mesures pipelines/hockeynation_mesures.py.
+
+
+# 03/12 (moteur unique, étape 2) : mots du registre fait-*.md pour aujourdhui.deja ; un export est dit fait quand une même
+# ligne cite le mot et un verbe d'export (hockeynation.yaml fraicheur.verbes_export).
+MOTS_FAIT = {m: tuple((m, v) for v in fraicheur.config("hockeynation")["verbes_export"])
+             for m in [u["mot"] for u in fraicheur.config("hockeynation")["exports_utiles"]] + ["matchs", "training"]}
 
 
 def charger_conseils():
@@ -107,31 +114,9 @@ def lignes(donnees, nom):
     return [dict(zip(cols, r)) for r in rows]
 
 
-def lire_tout(executer):
-    """{nom: (colonnes, lignes)}, nombre de requêtes ; une vue illisible donne None, jamais un arrêt."""
-    donnees, erreurs = {}, {}
-    for nom, sql in REQUETES.items():
-        try:
-            donnees[nom] = executer(sql)
-        except (SystemExit, OSError) as e:  # OSError : délai ou coupure HTTPS (TimeoutError, URLError), 25/11
-            donnees[nom], erreurs[nom] = None, str(e)[:80]
-    return donnees, erreurs, len(REQUETES)
-
-
 def divers(donnees, k):
     """Objets de la requête « divers » pour la clé k. Le transport HTTPS de sql.py rend une cellule jsonb en chaîne JSON : on la relit."""
     return [json.loads(r["v"]) if isinstance(r["v"], str) else r["v"] for r in lignes(donnees, "divers") if r["k"] == k]
-
-
-def lire_fait(jour, base=BASE):
-    """Lignes du registre fait-<jour>.md en minuscules, apostrophes droites."""
-    f = Path(base) / f"fait-{jour.isoformat()}.md"
-    return f.read_text(encoding="utf-8").lower().replace("’", "'").splitlines() if f.exists() else []
-
-
-def fait_dit(fait, *mots):
-    """Une ligne du registre cite tous les mots et dit que l'export est refait / exporté."""
-    return any(all(m in l for m in mots) and any(v in l for v in ("refait", "exporté", "exporte", "export")) for l in fait)
 
 
 def heure_fait(ligne, jour):
@@ -171,12 +156,14 @@ def en_mots(texte):
 def bloc_exports(donnees, fait, jour, jeux):
     """[(priorité, action)], [export à faire aujourd'hui]. Un export du registre n'est jamais redemandé (H1)."""
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
-    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: fait_dit(fait, mot))
+    # registre commun (aujourdhui.deja) : une ligne qui cite le mot et un verbe d'export
+    texte = "\n".join(fait)
+    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: auj.deja(texte, mot, MOTS_FAIT))
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
             pour_pages[j["equipe"]] = j  # le plus récent gagne (liste triée par date)
-    if not fait_dit(fait, "matchs"):
+    if not auj.deja(texte, "matchs", MOTS_FAIT):
         for eq in EQUIPES:
             j = pour_pages.get(eq)
             if j and not j.get("detail"):
@@ -186,16 +173,10 @@ def bloc_exports(donnees, fait, jour, jeux):
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
     manque = [eq for eq in ("PRO", "FRM") if eq not in training]
     vieux = [eq for eq, t in training.items() if change and vers_dt(t["dernier"]) < change and eq in ("PRO", "FRM")]
-    if (manque or vieux) and not (fait_dit(fait, "training") and not change):
+    if (manque or vieux) and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
     return actions, a_faire
-
-
-def porte_tactique(donnees):
-    """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO (03/12 : seuils dans hockeynation.yaml,
-    fraicheur.perimes). La base fait foi, pas le registre ; une vue en délai dépassé n'est pas un export absent (01/12)."""
-    return fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
 
 
 def adversaire(j):
@@ -418,7 +399,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
-    porte = porte_tactique(donnees)
+    # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
+    porte = fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
     for eq, nom, suffixe in FICHES_TACTIQUE:
         if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
             continue
@@ -461,10 +443,10 @@ def main() -> int:
     a = ap.parse_args()
     jour = dt.date.fromisoformat(a.jour) if a.jour else dt.date.today()
     debut = time.time()
-    donnees, erreurs, n = lire_tout(sqlmod.executer)
+    donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
-    res = plan_du_jour(donnees, jour, lire_fait(jour), learnings, depuis)
+    res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique
     sys.stdout.reconfigure(encoding="utf-8")
     print(res["temps1"] if a.temps == 1 else res["temps2"])
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
