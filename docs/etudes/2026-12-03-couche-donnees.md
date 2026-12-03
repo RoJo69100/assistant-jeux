@@ -324,3 +324,52 @@ tests_marche 94 · mesure_semaine 5 583 · sondes 0 / 0 / 6 · SQL_FRAICHEUR 0 �
 semaine d'entraînement 348 · bv_match_report (03/12) 14 370.
 Générateurs : amical 322 / 375 / 1 007 / 4 448 / 29 / 1 185 · ligue 343 / 9 / 1 671 / 1 002 / 34 / 6 041 ·
 entraînement 261 / 348 / 362 / 342 · rapport de match (02/12) 16 303 (non sommé : remplacé par celui du 03/12) / 19 365 / 3 124 / 1 555 / 4 500 / 529.
+
+## Après la migration n° 1 (03/12, 14:39 → 14:55 Paris)
+
+**Migration faite** (`bv_match_report_materialisee`, accord écrit du 03/12 ; texte : `sql/gold/094_bv_match_report_materialisee.sql`).
+- Contrôle avant : n = 89, n_distinct = 89. Contrôle après : écarts 0 / 0 (définition d'origine contre vue matérialisée).
+  Empreinte md5 de `gold.bv_match_report` entière et de `gold.bv_daily_alerts` : identiques avant et après.
+- Rapport du dernier match de ligue (Póvoa Riptide, 02/12), lignes de `bv_match_report` et `bv_match_factors_by_result` relues
+  après la migration, rejouées dans `rapport_match_basketvibe.generer` : **0 ligne différente** sur 76 contre
+  `pipelines/jeu_essai/rapport_match/povoa-riptide-02-12.md`. Les autres lectures du rapport (silver, `bv_match_player_lines`)
+  ne passent pas par les objets migrés : reprises de la fixture.
+- Code : `rapport_match_basketvibe.lire_donnees` vérifie la fraîcheur de `gold.bv_match_report_m` (plafond 0 h) avant de lire ;
+  périmée → `rafraichir_avant_aujourdhui.py --attendre --max-s 720` ; toujours périmée → « vue périmée, rafraîchissement en
+  cours », jamais « aucun match ». `VUES_MAT` du passage : 8 vues.
+
+### Durées des 3 objets (ms ; avant = 03/12 14:40, même méthode ; entre parenthèses la mesure du matin)
+| objet | avant | après |
+|---|---|---|
+| `gold.bv_match_report` (toute la vue) | 15 853 (14 370 – 16 303) | 0,07 |
+| `gold.bv_match_factors_by_result` | 11 755 (19 365) | 0,26 à 15,5 |
+| `gold.bv_daily_alerts` | 16 280 (18 303) | 3 238 à 9 904 (3 mesures : 3 503, 9 904, 3 238) |
+
+Cible < 10 s chacune : tenue ; `bv_daily_alerts` a frôlé 9,9 s une fois, juste après le rafraîchissement complet (cache froid).
+
+### Rafraîchissement (`core.rafraichir_vues`)
+- Nouvelle ligne `gold.bv_match_report_m` (rafraîchissement concurrent seul, mêmes réglages mémoire) : **12 222 ms**.
+- Durée totale : **457 760 ms** (7 min 38 s) contre 445 559 ms la veille (+12,2 s). Mesurée par le job `rafraichir-demande`
+  (demande `public.rafraichir_avant_aujourdhui()` à 14:43, fin 14:51:38), pas par un `select * from core.rafraichir_vues(true)`
+  direct : avec le plafond de 60 s par requête de la session, ce dernier aurait été annulé, et une annulation bloque le
+  rafraîchissement automatique 60 min (`core.rafraichir_bloque`).
+- **Risque** : le job est plafonné à 8 min (480 s) ; marge restante 22 s. Un rafraîchissement plus long serait annulé.
+
+### Les 10 requêtes les plus lentes du passage, re-mesurées une à une (ms)
+| # | requête | avant | après |
+|---|---|---|---|
+| 1 | `bv_match_factors_by_result` (rapport de match) | 19 365 | 15,5 |
+| 2 | `gold.bv_daily_alerts` (plan) | 18 303 | 9 904 / 3 238 |
+| 3 | `gold.bv_match_report` (rapport de match) | 14 370 | 0,07 |
+| 4 | `gold.bv_captures_manquantes` (plan) | 8 632 | 5 719 |
+| 5 | tirs adverses (fiche de ligue) | 6 041 | 3 659 |
+| 6 | `mesure_semaine` (plan) | 5 583 | 4 514 |
+| 7 | pts/36 adverses (rapport de match) | 4 500 | 5 068 |
+| 8 | minutes de ligue (fiche d'amical) | 4 448 | 2 524 |
+| 9 | `core.fixture` ±10 jours (fiche d'amical) | 3 451 | 3 159 |
+| 10 | `etat_match` (plan) | 3 351 | 3 153 |
+| | **somme des 10** | **88 044** | **37 716** (pire cas) |
+
+Les n° 4 à 10 ne lisent pas les objets migrés : leurs écarts sont du bruit de mesure (cache, charge).
+**Total du passage en série** : 143 158 ms avant ; après ≈ 143 158 − 88 044 + 37 716 = **92 830 ms ≈ 1 min 33 s**
+(estimation : les 88 autres requêtes reprennent leur durée de 14:20, non re-mesurées). Aucune requête au-dessus de 10 s.
