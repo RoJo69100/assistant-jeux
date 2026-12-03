@@ -21,6 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (clé de match, dates)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
+import rapport  # noqa: E402  (03/12 : squelette et facteurs communs, moteur unique étape 3)
+from rapport import facteurs  # noqa: E402,F401  (déplacé dans rapport.py)
 
 RACINE = fa.RACINE
 BASE = fa.BASE
@@ -71,30 +73,6 @@ def controle_conseil(c: dict, v: tuple) -> list:
 
 # ---- Calculs ------------------------------------------------------------------------------------------------------------------
 
-def facteurs(donnees: dict, cfg: dict) -> tuple:
-    """(lignes du tableau [nom, nous, adv, diff, moy V, moy D, écart], facteur principal ou None)."""
-    m, F = donnees["match"], donnees["facteurs"]
-    res = m["my_result"]
-    lignes, cands = [], []
-    for f in cfg["facteurs"]:
-        k, s = f["cle"], f["sens"]
-        nous, adv = m.get(k), m.get("opp_" + k)
-        if nous is None or adv is None:
-            lignes.append([f["nom"], nous, adv, None, None, None, None])
-            continue
-        d = s * (float(nous) - float(adv))
-        moy = {r: (F[r][k], F[r]["opp_" + k]) if F.get(r) else (None, None) for r in ("W", "L")}
-        ref = moy.get(res, (None, None))
-        e = None if ref[0] is None else round(d - s * (float(ref[0]) - float(ref[1])), 1)
-        lignes.append([f["nom"], nous, adv, d, moy["W"], moy["L"], e])
-        if e is not None:
-            cands.append((e, f["nom"]))
-    if not cands:
-        return lignes, None
-    princ = max(cands) if res == "W" else min(cands)
-    return lignes, princ
-
-
 def quart_decisif(q: list, res: str):
     if not q:
         return None
@@ -138,14 +116,19 @@ def titre(m: dict) -> str:
     return f"# Rapport de match BasketVibe — {quoi} {m['opponent']}, {d:%d/%m/%Y}"
 
 
-def generer(donnees: dict, cfg: dict) -> tuple:
-    """(code, texte) : 0 et le rapport ; IMPOSSIBLE et la raison. Fonction pure."""
+def refus(donnees: dict, cfg: dict):
+    """Raison de ne pas générer le rapport, None sinon (squelette commun rapport.generer)."""
     m = donnees["match"]
     if m["competition"] not in GENRE:
-        return IMPOSSIBLE, f"rapport non généré : {m['competition']} n'est ni une ligue ni une coupe"
+        return f"rapport non généré : {m['competition']} n'est ni une ligue ni une coupe"
     if not m.get("my_result") or not donnees["joueurs"]:
-        return IMPOSSIBLE, "rapport non généré : match sans résultat ou sans feuille de joueurs en base (page du match à exporter)"
-    return 0, rendre(donnees, cfg)
+        return "rapport non généré : match sans résultat ou sans feuille de joueurs en base (page du match à exporter)"
+    return None
+
+
+def generer(donnees: dict, cfg: dict) -> tuple:
+    """(code, texte) : 0 et le rapport ; IMPOSSIBLE et la raison. Fonction pure (squelette commun rapport.generer, 03/12)."""
+    return rapport.generer(donnees, cfg, sys.modules[__name__])
 
 
 def rendre(donnees: dict, cfg: dict) -> str:
