@@ -5,6 +5,7 @@
   python -I pipelines/conseils_basketvibe.py --clore         clôture sans verdict des ouverts sans critère de plus de 14 jours
   python -I pipelines/conseils_basketvibe.py ajouter --source <agent> --reglage "<texte>" (--critere '<JSON : liste de critères>'
          | --critere-a-ecrire "<motif>") [--echeance AAAA-MM-JJ] [--match ligue,AAAA-MM-JJ,adversaire]
+         [--id C-nnn] [--date AAAA-MM-JJ]   (--texte = --reglage ; id et date par défaut : C-nnn suivant, jour de Paris)
       seule voie d'écriture d'un conseil pour les agents (étape 1d-ii, 03/12 : learnings.md gelé) ; refuse un conseil sans critère
       machine valide ni « critère à écrire » motivé (code 1).
 
@@ -365,14 +366,26 @@ def refus_conseil(reglage: str, critere, motif: str = None) -> list:
 
 
 def ajouter(reglage: str, critere, source: str, date: str, motif: str = None, echeance: str = None, match: dict = None,
-            fichier=FICHIER, journal=JOURNAL) -> str:
-    """Ajoute un conseil ouvert et renvoie son id ; ValueError si refus_conseil n'est pas vide."""
+            fichier=FICHIER, journal=JOURNAL, cid: str = None) -> str:
+    """Ajoute un conseil ouvert et renvoie son id ; ValueError si refus_conseil n'est pas vide, si `cid` (C-nnn imposé) est mal
+    formé ou déjà pris, ou si `date` / `echeance` ne sont pas AAAA-MM-JJ."""
+    import datetime as dt
     r = refus_conseil(reglage, critere, motif)
-    if r:
-        raise ValueError(" ; ".join(r))
+    for nom, v in (("date", date), ("échéance", echeance)):
+        try:
+            v is None or dt.date.fromisoformat(str(v))
+        except ValueError:
+            r.append(f"{nom} « {v} » : format AAAA-MM-JJ attendu")
     tous = charger(fichier)
     jt = Path(journal).read_text(encoding="utf-8") if Path(journal).exists() else ""
-    c = {"id": prochain_id(tous, jt), "date": date, "match": match, "reglage": reglage.strip(),
+    if cid is not None:
+        if not re.fullmatch(r"C-\d{3,}", cid):
+            r.append(f"identifiant « {cid} » : format C-nnn attendu")
+        elif any(c["id"] == cid for c in tous) or re.search(rf"\b{re.escape(cid)}\b", jt):
+            r.append(f"identifiant {cid} déjà pris (conseils.yaml ou learnings.md)")
+    if r:
+        raise ValueError(" ; ".join(r))
+    c = {"id": cid or prochain_id(tous, jt), "date": date, "match": match, "reglage": reglage.strip(),
          "critere": critere if critere is not None else "à écrire", "statut": "ouvert", "verdict": None, "detail": [],
          "source": source}
     if critere is None:
@@ -405,8 +418,9 @@ def main_ajouter(argv, fichier=FICHIER) -> int:
         return 1
     from heure_paris import paris
     try:
-        cid = ajouter(opt("--reglage") or "", critere, f"agent {opt('--source')}", paris().strftime("%Y-%m-%d"),
-                      motif=opt("--critere-a-ecrire"), echeance=opt("--echeance"), match=match, fichier=fichier)
+        cid = ajouter(opt("--reglage") or opt("--texte") or "", critere, f"agent {opt('--source')}",
+                      opt("--date") or paris().strftime("%Y-%m-%d"), motif=opt("--critere-a-ecrire"), echeance=opt("--echeance"),
+                      match=match, fichier=fichier, cid=opt("--id"))
     except ValueError as x:
         print(f"CONSEIL REFUSÉ : {x}")
         return 1

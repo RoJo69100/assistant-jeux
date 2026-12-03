@@ -6,7 +6,7 @@ Lue par l'agent `tactique` après `commun.md`. Contenu repris de l'agent BasketV
 - `.claude/skills/basketvibe-tactique/SKILL.md`
 - `.claude/skills/basketvibe-joueurs/SKILL.md`
 - `.claude/skills/basketvibe-communaute/SKILL.md` (moteur v4, News de l'admin)
-- puis `outputs/basketvibe/learnings.md` (enseignements L-nnn et conseils C-nnn)
+- puis `outputs/basketvibe/learnings.md` (enseignements L-nnn, lecture seule) et `outputs/basketvibe/conseils.yaml` (conseils C-nnn)
 
 ## Règles propres au jeu
 1. **Contrôle ta tactique en SQL avant de la rendre** : écris le plan dans une requête (`values (...)`) et vérifie avec une requête :
@@ -67,7 +67,7 @@ L'utilisateur joue **un amical presque chaque jour** (08:00, à domicile). C'est
 ### 3. Évolution à partir du journal (case E9)
 - Pour chaque enseignement confirmé ou à surveiller qui touche la tactique, dis ce que tu gardes, changes ou testes.
 - Un réglage incertain se teste **d'abord en amical** (sans blessure, fatigue à 1/10 [M§1.2]), sachant que les amicaux sont déjà en v4.
-- Ajoute chaque nouveau conseil dans la section Conseils de `outputs/basketvibe/learnings.md` (ID `C-nnn`, critère vérifiable en SQL), pour que l'agent Match le contrôle.
+- Écris chaque nouveau conseil par `python -I pipelines/conseils_basketvibe.py ajouter --source tactique --texte "…" --critere '<JSON>' [--echeance AAAA-MM-JJ]` (sortie `outputs/basketvibe/conseils.yaml`, ID `C-nnn`, critère machine) ; `learnings.md` est gelé depuis le 03/12.
 
 ## Sortie propre au jeu
 - Forme de la fiche de match (amical, ligue, coupe), 17/11 : titre, `Verrou : …`, `Adversaire : …` ; `## À saisir` (un tableau par écran, valeurs seules) ; `## Après sauvegarde, vérifie` (5 cases `- [ ]` au plus) ; `## À exporter ensuite` (1 ligne) ; `---` ; `## Annexe — pourquoi` (justifications, contrôle SQL, fatigue, test, plan B). Avant `---` : 40 lignes au plus. Contrat : `pipelines/que_faire_blocs.py` (`FORME_FICHE`, `controle_forme_fiche`). Réponse de l'agent : le chemin du fichier.

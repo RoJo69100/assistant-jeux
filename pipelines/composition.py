@@ -3,7 +3,7 @@
 Usage : python -I pipelines/composition.py "<adversaire>"
 Source : le dernier brief tactique valide pour ce match (outputs/basketvibe/briefs/AAAA-MM-JJ-tactique[-amical].md :
 type du match, adversaire nommé dans le titre, tableau de saisie et tableau des adversaires). Rien n'est inventé :
-sans fiche valide, « aucune fiche : lance l'agent tactique ».
+sans fiche valide, « aucune fiche : génère-la » avec les commandes des générateurs (03/12 : agent tactique archivé).
 Amical : le réglage du test en cours (docs/attentes/experiences-amicales-basketvibe.yaml) remplace celui du brief
 (agressivité) et les valeurs constantes de l'expérience (zone, focus défensif) sont nommées « constant pendant E<n> »
 sous le tableau, pour que les tableaux restent valables pour pipelines/forme.py.
@@ -27,7 +27,8 @@ CLES = ["joueur", "poste", "q1", "q2", "q3", "q4", "prol", "min", "off", "role",
 ENTETE_ADV = ["Adversaire", "Poste", "Focus défensif (1-5)", "Zone"]
 FOCUS = {1: "Give up", 2: "Light", 3: "Normal", 4: "Intense", 5: "Lock"}
 ZONE = re.compile(r"\b(Rim|Middle|Perimeter)\b")
-AUCUNE = "aucune fiche : lance l'agent tactique"
+AUCUNE = ("aucune fiche : génère-la (amical : python -I pipelines/fiche_amical_basketvibe.py <jour> <cle> ; ligue ou coupe : "
+          "python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>)")
 
 
 def adversaire_du_titre(titre: str):

@@ -5,7 +5,7 @@ aucune n'écrit. Critères L1 à L4 de docs/refonte-v3/journal-aujourdhui.md.
   lire_tactique   L1  briefs `<jour>-tactique.md` et `-tactique-amical.md` : match, verrou, tests « Faux si »
   lire_restes     L3  lignes « reste à corriger / à faire » du registre `fait-<jour>.md`, un réglage par couple
   lire_cibles     L2  décisions d'achat ouvertes (learn.decision) + fin d'enchère en base + dossier + police
-  lire_conseils   L4  conseils ouverts de learnings.md dont la date du critère tombe aujourd'hui ou demain
+  lire_conseils   L4  conseils ouverts de conseils.yaml dont la date du critère tombe aujourd'hui ou demain
   lire_cles       R5  lignes du registre `fait-<j>.md` des 7 derniers jours qui portent une clé `[clé=<écran ou match>]`
   lire_experiences 5d file d'expériences amicales (YAML) + lignes `[expérience=<id>:<niveau>]` de tout le registre
   lire_fiche_entrainement 5h fiche de saisie (joueur, principale, secondaire) du dernier brief de l'agent Entraînement

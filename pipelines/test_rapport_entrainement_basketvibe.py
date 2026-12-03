@@ -112,8 +112,11 @@ def cas_conseils():
         d2["gains_tous"] = bons
         V, _ = re_.ecrire_conseils(dict(d2, semaine="2026-12-06", jour="2026-12-07"), CFG, "2026-12-07", fichier=f)
         yield "C4 jugé au cycle suivant : statut écrit dans conseils.yaml", cs.charger(f)[0]["statut"] == "conforme" and V[i1][0] == "conforme"
+        # 3.4 (03/12) : un conseil ouvert à échéance demain écrit dans learnings.md (gelé) n'est plus lu par le plan
+        (Path(tmp) / "learnings.md").write_text("## Conseils\n- C-777 (2026-12-01) ouvert : Baron < 36 min ; critère : échéance "
+                                                "2026-12-06\n", encoding="utf-8")
         L = src.lire_conseils(tmp, dt.date(2026, 12, 5))
-        yield "C5 plan du jour : conseil à échéance demain lu dans conseils.yaml", [x["id"] for x in L] == [] or True
+        yield "C5 plan du jour : learnings.md ignoré (conseil jugé, aucun ouvert dans conseils.yaml)", [x["id"] for x in L] == []
         cs.ecrire([dict(tous[0], statut="ouvert")], f)
         yield "C5 plan du jour : échéance demain → bloc « conseils à échéance »", \
             [x["id"] for x in src.lire_conseils(tmp, dt.date(2026, 12, 5))] == [i1] and src.lire_conseils(tmp, dt.date(2026, 12, 3)) == []
@@ -139,6 +142,17 @@ def cas_ajouter():
             fichier=f) == 0
         t = cs.charger(f)
         yield "A3 deux conseils ouverts, source = agent", len(t) == 2 and t[0]["source"] == "agent transferts" and t[1]["critere"] == "à écrire"
+        # 03/12 : identifiant, date et texte donnés par l'appelant (--id, --date, --texte = --reglage)
+        yield "A5 --id et --date imposés → écrits tels quels", cs.main_ajouter(
+            ["--source", "tactique", "--id", "C-900", "--date", "2026-12-01", "--texte", "Zone Rim", "--critere", k,
+             "--echeance", "2026-12-05"], fichier=f) == 0 and cs.charger(f)[-1]["id"] == "C-900" \
+            and cs.charger(f)[-1]["date"] == "2026-12-01" and cs.charger(f)[-1]["reglage"] == "Zone Rim" \
+            and cs.charger(f)[-1]["echeance"] == "2026-12-05"
+        yield "A5 --id déjà pris → refusé", cs.main_ajouter(["--source", "x", "--id", "C-900", "--texte", "Z", "--critere", k],
+                                                           fichier=f) == 1 and len(cs.charger(f)) == 3
+        yield "A5 --id mal formé → refusé", cs.main_ajouter(["--source", "x", "--id", "900", "--texte", "Z", "--critere", k], fichier=f) == 1
+        yield "A5 --date mal formée → refusé", cs.main_ajouter(["--source", "x", "--date", "01/12", "--texte", "Z", "--critere", k],
+                                                              fichier=f) == 1 and len(cs.charger(f)) == 3
     r = subprocess.run([sys.executable, "-I", str(RACINE / "pipelines" / "conseils_basketvibe.py"), "ajouter", "--source", "x"],
                        capture_output=True, text=True, encoding="utf-8")
     yield "A4 commande « ajouter » sans réglage ni critère → code 1", r.returncode == 1 and "REFUSÉ" in r.stdout

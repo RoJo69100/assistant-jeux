@@ -293,6 +293,12 @@ def charger_sql():
     return mod
 
 
+def _cmd_fiche(genre, adversaire, jour) -> str:
+    """03/12 : commande du générateur de fiche (agent tactique archivé), etat_jour.commande_fiche_match."""
+    import etat_jour as ej
+    return ej.commande_fiche_match(genre, adversaire, jour)
+
+
 ECHEANCE_CONSEIL = "Conseil {id} à juger, échéance le {jj}"  # phase 0 : « au plus tard » est refusé par le contrôle d'horizon (« plus tard »)
 JOUR_RAPPORT_ACADEMIE = 3  # jeudi (weekday) : rapport du scout, 09:00 heure de la ligue (basketvibe-academie, 01-cycle-hebdomadaire.md l. 2)
 PRIX_NON_SIGNIFICATIF = 1  # phase 0 : un prix de départ ≤ 1 ne permet pas de calculer une marge de revente
@@ -642,11 +648,11 @@ def lignes_composition(donnees, S, jour, maintenant, ajoute):
         source = "silver.bv_fixture_api, core.fixture"
         if len(m["captures"]) >= 2 and m["captures"][-2][1] != effectif and not couvert:
             avant = m["captures"][-2][1]
-            ajoute(limite, 1, f"Composition {titre} : composition adverse changée : relance l'agent tactique",
+            ajoute(limite, 1, f"Composition {titre} : composition adverse changée : régénère la fiche : {_cmd_fiche(m['kind'], m['adv'], m['jour'])}",
                    f"entrés : {', '.join(sorted(effectif - avant)) or 'aucun'} ; sortis : {', '.join(sorted(avant - effectif)) or 'aucun'} "
                    f"(aperçus du {m['captures'][-2][0]:%d/%m %H:%M} et du {derniere:%d/%m %H:%M})", source)
         elif not couvert:
-            ajoute(limite, 1, f"Composition {titre} : lance l'agent tactique (aperçu du {derniere:%d/%m} en base)",
+            ajoute(limite, 1, f"Composition {titre} : génère la fiche (aperçu du {derniere:%d/%m} en base) : {_cmd_fiche(m['kind'], m['adv'], m['jour'])}",
                    "aucun brief tactique daté de cet aperçu ou après" + (f" ; dernier brief du {date_b:%d/%m}" if date_b else ""), source)
         age_h = (maintenant - derniere).total_seconds() / 3600
         if m["kind"] == "ligue" and limite is not None and 0 <= (limite - maintenant).total_seconds() < 86400 and age_h > 24:
@@ -1258,7 +1264,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         if t["preuves"]:
             detail += " ; le test est perdu si : " + " ; ".join(propre(p.rstrip(".")) for p in t["preuves"])
         if t["vieux"]:
-            detail += f" ; brief vieux de {t['age']} jours : relance l'agent tactique"
+            detail += f" ; brief vieux de {t['age']} jours : régénère la fiche : {_cmd_fiche(t['type'], t['match'], t['date'])}"
         ajoute(limite, prio, f"{titre} ({quand})" + (f" : {etat}" if etat else ""), detail,
                t["fichier"] + (", " + reste["fichier"] if reste else ""))
         couverts.append(t["match"])

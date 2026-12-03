@@ -201,7 +201,7 @@ def etape0(manquants) -> str:
 
 
 # Consignes de session d'un agent qui dépend d'une porte : retirées quand la porte est fermée.
-MOTS_PORTE = {"tactique_ligue": ("agent tactique",), "tactique_amical": ("agent tactique",),
+MOTS_PORTE = {"tactique_ligue": ("agent tactique", "fiche_ligue_basketvibe.py"), "tactique_amical": ("agent tactique", "fiche_amical_basketvibe.py"),
               "transferts": ("agent transferts", "agent police", "dossier.py"), "entrainement": ("agent entraînement", "agent entrainement")}
 
 

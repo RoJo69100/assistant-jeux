@@ -42,7 +42,7 @@ Mets à jour `outputs/basketvibe/learnings.md` (Edit, jamais réécrit en entier
 Dans la section « Conseils » de `learnings.md`, chaque conseil a un ID `C-nnn`, une date, le conseil, un **critère vérifiable en SQL** (ex. « Baron < 36 min », « defense_tier de Gimenez = 2 », « focus intense sur le meilleur scoreur adverse »), puis un statut et un effet.
 - Pour chaque conseil ouvert, vérifie sur les nouveaux matchs : **appliqué / partiellement / non appliqué**, avec la requête qui le prouve.
 - S'il est appliqué, compare le facteur visé avant et après (au moins 2 matchs de ligue après ; sinon « trop tôt »). Statut final : efficace / sans effet visible / contre-productif.
-- Les conseils viennent de toi ou des autres agents (Effectif, Tactique). Ajoute-y tout nouveau conseil que tu donnes, avec son critère.
+- Les conseils viennent de toi ou des autres agents (Effectif, Tactique). Depuis le 03/12, ils sont dans `outputs/basketvibe/conseils.yaml` (learnings.md gelé) : tout nouveau conseil s'écrit par `python -I pipelines/conseils_basketvibe.py ajouter --source match --texte "…" --critere '<JSON>'`.
 
 ## Sortie propre au jeu
 - Si un match manque, demande l'export de la page du match.

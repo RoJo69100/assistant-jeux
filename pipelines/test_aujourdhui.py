@@ -1253,16 +1253,16 @@ def cas_composition_5j():
 
     # Y2 : aperçu en base et aucun brief plus récent
     p = lignes([spart("2026-11-08T11:31:58")])
-    y2 = a(p, "lance l'agent tactique (aperçu du 08/11 en base)")
-    yield "Y2 présent : « Composition J4 contre Naked Spartans : lance l'agent tactique (aperçu du 08/11 en base) », limite = verrou 19:45", \
+    y2 = a(p, "génère la fiche (aperçu du 08/11 en base) : python -I pipelines/fiche_ligue_basketvibe.py 2026-11-09 naked-spartans-09-11")
+    yield "Y2 présent : « Composition J4 contre Naked Spartans : génère la fiche (aperçu du 08/11 en base) : python -I pipelines/fiche_ligue_basketvibe.py … », limite = verrou 19:45", \
         len(y2) == 1 and y2[0][2].startswith("Composition J4 contre Naked Spartans") and y2[0][0] == dt.datetime(2026, 11, 9, 19, 45)
     yield "Y2 présent : le plan rendu reste à 8 lignes au plus", len(auj.rendre(p, JOUR9).splitlines()) <= 8
     p2 = lignes([spart("2026-11-08T11:31:58")], {"tactique": [brief("2026-11-08")]})
     yield "Y2 présent : brief du jour de l'aperçu = « Saisis la composition : python -I pipelines/composition.py » dans la ligne du match, pas de relance", \
-        not a(p2, "lance l'agent tactique (aperçu") and len(a(p2, "Saisis la composition : python -I pipelines/composition.py \"Naked Spartans\"")) == 1
+        not a(p2, "génère la fiche (aperçu") and len(a(p2, "Saisis la composition : python -I pipelines/composition.py \"Naked Spartans\"")) == 1
     p3 = lignes([spart("2026-11-08T11:31:58")], {"tactique": [brief("2026-11-07")]})
     yield "Y2 présent : brief plus ancien que l'aperçu = relance, pas de saisie proposée", \
-        len(a(p3, "lance l'agent tactique (aperçu")) == 1 and not a(p3, "Saisis la composition")
+        len(a(p3, "génère la fiche (aperçu")) == 1 and not a(p3, "Saisis la composition")
     yield "Y2 absent : aperçu absent (aucune capture), aucune ligne de composition", \
         not a(lignes([spart(None)]), "Composition") and not a(lignes([]), "Composition")
     yield "Y2 absent : verrou passé, aucune ligne", not a(lignes([spart("2026-11-08T11:31:58")], maintenant=dt.datetime(2026, 11, 9, 20, 30)), "Composition")
@@ -1273,9 +1273,9 @@ def cas_composition_5j():
     yield "Y3 absent : aperçu de 8 h", not a(lignes([spart("2026-11-09T02:00:00")]), "Réexporte l'aperçu")
     yield "Y3 absent : verrou à plus de 24 h (BC KIT le 10/11 19:45)", not a(lignes([spart("2026-11-06T08:00:00", jour="2026-11-10", adv="BC KIT", rang=5)]), "Réexporte l'aperçu")
     deux = lignes([spart("2026-11-08T08:00:00", "A,B,C"), spart("2026-11-09T02:00:00", "A,B,D")])
-    ch = a(deux, "composition adverse changée : relance l'agent tactique")
+    ch = a(deux, "composition adverse changée : régénère la fiche : python -I pipelines/fiche_ligue_basketvibe.py")
     yield "Y3 présent : deux aperçus qui diffèrent = « composition adverse changée », entrés D, sortis C", \
-        len(ch) == 1 and "entrés : D" in ch[0][3] and "sortis : C" in ch[0][3] and not a(deux, "lance l'agent tactique (aperçu")
+        len(ch) == 1 and "entrés : D" in ch[0][3] and "sortis : C" in ch[0][3] and not a(deux, "génère la fiche (aperçu")
     yield "Y3 absent : deux aperçus identiques", not a(lignes([spart("2026-11-08T08:00:00"), spart("2026-11-09T02:00:00")]), "composition adverse changée")
     yield "Y3 absent : un brief daté de la dernière capture en tient compte", \
         not a(lignes([spart("2026-11-08T08:00:00", "A,B,C"), spart("2026-11-09T02:00:00", "A,B,D")], {"tactique": [brief("2026-11-09")]}), "composition adverse changée")
