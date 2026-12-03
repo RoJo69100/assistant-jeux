@@ -373,3 +373,8 @@ Cible < 10 s chacune : tenue ; `bv_daily_alerts` a frôlé 9,9 s une fois, juste
 Les n° 4 à 10 ne lisent pas les objets migrés : leurs écarts sont du bruit de mesure (cache, charge).
 **Total du passage en série** : 143 158 ms avant ; après ≈ 143 158 − 88 044 + 37 716 = **92 830 ms ≈ 1 min 33 s**
 (estimation : les 88 autres requêtes reprennent leur durée de 14:20, non re-mesurées). Aucune requête au-dessus de 10 s.
+
+### Marge du rafraîchissement (03/12, 15:20 Paris)
+- Coupure : `statement_timeout` dans la commande des deux jobs pg_cron (`rafraichir-vues`, `rafraichir-demande`) ; portée de **8 à 15 min** le 03/12 (`sql/core/037_rafraichir_coupure_15min.sql`, relue). Dernière exécution complète : 457,8 s ; **marge 442 s** (contre 22 s).
+- Durée par vue de la dernière exécution : **non enregistrée** (le job jette les lignes de `core.rafraichir_vues`, `pg_stat_statements.track = top`). Requête de définition de chaque vue, mesurée seule (EXPLAIN ANALYZE, mêmes réglages mémoire, plafond 55-60 s) : `gold.daily_alerts` > 55 s · `gold.bv_sell_candidates` > 55 s · `core.standing` 19,4 s · `core.player_daily` 16,7 s · `gold.match_objective` 15,1 s · `gold.bv_match_report_m` 12,2 s (rafraîchissement réel) · `gold.bv_matchs_autres` 12,0 s · `gold.bv_sell_replacement` 3,7 s. Les 6 mesurées font 79 s ; le reste des 457,8 s (≈ 379 s) va à `daily_alerts`, `bv_sell_candidates`, `core.page_meta` et à la comparaison du rafraîchissement concurrent, sans partage possible.
+- Alerte du passage : 🟨 au-dessus de 10 min, 🟥 si une demande reste sans exécution réussie au-delà de 16 min (hors créneaux du passage).
