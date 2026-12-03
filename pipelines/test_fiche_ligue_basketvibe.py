@@ -174,7 +174,19 @@ def cas_tirs():
     # Joueur à moins de 3 matchs joués : écarté même avec la plus grosse part.
     t = avec([{a: 40, b: 5, c: 5}] + [{b: 30, c: 15}] * 5)
     yield "1 match joué : écarté de l'Intense", [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [b]
-    yield "1 match joué : listé parmi les écartés", f"Écartés (moins de 3 matchs joués) : {a} 80,0 % (1 match(s))" in fl.generer(t, CFG)[1]
+    yield "1 match joué : listé parmi les écartés de l'Intense", f"derniers matchs de leur équipe ; source : L-043" in fl.generer(t, CFG)[1] \
+        and f"{a} (1 sur 3)" in fl.generer(t, CFG)[1]
+    # Disponibilité (03/12, J13 Huisman) : 2 des 3 derniers matchs joués, sinon écarté même avec la plus grosse part de saison.
+    t = avec([{b: 10, c: 10}, {b: 10, c: 10}] + [{a: 40, b: 5, c: 5}] * 5)
+    yield "gros volume absent de 2 des 3 derniers : écarté, signalé", (
+        [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [b] and f"{a} (1 sur 3)" in fl.generer(t, CFG)[1])
+    t = avec([{b: 10, c: 10}, {a: 40, b: 5, c: 5}] + [{a: 40, b: 5, c: 5}] * 5)
+    yield "2 des 3 derniers joués : candidat", [n for n, (v, _) in fl.focus_adverses(t, CFG).items() if v == 4] == [a]
+    e = json.loads((ICI / "jeu_essai" / "fiche_ligue" / "eindhoven-wizards-30-11-2026-11-30-1521.json").read_text(encoding="utf-8"))
+    yield "J13 : Huisman écarté (1 des 3 derniers matchs)", fl.indisponibles(e, CFG).get("Huisman") == (1, 3)
+    z = json.loads((ICI / "jeu_essai" / "fiche_ligue" / "zirmunai-25-11-2026-11-25-1100.json").read_text(encoding="utf-8"))
+    yield "J11 : Kavaliauskas écarté, Intense sur Aleksandravičius", (fl.indisponibles(z, CFG).get("Kavaliauskas") == (1, 3)
+                                                                      and fl.focus_adverses(z, CFG)["Aleksandravičius"][0] == 4)
     # < 3 matchs : dernier match seul, signalé.
     t = avec(serie[:2])
     f = fl.fenetre_tirs(t, CFG)

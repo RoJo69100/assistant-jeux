@@ -229,10 +229,16 @@ def parts_apercu(donnees: dict, cfg: dict) -> dict:
     return vt.parts_noms(fenetre_tirs(donnees, cfg), [a["nom"] for a in donnees["apercu"]])
 
 
+def indisponibles(donnees: dict, cfg: dict) -> dict:
+    """{nom de l'aperçu: (joués, regardés)} : écartés de l'Intense, joués dans moins de 2 des 3 derniers matchs (vt.indisponibles)."""
+    return vt.indisponibles(donnees.get("tirs"), [a["nom"] for a in donnees["apercu"]], cfg["fiche"]["intense"]["disponibilite"])
+
+
 def parts_tirs(donnees: dict, cfg: dict) -> dict:
     """{nom de l'aperçu: part % ou None} : fenêtre de la saison si les données la portent, sinon part figée dans l'aperçu."""
     if "tirs" in donnees:
-        return {n: (v[0] if v else None) for n, v in parts_apercu(donnees, cfg).items()}
+        ind = indisponibles(donnees, cfg)
+        return {n: (v[0] if v and n not in ind else None) for n, v in parts_apercu(donnees, cfg).items()}
     return {a["nom"]: a.get("part_tirs") for a in donnees["apercu"]}
 
 
@@ -390,8 +396,14 @@ def annexe_tirs(donnees, cfg, parts) -> list:
             + ")" for n, p in cand) + ".")
     tout = f["parts"]
     trouve = lambda nom: next((v for k, v in sorted(tout.items()) if k == nom or k.endswith(" " + nom)), None)  # noqa: E731
-    ecart = sorted((n for n, p in parts.items() if p is None and trouve(n)), key=fa._cle_tri)
-    absents = sorted((n for n, p in parts.items() if p is None and not trouve(n)), key=fa._cle_tri)
+    ind = indisponibles(donnees, cfg)
+    D = cfg["fiche"]["intense"]["disponibilite"]
+    if ind:
+        L.append(f"- Écartés de l'Intense (joués dans moins de {D['joues_min']} des {D['derniers']} derniers matchs de leur équipe ; "
+                 f"source : {D['source']}) : " + " ; ".join(f"{n} ({k} sur {r})" for n, (k, r) in sorted(ind.items(), key=lambda x: fa._cle_tri(x[0])))
+                 + ".")
+    ecart = sorted((n for n, p in parts.items() if p is None and n not in ind and trouve(n)), key=fa._cle_tri)
+    absents = sorted((n for n, p in parts.items() if p is None and n not in ind and not trouve(n)), key=fa._cle_tri)
     if ecart:
         L.append(f"- Écartés (moins de {W['matchs_faible_min']} matchs joués) : "
                  + " ; ".join(f"{n} {pc(trouve(n)[0])} % ({trouve(n)[1]} match(s))" for n in ecart) + ".")

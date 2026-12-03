@@ -348,6 +348,9 @@ fiche_ligue:
     niveau: 4
     sur: plus_gros_volume
     fenetre: { matchs_min: 5, matchs_faible_min: 3, source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C : effet mesuré par écart du joueur à sa propre moyenne, 3 matchs au moins) ; consigne de l'utilisateur du 03/12" }
+    # Disponibilité (étape 1d-i bis, 03/12 ; J13 : Huisman en Intense sans avoir joué, L-043 : l'aperçu ne dit pas qui joue) :
+    # candidat à l'Intense = joué dans au moins 2 des 3 derniers matchs officiels de son équipe ; sinon écarté, signalé en annexe.
+    disponibilite: { derniers: 3, joues_min: 2, source: "L-043 (Molina 0 min en J12) ; J13 Huisman 0 min ; consigne de l'utilisateur du 03/12" }
   focus_neutre: 3
   zone_neutre: Perimeter
   zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }

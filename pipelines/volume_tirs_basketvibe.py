@@ -40,6 +40,27 @@ def fenetre(tirs, W: dict) -> dict:
     return {"mode": "dernier" if tous else "inconnu", "n": len(tous), "matchs": tous[:1], "parts": parts, "cible": set(parts)}
 
 
+def charger_disponibilite(chemin=CONFIG) -> dict:
+    import yaml
+    return yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))["fiche_ligue"]["intense"]["disponibilite"]
+
+
+def indisponibles(tirs, noms, D: dict) -> dict:
+    """{nom d'aperçu: (matchs joués, matchs regardés)} des joueurs écartés de l'Intense (L-043, consigne du 03/12) : joués dans
+    moins de `joues_min` des `derniers` matchs officiels de leur équipe (matchs avec tirs, du plus récent ; joué = entré en jeu).
+    Moins de `derniers` matchs en base : seuil = min(joues_min, matchs regardés). Aucun match : {} (parts inconnues de toute façon)."""
+    recents = [m for m in tirs or [] if sum(float(v or 0) for v in m["fga"].values()) > 0][:D["derniers"]]
+    if not recents:
+        return {}
+    seuil = min(D["joues_min"], len(recents))
+    res = {}
+    for n in noms:
+        k = sum(trouver({x: 1 for x in m["fga"]}, n) is not None for m in recents)
+        if k < seuil:
+            res[n] = (k, len(recents))
+    return res
+
+
 def trouver(parts: dict, nom: str):
     """Valeur de `parts` pour un nom d'aperçu (nom de famille) : nom exact, ou nom complet finissant par « nom » ; sinon None."""
     return next((v for k, v in sorted(parts.items()) if k == nom or k.endswith(" " + nom)), None)
