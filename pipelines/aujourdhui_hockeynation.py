@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
@@ -33,6 +34,12 @@ ACTIONS_MAX = 5
 FICHES_TACTIQUE = (("PRO", "PRO", "pro"), ("ISL", "Islande", "islande"), ("ISL21", "Islande U21", "islande-u21"), ("HUA", "Huaraz Lamas", "huaraz-lamas"))
 # 03/12 (moteur unique, étape 1) : les tests ouverts sont des conseils exécutables (outputs/hockeynation/conseils.yaml, C-063 et
 # C-064), cycle commun pipelines/conseils.py, mesures pipelines/hockeynation_mesures.py.
+
+
+# 03/12 (moteur unique, étape 2) : mots du registre fait-*.md pour aujourdhui.deja ; un export est dit fait quand une même
+# ligne cite le mot et un verbe d'export (hockeynation.yaml fraicheur.verbes_export).
+MOTS_FAIT = {m: tuple((m, v) for v in fraicheur.config("hockeynation")["verbes_export"])
+             for m in [u["mot"] for u in fraicheur.config("hockeynation")["exports_utiles"]] + ["matchs", "training"]}
 
 
 def charger_conseils():
@@ -171,12 +178,14 @@ def en_mots(texte):
 def bloc_exports(donnees, fait, jour, jeux):
     """[(priorité, action)], [export à faire aujourd'hui]. Un export du registre n'est jamais redemandé (H1)."""
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
-    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: fait_dit(fait, mot))
+    # registre commun (aujourdhui.deja) : une ligne qui cite le mot et un verbe d'export
+    texte = "\n".join(fait)
+    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: auj.deja(texte, mot, MOTS_FAIT))
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
             pour_pages[j["equipe"]] = j  # le plus récent gagne (liste triée par date)
-    if not fait_dit(fait, "matchs"):
+    if not auj.deja(texte, "matchs", MOTS_FAIT):
         for eq in EQUIPES:
             j = pour_pages.get(eq)
             if j and not j.get("detail"):
@@ -186,7 +195,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
     manque = [eq for eq in ("PRO", "FRM") if eq not in training]
     vieux = [eq for eq, t in training.items() if change and vers_dt(t["dernier"]) < change and eq in ("PRO", "FRM")]
-    if (manque or vieux) and not (fait_dit(fait, "training") and not change):
+    if (manque or vieux) and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
     return actions, a_faire
@@ -461,10 +470,10 @@ def main() -> int:
     a = ap.parse_args()
     jour = dt.date.fromisoformat(a.jour) if a.jour else dt.date.today()
     debut = time.time()
-    donnees, erreurs, n = lire_tout(sqlmod.executer)
+    donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
-    res = plan_du_jour(donnees, jour, lire_fait(jour), learnings, depuis)
+    res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique
     sys.stdout.reconfigure(encoding="utf-8")
     print(res["temps1"] if a.temps == 1 else res["temps2"])
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
