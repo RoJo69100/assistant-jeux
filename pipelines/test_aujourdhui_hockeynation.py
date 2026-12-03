@@ -160,6 +160,9 @@ def h4():
     hn.charger_conseils = lambda: [dict(c, echeance=dict(c["echeance"], matchs=4)) if c["id"] == "C-064" else c for c in vrais]
     try:
         yield "H4 : un conseil arrivé à échéance déclenche la tactique", any("conseil arrivé à échéance : C-064" in m for m in plan(charger())["motifs"])
+        for statut in ("conforme", "non conforme", "réglage modifié", "clos sans verdict"):  # 03/12 : jugé ou clos = plus de tactique
+            hn.charger_conseils = lambda s=statut: [dict(c, statut=s, echeance=dict(c["echeance"], matchs=4)) for c in vrais]
+            yield f"H4 : conseil à échéance déjà « {statut} » = pas de tactique", not any("conseil arrivé à échéance" in m for m in plan(charger())["motifs"])
     finally:
         hn.charger_conseils = ancien
 
