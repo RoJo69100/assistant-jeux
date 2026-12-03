@@ -5,7 +5,8 @@ Avant de lancer un agent ou de proposer un achat ou une vente, chaque export don
 sinon le plan s'arrête à « Étape 0 : exports à faire avant tout » (chaque export, son âge, pourquoi) : aucune fiche,
 aucun achat ni vente, aucun agent qui en dépend.
 
-Seuils (SEUILS, affichés dans le plan) :
+Seuils (SEUILS, affichés dans le plan) : depuis le 03/12 (moteur unique, étape 2), lus dans la clé `fraicheur` de
+docs/attentes/jeux/<jeu>.yaml, chacun avec sa source (porte(jeu, etape)) ; Hockey Nation : perimes, exports_utiles, etape0_porte.
 - tactique_ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue
   joué présente en base ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
@@ -17,9 +18,82 @@ Fonctions pures : `donnees` = {nom de requête: (colonnes, lignes)} lu par aujou
 etat_match) ; `maintenant` = heure de Paris sans fuseau.
 """
 import datetime as dt
+import functools
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+
+
+# ---- Seuils lus dans le yaml du jeu (moteur unique, étape 2 du 03/12/2026) -------------------------------------------------------
+# Clé `fraicheur` de docs/attentes/jeux/<jeu>.yaml : portes {etape: {nom, texte, exports…}}, chaque seuil avec sa source.
+
+@functools.lru_cache(maxsize=None)
+def _yaml(jeu: str, racine=RACINE) -> dict:
+    import yaml
+    return yaml.safe_load((Path(racine) / "docs" / "attentes" / "jeux" / f"{jeu}.yaml").read_text(encoding="utf-8")) or {}
+
+
+def config(jeu: str) -> dict:
+    """Clé `fraicheur` du yaml du jeu."""
+    cfg = _yaml(jeu).get("fraicheur")
+    if not cfg or not cfg.get("portes"):
+        raise KeyError(f"clé fraicheur.portes absente de docs/attentes/jeux/{jeu}.yaml")
+    return cfg
+
+
+def porte(jeu: str, etape: str) -> dict:
+    """Seuils d'une porte (étape) du jeu : {nom, texte, <export>: {max_h, apres_traitement, au_dela, source…}}."""
+    return config(jeu)["portes"][etape]
+
+
+def depasse(age_h, seuil: dict) -> bool:
+    """Âge au-delà du seuil : ≥ max_h (BasketVibe) ou > max_h si `au_dela` (Hockey Nation)."""
+    return age_h > seuil["max_h"] if seuil.get("au_dela") else age_h >= seuil["max_h"]
+
+
+def perimes(jeu: str, etape: str, etat: list, lisible: bool = True) -> list:
+    """[(export, âge, pourquoi)] des exports de la porte trop vieux ou absents ; etat = lignes de la vue des exports du jeu
+    {ecran, age_h, dernier_paris} (préfixe d'écran) ; lisible False = vue en échec (délai), jamais « absent »."""
+    out = []
+    for s in porte(jeu, etape)["exports"]:
+        e = next((v for v in etat if str(v.get("ecran", "")).startswith(s["ecran"])), None)
+        if e is None:
+            out.append((s["ecran"], "absent de la base" if lisible else "inconnu : état des exports illisible (délai), relance le script",
+                        s["pourquoi"]))
+        elif depasse(float(e.get("age_h") or 0), s):
+            out.append((s["ecran"], f"{e['age_h']} h (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')})", s["pourquoi"]))
+    return out
+
+
+def exports_utiles(jeu: str, etat: list, a_dit) -> tuple:
+    """([(priorité, action)], [écran]) : exports utiles du jeu que la vue dit « à refaire » (ou au-delà de max_h), sauf ceux
+    que le registre dit déjà faits (a_dit(mot) -> bool, registre commun aujourdhui.deja)."""
+    actions, a_faire = [], []
+    par = {e["ecran"]: e for e in etat}
+    for u in config(jeu).get("exports_utiles") or []:
+        e = next((v for k, v in par.items() if k.startswith(u["ecran"])), None)
+        if e is None or a_dit(u["mot"]):
+            continue
+        if "à refaire" in str(e.get("statut", "")) or ("max_h" in u and depasse(float(e.get("age_h") or 0), u)):
+            actions.append(("🟧 IMPORTANT", f"Exporte {u['ecran']} (relevé du {e['dernier_paris'][:16].replace('T', ' ')}, {e['age_h']} h)"))
+            a_faire.append(u["ecran"])
+    return actions, a_faire
+
+
+def etape0_porte(jeu: str, etape: str, manquants: list) -> list:
+    """Étape 0 au format BasketVibe (Priorité | Catégorie | Action) pour une porte [(export, âge, pourquoi)] : lignes."""
+    t = [f"## Étape 0 : exporte {', '.join(m[0] for m in manquants)}", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
+    t += [f"| 🟥 URGENT | Export | exporte {e} — {a} — pourquoi : {p} |" for e, a, p in manquants]
+    return t + ["", porte(jeu, etape)["texte"], ""]
+
+
+_BV = config("basketvibe")
+_TRAITEMENT = (JOURS.index(_BV["traitement"]["jour"]), dt.time.fromisoformat(_BV["traitement"]["heure"]))
+FENETRE_MATCH = dt.timedelta(days=int(_BV["fenetre_match_jours"]["valeur"]))
 
 ROSTER = "Équipe (aperçu, joueurs)"
-DUREE_MATCH = dt.timedelta(hours=2)  # basketvibe.yaml matchs.duree_match_h : page d'un match demandée après coup d'envoi + 2 h
+DUREE_MATCH = dt.timedelta(hours=_yaml("basketvibe")["etat_jour"]["duree_match_h"])  # page d'un match demandée après coup d'envoi + 2 h
 MARCHE = "Marché (enchères)"
 ENCHERES = "Mes enchères"
 FINANCES = "Finances"
@@ -27,15 +101,10 @@ ENTRAINEMENT = "Entraînement"
 LIBELLES = {ROSTER: "la page Équipe (Roster : forme, fatigue, effectif)", MARCHE: "le Marché (toutes les pages)",
             ENCHERES: "la page Mes enchères", FINANCES: "la page Finances", ENTRAINEMENT: "la page Entraînement"}
 
-SEUILS = [
-    ("tactique_ligue", "fiche tactique de ligue", "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; "
-     "page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h"),
-    ("tactique_amical", "fiche tactique d'amical", "Roster de moins de 72 h"),
-    ("transferts", "police, achat, vente", "Marché de moins de 6 h, Finances de moins de 24 h"),
-    ("entrainement", "entraînement", "page Entraînement postérieure au dernier dimanche 04:00"),
-]
+SEUILS = [(k, p["nom"], p["texte"]) for k, p in _BV["portes"].items()]  # 03/12 : basketvibe.yaml fraicheur.portes
 NOMS = {k: n for k, n, _ in SEUILS}
-MARCHE_MAX_H = 6  # 01/12 et 02/12, consigne de l'utilisateur : Marché périmé après 6 h (aujourdhui.MARCHE_FRAIS_H)
+_LIGUE, _AMICAL, _TRANSFERTS = _BV["portes"]["tactique_ligue"], _BV["portes"]["tactique_amical"], _BV["portes"]["transferts"]
+MARCHE_MAX_H = _TRANSFERTS["marche"]["max_h"]  # 01/12 et 02/12, consigne de l'utilisateur : Marché périmé après 6 h (aujourdhui.MARCHE_FRAIS_H)
 
 # 02/12 : porte « transferts » seule fermée → le plan reste (composition, entraînement…) sans aucune ligne d'achat, de vente
 # ni d'enchère ; l'Étape 0 « exporte le Marché » passe en tête.
@@ -93,8 +162,9 @@ def _date(v):
 
 def dernier_dimanche_4h(maintenant):
     """Dernier dimanche 04:00 (heure de Paris) au plus tard égal à `maintenant` (traitement de l'entraînement)."""
-    d = maintenant.date() - dt.timedelta(days=(maintenant.weekday() - 6) % 7)
-    t = dt.datetime.combine(d, dt.time(4))
+    jour, heure = _TRAITEMENT  # 03/12 : basketvibe.yaml fraicheur.traitement (dimanche 04:00)
+    d = maintenant.date() - dt.timedelta(days=(maintenant.weekday() - jour) % 7)
+    t = dt.datetime.combine(d, heure)
     return t if t <= maintenant else t - dt.timedelta(days=7)
 
 
@@ -109,13 +179,13 @@ def _age(vu, maintenant):
 def roster_frais(donnees, maintenant) -> bool:
     """Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h (seuil de la fiche de ligue ; sert aussi à la fatigue)."""
     vu = _captures(donnees).get(ROSTER)
-    return vu is not None and vu > dernier_dimanche_4h(maintenant) and _age(vu, maintenant) < 24
+    return vu is not None and vu > dernier_dimanche_4h(maintenant) and _age(vu, maintenant) < _LIGUE["roster"]["max_h"]
 
 
 def _a_jouer(donnees, maintenant, genres):
     jour = maintenant.date()
     return [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") in genres and not r.get("played")
-            and _date(r.get("day")) is not None and jour <= _date(r["day"]) <= jour + dt.timedelta(days=1)]
+            and _date(r.get("day")) is not None and jour <= _date(r["day"]) <= jour + FENETRE_MATCH]
 
 
 def verifier(donnees, maintenant) -> list:
@@ -136,7 +206,9 @@ def verifier(donnees, maintenant) -> list:
     officiels = _a_jouer(donnees, maintenant, ("ligue", "coupe"))
     if officiels:
         p = "tactique_ligue"
-        trop_vieux(p, ROSTER, "fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)", 24, dim)
+        r_l = _LIGUE["roster"]
+        trop_vieux(p, ROSTER, f"fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de {r_l['max_h']} h)",
+                   r_l["max_h"], dim if r_l.get("apres_traitement") else None)
         joues = [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") == "ligue" and _dt(r.get("coup_envoi_paris"))
                  and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant]  # 30/11 : un match en cours n'a pas encore de page
         if joues:
@@ -149,17 +221,21 @@ def verifier(donnees, maintenant) -> list:
         for r in officiels:
             vu = _dt(r.get("apercu_paris"))
             age = _age(vu, maintenant)
-            if vu is None or age >= 24:
+            if vu is None or depasse(age, _LIGUE["apercu"]):
                 res.append({"porte": p, "ecran": f"aperçu {r['fixture_id']}",
                             "quoi": f"exporte l'aperçu du match contre {r['opponent']} ({_date(r['day']):%d/%m})",
                             "age": "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})",
                             "pourquoi": "fiche de ligue : joueurs adverses du jour"})
     if _a_jouer(donnees, maintenant, ("amical",)):
-        trop_vieux("tactique_amical", ROSTER, "fiche d'amical : forme et fatigue (Roster de moins de 72 h)", 72)
+        h = _AMICAL["roster"]["max_h"]
+        trop_vieux("tactique_amical", ROSTER, f"fiche d'amical : forme et fatigue (Roster de moins de {h} h)", h)
     # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)
     trop_vieux("transferts", MARCHE, f"achat, vente, enchère : prix du Marché de moins de {MARCHE_MAX_H} h", MARCHE_MAX_H)  # 02/12
-    trop_vieux("transferts", FINANCES, "police, achat, vente : trésorerie de moins de 24 h", 24)
-    trop_vieux("entrainement", ENTRAINEMENT, "entraînement : traitement du dimanche 04:00 non lu", None, dim)
+    h = _TRANSFERTS["finances"]["max_h"]
+    trop_vieux("transferts", FINANCES, f"police, achat, vente : trésorerie de moins de {h} h", h)
+    e = _BV["portes"]["entrainement"]["entrainement"]
+    trop_vieux("entrainement", ENTRAINEMENT, "entraînement : traitement du dimanche 04:00 non lu", e.get("max_h"),
+               dim if e.get("apres_traitement") else None)
     return res
 
 

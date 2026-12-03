@@ -202,3 +202,20 @@ rendu_obligatoire:
   - "Tout ajout de joueurs (draft, U17, échange) : montrer l'équipe résultante à 20 joueurs (talents vs poste, VIDE)"
   - "Tout échange ou prolongation : effet sur gold.hn_cap_outlook, ligne avant/après"
   - "Un bloc par équipe (PRO, FRM, U21, U17)"
+
+# 03/12 (moteur unique, étape 2) : porte de fraîcheur lue par pipelines/fraicheur.py (porte, perimes, exports_utiles) ;
+# remplace PORTE_TACTIQUE_H et EXPORTS_UTILES d'aujourdhui_hockeynation.py. Âge lu dans gold.hn_exports_state (la base fait
+# foi, pas le registre : le 30/11, un export déclaré fait n'était pas arrivé). Périmé = âge > max_h (au_dela: true).
+fraicheur:
+  portes:
+    tactique_pro:
+      nom: saisie de la lineup PRO
+      texte: "Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de 24 h (exports arrivés en base, pas déclarés)."
+      exports:
+        - { ecran: Roster, max_h: 24, au_dela: true, pourquoi: "forme, fatigue et effectif des 4 équipes", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
+        - { ecran: Lineups PRO, max_h: 24, au_dela: true, pourquoi: "lignes en place, base de la fiche tactique", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
+  exports_utiles:   # demandés en 🟧 quand la vue les dit « à refaire » (ou max_h dépassé), sauf export déjà dit dans le registre fait-*.md
+    - { ecran: Roster, mot: roster, source: "repris du code le 03/12 (EXPORTS_UTILES)" }
+    - { ecran: Scouting staff, mot: scouting staff, max_h: 24, au_dela: true, source: "repris du code le 03/12 (EXPORTS_UTILES, Scouting staff de plus de 24 h)" }
+    - { ecran: News du club, mot: news, source: "03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
+  verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)
