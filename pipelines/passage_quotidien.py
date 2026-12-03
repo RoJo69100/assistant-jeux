@@ -182,11 +182,11 @@ def rapports_match(donnees, jour, executer=subprocess.run, base=BASE, jours=3) -
             continue
         cmd = [sys.executable, "-I", str(RACINE / "pipelines" / "rapport_match_basketvibe.py"), d.isoformat(), cle]
         try:
-            x = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+            x = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=RAPPORT_MAX_S)
             if x.returncode != 0:
                 alertes.append(f"🟥 Analyse : rapport du match {r['opponent']} ({d:%d/%m}) non généré — {_derniere(x.stdout or x.stderr)}")
         except subprocess.TimeoutExpired:
-            alertes.append(f"🟥 Analyse : rapport du match {r['opponent']} ({d:%d/%m}) non généré — délai de 5 min dépassé")
+            alertes.append(f"🟥 Analyse : rapport du match {r['opponent']} ({d:%d/%m}) non généré — délai de 13 min dépassé (attente du rafraîchissement comprise)")
     return alertes
 
 
@@ -567,12 +567,13 @@ def fichier_indisponible(base, jour):
 
 
 # ---- Vues périmées (25/11) --------------------------------------------------------------------------------------------------
-# Les 7 vues matérialisées sont rafraîchies ensemble, dans une seule transaction (core.rafraichir_vues) : elles ont toutes l'âge
+# Les 8 vues matérialisées (gold.bv_match_report_m depuis le 03/12) sont rafraîchies ensemble, dans une seule transaction (core.rafraichir_vues) : elles ont toutes l'âge
 # de core.rafraichi_etat.rafraichi_a. Une vue n'est périmée que si des pages sont arrivées depuis ce rafraîchissement (sinon elle
 # est exacte, même vieille d'une nuit) et qu'il date de plus de PEREMPTION_H heures.
 VUES_MAT = ("core.standing", "core.player_daily", "gold.match_objective", "gold.daily_alerts", "gold.bv_sell_candidates",
-            "gold.bv_sell_replacement", "gold.bv_matchs_autres")
+            "gold.bv_sell_replacement", "gold.bv_matchs_autres", "gold.bv_match_report_m")
 PEREMPTION_H = 3
+RAPPORT_MAX_S = 13 * 60  # rapport de match : attente du rafraîchissement de gold.bv_match_report_m (12 min) comprise
 SQL_FRAICHEUR = ("select rafraichi_a, last_page_id, (select max(id) from bronze.raw_pages) as max_page, now() as maintenant "
                  "from core.rafraichi_etat where id = 1")
 

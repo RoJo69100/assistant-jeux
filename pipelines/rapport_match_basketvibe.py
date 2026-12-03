@@ -232,11 +232,13 @@ def rendre(donnees: dict, cfg: dict) -> str:
 
 # ---- Lecture de la base (seule fonction qui la touche) ------------------------------------------------------------------------
 
-def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cfg=None) -> dict:
-    """Données du rapport : match de ligue ou de coupe du `jour` contre `adversaire` (nom ou clé) ; dict sérialisable (JSON)."""
+def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cfg=None, fraicheur=None) -> dict:
+    """Données du rapport : match de ligue ou de coupe du `jour` contre `adversaire` (nom ou clé) ; dict sérialisable (JSON).
+    Avant la lecture : vue matérialisée à jour (cs.garantir_vue_fraiche, migration n° 1 du 03/12), sinon cs.VuePerimee."""
     if executer is None:
         import sql as sqlmod
         executer = sqlmod.executer
+    (fraicheur or cs.garantir_vue_fraiche)(executer)
     cfg = cfg or charger_config()
 
     def lignes(q):
@@ -320,6 +322,9 @@ def main(argv) -> int:
     else:
         try:
             donnees = lire_donnees(dt.date.fromisoformat(argv[0]), argv[1])
+        except cs.VuePerimee as x:
+            print(f"RAPPORT DE MATCH NON GÉNÉRÉ : {x} (gold.bv_match_report_m, attente de 12 min dépassée)")
+            return ILLISIBLE
         except LookupError as x:
             print(f"RAPPORT DE MATCH NON GÉNÉRÉ : {x}")
             return IMPOSSIBLE
