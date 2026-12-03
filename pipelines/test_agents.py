@@ -15,6 +15,11 @@ import yaml
 RACINE = Path(__file__).resolve().parent.parent
 AGENTS = RACINE / ".claude" / "agents"
 MODELES = {"sonnet", "opus", "haiku", "inherit"}
+# Agents qui ne lisent aucune donnée (pas de Bash, donc pas de pipelines/sql.py), avec la raison.
+SANS_BASE = {
+    "match": "rédige en prose le jugement à partir du rapport d'après-match généré par le code (rapport_match_basketvibe.py) ; "
+             "n'écrit aucun chiffre lui-même (description de l'agent), donc aucune lecture de base",
+}
 
 
 def entete(texte: str) -> dict:
@@ -43,7 +48,15 @@ def fautes(chemin: Path) -> list[str]:
     morts = [o for o in outils if o.lower().startswith("mcp__supabase__")]
     if morts:  # serveur .mcp.json supprimé le 2026-11-04 : l'agent n'avait plus aucun accès à la base (rétro 07/11)
         f.append(f"outil inexistant {morts} — lecture par Bash `python -I pipelines/sql.py`")
-    if "Bash" not in outils:
+    if chemin.stem in SANS_BASE:  # 03/12 : agent sans lecture de données, déclaré ici avec sa raison
+        if "Bash" in outils:
+            f.append(f"Bash présent alors que l'agent est déclaré sans base ({SANS_BASE[chemin.stem]})")
+        if "N'écrit aucun chiffre lui-même" not in str(d.get("description", "")):
+            f.append("déclaré sans base mais la description ne dit plus « N'écrit aucun chiffre lui-même »")
+        texte = chemin.read_text(encoding="utf-8")
+        if "pipelines/sql.py" in texte or "execute_sql" in texte:
+            f.append("déclaré sans base mais son texte demande une requête (sql.py / execute_sql)")
+    elif "Bash" not in outils:
         f.append("Bash absent : aucun accès à la base (pipelines/sql.py)")
     if d.get("model") not in MODELES:
         f.append(f"model « {d.get('model')} » hors {sorted(MODELES)}")
