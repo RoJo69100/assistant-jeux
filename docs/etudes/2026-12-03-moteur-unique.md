@@ -96,3 +96,9 @@ contrainte, et chaque match PRO joué a son rapport en fichier qui juge les cons
 
 Non proposé : orchestrateur commun, passage planifié Hockey Nation, base de règles générique — aucun ne change ce que
 l'utilisateur voit pour Hockey Nation à l'étape 1.
+
+## 5. Avancement (03/12/2026)
+
+- Étape 1 faite ; jugement corrigé : un seul verdict par conseil, sur sa fenêtre (, ).
+- Étape 3 faite :  (lecture des tableaux, contraintes sourcées  des deux yaml),  (squelette , ),  (un rapport par match PRO). Doublons supprimés : , // du plan, //// du validateur BasketVibe.
+- Étape 2 (porte de fraîcheur commune) : non faite.
