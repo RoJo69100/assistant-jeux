@@ -1,7 +1,7 @@
 Amical contre Juve Caserta Fidenza (04/12)
 Verrou : ven. 04/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 04/12
 Adversaire : Juve Caserta Fidenza (aperçu du 02/12 20:50 : 12 joueurs) — test E1 niveau A : agressivité 3 à l'écran (cran 2, équilibrée) sur tous les joueurs ; tout le reste au neutre
-<!-- généré le 2026-12-03 16:31 Paris ; effectif capturé 02/12 20:58 ; aperçu adverse 02/12 20:50 -->
+<!-- généré le 2026-12-03 16:57 Paris ; effectif capturé 02/12 20:58 ; aperçu adverse 02/12 20:50 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
