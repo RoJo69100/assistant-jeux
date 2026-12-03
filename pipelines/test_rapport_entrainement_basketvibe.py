@@ -161,9 +161,14 @@ def cas_branchements():
                                     executer=lambda c, **k: vus.append(c) or subprocess.CompletedProcess(c, 0, "ok", ""))
     yield "B3 passage : commande du script avec --jour et --sortie", ok and "rapport_entrainement_basketvibe.py" in vus[0][2] \
         and vus[0][vus[0].index("--jour") + 1] == "2026-12-06"
-    res = pq.lancer_tous([{"agent": "rapport_entrainement", "statut": "a_lancer", "sortie": "briefs/x.md"}], dt.date(2026, 12, 6),
-                         base=Path(tempfile.gettempdir()) / "rien")
-    yield "B3 lancer_tous n'appelle pas claude pour l'entraînement", res[0].get("raison") is None or "claude" not in str(res[0]["raison"])
+    orig, appels = (pq.generer_entrainement, pq.lancer_agent), []
+    pq.generer_entrainement = lambda e, j, **k: appels.append("script") or (True, None)  # jamais le vrai script : il écrit conseils.yaml
+    pq.lancer_agent = lambda e, j, **k: appels.append("claude") or (True, None)
+    try:
+        pq.lancer_tous([{"agent": "rapport_entrainement", "statut": "a_lancer", "sortie": "briefs/x.md"}], dt.date(2026, 12, 6))
+    finally:
+        pq.generer_entrainement, pq.lancer_agent = orig
+    yield "B3 lancer_tous lance le script, pas claude, pour l'entraînement", appels == ["script"]
 
 
 def main() -> int:
