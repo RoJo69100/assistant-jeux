@@ -48,5 +48,8 @@ Limites :
 ## 1.3 Correctif
 `revente_stock` lit désormais `offres.revente.depuis` du yaml (`etat_jour.sql_revente_stock`) ; test dans `test_etat_jour.py`.
 
-## Police
-(voir section ajoutée à la fin de l'agent)
+## Police (12:58, `outputs/basketvibe/police-2026-12-03.md`, 10 appels sur 12)
+Verdict : **MODIFIER**. Plafond 418 848 gardé, mais seulement après l'export de la page du joueur (profil `season-profile` et
+enchère `transfer-auction` : 0 ligne en base) et la lecture du prix courant. Si le prix dépasse 418 848, on abandonne.
+Le contrôle L-029 (PG, PS ±2, âge ±3, 14 j) donne un p25 de 936 500 (n = 10) : revente nette 837 875, marge 419 000 à 418 848.
+Risque : 4 ventes PG de PS ≥ 52 sur 30 j sont sous 600 000. Baran et Pozo : non, une seule revente par jour.
