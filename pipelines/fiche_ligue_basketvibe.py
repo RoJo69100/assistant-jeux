@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flot, rendu des relevés)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
+import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
 
 RACINE = fa.RACINE
@@ -31,7 +32,26 @@ BASE = fa.BASE
 def charger_config(chemin=fa.CONFIG) -> dict:
     import yaml
     y = yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))
-    return {"fiche": y["fiche_ligue"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"]}
+    return {"fiche": y["fiche_ligue"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"],
+            "conseil_marge": y["rapport_match"]["conseil_marge_quart_jeunes"]}
+
+
+def conseils_fiche(donnees: dict, cfg: dict, cinq: dict, jeunes: dict) -> list:
+    """Brouillons de conseils (conseils_basketvibe.enregistrer) pour chaque réglage qui s'écarte du neutre : Intense (critères a et e),
+    jeunes en Q2/Q3 (marge du quart, type b, et minutes saisies, type e). Fonction pure."""
+    m, R = donnees["match"], cfg["tactique"]
+    v = cs.match_vise(m["kind"], m["day"], m["opponent"], m.get("round_no"))
+    res = [{"match": v, "reglage": f"Intense ({f}) sur {nom} (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)",
+            "critere": cs.crit_intense(nom)}
+           for nom, (f, _) in sorted(focus_adverses(donnees, cfg).items()) if f >= cfg["fiche"]["intense"]["niveau"]]
+    for q, x in jeunes.items():
+        if not x["jeunes"]:
+            continue
+        mins = {n: sum(n in cinq[k].values() for k in R["quarts"]) * R["minutes_par_quart"] for n in x["jeunes"]}
+        res.append({"match": v, "reglage": f"Jeunes en {q} : {', '.join(x['jeunes'])} (fit perdu {str(x['perte']).replace('.', ',')} sur le quart)",
+                    "critere": [cs.crit_quart(int(q[1:]), cfg["conseil_marge"])]
+                    + [cs.crit_saisie_minutes(n, mins[n]) for n in x["jeunes"]]})
+    return res
 
 
 # ---- Portes (fraicheur.py, rien de recréé) ---------------------------------------------------------------------------------
@@ -520,6 +540,11 @@ def main(argv) -> int:
     sortie = Path(opt("--sortie")) if opt("--sortie") else chemin_sortie(_d(donnees["jour"]), donnees["cle"], donnees["match"]["kind"])
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(texte, encoding="utf-8")
+    if not opt("--donnees"):  # conseils exécutables (étape 1d-i bis) ; données figées : aucun conseil écrit
+        cfg = charger_config()
+        cinq, _, jeunes = plan(donnees, cfg)
+        ids = cs.enregistrer(conseils_fiche(donnees, cfg, cinq, jeunes), donnees["jour"], "fiche_ligue")
+        print("conseils : " + (", ".join(ids) or "aucun réglage hors neutre"))
     print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
     return 0
 

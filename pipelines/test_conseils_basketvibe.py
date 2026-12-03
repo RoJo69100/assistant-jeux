@@ -71,9 +71,33 @@ def cas_types():
     yield "critère à écrire : non testé", cs.juger({"critere": "à écrire"}, d) == ("non testé", ["critère à écrire"])
 
 
+def cas_generateurs():
+    import fiche_amical_basketvibe as fa
+    import fiche_ligue_basketvibe as fl
+    c = fl.charger_config()
+    d = json.loads((ICI / "jeu_essai" / "fiche_ligue" / "povoa-riptide-02-12-2026-12-01-1917.json").read_text(encoding="utf-8"))
+    cinq, _, jeunes = fl.plan(d, c)
+    b = fl.conseils_fiche(d, c, cinq, jeunes)
+    yield "ligue : un conseil Intense (types e et a) sur la cible de la fiche", b[0]["reglage"].startswith("Intense (4) sur Monteiro") \
+        and [k["type"] for k in b[0]["critere"]] == ["e", "a"]
+    yield "ligue : un conseil par quart de jeunes (type b ≥ −3, minutes type e)", [x["critere"][0]["quart"] for x in b[1:]] == [2, 3] \
+        and all(x["critere"][0]["seuil"] == -3 and x["critere"][1]["type"] == "e" for x in b[1:])
+    yield "ligue : match visé", b[0]["match"] == {"competition": "ligue", "jour": "2026-12-02", "adversaire": d["match"]["opponent"],
+                                                  "journee": d["match"]["round_no"]}
+    yield "ligue : fonction pure", fl.conseils_fiche(copy.deepcopy(d), c, cinq, jeunes) == b
+    ca = fa.charger_config()
+    a = json.loads((ICI / "jeu_essai" / "fiche_amical" / "benyo-30-11-1155.json").read_text(encoding="utf-8"))
+    t = fa.test_du_match(a)
+    x = fa.conseils_fiche(a, ca, t, fa.reglages(t, ca["fiche"]))
+    yield "amical : test → agressivité saisie (e) et minutes max (c)", len(x) == 1 and [k["type"] for k in x[0]["critere"]] == ["e", "c"]
+    reg = dict(fa.reglages(t, ca["fiche"]), zone="Rim")
+    yield "amical : zone hors neutre → critère zone", [k.get("champ") for k in fa.conseils_fiche(a, ca, t, reg)[0]["critere"]][1] == "zone"
+    yield "amical : aucun test → aucun conseil", fa.conseils_fiche(a, ca, None, reg) == []
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types):
+    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:

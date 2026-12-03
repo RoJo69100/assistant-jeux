@@ -22,6 +22,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
@@ -284,6 +285,20 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     return 0, rendre(donnees, cfg, test, reg, cinq)
 
 
+def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
+    """Brouillon de conseil (conseils_basketvibe.enregistrer) du test d'amical : agressivité saisie (type e), zone si elle s'écarte
+    du neutre (type e), minutes maximales (type c). Aucun test : aucun conseil. Fonction pure."""
+    if not test:
+        return []
+    m, n = donnees["match"], cfg["fiche"]["neutre"]
+    crit = [cs.crit_agressivite(reg["agress"] - 1), cs.crit_minutes_max()]  # écran = cran + 1
+    if reg["zone"] != n["zone"]:
+        crit.insert(1, cs.crit_zone(reg["zone"]))
+    t = f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
+    return [{"match": cs.match_vise("amical", m["day"], m["opponent"]),
+             "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
+
+
 def rendre(donnees, cfg, test, reg, cinq) -> str:
     import aujourdhui as auj
     F, R = cfg["fiche"], cfg["tactique"]
@@ -464,6 +479,11 @@ def main(argv) -> int:
     sortie = Path(opt("--sortie")) if opt("--sortie") else chemin_sortie(jour, cle)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(texte, encoding="utf-8")
+    if not opt("--donnees"):  # conseils exécutables (étape 1d-i bis) ; données figées : aucun conseil écrit
+        cfg = charger_config()
+        test = test_du_match(donnees)
+        ids = cs.enregistrer(conseils_fiche(donnees, cfg, test, reglages(test, cfg["fiche"])), jour.isoformat(), "fiche_amical")
+        print("conseils : " + (", ".join(ids) or "aucun test en cours"))
     print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
     return 0
 

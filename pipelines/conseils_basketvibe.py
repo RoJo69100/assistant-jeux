@@ -141,6 +141,8 @@ def mesurer(k: dict, d: dict):
         if ch == "minutes":
             j = _nom(d["joueurs"], k["joueur"])
             return (0.0 if j is None else float(j["min"] or 0)), f"{k['joueur']} min saisies et jouées"
+        if ch == "zone":  # zone jouée : pas encore lue par le rapport → donnée manquante (non testé)
+            return d["match"].get("zone_jouee"), "zone saisie (gold.bv_zone_jouee)"
         if ch == "defense_tier":
             js = [j for j in d["joueurs"] if float(j.get("min") or 0) > 0]
             vals = {j.get("defense_tier") for j in js}
@@ -209,6 +211,23 @@ def crit_minutes_max(joueur="tous", seuil=36) -> dict:
     if joueur == "tous":
         return crit("c", "joueurs au-delà de 36 min", "gold.bv_match_player_lines.over_36", "=", 0, joueur="tous")
     return crit("c", "minutes", "gold.bv_match_player_lines.min", "<=", seuil, joueur=joueur)
+
+
+def crit_saisie_minutes(joueur: str, minutes) -> dict:
+    return crit("e", "minutes saisies et jouées", "gold.bv_match_player_lines.min", "=", minutes, champ="minutes", joueur=joueur)
+
+
+def crit_agressivite(cran: int) -> dict:
+    return crit("e", "agressivité saisie (cran = écran − 1)", "gold.bv_match_player_lines.defense_tier", "=", cran,
+                champ="defense_tier", joueur="tous")
+
+
+def crit_zone(zone: str) -> dict:
+    return crit("e", "zone saisie", "gold.bv_zone_jouee", "=", zone, champ="zone", joueur="tous")
+
+
+def match_vise(competition: str, jour, adversaire: str, journee=None) -> dict:
+    return {"competition": competition, "jour": str(jour)[:10], "adversaire": adversaire, "journee": journee}
 
 
 # ---- Reprise de learnings.md (point 4) ------------------------------------------------------------------------------------------
