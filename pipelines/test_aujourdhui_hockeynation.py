@@ -263,10 +263,35 @@ def depuis_passage():
         yield "depuis : sans passage ni learnings, repli à J-2", hn.depuis_defaut("", jour, vide) == dt.date(2026, 11, 28)
 
 
+def news():
+    """03/12 : le plan lit les News du club (vue silver.hn_club_news, ligne « news » de divers)."""
+    def uden(l):
+        l.append({"scout": "Patrik Táborský", "categorie": "A poste + nation", "rang": 1, "joueur": "Kevin  Uden", "poste": "C", "nation": "Netherlands", "rapports": 0})
+
+    d = modifier(charger(), "cibles", uden)
+    d = ajoute_divers(d, "news", {"quand": "2026-11-06T08:00:12+00:00", "type": "scoute", "joueur": "kevin uden", "scout": "Ruben Koelewijn", "ligue": "League 3.3"})
+    d = ajoute_divers(d, "news", {"quand": "2026-11-06T08:00:20+00:00", "type": "competence_max", "joueur": "Tomi Ahtola", "competence": "Skating", "niveau": 10})
+    d = ajoute_divers(d, "news", {"quand": "2026-11-06T18:10:14+00:00", "type": "xp_joueur", "joueur": "Vít Kabát"})
+    d = ajoute_divers(d, "news", {"quand": "2026-11-06T08:00:41+00:00", "type": "coach_plus", "joueur": None, "coach": "Anders Skaug", "competence": "Discipline", "niveau": 6})
+    yield "news : joueur scouté retiré des cibles (nom normalisé)", not [x for x in hn.bloc_scouts(d, []) if "Uden" in x[1]]
+    b = hn.bloc_news(d)
+    yield "news : une ligne par news, du plus récent au plus ancien", len(b) == 4 and b[0][2] == "Vít Kabát"
+    yield "news : news de coach sans joueur, coach nommé", any(r[2] == "Anders Skaug" and "Discipline" in r[3] for r in b)
+    res = hn.plan_du_jour(d, JOUR, FAIT, LEARNINGS, DEPUIS)
+    yield "news : section rendue dans le temps 1", "News depuis hier" in res["temps1"] and "Vít Kabát" in res["temps1"]
+    yield "news : compétence au maximum signalée à l'entraînement", "Skating au maximum" in res["temps2"]
+    d2 = ajoute_divers(charger(), "export", {"age_h": 30, "ecran": "News du club", "ordre": 15, "statut": "🟧 à refaire",
+                                             "pour_quoi": "x", "dernier_paris": "2026-11-05T08:00:00"})
+    a, _ = hn.bloc_exports(d2, [], JOUR, hn.lignes(d2, "jeux"))
+    yield "news : News du club à refaire → ligne Export", any("News du club" in x[1] for x in a)
+    base = hn.plan_du_jour(charger(), JOUR, FAIT, LEARNINGS, DEPUIS)
+    yield "news : sans news en base, pas de section", "News depuis hier" not in base["temps1"]
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

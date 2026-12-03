@@ -88,6 +88,17 @@ def cas():
     yield "fiche : plus de « rendu figé » ni de lien", "figé" not in txt and "http" not in txt
     yield "fiche : toutes les sections", all(s in txt for s in ("Gardiens", "Ligne 1", "Ligne 4", "Jeu de puissance 2", "Infériorité 2",
                                                                "Infériorité à 3", "4 contre 4", "Gardien retiré", "Rôles", "Réglages d'équipe"))
+    # 03/12 : expérience. À note égale, le joueur en place garde la case, puis le plus expérimenté la prend ; capitaine automatique.
+    yield "xp : roster sans xp, XP inconnue dans la raison", "XP inconnue" in txt
+    yield "xp : plus de ligne capitaine (choix automatique du jeu)", "capitaine" not in txt.lower()
+    r = roster()
+    r["players"] = [p for p in r["players"] if p["positions"] != ["C"] or p.get("amateur")]
+    r["players"] += [{**joueur(200, ["C"], 70, end=8), "xp": 2}, {**joueur(201, ["C"], 70, end=8), "xp": 8}]
+    js = ft.joueurs_de(r)
+    yield "xp : à note égale le plus expérimenté prend la case", ft.composer(js)[("L1", "C")]["nom"] == "J 201"
+    yield "xp : le joueur en place garde la case avant l'XP", ft.composer(js, {("L1", "C"): "J 200"})[("L1", "C")]["nom"] == "J 200"
+    t4, _, _ = ft.fiche("HUA", r, None, None, [], dt.datetime(2026, 11, 25, 12, tzinfo=dt.timezone.utc), "2026-11-25")
+    yield "xp : la raison cite l'XP", "XP 8" in t4
 
 
 if __name__ == "__main__":

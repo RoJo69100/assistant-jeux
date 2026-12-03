@@ -34,7 +34,13 @@ TESTS = {
     "plan": (dt.date(2026, 10, 29), 10, "plan de jeu à shift length court : 10 matchs de ligue"),
     "pp_pk": (dt.date(2026, 11, 2), 5, "réglages jeu de puissance et infériorité : 5 matchs de ligue (à valider)"),
 }
-EXPORTS_UTILES = (("Roster", "roster"), ("Scouting staff", "scouting staff"))
+EXPORTS_UTILES = (("Roster", "roster"), ("Scouting staff", "scouting staff"), ("News du club", "news"))  # 03/12 : News demandées
+# News du club (03/12) : type de silver.hn_club_news → mots du rendu ; compétence de la news → code du plan d'entraînement
+TYPES_NEWS = {"xp_joueur": "Expérience +1", "competence_plus": "Compétence +1", "competence_max": "Compétence au maximum",
+              "coach_plus": "Coach +1", "coach_xp": "Coach : expérience +1", "scoute": "Joueur scouté"}
+CODES_COMPETENCE = {"Skating": "SKA", "Endurance": "END", "Power": "PWR", "Shooting": "SHO", "Passing": "PAS", "Defending": "DEF",
+                    "Checking": "CHK", "Discipline": "DSC", "Faceoffs": "FOF", "Positioning": "POS", "Reflexes": "REF",
+                    "Pads": "PAD", "Blocker": "BLO", "Glove": "GLO", "Stick": "STK"}
 CATEGORIES_SCOUT = {"A poste + nation": 0, "B poste": 1, "C nation": 2}
 
 Q_DIVERS = """
@@ -46,7 +52,9 @@ union all select 'case', to_jsonb(l) from gold.hn_saisie_lignes l where l.contro
 union all select 'training', jsonb_build_object('team_level', team_level, 'dernier', max(captured_at), 'joueurs', count(*)) from silver.hn_training_log group by team_level
 union all select 'declare', to_jsonb(d) from silver.hn_declared d where d.detail ilike '%déjà scouté%'
 union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.game = 'hockeynation'
-union all select 'base', to_jsonb(b) from gold.base_taille b"""
+union all select 'base', to_jsonb(b) from gold.base_taille b
+union all select 'news', to_jsonb(n) from (select quand, type, joueur, competence, niveau, scout, coach, ligue from silver.hn_club_news
+ where type <> 'autre' and quand >= (date_trunc('day', now() at time zone 'Europe/Paris') - interval '1 day') at time zone 'Europe/Paris') n"""
 Q_SCOUTS = "select scout, nb_total from gold.hn_scout_liste order by scout"
 Q_CIBLES = "select scout, categorie, rang, joueur, poste, nation, rapports from gold.hn_scout_targets order by scout, categorie, rang"
 Q_BOARD = "select scout, poste, nation from gold.hn_scout_board where statut = 'embauché' order by scout"
@@ -139,6 +147,16 @@ def derniere_ligne(fait, jour, themes, verbes):
     return max(hs) if hs else None
 
 
+def nom_norme(s):
+    """Nom comparable : minuscules, espaces simples (03/12, nom d'une news contre nom d'une cible)."""
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+
+def news(donnees):
+    """News du club depuis la veille (ligne « news » de divers), de la plus récente à la plus ancienne ; [] si la vue manque."""
+    return sorted(divers(donnees, "news"), key=lambda n: str(n.get("quand") or ""), reverse=True)
+
+
 def en_mots(texte):
     """Retire les numéros de règle et les codes de saison du texte rendu."""
     t = re.sub(r"\b[LC]-\d{3}\s*", "", str(texte))
@@ -203,7 +221,8 @@ def adversaire(j):
 
 def bloc_scouts(donnees, fait):
     """[(scout, cible, poste, nation, catégorie, rapports)] : une ligne par scout ; cibles déclarées « déjà scouté » retirées (H2)."""
-    retires = {re.sub(r"\s+", " ", d.get("name", "")).lower() for d in divers(donnees, "declare")}
+    retires = {nom_norme(d.get("name", "")) for d in divers(donnees, "declare")}
+    retires |= {nom_norme(n.get("joueur")) for n in news(donnees) if n.get("type") == "scoute" and n.get("joueur")}  # 03/12 : News
     for l in fait:
         m = re.search(r"\]\s*(.+?)\s+déjà scouté", l)
         if m:
@@ -212,13 +231,29 @@ def bloc_scouts(donnees, fait):
     scouts = [s["scout"] for s in lignes(donnees, "scouts")] or sorted({c["scout"] for c in lignes(donnees, "cibles")})
     cibles = lignes(donnees, "cibles")
     for s in scouts:
-        cands = [c for c in cibles if c["scout"] == s and not c.get("rapports") and not any(r and (r in c["joueur"].lower() or c["joueur"].lower() in r) for r in retires)]
+        cands = [c for c in cibles if c["scout"] == s and not c.get("rapports") and not any(r and (r in nom_norme(c["joueur"]) or nom_norme(c["joueur"]) in r) for r in retires)]
         cands.sort(key=lambda c: (CATEGORIES_SCOUT.get(c["categorie"], 9), c["rang"]))
         if cands:
             c = cands[0]
             res.append((s, f"n° {c['rang']} {c['joueur']}", c["poste"], c["nation"], c["categorie"], c["rapports"] or 0))
         else:
             res.append((s, "aucune cible sans rapport", "", "", "", ""))
+    return res
+
+
+def bloc_news(donnees):
+    """[(quand Paris, type en mots, joueur ou coach, détail)] des News du club depuis la veille (03/12)."""
+    res = []
+    for n in news(donnees):
+        t = n.get("type")
+        if t == "scoute":
+            detail = ", ".join(x for x in (n.get("ligue"), f"par {n['scout']}" if n.get("scout") else None) if x)
+        elif n.get("competence"):
+            detail = f"{n['competence']} niveau {n.get('niveau', '?')}"
+        else:
+            detail = ""
+        q = vers_dt(n.get("quand"))
+        res.append((q.strftime("%d/%m %H:%M") if q else "?", TYPES_NEWS.get(t, t), n.get("joueur") or n.get("coach") or "", detail))
     return res
 
 
@@ -409,10 +444,18 @@ def declencheurs(donnees, fait, jour, jeux):
 def bloc_entrainement(donnees):
     """{équipe: [(ordre, joueur, compétence, coach)]} lu dans le plan ; sans compétence ouverte = fin de liste, sans proposition (H5)."""
     res = {eq: [] for eq in EQUIPES_CLUB}
+    # 03/12 : une compétence passée au maximum dans les News depuis la veille n'est plus à entraîner (le Roster peut être plus vieux)
+    maxees = [(nom_norme(n.get("joueur")), CODES_COMPETENCE.get(n.get("competence")), n.get("competence"), vers_dt(n.get("quand")))
+              for n in news(donnees) if n.get("type") == "competence_max"]
     for r in lignes(donnees, "plan"):
         ouverte = r.get("competence") not in (None, "") and "plafonn" not in str(r["competence"]).lower()
+        comp = r["competence"] if ouverte else "aucune compétence ouverte"
+        nom = nom_norme(r["joueur"])
+        m = next((x for x in maxees if ouverte and x[1] == r["competence"] and (x[0] == nom or x[0].endswith(" " + nom))), None)
+        if m:
+            comp = f"⚠ {m[2]} au maximum (news du {m[3]:%d/%m}) : choisis une autre compétence" if m[3] else f"⚠ {m[2]} au maximum (news) : choisis une autre compétence"
         res.setdefault(r["team_level"], []).append((r["ordre"] if r.get("ordre") is not None else "fin de liste", r["joueur"],
-                                                    r["competence"] if ouverte else "aucune compétence ouverte", (r.get("coach") or "") if ouverte else ""))
+                                                    comp, (r.get("coach") or "") if ouverte else ""))
     return res
 
 
@@ -444,7 +487,11 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t1 += ([base[0]["ligne"], ""] if base else [])
     t1 += ["## 1. Exports", ""]
     t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export en retard parmi Roster, pages de match et Scouting.", ""]
-    t1 += ["## 2. Scouts", ""] + table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) + ["", "## 3. Matchs joués de nos 7 équipes", ""]
+    t1 += ["## 2. Scouts", ""] + table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) + [""]
+    nouvelles = bloc_news(donnees)   # 03/12 : News du club (scoutés retirés des cibles ci-dessus)
+    if nouvelles:
+        t1 += ["News depuis hier (joueurs scoutés retirés des cibles) :", ""] + table(["Quand", "Quoi", "Qui", "Détail"], nouvelles) + [""]
+    t1 += ["## 3. Matchs joués de nos 7 équipes", ""]
     t1 += table(["Équipe", "Match", "Résultat", "Mérité ou non", "Règle du registre"], matchs) + [""] if matchs else ["Aucun match joué depuis le dernier passage.", ""]
     if defaites:
         t1 += table(["Équipe", "Match perdu", "Échelle", "Pouvait-on gagner", "Changer la structure"], defaites) + [""]

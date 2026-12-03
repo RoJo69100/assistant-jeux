@@ -74,7 +74,8 @@ def joueurs_de(roster):
         res.append({"id": p["id"], "nom": f"{p['firstname']} {p['lastname']}", "postes": p.get("positions") or [],
                     "note": p.get("rating"), "comp": comp, "amateur": bool(p.get("amateur")), "goalie": bool(p.get("goalie")),
                     "fatigue": p.get("tiredness"), "fatigue_bloque": bool(p.get("tired")),
-                    "speciales": [s["id"] for s in p.get("specialSkills") or []]})
+                    "speciales": [s["id"] for s in p.get("specialSkills") or []],
+                    "xp": p.get("xp") if isinstance(p.get("xp"), int) else None})   # 03/12 : expérience 0-10, None si absente
     return res
 
 
@@ -119,7 +120,8 @@ def composer(joueurs, en_place=None, fige=None):
             cand = [j for j in patineurs if poste in j["postes"] and j["id"] not in pris]
             if not cand:
                 continue
-            best = max(cand, key=lambda j: (ordre_ligne(j, seuil), en_place.get((ligne, poste)) == j["nom"]))
+            # 03/12 : à valeur égale, le joueur en place garde la case, puis le plus expérimenté la prend
+            best = max(cand, key=lambda j: (ordre_ligne(j, seuil), en_place.get((ligne, poste)) == j["nom"], j.get("xp") or 0))
             out[(ligne, poste)] = best
             pris.add(best["id"])
     dans_lignes = [j for j in patineurs if j["id"] in pris]
@@ -210,7 +212,9 @@ def paris(d):
 def raison_ligne(j, ligne, poste):
     seuil_nom = ("D1" if ligne == "L1" else "D2" if ligne == "L2" else None) if poste in ("LD", "RD") else (ligne if ligne in ("L1", "L2") else None)
     end = c(j, "END")
+    xp = j.get("xp")
     txt = f"note {j['note']}, END {end}" + (f" (seuil {seuil_nom} {SEUIL_END[seuil_nom]}+, toléré à −1)" if seuil_nom else "")
+    txt += f", XP {xp}" if xp is not None else ", XP inconnue"   # 03/12 : départage à note égale
     if j["amateur"]:
         txt += " ; amateur (−5 % pour l'équipe) : aucun joueur noté à ce poste"
     if seuil_nom and end < SEUIL_END[seuil_nom] - TOLERANCE:
@@ -325,7 +329,6 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
     liste = lambda js, k: ", ".join("%s %s %s" % (j["nom"], k, c(j, k)) for j in js)  # noqa: E731 (f-string imbriqué refusé avant 3.12)
     l.append(f"| mises au jeu | automatique | rien à saisir ({liste(fof, 'FOF')}) | le jeu prend les 2 attaquants au meilleur FOF sur la glace (02-lignes-pro) | solide |")
     l.append(f"| tirs au but | automatique | rien à saisir ({liste(sho, 'SHO')}) | le jeu prend les meilleurs tireurs (02-lignes-pro) | solide |")
-    l.append("| capitaine et assistants | caché | rien à saisir | expérience et leadership caché, non lisibles dans l'export (resume.md) | — |")
     l.append("| **Réglages d'équipe (plan de jeu, lineup A)** | | | | |")
     gp = (jeu or {}).get("gameplan") or {}
     for k, (lib, val) in PLAN.items():
