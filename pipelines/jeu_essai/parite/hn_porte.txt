@@ -1,0 +1,7 @@
+[frais] []
+[roster_30] [('Roster', '30 h (relevé du 2026-11-06 16:24)', 'forme, fatigue et effectif des 4 équipes')]
+[roster_24] []
+[lineups_82] [('Lineups PRO', '82 h (relevé du 2026-11-06 16:21)', 'lignes en place, base de la fiche tactique')]
+[scouting_25] []
+[illisible] [('Roster', 'inconnu : état des exports illisible (délai), relance le script', 'forme, fatigue et effectif des 4 équipes'), ('Lineups PRO', 'inconnu : état des exports illisible (délai), relance le script', 'lignes en place, base de la fiche tactique')]
+[lineups_absent] [('Lineups PRO', 'absent de la base', 'lignes en place, base de la fiche tactique')]

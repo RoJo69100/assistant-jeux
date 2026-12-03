@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
 import liens  # noqa: E402
@@ -37,7 +38,6 @@ FICHES_TACTIQUE = (("PRO", "PRO", "pro"), ("ISL", "Islande", "islande"), ("ISL21
 def charger_conseils():
     import conseils as co
     return co.charger(co.config("hockeynation")["fichier"])
-EXPORTS_UTILES = (("Roster", "roster"), ("Scouting staff", "scouting staff"), ("News du club", "news"))  # 03/12 : News demandées
 # News du club (03/12) : type de silver.hn_club_news → mots du rendu ; compétence de la news → code du plan d'entraînement
 TYPES_NEWS = {"xp_joueur": "Expérience +1", "competence_plus": "Compétence +1", "competence_max": "Compétence au maximum",
               "coach_plus": "Coach +1", "coach_xp": "Coach : expérience +1", "scoute": "Joueur scouté"}
@@ -170,15 +170,8 @@ def en_mots(texte):
 
 def bloc_exports(donnees, fait, jour, jeux):
     """[(priorité, action)], [export à faire aujourd'hui]. Un export du registre n'est jamais redemandé (H1)."""
-    actions, a_faire = [], []
-    etat = {e["ecran"]: e for e in divers(donnees, "export")}
-    for nom, mot in EXPORTS_UTILES:
-        e = next((v for k, v in etat.items() if k.startswith(nom)), None)
-        if e is None or fait_dit(fait, mot):
-            continue
-        if "à refaire" in str(e.get("statut", "")) or (nom == "Scouting staff" and float(e.get("age_h") or 0) > 24):
-            actions.append(("🟧 IMPORTANT", f"Exporte {nom} (relevé du {e['dernier_paris'][:16].replace('T', ' ')}, {e['age_h']} h)"))
-            a_faire.append(nom)
+    # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
+    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: fait_dit(fait, mot))
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
@@ -199,21 +192,10 @@ def bloc_exports(donnees, fait, jour, jeux):
     return actions, a_faire
 
 
-PORTE_TACTIQUE_H = 24   # 30/11 : fiche PRO calculée sur la lineup du 27/11 ; Roster et Lineups PRO de moins de 24 h, sinon étape 0
-
-
 def porte_tactique(donnees):
-    """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO. La base fait foi, pas le registre :
-    le 30/11, un export déclaré fait n'était pas arrivé."""
-    out = []
-    lisible = bool(donnees.get("divers"))   # 01/12 : une vue en délai dépassé n'est pas un export absent
-    for nom, pourquoi in (("Roster", "forme, fatigue et effectif des 4 équipes"), ("Lineups PRO", "lignes en place, base de la fiche tactique")):
-        e = next((v for v in divers(donnees, "export") if str(v.get("ecran", "")).startswith(nom)), None)
-        if e is None:
-            out.append((nom, "absent de la base" if lisible else "inconnu : état des exports illisible (délai), relance le script", pourquoi))
-        elif float(e.get("age_h") or 0) > PORTE_TACTIQUE_H:
-            out.append((nom, f"{e['age_h']} h (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')})", pourquoi))
-    return out
+    """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO (03/12 : seuils dans hockeynation.yaml,
+    fraicheur.perimes). La base fait foi, pas le registre ; une vue en délai dépassé n'est pas un export absent (01/12)."""
+    return fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
 
 
 def adversaire(j):
@@ -453,8 +435,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     acts.sort(key=lambda a: ordre[a[0]])
     t2 = [f"# Hockey Nation — temps 2 : Agir ({jour})", ""]
     if porte:
-        t2 += ["## Étape 0 : exports à faire avant tout", ""] + table(["Export", "Âge", "Pourquoi"], porte) + [
-            "", f"Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de {PORTE_TACTIQUE_H} h (exports arrivés en base, pas déclarés).", ""]
+        t2 += fraicheur.etape0_porte("hockeynation", "tactique_pro", porte)  # 03/12 : format commun (Priorité | Catégorie | Action)
     t2 += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         t2 += ["Autres actions (" + str(len(acts) - ACTIONS_MAX) + ") : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]

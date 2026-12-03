@@ -1,0 +1,40 @@
+# Hockey Nation — temps 1 : Lire (jour de saison 13, 2026-11-06)
+
+## 1. Exports
+
+Aucun export en retard parmi Roster, pages de match et Scouting.
+
+## 2. Scouts
+
+| Scout | Cible | Poste | Nation | Catégorie | Rapports |
+|---|---|---|---|---|---|
+| Darren McDonald | n° 5 Levi Freitag | RD | Germany | B poste | 0 |
+| Frank Löffler | n° 2 Calum Brassard | LD | Canada | B poste | 0 |
+| Patrik Táborský | n° 90 Vasyl Vydra | C | Czechia | A poste + nation | 0 |
+| Rob Gardner | n° 54 Harvey Carroll | RW | United States | A poste + nation | 0 |
+| Ruben Koelewijn | n° 96 Oscar de Man | LW | Netherlands | A poste + nation | 0 |
+| Zachary Guindon | n° 4 John McKibbin | LW | Canada | A poste + nation | 0 |
+
+## 3. Matchs joués de nos 7 équipes
+
+| Équipe | Match | Résultat | Mérité ou non | Règle du registre |
+|---|---|---|---|---|
+| U21 — expérience sans notre choix | match n° 4 du 2026-11-05 contre New Mexico Ogres U21 | Défaite | non mérité, sur 4 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
+| PRO | match n° 5 du 2026-11-05 contre Oudega Hûnekop Flyers | Victoire | mérité, sur 39 matchs | aucune règle concernée |
+| U17 — expérience sans notre choix | match n° 5 du 2026-11-05 contre Not Fast Just Furious U17 | Défaite | mérité, sur 4 matchs | défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
+| U21 — expérience sans notre choix | match n° 5 du 2026-11-05 contre Dallas Goats U21 | Victoire | mérité, sur 4 matchs | aucune règle concernée |
+| FRM — expérience sans notre choix | match n° 5 du 2026-11-05 contre Humberside Hawks FRM | Victoire | mérité, sur 4 matchs | aucune règle concernée |
+
+| Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
+|---|---|---|---|---|
+| U21 — expérience sans notre choix | match n° 4 du 2026-11-05 contre New Mexico Ogres U21 | force relative : xG 3.17 contre 2.42 · hasard : écart non décelable · tactique non mesurable | indéterminé : réalisation 6.1 % (IC95 1.7–19.6 %) contre 12.3 % en moyenne ; arrêts 82.6 % contre 90.0 % | non : volume contre nous dans 1 des 5 derniers matchs de ligue |
+| U17 — expérience sans notre choix | match n° 5 du 2026-11-05 contre Not Fast Just Furious U17 | force relative : xG 2.77 contre 4.72 · hasard : écart non décelable · tactique non mesurable | non : xG 2.77 contre 4.72, tirs 25 contre 43 | non : volume contre nous dans 2 des 5 derniers matchs de ligue |
+
+Registre du Match Engine :
+- réalisation, pas volume : indéterminé : un des deux groupes est vide (n = 0 sur 0 équipes-matchs ; D : nous —, eux — ; V : nous —, eux —)
+- mises au jeu sans lien avec le résultat : indéterminé : un des deux groupes est vide (n = 0 sur 0 équipes-matchs ; D — ; V —)
+- PK plus bas en défaite : indéterminé : un des deux groupes est vide (n = 0 sur 0 équipes-matchs ; PK D — (0 sup. adverses) ; PK V — ; 0 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : aucun match (n = 0 sur 0 équipes-matchs ; D — (IC95 —) ; V —)
+
+Dis « actions » pour passer au temps 2.
+Exports à faire aujourd'hui : aucun
