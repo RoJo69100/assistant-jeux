@@ -4,6 +4,8 @@ description: Tactique BasketVibe : cinq par quart-temps, depth chart, consignes 
 ---
 # BasketVibe — tactique et moteur de match
 
+**Fiche de match (03/12)** : jamais d'agent tactique, il n'écrit plus aucune fiche. Amical : `python -I pipelines/fiche_amical_basketvibe.py <jour> <cle>` ; ligue et coupe : `python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>`. Ce skill sert à lire ou contester une fiche, pas à l'écrire à la main.
+
 Ce fichier est un index : le contenu est dans `references/`. Lis seulement la section utile à la question ; chaque fichier reprend telle quelle une section de l'ancien SKILL.md (contenu inchangé).
 
 | Fichier | Section |

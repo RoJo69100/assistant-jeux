@@ -383,7 +383,7 @@ def cas_blocs_2_3():
         ecarts = [x for x in l if x.startswith("Écart J-1")]
         for joueur, motif in (("Gimenez", "blessé"), ("Bonnet", "fatigue"), ("Albano", "fatigue"), ("Richard", "vendu")):
             trouve = [x for x in ecarts if joueur in x]
-            if nom == "bloc 2" and joueur == "Albano":  # fatigue projetée du match de ligue : pas sous la composition de l'amical
+            if nom == "bloc 2" and joueur in ("Albano", "Bonnet"):  # bloc 2 = amical : aucune fatigue (projetée ni alerte, règle du 24/11, 03/12)
                 yield f"test_j_moins_1_signale_blesse_fatigue_vendu : {nom} : {joueur} absent", trouve == []
                 continue
             yield f"test_j_moins_1_signale_blesse_fatigue_vendu : {nom} : {joueur}", len(trouve) == 1 and motif in trouve[0]
@@ -430,6 +430,10 @@ def cas_blocs_2_3():
         "Écart J-1 : Fournier — fatigue projetée 22,0 au match de ligue du 14/11 contre BC Gelrode (zone verte 20)"] \
         and all("Stare Kotlety" in x for x in e_cp if "fatigue projetée" in x) and len([x for x in e_cp if "fatigue projetée" in x]) == 1 \
         and not any("fatigue projetée" in x for x in e_am)
+    al_fat = donnees_t(**{"gold.bv_daily_alerts": T(["priority", "category", "alert"], [(2, "fatigue", "Marc Gimenez : fatigue 31 hors zone verte (20)")])})
+    yield "test_j_moins_1_amical_sans_fatigue (03/12, règle du 24/11 : pas de contrôle de fatigue en amical)", \
+        not qfb.verifier_j_moins_1(JOUEURS, al_fat, "amical", dt.date(2026, 11, 14), "X") \
+        and any("hors zone verte" in x for x in qfb.verifier_j_moins_1(JOUEURS, al_fat, "ligue", dt.date(2026, 11, 14), "X"))
     yield "test_j_moins_1_forme_basse", any("Gimenez" in x for x in qfb.verifier_j_moins_1(JOUEURS, donnees_t(**{"gold.bv_daily_alerts": T(
         ["priority", "category", "alert"], [(2, "forme", "Marc Gimenez : forme 2 (attaque −8 %)")])})))
 

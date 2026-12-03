@@ -106,7 +106,22 @@ offres:
   # 25/11, règle de l'utilisateur (etat_jour.motif_achat) : un achat n'est proposé que s'il entre dans le cinq (gain_ajustement_min
   # sur notre TITULAIRE), si c'est un jeune à potentiel (jeune_age_*, test High) ou pour une revente à prix très bas, étiquetée
   # « revente » avec sa marge. Le gain sur notre n°2 (« gain de banc ») n'est plus un motif d'achat.
-  motif_achat: [amélioration, jeune]   # 02/12 (utilisateur) : plus de revente ; but = meilleure compo, jeunes qui montent, victoires
+  # 03/12 (utilisateur) : revente rétablie sous conditions (remplace « plus de revente » du 02/12) ; priorité amélioration, puis
+  # jeune High, puis revente sur la capacité restante. Seuils fixés par Claude le 03/12 (etat_jour.candidat_revente / choisir_revente).
+  motif_achat: [amélioration, jeune, revente]
+  revente:
+    min_ventes: 10              # ventes comparables (même poste, palier de note, tranche d'âge) à au moins une enchère…
+    jours: 30                   # …sur les 30 derniers jours ; sinon aucune proposition
+    tranches_age: [16-17, "18", 19-21, 22-25, 26-29, 30+]
+    semaines_salaire: 2         # revente nette = p25 × 0,95 − 2 semaines de salaire
+    marge_enchere: 1.25         # enchère max = revente nette / 1,25
+    marge_min: 100000           # marge à l'enchère max ≥ 100 000, sinon pas de ligne
+    part_capacite: 0.25         # capital de revente (stock invendu + enchères) ≤ 25 % de la capacité
+    positions_max: 2
+    nouvelles_par_jour: 1
+    remise_en_vente_jours: 7    # « remettre en vente le JJ/MM » = fin d'enchère + 7 jours
+    depuis: 2026-12-03          # stock compté à partir de la reprise
+    arret_dernieres: 5          # arrêt si la marge nette cumulée des 5 dernières reventes < 0 (resale_net_margin, salaire non déduit)
   taxe_vente: 0.05                    # le vendeur reçoit 95 % (basketvibe-transferts, 01-vendre)
   revente_semaines: 1                 # semaines de salaire payées avant la revente (hypothèse, à valider)
   minutes_hors_rotation: 6

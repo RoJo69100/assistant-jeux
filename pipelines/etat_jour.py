@@ -711,6 +711,88 @@ def motif_achat(o, gain_fit=None, age=None, potentiel=None, prix=None, case=None
     return None
 
 
+# ---- 03/12 (utilisateur) : revente rétablie sous conditions ; seuils dans offres.revente du yaml (fixés par Claude) ----------------
+def tranche_revente(age) -> str:
+    """Tranches d'âge des comparables de revente (03/12) : 16-17 / 18 / 19-21 / 22-25 / 26-29 / 30+."""
+    a = int(float(age))
+    return "16-17" if a <= 17 else "18" if a == 18 else "19-21" if a <= 21 else "22-25" if a <= 25 else "26-29" if a <= 29 else "30+"
+
+
+def cases_revente(donnees) -> dict:
+    """{(poste, palier de note, tranche_revente): ligne} des ventes à au moins une enchère des revente.jours derniers jours
+    (requête prix_cases_revente)."""
+    return {(r["position"], int(float(r["ps_band"])), r["age_band"]): r for r in _rows(donnees, "prix_cases_revente")}
+
+
+def candidat_revente(r, o, cases, salaire, prix):
+    """Une annonce passe-t-elle les conditions de revente du 03/12 ? None sinon.
+    Prix de revente = p25 de la case (même poste, palier de note, tranche_revente), au moins revente.min_ventes ventes ;
+    revente nette = p25 × (1 − taxe_vente) − salaire × revente.semaines_salaire ; enchère max = revente nette / revente.marge_enchere ;
+    marge à l'enchère max ≥ revente.marge_min ; prix relu ≤ enchère max. Salaire ou prix inconnus : None."""
+    import aujourdhui as auj
+    import que_faire_blocs as qfb
+    rv = o["revente"]
+    if salaire is None or prix is None or float(prix) <= auj.PRIX_NON_SIGNIFICATIF:
+        return None
+    case = cases.get((r["position"], qfb.palier_note(r["ps"]), tranche_revente(r["age"])))
+    if case is None or int(float(case["n"])) < int(rv["min_ventes"]):
+        return None
+    p25 = float(case["p25"])
+    net = p25 * (1 - float(o.get("taxe_vente", 0.05))) - float(salaire) * float(rv["semaines_salaire"])
+    x = net / float(rv["marge_enchere"])
+    if net - x < float(rv["marge_min"]) or float(prix) > x:
+        return None
+    return {"type": "revente", "nom": r["name"], "poste": r["position"], "age": int(float(r["age"])), "note": float(r["ps"]),
+            "prix": float(prix), "p25": p25, "mediane": float(case["median"]), "p75": float(case["p75"]), "n_case": int(float(case["n"])),
+            "tranche": tranche_revente(r["age"]), "mini": _f(case.get("mini")), "maxi": _f(case.get("maxi")), "salaire": float(salaire),
+            "revente_nette": net, "max": x, "marge_au_max": net - x, "marge_au_prix": net - float(prix), "gain": net - x}
+
+
+def arret_revente(donnees, o):
+    """Arrêt automatique (03/12) : marge nette cumulée des revente.arret_dernieres dernières reventes du club < 0
+    (gold.bv_transfer_history.resale_net_margin = prix × 0,95 − prix payé, salaire non déduit). Texte de l'arrêt, ou None
+    (moins de N reventes connues : pas d'arrêt)."""
+    n = int(o["revente"]["arret_dernieres"])
+    ls = [r for r in _rows(donnees, "reventes_recentes") if _f(r.get("resale_net_margin")) is not None][:n]
+    if len(ls) < n:
+        return None
+    tot = sum(float(r["resale_net_margin"]) for r in ls)
+    return None if tot >= 0 else f"revente arrêtée : marge nette cumulée des {n} dernières reventes {_m(tot)} < 0 (gold.bv_transfer_history)"
+
+
+def choisir_revente(cands, o, capacite, autres, donnees, maintenant=None, cinq=()) -> dict:
+    """La revente ne prend que la capacité restante après amélioration et jeune (somme de leurs enchères max). Capital de revente
+    (stock invendu au prix payé : achats adultes du club depuis revente.depuis, pas revendus, hors cinq ; requête revente_stock)
+    ≤ revente.part_capacite × capacité ; revente.positions_max positions à la fois ; revente.nouvelles_par_jour nouvelle par jour.
+    L'enchère max est bornée par le budget restant, la marge revérifiée. {"offres": [au plus 1], "bloque": raison ou None}."""
+    rv = o["revente"]
+    arret = arret_revente(donnees, o)
+    if arret:
+        return {"offres": [], "bloque": arret}
+    stock = [s for s in _rows(donnees, "revente_stock") if str(s.get("player_id")) not in {str(c) for c in cinq}]
+    jour = (maintenant or dt.datetime.now()).date()
+    if len(stock) >= int(rv["positions_max"]):
+        return {"offres": [], "bloque": f"revente : {len(stock)} positions ouvertes (au plus {rv['positions_max']})"}
+    if sum(1 for s in stock if str(s.get("sold_on"))[:10] == jour.isoformat()) >= int(rv["nouvelles_par_jour"]):
+        return {"offres": [], "bloque": f"revente : déjà {rv['nouvelles_par_jour']} achat de revente aujourd'hui"}
+    engage = sum(float(s.get("fee") or 0) for s in stock)
+    reste = float(capacite) - sum(float(x["max"]) for x in autres)
+    budget = min(reste, float(rv["part_capacite"]) * float(capacite) - engage)
+    res = []
+    for c in sorted(cands, key=lambda c: -c["marge_au_max"]):
+        x = min(c["max"], budget)
+        if c["revente_nette"] - x < float(rv["marge_min"]) or c["prix"] > x:
+            continue
+        fin = c.get("fin")
+        res.append(dict(c, max=x, marge_au_max=c["revente_nette"] - x, gain=c["revente_nette"] - x, budget=budget, engage=engage,
+                        remise=(fin.date() if fin else jour) + dt.timedelta(days=int(rv["remise_en_vente_jours"]))))
+        if len(res) >= int(rv["nouvelles_par_jour"]):
+            break
+    bloque = None if res else (f"revente : aucune annonce ne tient dans le budget de revente {_m(max(budget, 0))} "
+                               f"avec une marge ≥ {_m(float(rv['marge_min']))}")
+    return {"offres": res, "bloque": bloque}
+
+
 def cases_poste(donnees) -> dict:
     """19/11 (règle de la police du 17/11) : case de prix = (poste, palier de note de 5, tranche d'âge), ventes à au moins une enchère
     (requête prix_cases_poste) ; {(poste, palier, tranche): ligne}."""
@@ -764,7 +846,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     rot_jouee = sorted([r for r in _rows(donnees, "rotation") if int(float(r["matchs_joues"] or 0)) > 0],
                        key=lambda r: (-float(r["min_moy"] or 0), -float(r.get("ps") or 0)))  # égalité de minutes : la meilleure note
     cinq = [str(r["player_id"]) for r in rot_jouee[:5]] if "slot_fit" in donnees and len(rot_jouee) >= 5 else []
-    vues, res, a_tester = set(), [], []
+    vues, res, a_tester, reventes = set(), [], [], []
     for r in _rows(donnees, "annonces_actives"):
         if r["auction_id"] in vues or None in (_f(r.get("price_now")), _f(r.get("ps")), _f(r.get("age"))) \
                 or str(r["name"]).lower() in exclus or f"ne pas acheter {str(r['name']).lower()}" in str(refus).lower():
@@ -798,6 +880,11 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         pot = testes.get(str(r.get("player_id") or ""))
         if not titulaire and not jeune(age):
             # 25/11 : remplaçant adulte = jamais un « gain de banc » ; seulement une revente à prix très bas (motif_achat, cas c)
+            if o.get("revente") and "revente" in o.get("motif_achat", []):  # 03/12 (utilisateur) : revente rétablie sous conditions
+                c = candidat_revente(r, o, cases_revente(donnees), sal, prix)
+                if c is not None:
+                    reventes.append(dict(c, fin=_dt(r.get("ends_paris")), capacite=float(capacite), age_export_h=age_export))
+                continue
             case = case_du_poste(cases, r["position"], r["ps"], r["age"])
             if prix > auj.PRIX_NON_SIGNIFICATIF and motif_achat(o, None, age, None, prix, case, sal, capacite) == "revente":  # prix 0 = inconnu (18/11)
                 x = plafond_revente(case, capacite, sal, o)
@@ -841,7 +928,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             break
         total += t["cout"]
         tests.append(t)
-    return {"inconnu": None, "offres": sorted(res, key=lambda x: -x["gain"]), "tests": tests}
+    rv = choisir_revente(reventes, o, capacite, res, donnees, maintenant, cinq) if reventes else {"offres": [], "bloque": None}
+    return {"inconnu": None, "offres": sorted(res, key=lambda x: -x["gain"]) + rv["offres"], "tests": tests, "revente_bloquee": rv["bloque"]}
 
 
 def ventes_du_jour(donnees, o, tolerance, police="", bilan=None) -> list:
@@ -957,6 +1045,13 @@ def texte_transfert(x, o) -> str:
         elif x["type"] == "jeune":
             seuil = (f"remplaçant {o['jeune_age_min']}-{o['jeune_age_max']} ans, test de potentiel connu High ; "
                      f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
+        elif x.get("remise") is not None:  # 03/12 : revente rétablie sous conditions
+            rv = o["revente"]
+            seuil = (f"REVENTE (n'entre pas dans le cinq), marge {_m(x['marge_au_max'])} à l'enchère max (≥ {_m(float(rv['marge_min']))}) : "
+                     f"revente nette {_m(x['revente_nette'])} = p25 {_m(x['p25'])} ({x['n_case']} ventes {x['poste']} {x['tranche']} ans sur "
+                     f"{rv['jours']} j, ≥ {rv['min_ventes']}) × {_virg(1 - float(o.get('taxe_vente', 0.05)))} − salaire {_m(x['salaire'])} × "
+                     f"{rv['semaines_salaire']} sem. ; max = min(revente nette / {_virg(rv['marge_enchere'])}, budget de revente {_m(x['budget'])}) ; "
+                     f"si gagnée : remettre en vente le {x['remise']:%d/%m}")
         elif x.get("revente_nette") is not None:  # 25/11 : revente étiquetée, marge après taxe et salaire
             seuil = (f"REVENTE (n'entre pas dans le cinq) : revente nette {_m(x['revente_nette'])} = médiane {_m(x['mediane'])} × "
                      f"{_virg(1 - float(o.get('taxe_vente', 0.05)))} − salaire {_m(x['salaire'])} × {_virg(o.get('revente_semaines', 1))} sem. ; "
@@ -1038,15 +1133,17 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
                                            "rates": [], "echeance": None, "consigne": consigne, "age_h": None, "priorite": 2,
                                            "action": True, "defauts": []}
     res = [ligne("offres-inconnu", "offre", f"offres du Marché : {of['inconnu']}")] if of["inconnu"] else []
+    if of.get("revente_bloquee"):  # 03/12 : jamais de silence sur une revente bloquée (arrêt, positions, budget)
+        res.append(dict(ligne("revente-bloquee", "offre", of["revente_bloquee"]), action=False, priorite=3))
     offres = sorted(of["offres"][:int(o["max_offres"])], key=lambda x: -x["gain"])
-    somme = sum(x["max"] for x in offres)
+    somme = sum(x["max"] for x in offres if x["type"] != "revente")  # 03/12 : la revente ne prend que la capacité restante
     if capacite is not None and offres and somme > float(capacite):  # 18/11 : plafonds additionnés > capacité (02/12 : dès une offre)
         cumul, tient = 0.0, []
-        for x in offres:
+        for x in (y for y in offres if y["type"] != "revente"):
             if cumul + x["max"] <= float(capacite):
                 cumul += x["max"]
                 tient.append(x["nom"])
-        ordre = ", ".join(f"{i}. {x['nom']} (max {_m(x['max'])})" for i, x in enumerate(offres, 1))
+        ordre = ", ".join(f"{i}. {x['nom']} (max {_m(x['max'])})" for i, x in enumerate((y for y in offres if y["type"] != "revente"), 1))
         res.append(dict(ligne("offres-priorite", "offre",
                               f"priorité : plafonds additionnés {_m(somme)} > capacité {_m(float(capacite))} ; enchéris dans cet ordre "
                               f"(gain attendu) : {ordre} ; tiennent ensemble à leur plafond : {', '.join(tient) or 'aucune'} ; "
@@ -1158,6 +1255,23 @@ REQUETES["prix_cases_poste"] = (
     "and t.ps_band is not null and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
     "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
 REQUETES["slot_fit"] = "select player_id, name, position, slot, fit from gold.bv_slot_fit"
+# 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+
+REQUETES["prix_cases_revente"] = (
+    "select t.position, t.ps_band, case when t.age <= 17 then '16-17' when t.age = 18 then '18' when t.age <= 21 then '19-21' "
+    "when t.age <= 25 then '22-25' when t.age <= 29 then '26-29' else '30+' end as age_band, count(*) as n, "
+    "percentile_cont(0.25) within group (order by t.fee) as p25, percentile_cont(0.5) within group (order by t.fee) as median, "
+    "percentile_cont(0.75) within group (order by t.fee) as p75, min(t.fee) as mini, max(t.fee) as maxi from gold.bv_transfer_history t "
+    "where t.fee > 0 and t.position is not null and t.ps_band is not null and t.sold_on >= (now() at time zone 'Europe/Paris')::date - 30 "
+    "and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
+    "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
+# 03/12 : stock de revente = achats adultes du club depuis la reprise de la revente, pas encore revendus (cinq retiré en Python).
+# Aucune colonne « motif d'achat » : un achat adulte hors cinq depuis le 03/12 compte comme revente (borne prudente).
+REQUETES["revente_stock"] = (
+    "select h.player_id, h.name, h.sold_on, h.fee from gold.bv_transfer_history h where h.bought_by_me and h.sold_on >= date '2026-12-03' "
+    "and h.age > 18 and not exists (select 1 from gold.bv_transfer_history v where v.player_id = h.player_id and v.sold_by_me "
+    "and v.sold_on >= h.sold_on)")
+REQUETES["reventes_recentes"] = ("select sold_on, name, resale_net_margin from gold.bv_transfer_history where sold_by_me and is_resale "
+                                 "order by sold_on desc limit 5")
 REQUETES["pages_periodiques"] = (
     "select page_type, max(captured_at at time zone 'Europe/Paris') as derniere_paris from bronze.raw_pages "
     "where game = 'basketvibe' and page_type in ('standings_teams', 'standings_players', 'standings_injuries') group by page_type")

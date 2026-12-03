@@ -1056,8 +1056,8 @@ def cas_plan_19_11():
     gain = ["f2", "Tom Gain", "SG", 24, 50, 100000, "2026-11-20T10:00:00", 10000, None, "SG", 58.1]
     ann = (ANN + ["height_cm", "best_slot", "best_fit"], [fontana, gain])
     cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
-    r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), dict(O, motif_achat=["amélioration", "jeune", "revente"]), 600000)
-    yield "Fontana (ajustement SG 51,7 < titulaire 56,1) : pas d'amélioration, seulement « revente » (25/11) ; Tom Gain (+2,0) → amélioration", \
+    r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), dict(O, motif_achat=["amélioration", "jeune", "revente"], revente=None), 600000)
+    yield "Fontana (ajustement SG 51,7 < titulaire 56,1) : pas d'amélioration, seulement « revente » (25/11, ancienne règle sans section revente) ; Tom Gain (+2,0) → amélioration", \
         sorted((x["nom"], x["type"]) for x in r["offres"]) == [("Fontana", "revente"), ("Tom Gain", "amélioration")]
     t = ej.texte_transfert(next(x for x in r["offres"] if x["type"] == "amélioration"), O)
     yield "amélioration : gain d'ajustement et coût par point gagné écrits", "ajustement SG 58,1 contre 56,1 pour Thibault Bonnet" in t \
@@ -1131,7 +1131,7 @@ def cas_motif_achat():
     yield "motif : prix 39 000 ≤ plafond → revente", ej.motif_achat(dict(O, motif_achat=["amélioration", "jeune", "revente"]), gain_fit=-1.4, age=27, prix=39000, case=case, salaire=28400, capacite=955391) == "revente"
     yield "motif : prix 744 881 > plafond → aucun motif", ej.motif_achat(O, age=27, prix=744881, case=case, salaire=28400, capacite=955391) is None
     yield "motif : case de 2 ventes → pas de revente", ej.motif_achat(O, age=27, prix=1000, case=dict(case, n=2), salaire=28400, capacite=955391) is None
-    yield "yaml : motif_achat sans banc ni revente (02/12)", O.get("motif_achat") == ["amélioration", "jeune"]
+    yield "yaml : motif_achat sans banc, revente rétablie en dernier (03/12)", O.get("motif_achat") == ["amélioration", "jeune", "revente"]
     # Cinq du 25/11 : Lefebvre (PF naturel) joue C, Fournier (C naturel) joue PF ; un C à 55,5 ne bat pas Lefebvre (63,2) au C
     fits = {("ri", "PG"): ("Richard", 56.8, "PG"), ("ri", "SG"): ("Richard", 56.3, "PG"), ("bo", "SG"): ("Bonnet", 52.1, "SG"),
             ("bo", "PG"): ("Bonnet", 51.8, "SG"), ("gi", "SF"): ("Gimenez", 60.3, "SF"), ("gi", "SG"): ("Gimenez", 60.7, "SF"),
@@ -1207,10 +1207,75 @@ def cas_sans_revente():
     cas = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
     r = ej.offres_du_jour(dict(d, annonces_actives=ann, prix_cases_poste=cas), dict(O, motif_achat=["amélioration", "jeune"]), 600000)
     yield "02/12 : motif_achat sans revente → Fontana n'est plus proposé", r["offres"] == []
-    yield "02/12 : yaml BasketVibe sans revente", "revente" not in O.get("motif_achat", [])
+    yield "03/12 : yaml BasketVibe, revente rétablie avec ses bornes", "revente" in O.get("motif_achat", []) and O["revente"]["min_ventes"] == 10
 
 
-CAS = [cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+RV_COLS = ["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"]
+CAP_02_12 = 1675393  # capacité du plan du 02/12 (outputs/basketvibe/aujourdhui-2026-12-02.md)
+
+
+def _marche_02_12(p25=None, n=10, stock=(), reventes=()):
+    """Marché figé du 02/12 (outputs/basketvibe/aujourdhui-2026-12-02.md) : prix, salaire, fin, âge, note. Le p25 sur 30 jours n'est pas
+    dans le fichier : par défaut, le minimum de l'ancienne case (minorant : la case du 03/12 est incluse dans l'ancienne pour 25 et 29 ans)."""
+    p25 = p25 or {"Baran": 540000, "Al-Zoubi": 791000, "Pozo": 175000}
+    ann = [["a1", "Paweł Baran", "SG", 29, 56.9, 155000, "2026-12-03T15:38:00", 26000, None, "SG", 40.0],
+           ["a2", "Rashid Al-Zoubi", "PG", 25, 55.9, 410000, "2026-12-03T14:44:00", 25900, None, "PG", 40.0],
+           ["a3", "Alejandro Pozo", "SF", 29, 59.6, 400000, "2026-12-04T16:52:00", 29100, None, "SF", 40.0]]
+    cas = [["SG", 55, "26-29", n, p25["Baran"], 965000, 1500000, 540000, 2635500],
+           ["PG", 55, "22-25", n, p25["Al-Zoubi"], 1010000, 1500000, 791000, 2467500],
+           ["SF", 55, "26-29", n, p25["Pozo"], 954444, 1500000, 175000, 1700000]]
+    d = marche(**_plan_19())
+    return dict(d, annonces_actives=(ANN + ["height_cm", "best_slot", "best_fit"], ann), prix_cases_revente=(RV_COLS, cas),
+                revente_stock=(["player_id", "name", "sold_on", "fee"], list(stock)),
+                reventes_recentes=(["sold_on", "name", "resale_net_margin"], list(reventes)))
+
+
+def cas_revente_03_12():
+    """03/12 (utilisateur) : revente rétablie sous conditions (p25 sur 30 j, ≥ 10 ventes, 2 semaines de salaire, max = net / 1,25,
+    marge ≥ 100 000, capital ≤ 25 % de la capacité, 2 positions, 1 nouvelle par jour, remise en vente à J+7, jamais 🟥)."""
+    m = dt.datetime(2026, 12, 2, 22, 0)
+    r = ej.offres_du_jour(_marche_02_12(), O, CAP_02_12, m)
+    rv = [x for x in r["offres"] if x["type"] == "revente"]
+    yield "02/12 figé, p25 = minorant : seul Al-Zoubi passe (marge ≥ 100 000 quel que soit le p25 sur 30 j)", [x["nom"] for x in rv] == ["Rashid Al-Zoubi"]
+    a = rv[0] if rv else {}
+    yield "Al-Zoubi : net = 791 000 × 0,95 − 2 × 25 900 = 699 650 ; max borné au capital 25 % = 418 848 ; marge 280 802", \
+        rv and round(a["revente_nette"]) == 699650 and round(a["max"]) == 418848 and round(a["marge_au_max"]) == 280802
+    yield "Al-Zoubi : remettre en vente le 10/12 (fin 03/12 + 7 j)", rv and a["remise"] == dt.date(2026, 12, 10)
+    t = ej.texte_transfert(a, O) if rv else ""
+    yield "ligne : REVENTE, marge, « remettre en vente le 10/12 », police au-dessus de 250 000, proposition seulement", \
+        "REVENTE" in t and "marge 280 802" in t and "remettre en vente le 10/12" in t and "police d'abord" in t and "règle 2" in t
+    c = ej.candidat_revente({"name": "Paweł Baran", "position": "SG", "age": 29, "ps": 56.9}, O, ej.cases_revente(_marche_02_12()), 26000, 155000)
+    yield "Baran : p25 540 000 → net 409 000, marge 81 800 < 100 000 → pas de ligne", c is None
+    c = ej.candidat_revente({"name": "Alejandro Pozo", "position": "SF", "age": 29, "ps": 59.6}, O, ej.cases_revente(_marche_02_12()), 29100, 400000)
+    yield "Pozo : p25 175 000 → net 108 050, max 86 440 < prix 400 000 → pas de ligne", c is None
+    seuil = lambda sal: (500000 + 2 * sal) / 0.95  # noqa: E731  (marge = net × 0,2 ≥ 100 000)
+    hauts = {"Baran": round(seuil(26000)) + 1, "Al-Zoubi": 791000, "Pozo": round(seuil(29100)) + 1}
+    r = ej.offres_du_jour(_marche_02_12(hauts), O, CAP_02_12, m)
+    yield "Baran et Pozo passent si p25 ≥ 581 053 / 587 579 ; 1 nouvelle par jour : une seule ligne", \
+        ej.candidat_revente({"name": "B", "position": "SG", "age": 29, "ps": 56.9}, O, ej.cases_revente(_marche_02_12(hauts)), 26000, 155000) is not None \
+        and len([x for x in r["offres"] if x["type"] == "revente"]) == 1
+    r = ej.offres_du_jour(_marche_02_12(n=9), O, CAP_02_12, m)
+    yield "9 ventes sur 30 j (< 10) : aucune proposition", not [x for x in r["offres"] if x["type"] == "revente"]
+    r = ej.offres_du_jour(_marche_02_12(stock=[["s1", "Stock Un", "2026-12-03", 300000]]), O, CAP_02_12, m)
+    yield "capital : stock 300 000 → budget 118 848 < prix 410 000 → aucune ligne, raison dite", \
+        not [x for x in r["offres"] if x["type"] == "revente"] and "budget de revente 118 848" in (r["revente_bloquee"] or "")
+    r = ej.offres_du_jour(_marche_02_12(stock=[["s1", "A", "2026-12-01", 1], ["s2", "B", "2026-12-01", 1]]), O, CAP_02_12, m)
+    yield "2 positions ouvertes : aucune nouvelle revente", "2 positions ouvertes" in (r["revente_bloquee"] or "")
+    r = ej.offres_du_jour(_marche_02_12(reventes=[["2026-11-30", f"R{i}", v] for i, v in enumerate([50000, -80000, 10000, -5000, 0])]), O, CAP_02_12, m)
+    yield "arrêt : marge cumulée des 5 dernières reventes −25 000 < 0 → revente arrêtée", "revente arrêtée" in (r["revente_bloquee"] or "") \
+        and not [x for x in r["offres"] if x["type"] == "revente"]
+    r = ej.offres_du_jour(_marche_02_12(reventes=[["2026-11-30", "R", -9]] * 4), O, CAP_02_12, m)
+    yield "moins de 5 reventes connues : pas d'arrêt", r["revente_bloquee"] is None
+    ls = ej.lignes_transferts(_marche_02_12(), CAP_02_12, 1.0, "", m)
+    l = [x for x in ls if x["id"].startswith("revente-")]
+    yield "revente jamais 🟥 (priorité 2) et hors de la somme des plafonds", l and all(x["priorite"] != 1 for x in l) \
+        and not [x for x in ls if x["id"] == "offres-priorite"]
+    yield "tranches d'âge 16-17 / 18 / 19-21 / 22-25 / 26-29 / 30+", [ej.tranche_revente(a) for a in (16, 17, 18, 19, 21, 22, 25, 26, 29, 30)] \
+        == ["16-17", "16-17", "18", "19-21", "19-21", "22-25", "22-25", "26-29", "26-29", "30+"]
+    yield "requête : 30 derniers jours (jour de Paris)", "::date - 30" in ej.REQUETES["prix_cases_revente"]
+
+
+CAS = [cas_revente_03_12, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":
