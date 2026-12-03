@@ -18,7 +18,7 @@ import forme  # noqa: E402
 
 JOUR = dt.date(2026, 11, 6)
 ESSAI = DOSSIER / "jeu_essai" / "hockeynation" / "2026-11-06"
-FAIT = hn.lire_fait(JOUR, base=ESSAI)
+FAIT = hn.auj.lire_fait(JOUR, base=ESSAI).splitlines()  # 03/12 : registre unique (aujourdhui.lire_fait)
 LEARNINGS = (ESSAI / "learnings.md").read_text(encoding="utf-8")
 DEPUIS = dt.date(2026, 11, 4)
 
@@ -212,7 +212,7 @@ def h7():
 
     def lent(sql):  # 25/11 : un délai HTTPS (TimeoutError) arrêtait tout le plan au lieu d'une vue illisible
         raise TimeoutError("The read operation timed out")
-    d, err, _ = hn.lire_tout(lent)
+    d, err, _ = hn.auj.lire_tout(lent, requetes=hn.REQUETES)  # 03/12 : lecteur unique (aujourdhui.lire_tout)
     yield "H7 : un délai réseau donne une vue illisible, jamais un arrêt", all(v is None for v in d.values()) and len(err) == len(hn.REQUETES)
 
 

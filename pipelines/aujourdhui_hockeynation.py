@@ -114,31 +114,9 @@ def lignes(donnees, nom):
     return [dict(zip(cols, r)) for r in rows]
 
 
-def lire_tout(executer):
-    """{nom: (colonnes, lignes)}, nombre de requêtes ; une vue illisible donne None, jamais un arrêt."""
-    donnees, erreurs = {}, {}
-    for nom, sql in REQUETES.items():
-        try:
-            donnees[nom] = executer(sql)
-        except (SystemExit, OSError) as e:  # OSError : délai ou coupure HTTPS (TimeoutError, URLError), 25/11
-            donnees[nom], erreurs[nom] = None, str(e)[:80]
-    return donnees, erreurs, len(REQUETES)
-
-
 def divers(donnees, k):
     """Objets de la requête « divers » pour la clé k. Le transport HTTPS de sql.py rend une cellule jsonb en chaîne JSON : on la relit."""
     return [json.loads(r["v"]) if isinstance(r["v"], str) else r["v"] for r in lignes(donnees, "divers") if r["k"] == k]
-
-
-def lire_fait(jour, base=BASE):
-    """Lignes du registre fait-<jour>.md en minuscules, apostrophes droites."""
-    f = Path(base) / f"fait-{jour.isoformat()}.md"
-    return f.read_text(encoding="utf-8").lower().replace("’", "'").splitlines() if f.exists() else []
-
-
-def fait_dit(fait, *mots):
-    """Une ligne du registre cite tous les mots et dit que l'export est refait / exporté."""
-    return any(all(m in l for m in mots) and any(v in l for v in ("refait", "exporté", "exporte", "export")) for l in fait)
 
 
 def heure_fait(ligne, jour):
@@ -199,12 +177,6 @@ def bloc_exports(donnees, fait, jour, jeux):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
     return actions, a_faire
-
-
-def porte_tactique(donnees):
-    """[(export, âge, pourquoi)] des exports trop vieux pour saisir la lineup PRO (03/12 : seuils dans hockeynation.yaml,
-    fraicheur.perimes). La base fait foi, pas le registre ; une vue en délai dépassé n'est pas un export absent (01/12)."""
-    return fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
 
 
 def adversaire(j):
@@ -427,7 +399,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
-    porte = porte_tactique(donnees)
+    # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
+    porte = fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
     for eq, nom, suffixe in FICHES_TACTIQUE:
         if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
             continue

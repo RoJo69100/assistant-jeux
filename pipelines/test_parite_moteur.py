@@ -81,7 +81,9 @@ def basketvibe():
 def hockeynation():
     th = _module("test_aujourdhui_hockeynation")
     hn, out = th.hn, {}
-    porte = getattr(hn, "porte_tactique", None) or (lambda d: hn.porte_pro(d))
+    import fraicheur  # 03/12 : porte_tactique supprimée, remplacée par fraicheur.perimes (mêmes sorties attendues)
+    porte = getattr(hn, "porte_tactique", None) or (lambda d: fraicheur.perimes(
+        "hockeynation", "tactique_pro", hn.divers(d, "export"), lisible=bool(d.get("divers"))))
 
     def vieillir(ecran, age, statut="🟧 à refaire"):
         def f(l):
