@@ -105,9 +105,45 @@ def cas_contraintes():
     yield "Roster absent : Étape 0", fl.generer(r, CFG)[0] == fl.PORTE
 
 
+def cas_jeunes():
+    """Règle des jeunes en ligue (décision de l'utilisateur du 03/12)."""
+    J = CFG["fiche"]["jeunes_ligue"]
+    for cas in ["chara-legends-28-11-2026-11-27-2000", "eindhoven-wizards-30-11-2026-11-30-1521", "povoa-riptide-02-12-2026-12-01-1917"]:
+        d = charger(cas)
+        cinq, ref, info = fl.plan(d, CFG)
+        jn = {j["nom"] for j in d["joueurs"] if fl.est_jeune(j, CFG)}
+        hors = [q for q in cinq if q not in J["quarts"]]
+        yield f"{cas} : Q1, Q4, prolongation = meilleur fit", all(cinq[q] == ref[q] for q in hors)
+        yield f"{cas} : {J['max_par_quart']} jeunes au plus en Q2/Q3", all(sum(n in jn for n in cinq[q].values()) <= J["max_par_quart"]
+                                                                          for q in J["quarts"])
+        yield f"{cas} : perte de fit ≤ {J['perte_fit_max']} par quart", all(
+            fl.somme_fit(ref, d["fit"], [q]) - fl.somme_fit(cinq, d["fit"], [q]) <= J["perte_fit_max"] + 1e-9 for q in J["quarts"])
+        yield f"{cas} : plus de minutes de jeunes qu'au meilleur fit", fl.minutes_jeunes(cinq, d, CFG) > fl.minutes_jeunes(ref, d, CFG)
+        texte = fl.generer(d, CFG)[1]
+        yield f"{cas} : annexe jeunes et fenêtre de tirs", all(x in texte for x in (
+            "Minutes de jeunes (Q1-Q4)", "bonus attendu", "perdu", "matchs utilisés"))
+    d = charger("eindhoven-wizards-30-11-2026-11-30-1521")
+    c = copy.deepcopy(d)
+    c["match"]["kind"] = "coupe"
+    cinq, ref, _ = fl.plan(c, CFG)
+    yield "coupe : meilleur fit, règle des jeunes non appliquée", cinq == ref
+    a = copy.deepcopy(d)
+    for j in a["joueurs"]:
+        j["academie"] = False
+    cinq, ref, _ = fl.plan(a, CFG)
+    yield "academy_junior faux : pas de jeune", cinq == ref and fl.minutes_jeunes(cinq, a, CFG) == 0
+    z = copy.deepcopy(CFG)
+    z["fiche"]["jeunes_ligue"]["perte_fit_max"] = 0
+    cinq, ref, _ = fl.plan(d, z)
+    yield "seuil 0 : aucune perte de fit", fl.somme_fit(cinq, d["fit"], R["quarts"]) == fl.somme_fit(ref, d["fit"], R["quarts"])
+    t = copy.deepcopy(d)
+    t["tirs_match"] = {"jour": "2026-11-28", "contre": "Chara Legends"}
+    yield "fenêtre de tirs figée", "matchs utilisés : 1 (le 28/11 contre Chara Legends)" in fl.generer(t, CFG)[1]
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes):
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
