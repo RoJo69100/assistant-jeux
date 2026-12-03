@@ -104,4 +104,48 @@ l'utilisateur voit pour Hockey Nation à l'étape 1.
   `pipelines/rapport.py` (squelette `generer`, `facteurs`), `pipelines/rapport_match_hockeynation.py` (un rapport par match PRO).
   Doublons supprimés : `fiche_tactique_hockeynation.controle` ; `juge_match`, `regles_du_match`, `moyennes` du plan ;
   `_tableau`, `lire_fiche`, `_cellules`, `_col`, `_entier` du validateur BasketVibe.
-- Étape 2 (porte de fraîcheur commune) : non faite.
+- Étape 2 (porte de fraîcheur commune) : faite le 03/12, voir ci-dessous.
+- Correction du jugement par fenêtre (03/12) : « conforme » ou « non conforme » exige le réglage prouvé sur tous les matchs
+  de la fenêtre, sinon « non testé : réglage prouvé sur N des M matchs » ; C-064 corrigé par `conseils.corriger` (trace dans
+  la clé `correction` du conseil).
+
+## Étape 2 : faite (03/12/2026)
+
+Module commun `pipelines/fraicheur.py` : `porte(jeu, etape)` lit la clé `fraicheur` de `docs/attentes/jeux/<jeu>.yaml` ;
+`perimes`, `exports_utiles`, `etape0_porte` servent Hockey Nation (Étape 0 au format Priorité | Catégorie | Action).
+Lecture : `aujourdhui.lire_tout(executer, requetes=…)` est l'unique lecteur (parallèle) ; registre « fait » unique :
+`aujourdhui.lire_fait(jour, base=…)` et `aujourdhui.deja(fait, cle, mots=…)` (un mot peut être un tuple : tous sur une ligne).
+
+Seuils déplacés avec leur source :
+
+| Jeu | Seuil | Valeur | Source |
+|---|---|---|---|
+| BasketVibe | Roster, fiche de ligue | < 24 h et après le dernier dimanche 04:00 | règle de l'utilisateur du 30/11 « Il doit s'arrêter à la liste d'exports » |
+| BasketVibe | page du dernier match de ligue joué | en base | règle du 30/11 |
+| BasketVibe | aperçu de l'adversaire | < 24 h | règle du 30/11 |
+| BasketVibe | Roster, fiche d'amical | < 72 h | règle du 30/11 |
+| BasketVibe | Marché | < 6 h | règles de l'utilisateur du 01/12 et du 02/12 |
+| BasketVibe | Finances | < 24 h | règle du 30/11 (Mes enchères retirée le 30/11) |
+| BasketVibe | Entraînement | après le dernier dimanche 04:00 | règle du 30/11 ; `entrainement.saisie` |
+| BasketVibe | traitement de l'entraînement | dimanche 04:00 | règle du 30/11 |
+| BasketVibe | durée d'un match (page demandée après) | 2 h | clé existante `etat_jour.duree_match_h` (relue, pas copiée) |
+
+Sans source, copiés tels quels avec « repris du code le 03/12 » :
+
+| Jeu | Seuil | Valeur |
+|---|---|---|
+| BasketVibe | fenêtre des matchs à jouer | aujourd'hui ou demain (1 jour) |
+| Hockey Nation | Roster, saisie de la lineup PRO (`PORTE_TACTIQUE_H`) | ≤ 24 h (périmé au-delà) |
+| Hockey Nation | Lineups PRO (`PORTE_TACTIQUE_H`) | ≤ 24 h (périmé au-delà) |
+| Hockey Nation | exports utiles Roster et Scouting staff (`EXPORTS_UTILES`) | « à refaire » ; Scouting staff > 24 h |
+
+News du club (exports utiles) : source « 03/12 : News demandées » (`docs/fiches/hockeynation/resume.md`).
+
+Parité : sorties figées avant le déplacement (`pipelines/test_parite_moteur.py`, `pipelines/jeu_essai/parite/`) : plan
+BasketVibe identique octet pour octet, `bloc_exports` sur les 14 registres `fait-*.md` × 7 cas et la porte PRO sur 7 cas
+identiques. Acceptation : `pipelines/test_moteur_etape2.py` (Roster 30 h, Lineups 2 h → « ## Étape 0 : exporte Roster »,
+aucune fiche) ; `test_fraicheur.py` inchangé et vert. Seul changement visible : l'Étape 0 de Hockey Nation prend le format
+de BasketVibe.
+
+Doublons supprimés de `aujourdhui_hockeynation.py` : `lire_tout`, `lire_fait`, `fait_dit`, `porte_tactique`,
+`PORTE_TACTIQUE_H`, `EXPORTS_UTILES` et la partie âges de `bloc_exports` (pages de match et Training y restent).
