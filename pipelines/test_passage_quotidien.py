@@ -530,7 +530,8 @@ def cas_validation_fiche():
 
 def cas_amical_par_le_code():
     """02/12 (étape 1b) : l'amical passe par pipelines/fiche_amical_basketvibe.py, jamais par l'agent tactique ; sortie validée."""
-    cfg = {"agents": [{"type": "match", "genre": "amical", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-amical-{cle}.md"},
+    cfg = {"agents_par_le_code": ["tactique"], "agents": [  # 03/12 (1d-ii) : agent tactique archivé, fiches par le code
+           {"type": "match", "genre": "amical", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-amical-{cle}.md"},
                       {"type": "match", "genre": "ligue", "prochain": "fiche", "agent": "tactique", "sortie": "briefs/{jour}-tactique-{cle}.md"}]}
     etats = [{"type": "match", "genre": "amical", "prochain": "fiche", "action": True, "cle": "hannover-gamblers-03-12", "id": "a1", "evenement": "amical"},
              {"type": "match", "genre": "ligue", "prochain": "fiche", "action": True, "cle": "povoa-riptide-02-12", "id": "l1", "evenement": "ligue"}]

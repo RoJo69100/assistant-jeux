@@ -1105,7 +1105,8 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
             e.update(statut="deja_fait", raison=f"sortie déjà présente ({sortie})")
         elif fraicheur.porte_agent(r["agent"], l.get("genre")) in fraicheur.portes_fermees(manquants):  # 30/11 : porte de fraîcheur
             e.update(statut="refus", raison=fraicheur.raison(manquants, fraicheur.porte_agent(r["agent"], l.get("genre"))))
-        elif not (dossier_agents / f"{r['agent']}.md").is_file():
+        elif r["agent"] not in cfg.get("agents_par_le_code", []) and not (dossier_agents / f"{r['agent']}.md").is_file():
+            # 03/12 (étape 1d-ii) : fiches (tactique) et rapport d'entraînement générés par le code, sans fichier d'agent
             e.update(statut="refus", raison=f"agent {r['agent']} absent de .claude/agents")
         elif r["agent"] not in hors and plafond is not None and n >= plafond:
             e.update(statut="refus", raison=f"plafond de {plafond} agents d'analyse par passage atteint")

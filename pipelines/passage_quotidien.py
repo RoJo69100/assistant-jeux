@@ -196,6 +196,18 @@ def rapport_de(cle, base=BASE):
     return fs[-1] if fs else None
 
 
+def generer_entrainement(e: dict, jour, executer=subprocess.run, base=BASE) -> tuple:
+    """(écrit ?, raison) : python -I pipelines/rapport_entrainement_basketvibe.py --jour <jour> --sortie <sortie prévue> ; le
+    script juge les conseils d'entraînement échus et écrit celui du cycle dans conseils.yaml (étape 1d-ii, 03/12)."""
+    cmd = [sys.executable, "-I", str(RACINE / "pipelines" / "rapport_entrainement_basketvibe.py"), "--jour", jour.isoformat(),
+           "--sortie", str(Path(base) / e["sortie"])]
+    try:
+        r = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    except subprocess.TimeoutExpired:
+        return False, "rapport d'entraînement : délai de 5 min dépassé"
+    return (True, None) if r.returncode == 0 else (False, _derniere(r.stdout or r.stderr))
+
+
 def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, generer=generer_amical, **kw) -> list:
     res = []
     for e in prevus:
@@ -203,6 +215,8 @@ def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, generer=generer_a
         if e["statut"] == "a_lancer":
             if est_amical(e):
                 e["lance"], e["raison"] = generer(e, jour)
+            elif e.get("agent") == "rapport_entrainement":  # 03/12 (étape 1d-ii) : script à la place de l'agent entrainement
+                e["lance"], e["raison"] = generer_entrainement(e, jour, base=base)
             else:
                 e["lance"], e["raison"] = lancer_agent(e, jour, base=base, timeout_min=timeout_min, **kw)
         res.append(e)

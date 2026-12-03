@@ -173,7 +173,7 @@ def porte_agent(agent, genre=None):
         return "tactique_amical" if genre == "amical" else "tactique_ligue"
     if agent in ("transferts", "police"):
         return "transferts"
-    if agent == "entrainement":
+    if agent in ("entrainement", "rapport_entrainement"):  # 03/12 (1d-ii) : le script remplace l agent
         return "entrainement"
     return None
 
