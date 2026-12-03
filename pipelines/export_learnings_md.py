@@ -6,7 +6,10 @@ la cellule Statut est réécrite. Les leçons et décisions créées en base apr
 leur tableau. Une ligne du fichier absente de la base est une erreur (code 1).
 Lecture : psycopg (SUPABASE_DB_URL_RO) si disponible, sinon REST public.learn_export (SUPABASE_SECRET_KEY).
 
-Usage : python -I pipelines/export_learnings_md.py [<jeu> …] [--check]   (--check : compare sans écrire)
+Usage : python -I pipelines/export_learnings_md.py [<jeu> …]
+03/12/2026 (étape 1d-i ter) : contrôle --check retiré (aucun script ni hook ne l'appelait ; il échouait sur les C-nnn écrits
+dans learnings.md après la migration du 02/11 et jamais importés, ex. C-185). BasketVibe est gelé (GELES) : jamais réécrit.
+lire_base() et exporter() restent : dossier.py, garde.py (lire_base) et test_migrer.py (exporter) les utilisent.
 """
 
 import argparse
@@ -18,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from migrer_learnings import JEUX, LIGNE, RACINE, cellules, env, statut_conseil, statut_lecon, ENTIER, IDS_MATCH  # noqa: E402
 
+GELES = {"basketvibe"}  # learnings.md gelé (pipelines/test_learnings_gele.py)
 LIBELLE = {"validated": "confirmé (learn)", "hard_rule": "règle dure (learn)", "retired": "infirmé, retirée (learn)",
            "hypothesis": "à surveiller (learn)", "proposed": "ouvert", "accepted": "accepté", "done": "appliqué",
            "rejected": "non appliqué", "expired": "caduc"}
@@ -109,10 +113,12 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("jeux", nargs="*")
-    a.add_argument("--check", action="store_true")
     args = a.parse_args(argv)
     code = 0
     for jeu in args.jeux or JEUX:
+        if jeu in GELES:
+            print(f"🧊 {jeu} : learnings.md gelé le 03/12/2026 (historique) ; rien d'exporté")
+            continue
         f = RACINE / f"outputs/{jeu}/learnings.md"
         texte, erreurs = exporter(jeu, lire_base(jeu))
         identique = texte == f.read_text(encoding="utf-8")
@@ -120,9 +126,7 @@ def main(argv=None) -> int:
             print(f"❌ {e}")
         if erreurs:
             code = 1
-        if args.check:
-            print(f"{'✅' if identique else '🔁'} {jeu} : {'identique à la base' if identique else 'à régénérer'}")
-        elif not identique:
+        if not identique:
             f.write_text(texte, encoding="utf-8")
             print(f"✍️ {jeu} : régénéré")
         else:
