@@ -67,14 +67,17 @@ conseils:
     fenetre: 5 matchs de ligue PRO depuis le 2026-11-02
     depuis: '2026-11-02'
     matchs: 5
-  statut: conforme
+  statut: non testé
   verdict: '2026-12-03'
   detail:
+  - 'non testé : réglage prouvé sur 2 des 5 matchs ; PP 20,0 % (5 sur 25) pour un seuil de 20 %, non concluant'
   - 'fenêtre : 5 matchs, du 03/11 au 08/11'
-  - 'PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille) = Hakkarainen sur les 2 matchs prouvés des 5 de la fenêtre : oui'
-  - 'PP sur les 5 premiers matchs de ligue PRO depuis le 2026-11-02 (5 joués) : 5/25 = 20 (attendu ≥ 20) : oui — conforme, limite : 20,0 % pour
-    un seuil de 20 %, échantillon trop petit pour conclure'
+  - 'PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille) : non testé : réglage prouvé sur 2 des 5 matchs'
+  - 'PP sur les 5 premiers matchs de ligue PRO depuis le 2026-11-02 (5 joués) : 5/25 = 20 (attendu ≥ 20) : oui'
   - 'infériorité (PK) : sans seuil écrit'
+  - 'corrigé le 03/12 (ancien verdict : conforme) : règle du 03/12 : « conforme » ou « non conforme » exige le réglage prouvé sur tous les matchs
+    de la fenêtre (critère « fixé et prouvé ») ; Hakkarainen n''est prouvé en PP1 que sur 2 des 5 matchs, aucun export Lineups n''encadre les
+    3 autres'
   source: reprise des TESTS d'aujourdhui_hockeynation.py (03/12/2026)
   echeance:
     matchs: 5
@@ -89,3 +92,15 @@ conseils:
   hors_critere:
   - 'infériorité (PK) : sans seuil écrit'
   fin_fenetre: '2026-11-08'
+  correction:
+    date: '2026-12-03'
+    raison: 'règle du 03/12 : « conforme » ou « non conforme » exige le réglage prouvé sur tous les matchs de la fenêtre (critère « fixé et prouvé
+      ») ; Hakkarainen n''est prouvé en PP1 que sur 2 des 5 matchs, aucun export Lineups n''encadre les 3 autres'
+    ancien_statut: conforme
+    ancien_verdict: '2026-12-03'
+    ancien_detail:
+    - 'fenêtre : 5 matchs, du 03/11 au 08/11'
+    - 'PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille) = Hakkarainen sur les 2 matchs prouvés des 5 de la fenêtre : oui'
+    - 'PP sur les 5 premiers matchs de ligue PRO depuis le 2026-11-02 (5 joués) : 5/25 = 20 (attendu ≥ 20) : oui — conforme, limite : 20,0 % pour
+      un seuil de 20 %, échantillon trop petit pour conclure'
+    - 'infériorité (PK) : sans seuil écrit'
