@@ -50,6 +50,47 @@ STATUTS = ("ouvert", "conforme", "non conforme", "non testé", "clos sans verdic
 DELAI_SANS_CRITERE_J = 14  # étape 1d-i ter (03/12) : un conseil sans critère machine reste ouvert 14 jours au plus
 MOTIF_SANS_CRITERE = "sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)"
 
+# ---- Fraîcheur de gold.bv_match_report (migration n° 1 du 03/12) ---------------------------------------------------------------
+# gold.bv_match_report lit la vue matérialisée gold.bv_match_report_m : un match exporté après le dernier rafraîchissement n'y est
+# pas. Avant toute lecture qui sert au jugement (rapport_match_basketvibe.lire_donnees), la vue doit être à jour : plafond 0 h
+# (une seule page arrivée depuis le rafraîchissement suffit), sinon rafraîchissement demandé et attendu 12 min au plus.
+VUE_MAT = "gold.bv_match_report_m"
+ATTENTE_MAX_S = 12 * 60
+MSG_PERIMEE = "vue périmée, rafraîchissement en cours"
+RAFRAICHIR = RACINE / "pipelines" / "rafraichir_avant_aujourdhui.py"
+
+
+class VuePerimee(Exception):
+    """La vue matérialisée est restée périmée après l'attente : jamais « aucun match »."""
+
+
+def _perimee(executer):
+    import passage_quotidien as pq
+    return pq.vues_perimees(executer, seuil_h=0, vues=(VUE_MAT,))
+
+
+def _demander(attente_s, executer=None):
+    """Demande le rafraîchissement et l'attend (rafraichir_avant_aujourdhui.py --attendre), `attente_s` secondes au plus."""
+    import subprocess
+    executer = executer or subprocess.run
+    cmd = [sys.executable, "-I", str(RAFRAICHIR), "--attendre", "--max-s", str(attente_s)]
+    try:
+        executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=attente_s + 30)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def garantir_vue_fraiche(executer, demander=None, perimee=None, attente_max_s=ATTENTE_MAX_S) -> bool:
+    """False : vue à jour, rien demandé. True : vue périmée, rafraîchie après la demande. VuePerimee(MSG_PERIMEE) : toujours
+    périmée après `attente_max_s` secondes."""
+    perimee = perimee or _perimee
+    if not perimee(executer):
+        return False
+    (demander or _demander)(attente_max_s)
+    if perimee(executer):
+        raise VuePerimee(MSG_PERIMEE)
+    return True
+
 
 def clore_sans_verdict(conseils: list, jour: str) -> list:
     """Ouvert, sans critère machine et daté de plus de DELAI_SANS_CRITERE_J jours avant `jour` → « clos sans verdict »

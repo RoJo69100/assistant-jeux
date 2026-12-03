@@ -146,9 +146,43 @@ def cas_generateurs_critere():
             isinstance(x["critere"], list) and x["critere"] for x in fl.conseils_fiche(d, c, cinq, jeunes))
 
 
+def cas_fraicheur():
+    """1.1 (03/12, migration n° 1) : gold.bv_match_report lit une vue matérialisée ; périmée → rafraîchissement demandé et attendu."""
+    demandes = []
+    etats = iter(["vues périmées : gold.bv_match_report_m 0.5 h", None])
+    r = cs.garantir_vue_fraiche(None, demander=lambda s: demandes.append(s), perimee=lambda ex: next(etats))
+    yield "fraîcheur : vue périmée → rafraîchissement demandé (attente 720 s)", r is True and demandes == [720]
+    demandes.clear()
+    r = cs.garantir_vue_fraiche(None, demander=lambda s: demandes.append(s), perimee=lambda ex: None)
+    yield "fraîcheur : vue à jour → rien demandé", r is False and demandes == []
+    try:
+        cs.garantir_vue_fraiche(None, demander=lambda s: None, perimee=lambda ex: "vues périmées : x")
+        yield "fraîcheur : attente dépassée → exception", False
+    except cs.VuePerimee as x:
+        yield "fraîcheur : attente dépassée → message exact", str(x) == "vue périmée, rafraîchissement en cours"
+    yield "fraîcheur : vue surveillée = gold.bv_match_report_m, 12 min au plus", cs.VUE_MAT == "gold.bv_match_report_m" \
+        and cs.ATTENTE_MAX_S == 12 * 60
+    import passage_quotidien as pq
+    yield "fraîcheur : la vue est dans VUES_MAT du passage", cs.VUE_MAT in pq.VUES_MAT
+    cmd = []
+    cs._demander(720, executer=lambda c, **k: cmd.append((c, k)))
+    yield "fraîcheur : demande = rafraichir_avant_aujourdhui.py --attendre --max-s 720", bool(cmd) \
+        and cmd[0][0][-3:] == ["--attendre", "--max-s", "720"] and cmd[0][0][2].endswith("rafraichir_avant_aujourdhui.py") \
+        and cmd[0][1]["timeout"] >= 720
+    perime = []
+    cs._perimee(lambda q: perime.append(q) or (["rafraichi_a", "last_page_id", "max_page", "maintenant"],
+                                                [["2026-12-03T10:00:00+00:00", 100, 101, "2026-12-03T10:05:00+00:00"]]))
+    yield "fraîcheur : une page arrivée 5 min après le rafraîchissement suffit (plafond 0 h)", \
+        cs._perimee(lambda q: (["rafraichi_a", "last_page_id", "max_page", "maintenant"],
+                               [["2026-12-03T10:00:00+00:00", 100, 101, "2026-12-03T10:05:00+00:00"]])) is not None \
+        and cs._perimee(lambda q: (["rafraichi_a", "last_page_id", "max_page", "maintenant"],
+                                   [["2026-12-03T10:00:00+00:00", 101, 101, "2026-12-03T10:05:00+00:00"]])) is None
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs, cas_menage, cas_zone, cas_generateurs_critere):
+    for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs, cas_menage, cas_zone, cas_generateurs_critere,
+                cas_fraicheur):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:

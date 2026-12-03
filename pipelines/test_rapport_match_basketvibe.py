@@ -91,9 +91,41 @@ def cas_regles():
     yield "sans feuille : pas de rapport", rm.generer(x, CFG)[0] == rm.IMPOSSIBLE
 
 
+def cas_vue_perimee():
+    """1.1 (03/12) : vue périmée et attente dépassée → « vue périmée, rafraîchissement en cours », jamais « aucun match »."""
+    import contextlib
+    import io
+    lu = []
+
+    def perimee(executer):
+        raise cs.VuePerimee(cs.MSG_PERIMEE)
+    try:
+        rm.lire_donnees(rm.dt.date(2026, 12, 2), "x", executer=lambda q: lu.append(q) or ([], []), fraicheur=perimee)
+        yield "vue périmée : exception levée", False
+    except cs.VuePerimee:
+        yield "vue périmée : aucune lecture de gold.bv_match_report", lu == []
+    sauve = rm.lire_donnees
+    rm.lire_donnees = lambda *a, **k: perimee(None)
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            code = rm.main(["2026-12-02", "povoa-riptide-02-12"])
+    finally:
+        rm.lire_donnees = sauve
+    t = out.getvalue()
+    yield "vue périmée : message exact, pas « aucun match »", "vue périmée, rafraîchissement en cours" in t \
+        and "aucun match" not in t and code == rm.ILLISIBLE
+    vu = []
+    try:
+        rm.lire_donnees(rm.dt.date(2026, 12, 2), "x", executer=lambda q: ([], []), fraicheur=lambda ex: vu.append(1))
+    except LookupError:
+        pass
+    yield "vue à jour : fraîcheur vérifiée avant la lecture", vu == [1]
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_j13, cas_conseils, cas_regles):
+    for gen in (cas_fixtures, cas_j13, cas_conseils, cas_regles, cas_vue_perimee):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:

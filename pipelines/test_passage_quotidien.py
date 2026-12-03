@@ -464,7 +464,7 @@ def cas_vues_perimees():
         return run
     m = pq.vues_perimees(vues("2026-11-17T12:30:00+00:00", 100, 105)) or ""
     yield "vues : 5 h et des pages arrivées depuis → périmées", m.startswith("vues périmées")
-    yield "vues : l'âge de chaque vue (7 vues, 5.0 h)", all(f"{v} 5.0 h" in m for v in pq.VUES_MAT) and len(pq.VUES_MAT) == 7
+    yield "vues : l'âge de chaque vue (8 vues, 5.0 h)", all(f"{v} 5.0 h" in m for v in pq.VUES_MAT) and len(pq.VUES_MAT) == 8
     yield "vues : heure de Paris du dernier rafraîchissement", "17/11 à 13:30" in m
     yield "vues : 2 h seulement → pas périmées", pq.vues_perimees(vues("2026-11-17T15:30:00+00:00", 100, 105)) is None
     yield "vues : 11 h mais aucune page depuis → pas périmées", pq.vues_perimees(vues("2026-11-17T06:30:00+00:00", 105, 105)) is None
