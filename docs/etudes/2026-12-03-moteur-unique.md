@@ -99,6 +99,9 @@ l'utilisateur voit pour Hockey Nation à l'étape 1.
 
 ## 5. Avancement (03/12/2026)
 
-- Étape 1 faite ; jugement corrigé : un seul verdict par conseil, sur sa fenêtre (, ).
-- Étape 3 faite :  (lecture des tableaux, contraintes sourcées  des deux yaml),  (squelette , ),  (un rapport par match PRO). Doublons supprimés : , // du plan, //// du validateur BasketVibe.
+- Étape 1 faite ; jugement corrigé : un seul verdict par conseil, sur sa fenêtre (`conseils.juger_fenetre`, `juger_echeances`).
+- Étape 3 faite : `pipelines/validateur.py` (lecture des tableaux, contraintes sourcées `fiche.contraintes` des deux yaml),
+  `pipelines/rapport.py` (squelette `generer`, `facteurs`), `pipelines/rapport_match_hockeynation.py` (un rapport par match PRO).
+  Doublons supprimés : `fiche_tactique_hockeynation.controle` ; `juge_match`, `regles_du_match`, `moyennes` du plan ;
+  `_tableau`, `lire_fiche`, `_cellules`, `_col`, `_entier` du validateur BasketVibe.
 - Étape 2 (porte de fraîcheur commune) : non faite.
