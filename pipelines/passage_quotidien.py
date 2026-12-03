@@ -64,6 +64,11 @@ def garde_fous(texte: str, police_du_jour: str) -> list:
 
 def consigne_agent(e: dict, jour, vendus=()) -> str:
     interdits = f"Ne fais jouer aucun de ces joueurs (leur vente est proposée au plan) : {', '.join(vendus)}. " if vendus else ""
+    if e.get("agent") == "analyste":  # 03/12 (étape 1d-i) : l'analyste continue sur le rapport du code, sans en réécrire les chiffres
+        r = rapport_de(e.get("cle"))
+        interdits += (f"Pars du rapport de match {r.relative_to(RACINE)} (chiffres calculés par le code) : ne recalcule ni ne réécris "
+                      "ses chiffres, cite ses sections. " if r else "Rapport de match du code absent : écris « rapport de match absent » "
+                      "en première ligne et n'écris aucun chiffre de match. ")
     return (interdits +f"Jeu : BasketVibe. Horizon d'action = aujourd'hui {jour.isoformat()} (aucune action reportée à un autre jour). "
             f"Événement : {e['evenement']}. À faire : {e['consigne']}. "
             f"Écris ta sortie dans outputs/{JEU}/{e['sortie']} (fichier non vide). "
@@ -158,6 +163,37 @@ def alertes_amical(res: list) -> list:
             r = e["raison"]
             out.append(r if r.startswith("Étape 0") else f"🟥 Tactique : fiche {DE_GENRE[e['genre']]} {e['sortie']} non générée — {r}")
     return out
+
+
+def rapports_match(donnees, jour, executer=subprocess.run, base=BASE, jours=3) -> list:
+    """03/12 (étape 1d-i) : après chaque match de ligue ou de coupe joué et exporté (page du match en base) des `jours` derniers
+    jours, python -I pipelines/rapport_match_basketvibe.py <jour du match> <clé> → briefs/<jour>-match-<clé>.md ; rapport déjà
+    présent = pas de relance. Retour : alertes « 🟥 Analyse » des rapports non générés (l'agent analyste part de ce rapport)."""
+    import etat_jour as ej
+    import fiche_amical_basketvibe as fa
+    alertes = []
+    for r in ej._rows(donnees, "etat_match"):
+        d = ej._date(r.get("day"))
+        if r.get("competition_kind") not in ("ligue", "coupe") or not r.get("played") or not r.get("page_paris") or d is None \
+                or not (jour - dt.timedelta(days=jours) <= d <= jour):
+            continue
+        cle = fa.cle_de(r["opponent"], d)
+        if (Path(base) / "briefs" / f"{d.isoformat()}-match-{cle}.md").is_file():
+            continue
+        cmd = [sys.executable, "-I", str(RACINE / "pipelines" / "rapport_match_basketvibe.py"), d.isoformat(), cle]
+        try:
+            x = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+            if x.returncode != 0:
+                alertes.append(f"🟥 Analyse : rapport du match {r['opponent']} ({d:%d/%m}) non généré — {_derniere(x.stdout or x.stderr)}")
+        except subprocess.TimeoutExpired:
+            alertes.append(f"🟥 Analyse : rapport du match {r['opponent']} ({d:%d/%m}) non généré — délai de 5 min dépassé")
+    return alertes
+
+
+def rapport_de(cle, base=BASE):
+    """Rapport de match du code pour la clé (briefs/*-match-<clé>.md), le plus récent ; None s'il manque."""
+    fs = sorted((Path(base) / "briefs").glob(f"*-match-{cle}.md")) if cle else []
+    return fs[-1] if fs else None
 
 
 def lancer_tous(prevus: list, jour, base=BASE, timeout_min=15, generer=generer_amical, **kw) -> list:
@@ -670,10 +706,11 @@ def main() -> int:
         res = [dict(e, statut="refus", raison=raison) if e["statut"] == "a_lancer" else e for e in prevus]
         alertes_fiches = []
     else:
+        alertes_rap = rapports_match(ctx[0], jour)  # 03/12 (étape 1d-i) : rapport du code avant l'analyste
         res = lancer_tous(prevus, jour, timeout_min=cfg.get("agent_timeout_min", 15), vendus=joueurs_en_vente(rendu))
         alertes_am = alertes_amical(res)  # 02/12 (étape 1b) : porte (Étape 0) ou échec du générateur d'amical
         res, alertes_fiches = valider_fiches(res)  # 02/12 : juste après l'agent tactique et le générateur d'amical
-        alertes_fiches = alertes_am + alertes_fiches
+        alertes_fiches = alertes_rap + alertes_am + alertes_fiches
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
     print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))

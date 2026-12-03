@@ -576,7 +576,35 @@ def cas_amical_par_le_code():
         yield "amical : génération impossible → alerte 🟥 Tactique", len(echec) == 1 and echec[0].startswith("🟥 Tactique : fiche d'amical")
 
 
-CAS = [cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+def cas_rapport_match():
+    """03/12 (étape 1d-i) : rapport d'après-match du code pour chaque match de ligue ou de coupe joué et exporté ; l'analyste en part."""
+    import datetime as dt
+    cols = ["fixture_id", "competition_kind", "day", "opponent", "played", "page_paris"]
+    donnees = {"etat_match": (cols, [["a", "ligue", "2026-12-02", "Póvoa Riptide", True, "2026-12-02T21:10"],
+                                     ["b", "amical", "2026-12-02", "Benyo Fighters", True, "2026-12-02T23:00"],
+                                     ["c", "ligue", "2026-12-04", "Futur", False, None],
+                                     ["d", "coupe", "2026-12-01", "Sans page", True, None]])}
+    with tempfile.TemporaryDirectory() as d:
+        appels = []
+
+        def ex(cmd, **kw):
+            appels.append(cmd)
+            return types.SimpleNamespace(returncode=1, stdout="RAPPORT DE MATCH NON GÉNÉRÉ : x", stderr="")
+        al = pq.rapports_match(donnees, dt.date(2026, 12, 3), executer=ex, base=Path(d))
+        yield "rapport : seul le match de ligue joué et exporté", [c[-2:] for c in appels] == [["2026-12-02", "povoa-riptide-02-12"]]
+        yield "rapport : échec → alerte 🟥 Analyse", len(al) == 1 and al[0].startswith("🟥 Analyse : rapport du match Póvoa Riptide")
+        (Path(d) / "briefs").mkdir()
+        (Path(d) / "briefs" / "2026-12-02-match-povoa-riptide-02-12.md").write_text("x", encoding="utf-8")
+        appels.clear()
+        pq.rapports_match(donnees, dt.date(2026, 12, 3), executer=ex, base=Path(d))
+        yield "rapport déjà présent : pas de relance", appels == []
+        yield "analyste : rapport trouvé par sa clé", pq.rapport_de("povoa-riptide-02-12", Path(d)).name == "2026-12-02-match-povoa-riptide-02-12.md"
+    c = pq.consigne_agent({"agent": "analyste", "cle": "cle-inexistante-01-01", "evenement": "défaite", "consigne": "analyse",
+                           "sortie": "briefs/x.md"}, dt.date(2026, 12, 3))
+    yield "analyste sans rapport : aucun chiffre de match", "rapport de match absent" in c
+
+
+CAS = [cas_rapport_match, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
