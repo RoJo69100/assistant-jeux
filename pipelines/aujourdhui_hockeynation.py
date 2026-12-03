@@ -29,11 +29,13 @@ EQUIPES = ("PRO", "FRM", "U21", "U17", "ISL", "ISL21", "HUA")  # ISL = équipe n
 EQUIPES_CLUB = ("PRO", "FRM", "U21", "U17")  # coach pick order et entraînement : équipes du club seulement
 ACTIONS_MAX = 5
 FICHES_TACTIQUE = (("PRO", "PRO", "pro"), ("ISL", "Islande", "islande"), ("ISL21", "Islande U21", "islande-u21"), ("HUA", "Huaraz Lamas", "huaraz-lamas"))
-# Tests ouverts : (premier jour, matchs de ligue PRO avant échéance, libellé). PP/PK : date de la décision, à valider (H4c).
-TESTS = {
-    "plan": (dt.date(2026, 10, 29), 10, "plan de jeu à shift length court : 10 matchs de ligue"),
-    "pp_pk": (dt.date(2026, 11, 2), 5, "réglages jeu de puissance et infériorité : 5 matchs de ligue (à valider)"),
-}
+# 03/12 (moteur unique, étape 1) : les tests ouverts sont des conseils exécutables (outputs/hockeynation/conseils.yaml, C-063 et
+# C-064), cycle commun pipelines/conseils.py, mesures pipelines/hockeynation_mesures.py.
+
+
+def charger_conseils():
+    import conseils as co
+    return co.charger(co.config("hockeynation")["fichier"])
 EXPORTS_UTILES = (("Roster", "roster"), ("Scouting staff", "scouting staff"), ("News du club", "news"))  # 03/12 : News demandées
 # News du club (03/12) : type de silver.hn_club_news → mots du rendu ; compétence de la news → code du plan d'entraînement
 TYPES_NEWS = {"xp_joueur": "Expérience +1", "competence_plus": "Compétence +1", "competence_max": "Compétence au maximum",
@@ -425,11 +427,9 @@ def declencheurs(donnees, fait, jour, jeux):
     cases = divers(donnees, "case")
     if hors or cases:
         motifs.append(f"{len(cases)} case(s) de la lineup en défaut" + (" ; contrôles : " + ", ".join(str(c.get("controle")) for c in hors) if hors else ""))
-    pro = [j for j in jeux if j["equipe"] == "PRO" and j["game_type"] == "League" and j["my_result"]]
-    for cle, (debut, n, libelle) in TESTS.items():
-        vus = [j for j in pro if vers_date(j["scheduled_at"]) >= debut]
-        if len(vus) >= n:
-            motifs.append(f"test arrivé à échéance : {libelle} ({len(vus)} matchs joués depuis le {debut})")
+    import hockeynation_mesures as hm  # 03/12 : conseils ouverts à échéance (outputs/hockeynation/conseils.yaml)
+    for cid, reglage, n, debut in hm.a_echeance(charger_conseils(), jeux):
+        motifs.append(f"conseil arrivé à échéance : {cid} {reglage} ({n} matchs joués depuis le {debut})")
     for eq in EQUIPES:
         dern = [j["my_result"] for j in jeux if j["equipe"] == eq and j["game_type"] == "League" and j["my_result"]][-2:]
         if dern == ["L", "L"]:

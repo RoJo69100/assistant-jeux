@@ -155,12 +155,13 @@ def h4():
     yield "H4 : lineup à 18 cases vides = tactique déclenchée", any("18 case(s)" in m for m in p2["motifs"]) and any(a[1] == "Tactique" for a in p2["actions"])
     d3 = ajoute_divers(charger(), "controle", {"controle": "hors poste", "valeur": 2, "etat": "à corriger"})
     yield "H4 : un joueur hors poste déclenche la tactique", any("hors poste" in m for m in plan(d3)["motifs"])
-    ancien = hn.TESTS["pp_pk"]
-    hn.TESTS["pp_pk"] = (ancien[0], 4, ancien[2])
+    ancien = hn.charger_conseils  # 03/12 : les tests sont des conseils de outputs/hockeynation/conseils.yaml (échéance en matchs)
+    vrais = ancien()
+    hn.charger_conseils = lambda: [dict(c, echeance=dict(c["echeance"], matchs=4)) if c["id"] == "C-064" else c for c in vrais]
     try:
-        yield "H4 : un test arrivé à échéance déclenche la tactique", any("test arrivé à échéance" in m for m in plan(charger())["motifs"])
+        yield "H4 : un conseil arrivé à échéance déclenche la tactique", any("conseil arrivé à échéance : C-064" in m for m in plan(charger())["motifs"])
     finally:
-        hn.TESTS["pp_pk"] = ancien
+        hn.charger_conseils = ancien
 
     def deux_defaites(l):
         frm = [x for x in l if x["equipe"] == "FRM" and x["game_type"] == "League" and x["my_result"]]
