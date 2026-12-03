@@ -1,0 +1,76 @@
+# Conseils exécutables Hockey Nation — écrits par pipelines/hockeynation_mesures.py, jugés par pipelines/conseils.py.
+# Mesures : pipelines/hockeynation_mesures.py. learnings.md garde l'historique, sans réécriture.
+conseils:
+- id: C-063
+  date: '2026-12-03'
+  match:
+    competition: ligue
+    equipe: PRO
+    jour: '2026-10-29'
+  reglage: 'Plan de jeu PRO (lineup A) : shift length court'
+  critere:
+  - type: reglage
+    mesure: shiftLength de la lineup A PRO, fixé et prouvé (deux exports Lineups l'encadrent)
+    vue: silver.hn_api /team/:id/lineups (match_engine_etat.reglage_fixe)
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: shift
+  - type: verdict_shift
+    mesure: 'test_shift : arrêts en court contre normal'
+    vue: match_engine_etat.test_shift
+    comparaison: '='
+    seuil: réussi
+    fenetre: 10 matchs de ligue PRO depuis le 2026-10-29
+    depuis: '2026-10-29'
+    requis: 10
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: reprise des TESTS d'aujourdhui_hockeynation.py (03/12/2026)
+  echeance:
+    matchs: 10
+    depuis: '2026-10-29'
+    game_type: League
+    equipe: PRO
+  sources:
+  - 'aujourdhui_hockeynation.TESTS[''plan''] : « plan de jeu à shift length court : 10 matchs de ligue », depuis le 2026-10-29'
+  - 'match_engine_etat.test_shift : verdict arrêts court contre normal (v_ecart, Wilson)'
+  - docs/fiches/hockeynation/resume.md, plan de jeu (shift length short 35-40 s)
+- id: C-064
+  date: '2026-12-03'
+  match:
+    competition: ligue
+    equipe: PRO
+    jour: '2026-11-02'
+  reglage: 'PP1 LW : Hakkarainen (à la place de Bélanger, Bélanger en PP2 LW) — C-059'
+  critere:
+  - type: reglage
+    mesure: PP1 LW de la lineup A PRO, fixé et prouvé (nom de famille)
+    vue: silver.hn_api /team/:id/lineups (match_engine_etat.reglage_fixe)
+    comparaison: '='
+    seuil: Hakkarainen
+    fenetre: match
+    champ: pp1_lw
+  - type: pp_fenetre
+    mesure: 'PP % (buts en supériorité / supériorités) ; sous 20 % : tirs par minute de PP (non lus)'
+    vue: silver.hn_game_detail (teams.stats.ppAttempts, summary.scoring strength PP)
+    comparaison: '>='
+    seuil: 20
+    fenetre: 5 matchs de ligue PRO depuis le 2026-11-02
+    depuis: '2026-11-02'
+    matchs: 5
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: reprise des TESTS d'aujourdhui_hockeynation.py (03/12/2026)
+  echeance:
+    matchs: 5
+    depuis: '2026-11-02'
+    game_type: League
+    equipe: PRO
+  sources:
+  - 'aujourdhui_hockeynation.TESTS[''pp_pk''] : « réglages jeu de puissance et infériorité : 5 matchs de ligue », depuis le 2026-11-02'
+  - 'outputs/hockeynation/learnings.md C-059 (02/11) : échec si PP < 20 % ET < 1 tir par minute de PP sur 5 matchs de ligue'
+  - 'docs/refonte-v3/journal-aujourdhui.md H4c : date de la décision de PP1/PP2'
+  - 'partie infériorité (PK) : aucun seuil écrit, pas de critère machine'

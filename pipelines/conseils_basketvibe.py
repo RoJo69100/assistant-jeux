@@ -21,7 +21,8 @@ Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètre
   e  conformité de la saisie : `champ` focus (joueur adverse), minutes ou defense_tier (nos joueurs ; « tous » = ceux qui ont joué)
   g  gain d'entraînement : |gain mesuré − `attendu`| de `joueur` sur `competence`, `semaine` (gold.bv_training_gains_exact) ≤ seuil
      (étape 1d-ii ; écrit et jugé par rapport_entrainement_basketvibe.py au cycle suivant ; `echeance` = jour du traitement)
-Jugement : juger() pure, sur les données du rapport (rapport_match_basketvibe.lire_donnees). Numérotation : continue après le plus
+Cycle (identifiant, enregistrer, appliquer, clore, vise, evaluer, juger) : pipelines/conseils.py, commun aux jeux (03/12) ; ici les
+liaisons BasketVibe (fichier, en-tête, mesurer). Jugement : juger() pure, sur les données du rapport (rapport_match_basketvibe.lire_donnees). Numérotation : continue après le plus
 grand C-nnn de learnings.md et de conseils.yaml.
 
 Compatibilité (point 4 de l'étape) : learnings.md n'est ni réécrit ni élagué. Ce que lisent les scripts :
@@ -35,20 +36,19 @@ Compatibilité (point 4 de l'étape) : learnings.md n'est ni réécrit ni élagu
   Donc aucun conseil clos n'est archivé hors de learnings.md : migrer_learnings et police (L-nnn) le lisent ; il est gelé (03/12).
 """
 import datetime as dt
-import operator
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import conseils as co  # noqa: E402  (cycle commun aux jeux, moteur unique étape 1 du 03/12)
+from conseils import (STATUTS, DELAI_SANS_CRITERE_J, MOTIF_SANS_CRITERE, OPS, SIGNE, GENRE,  # noqa: E402,F401
+                      numero, prochain_id, meme_match, clore_sans_verdict, vise)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
 FICHIER = BASE / "conseils.yaml"
 JOURNAL = BASE / "learnings.md"
-STATUTS = ("ouvert", "conforme", "non conforme", "non testé", "clos sans verdict")
-DELAI_SANS_CRITERE_J = 14  # étape 1d-i ter (03/12) : un conseil sans critère machine reste ouvert 14 jours au plus
-MOTIF_SANS_CRITERE = "sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)"
 
 # ---- Fraîcheur de gold.bv_match_report (migration n° 1 du 03/12) ---------------------------------------------------------------
 # gold.bv_match_report lit la vue matérialisée gold.bv_match_report_m : un match exporté après le dernier rafraîchissement n'y est
@@ -92,20 +92,6 @@ def garantir_vue_fraiche(executer, demander=None, perimee=None, attente_max_s=AT
     return True
 
 
-def clore_sans_verdict(conseils: list, jour: str) -> list:
-    """Ouvert, sans critère machine et daté de plus de DELAI_SANS_CRITERE_J jours avant `jour` → « clos sans verdict »
-    (motif, date) ; jamais supprimé. Modifie la liste et renvoie les ids clos."""
-    limite = dt.date.fromisoformat(str(jour)[:10]) - dt.timedelta(days=DELAI_SANS_CRITERE_J)
-    clos = []
-    for c in conseils:
-        if (c["statut"] == "ouvert" and not isinstance(c["critere"], list)
-                and dt.date.fromisoformat(str(c["date"])[:10]) < limite):
-            c.update(statut="clos sans verdict", motif=MOTIF_SANS_CRITERE, verdict=str(jour)[:10])
-            clos.append(c["id"])
-    return clos
-OPS = {"=": operator.eq, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
-SIGNE = {">=": "≥", "<=": "≤"}
-GENRE = {"league": "ligue", "cup": "coupe", "friendly": "amical"}
 ACQUIS_INTENSE = {"valeur": -8.8, "texte": "acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)",
                   "source": "docs/fiches/basketvibe/resume.md, Acquis du Match Engine"}
 ENTETE = ("# Conseils exécutables BasketVibe — écrits par le code (fiche_amical, fiche_ligue), jugés par rapport_match_basketvibe.py.\n"
@@ -115,67 +101,18 @@ ENTETE = ("# Conseils exécutables BasketVibe — écrits par le code (fiche_ami
 # ---- Fichier --------------------------------------------------------------------------------------------------------------------
 
 def charger(fichier=FICHIER) -> list:
-    import yaml
-    f = Path(fichier)
-    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("conseils") or [] if f.exists() else []
+    return co.charger(fichier)
 
 
 def ecrire(conseils: list, fichier=FICHIER):
-    import yaml
-    txt = yaml.safe_dump({"conseils": conseils}, allow_unicode=True, sort_keys=False, width=140, default_flow_style=False)
-    Path(fichier).write_text(ENTETE + txt, encoding="utf-8")
-
-
-def numero(cid: str) -> int:
-    m = re.match(r"C-(\d+)", cid or "")
-    return int(m.group(1)) if m else 0
-
-
-def prochain_id(conseils: list, journal_texte: str) -> str:
-    """C-nnn suivant : plus grand C-nnn de learnings.md et de conseils.yaml, + 1."""
-    n = max([numero(c["id"]) for c in conseils] + [int(x) for x in re.findall(r"\bC-(\d{3,})", journal_texte)] + [0])
-    return f"C-{n + 1:03d}"
-
-
-def meme_match(a: dict, b: dict) -> bool:
-    return a.get("competition") == b.get("competition") and str(a.get("jour")) == str(b.get("jour"))
+    co.ecrire(conseils, fichier, ENTETE)
 
 
 def enregistrer(brouillons: list, date: str, source: str, fichier=FICHIER, journal=JOURNAL) -> list:
-    """Ajoute les conseils d'une fiche. Idempotent : un brouillon identique (match, réglage, critère) déjà ouvert est gardé ;
-    un conseil ouvert de la même source pour le même match, absent de la nouvelle fiche, passe « non testé » (remplacé).
-    Retour : ids des conseils de la fiche."""
-    tous = charger(fichier)
-    jt = Path(journal).read_text(encoding="utf-8") if Path(journal).exists() else ""
-    ids, gardes = [], set()
-    for b in brouillons:
-        same = next((c for c in tous if c["statut"] == "ouvert" and c.get("source") == source and meme_match(c["match"], b["match"])
-                     and c["reglage"] == b["reglage"] and c["critere"] == b["critere"]), None)
-        if same is None:
-            same = {"id": prochain_id(tous, jt), "date": date, "match": b["match"], "reglage": b["reglage"], "critere": b["critere"],
-                    "statut": "ouvert", "verdict": None, "detail": [], "source": source}
-            tous.append(same)
-        ids.append(same["id"])
-        gardes.add(same["id"])
-    matchs = [b["match"] for b in brouillons]
-    for c in tous:
-        if (c["statut"] == "ouvert" and c.get("source") == source and c["id"] not in gardes
-                and any(meme_match(c["match"], m) for m in matchs)):
-            c.update(statut="non testé", verdict=date, detail=[f"remplacé par {', '.join(ids)} (fiche régénérée)"])
-    clore_sans_verdict(tous, date)
-    ecrire(tous, fichier)
-    return ids
+    return co.enregistrer(brouillons, date, source, fichier, journal, ENTETE)
 
 
 # ---- Jugement (pur) -------------------------------------------------------------------------------------------------------------
-
-def vise(c: dict, m: dict) -> bool:
-    """Le conseil vise ce match (m : ligne de gold.bv_match_report)."""
-    v = c["match"]
-    if v.get("competition") != GENRE.get(m["competition"]) or str(v.get("jour")) != str(m["match_day"])[:10]:
-        return False
-    return not v.get("adversaire") or v["adversaire"].lower() == m["opponent"].lower()
-
 
 def _nom(liste, nom):
     return next((x for x in liste if x["name"] == nom or x["name"].endswith(" " + nom)), None)
@@ -230,39 +167,16 @@ def mesurer(k: dict, d: dict):
 
 
 def evaluer(k: dict, d: dict) -> tuple:
-    """(tient : True / False / None, texte)."""
-    v, lib = mesurer(k, d)
-    op, s = k.get("comparaison", "="), k["seuil"]
-    o = SIGNE.get(op, op)
-    if v is None:
-        return None, f"{lib} : donnée manquante (attendu {o} {s})"
-    if isinstance(v, str) or isinstance(s, str):
-        tient = str(v) == str(s) if op == "=" else False
-    else:
-        tient = OPS[op](float(v), float(s))
-    vt = v if isinstance(v, str) else (f"{float(v):g}".replace(".", ",").replace("-", "−"))
-    st = s if isinstance(s, str) else f"{float(s):g}".replace(".", ",").replace("-", "−")
-    return tient, f"{lib} = {vt} (attendu {o} {st}) : {'oui' if tient else 'non'}"
+    """(tient : True / False / None, texte) ; types de critère a à g de BasketVibe (mesurer ci-dessus)."""
+    return co.evaluer(k, d, mesurer)
 
 
 def juger(c: dict, d: dict) -> tuple:
-    """(statut, lignes de détail) d'un conseil sur les données d'un match. Critère « à écrire » : non testé."""
-    if not isinstance(c["critere"], list):
-        return "non testé", ["critère à écrire"]
-    res = [evaluer(k, d) for k in c["critere"]]
-    statut = "non conforme" if any(t is False for t, _ in res) else "non testé" if any(t is None for t, _ in res) else "conforme"
-    return statut, [txt for _, txt in res]
+    return co.juger(c, d, mesurer)
 
 
 def appliquer(verdicts: dict, date: str, fichier=FICHIER):
-    """verdicts : {id: (statut, detail)} → statut, verdict (date) et detail dans conseils.yaml."""
-    tous = charger(fichier)
-    for c in tous:
-        if c["id"] in verdicts:
-            c["statut"], c["detail"] = verdicts[c["id"]]
-            c["verdict"] = date
-    clore_sans_verdict(tous, date)
-    ecrire(tous, fichier)
+    co.appliquer(verdicts, date, fichier, ENTETE)
 
 
 # ---- Constructeurs de critères (générateurs) -------------------------------------------------------------------------------------

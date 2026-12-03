@@ -112,6 +112,11 @@ domaines:
 indicateurs:
   - { libelle: "idéal / correct / contre-emploi", sens: "gold.hn_player_fit : talents vs compétences clés du poste (hypothèse gold.hn_position_keys)", comment_ameliorer: "changer de poste (Swap position) ou échanger" }
 
+conseils:             # 03/12 (moteur unique, étape 1) : cycle commun pipelines/conseils.py ; critères mesurés par le module du jeu
+  fichier: outputs/hockeynation/conseils.yaml
+  journal: outputs/hockeynation/learnings.md        # numérotation C-nnn continue après les C-nnn de learnings.md
+  mesures: pipelines/hockeynation_mesures.py         # mesurer(critere, donnees_du_match) -> (valeur, libellé)
+
 seuils:
   endurance: "L1 7+, L2 6+, D1 8+, D2 6+, G1 7+, tolérés à −1 (Discord talonflame1 2026-04-04)"
   cap_space: "jamais négatif"
