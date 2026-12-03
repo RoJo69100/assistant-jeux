@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import match_engine_etat as me  # noqa: E402
+import rapport_match_hockeynation as rmh  # noqa: E402
 import liens  # noqa: E402
 import sql as sqlmod  # noqa: E402
 
@@ -278,77 +279,13 @@ def depuis_defaut(learnings, jour, base=BASE):
     return max(cands) if cands else jour - dt.timedelta(days=2)
 
 
-def moyennes(ms, gardiens_par_match, exclu):
-    """Réalisation et arrêts moyens des autres matchs de ligue de l'équipe : (buts, tirs, arrêts, tirs subis, n)."""
-    autres = [m for m in ms if m["game_id"] != exclu]
-    gb, gt = sum(m["bn"] for m in autres), sum(m["tn"] for m in autres)
-    ga = gs = 0
-    for m in autres:
-        g = gardiens_par_match.get(m["game_id"])
-        if g:
-            ga, gs = ga + g["arrets"], gs + g["tirs"]
-    return gb, gt, ga, gs, len(autres)
+# 03/12 (moteur unique, étape 3) : moyennes, juge_match et regles_du_match sont dans pipelines/rapport_match_hockeynation.py
+# (rapport par match PRO en fichier) ; le bloc 3 lit les mêmes fonctions (rmh.juger).
 
 
-def juge_match(m, comparaison, gardien):
-    """(mérité, pouvait-on gagner, changer la structure, échelle) en mots, avec n et intervalle (H3a, H3b)."""
-    gb, gt, ga, gs, n = comparaison
-    if m.get("xn") is None or m.get("xe") is None:   # 01/12 : page sans xG (ancienne ou match en cours)
-        return "indéterminé : xG absent de la page du match", "indéterminé : xG absent", "non : pas de mesure", "xG absent · tactique non mesurable"
-    if not n or not gt:
-        return "indéterminé : aucun autre match de ligue de l'équipe cette saison", "indéterminé : aucun match de comparaison", "non : pas de comparaison", "composition non lue · tactique non mesurable"
-    r_moy = gb / gt
-    a_moy = ga / gs if gs else None
-    r_bas = me.wilson(m["bn"], m["tn"])[1] < r_moy if m["tn"] else False
-    arr = (gardien["arrets"], gardien["tirs"]) if gardien and gardien["tirs"] else None
-    a_bas = bool(arr and a_moy is not None and me.wilson(*arr)[1] < a_moy)
-    r_sous = bool(m["tn"] and m["bn"] / m["tn"] < r_moy)
-    a_sous = bool(arr and a_moy is not None and arr[0] / arr[1] < a_moy)
-    volume_pour = m["xn"] > m["xe"]
-    mesures = f"réalisation {me.pct(m['bn'], m['tn'])} ({me.ic(m['bn'], m['tn'])}) contre {100 * r_moy:.1f} % en moyenne" + \
-              (f" ; arrêts {me.pct(*arr)} contre {100 * a_moy:.1f} %" if arr and a_moy is not None else "")
-    if m["my_result"] == "L":
-        merite = ("non mérité" if volume_pour and (r_sous or a_sous) else "mérité" if not volume_pour else "indéterminé") + f", sur {n} matchs"
-    elif m["my_result"] == "W":
-        merite = ("non mérité" if not volume_pour and (not r_sous or not a_sous) and (m["bn"] / m["tn"] >= r_moy if m["tn"] else False) else "mérité" if volume_pour else "indéterminé") + f", sur {n} matchs"
-    else:
-        merite = "indéterminé"
-    if m["my_result"] != "L":
-        return merite, "", "", ""
-    if volume_pour and (r_bas or a_bas):
-        gagner = f"oui : xG {m['xn']:.2f} contre {m['xe']:.2f} et {mesures}"
-    elif not volume_pour and m["tn"] < m["te"]:
-        gagner = f"non : xG {m['xn']:.2f} contre {m['xe']:.2f}, tirs {m['tn']} contre {m['te']}"
-    else:
-        gagner = f"indéterminé : {mesures}"
-    echelle = f"force relative : xG {m['xn']:.2f} contre {m['xe']:.2f} · hasard : {'écart décelable' if (r_bas or a_bas) else 'écart non décelable'} · tactique non mesurable"
-    return merite, gagner, "", echelle
-
-
-def regles_du_match(m, gardien):
-    """Règles du registre que ce match soutient (« pour ») ou contredit (« contre »), dites en mots."""
-    res = []
-    reussite_bas = m["tn"] and m["te"] and m["bn"] / m["tn"] < m["bo"] / m["te"]
-    sv = gardien["arrets"] / gardien["tirs"] if gardien and gardien["tirs"] else None
-    if m["my_result"] == "L":
-        if reussite_bas:
-            res.append("réalisation, pas volume : pour")
-        if sv is not None and sv < me.SEUIL_GARDIEN_D:
-            res.append("gardien sous le seuil d'arrêts : pour")
-        if (m.get("ppge") or 0) > 0:
-            res.append("défense en infériorité (but adverse en jeu de puissance) : pour")
-        if m["fow"] >= m["fol"] and m["fow"] + m["fol"]:
-            res.append("mises au jeu sans lien avec le résultat : pour")
-    elif m["my_result"] == "W":
-        if reussite_bas:
-            res.append("réalisation, pas volume : contre")
-        if sv is not None and sv < me.SEUIL_GARDIEN_D:
-            res.append("gardien sous le seuil d'arrêts : contre")
-    return res
-
-
-def bloc_matchs(donnees, jour, depuis, debut_saison):
-    """(lignes du tableau des matchs, lignes des défaites, lignes du registre, alerte matchs sans équipe)."""
+def bloc_matchs(donnees, jour, depuis, debut_saison, par_match=None):
+    """(lignes du tableau des matchs, lignes des défaites, lignes du registre, alerte matchs sans équipe).
+    par_match (03/12) : dict rempli {game_id: {equipe, jour, ligne, defaite, scheduled_at}} pour les rapports de match."""
     jeux = lignes(donnees, "jeux")
     details = {d["game_id"]: d for d in lignes(donnees, "details")}
     gardiens = {}
@@ -392,16 +329,13 @@ def bloc_matchs(donnees, jour, depuis, debut_saison):
             continue
         d = dict(d)
         pool = [m for m in saison[eq] if m["game_id"] != j["game_id"]]
-        merite, gagner, _, echelle = juge_match(d, moyennes(pool, gardiens, j["game_id"]), gardiens.get(j["game_id"]))
-        regles = regles_du_match(d, gardiens.get(j["game_id"]))
-        tableau.append((etiquette, numero, res, merite, " ; ".join(regles) if regles else "aucune règle concernée"))
-        if j["my_result"] == "L":
-            derniers = sorted([m for m in (saison_ligue[eq] or saison[eq]) if m.get("xn") is not None and m.get("xe") is not None], key=lambda m: str(m["jour"]))[-5:]   # 01/12 : sans xG écarté
-            contre_nous = sum(1 for m in derniers if m["xn"] < m["xe"])
-            changer = (f"oui : volume contre nous dans {contre_nous} des {len(derniers)} derniers matchs de ligue"
-                       if gagner.startswith("non") and contre_nous >= 3 else
-                       f"non : volume contre nous dans {contre_nous} des {len(derniers)} derniers matchs de ligue")
-            defaites.append((etiquette, numero, echelle, gagner, changer))
+        merite, regles, defaite = rmh.juger(j, d, pool, gardiens, saison_ligue[eq] or saison[eq])
+        tableau.append((etiquette, numero, res, merite, regles))
+        if defaite:
+            defaites.append((etiquette, numero) + defaite)
+        if par_match is not None:
+            par_match[j["game_id"]] = {"equipe": eq, "jour": str(vers_date(j["scheduled_at"])), "scheduled_at": str(j["scheduled_at"]),
+                                       "ligne": tableau[-1], "defaite": defaites[-1] if defaite else None}
     for j in inconnus:
         tableau.append(("équipe inconnue", f"match du {vers_date(j['scheduled_at'])}, {j['home']} contre {j['away']}", "Victoire" if j["my_result"] == "W" else "Défaite", "indéterminé : équipe inconnue, aucune comparaison", "aucune règle concernée"))
     # Registre : tous les matchs en base, toutes équipes, toutes saisons, autres clubs inclus (deux observations par match, 25/11).
@@ -474,7 +408,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     depuis = depuis or analyse_depuis(learnings, jour - dt.timedelta(days=2))
     actions1, a_faire = bloc_exports(donnees, fait, jour, jeux)
     scouts = bloc_scouts(donnees, fait)
-    matchs, defaites, registre, inconnus = bloc_matchs(donnees, jour, depuis, debut_saison)
+    par_match = {}  # 03/12 : rapports de match PRO (rapport_match_hockeynation.ecrire)
+    matchs, defaites, registre, inconnus = bloc_matchs(donnees, jour, depuis, debut_saison, par_match)
     cap = divers(donnees, "cap")
     urgent = [("🟥 URGENT", "Finances", f"Plafond salarial négatif ({cap[0]['cap_space']:,} $) : −30 % en match tant qu'il l'est".replace(",", " "))] if cap and cap[0].get("cap_space", 0) < 0 else []
     jour_saison = today[0].get("season_day") if today else "?"
@@ -529,7 +464,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         if plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "a_faire": a_faire, "inconnus": inconnus, "motifs": motifs, "actions": acts}
+    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "a_faire": a_faire, "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
 
 
 def journaliser(etiquette, secondes, requetes):
@@ -551,6 +486,11 @@ def main() -> int:
     res = plan_du_jour(donnees, jour, lire_fait(jour), learnings, depuis)
     sys.stdout.reconfigure(encoding="utf-8")
     print(res["temps1"] if a.temps == 1 else res["temps2"])
+    try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
+        for f in rmh.ecrire(res["par_match"], date=jour.isoformat()):
+            print(f"Rapport de match écrit : {f.relative_to(RACINE)}")
+    except Exception as e:  # base illisible : le plan reste rendu, l'échec est dit
+        print(f"\nRapports de match non écrits : {e}")
     if erreurs:
         print("\nVues illisibles : " + " ; ".join(f"{k} ({v})" for k, v in erreurs.items()))
     fichier = BASE / f"aujourdhui-{jour.isoformat()}.md"

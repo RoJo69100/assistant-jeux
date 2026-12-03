@@ -134,11 +134,11 @@ def h3():
     # jugement : oui, non, indéterminé
     m = {"game_id": "x", "my_result": "L", "bn": 0, "tn": 40, "bo": 3, "te": 20, "xn": 3.0, "xe": 1.0}
     gb = (30, 250, 220, 250, 5)  # réalisation moyenne 12 %, arrêts moyens 88 %
-    yield "H3 : volume pour nous et réalisation décelablement basse = « oui »", hn.juge_match(m, gb, None)[1].startswith("oui")
+    yield "H3 : volume pour nous et réalisation décelablement basse = « oui »", hn.rmh.juge_match(m, gb, None)[1].startswith("oui")
     m2 = {"game_id": "y", "my_result": "L", "bn": 1, "tn": 20, "bo": 4, "te": 40, "xn": 1.0, "xe": 3.0}
-    yield "H3 : dominé en xG et en tirs = « non »", hn.juge_match(m2, gb, None)[1].startswith("non")
+    yield "H3 : dominé en xG et en tirs = « non »", hn.rmh.juge_match(m2, gb, None)[1].startswith("non")
     m3 = {"game_id": "z", "my_result": "L", "bn": 2, "tn": 20, "bo": 3, "te": 20, "xn": 2.0, "xe": 2.5}
-    yield "H3 : le reste = « indéterminé » avec l'intervalle", hn.juge_match(m3, gb, None)[1].startswith("indéterminé") and "IC95" in hn.juge_match(m3, gb, None)[1]
+    yield "H3 : le reste = « indéterminé » avec l'intervalle", hn.rmh.juge_match(m3, gb, None)[1].startswith("indéterminé") and "IC95" in hn.rmh.juge_match(m3, gb, None)[1]
 
 
 def h4():
@@ -220,7 +220,7 @@ def xg_absent():
     """01/12 : une page de match sans xG (page ancienne ou match en cours) faisait planter le plan."""
     m = {"xn": None, "xe": None, "bn": 2, "tn": 30, "te": 35, "my_result": "L"}
     try:
-        r = hn.juge_match(m, (60, 600, 500, 550, 10), None)
+        r = hn.rmh.juge_match(m, (60, 600, 500, 550, 10), None)
         yield "xG absent : pas de plantage, verdict indéterminé", r[0].startswith("indéterminé")
     except TypeError:
         yield "xG absent : pas de plantage, verdict indéterminé", False
