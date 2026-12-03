@@ -21,10 +21,11 @@ But et règles : `docs/attentes/charte-hockeynation.md`. Faits du jeu : `docs/fi
 ## Les 5 blocs
 
 ### 1. Exports en retard
-`select ecran, dernier_paris, age_h, statut from gold.hn_exports_state` + `fait-<jour>.md`. Garder trois exports seulement : **Roster** (PRO, FRM, U21, U17), **page du match d'avant de chacune des 4 équipes** (absente de `silver.hn_games` / `silver.hn_game_detail` = à exporter), **Scouting staff**. Les lignes Salary cap, Trade Center et Coaching staff ne sont pas demandées ici ; Training seulement dans le cas du bloc 5 (entraînement saisi absent de la base). Chaque export « à refaire » = une ligne Export.
+`select ecran, dernier_paris, age_h, statut from gold.hn_exports_state` + `fait-<jour>.md`. Garder ces exports seulement : **Roster** (PRO, FRM, U21, U17), **page du match d'avant de chacune des 4 équipes** (absente de `silver.hn_games` / `silver.hn_game_detail` = à exporter), **Scouting staff**, **News du club** (plus de 24 h ; demande de l'utilisateur du 02/12). Les lignes Salary cap, Trade Center et Coaching staff ne sont pas demandées ici ; Training seulement dans le cas du bloc 5 (entraînement saisi absent de la base). Chaque export « à refaire » = une ligne Export.
 
 ### 2. Scouts
 Un tableau, **une ligne par scout avec sa cible** : `gold.hn_scout_liste` (top poste+nation / poste / nation, joueurs nommés et rang), `gold.hn_scout_targets` (tous les joueurs à repérer par scout), `gold.hn_scout_board` (embauchés + candidats). Rendu en tableau, jamais en puces (`resume.md`, rendu scouts [U, 2026-10-29]). Relevé Scouting daté d'avant 24 h : ligne Export du bloc 1.
+**News du club (03/12)** : `silver.hn_club_news` depuis la veille 00:00 Paris. Les joueurs scoutés sortent des cibles ; tableau « News depuis hier » (expérience +1, compétence +1 ou au maximum, coach +1, joueur scouté) sous les scouts ; une compétence passée au maximum marque la ligne du bloc 5 « ⚠ … choisis une autre compétence ».
 
 ### 3. Matchs joués de nos 7 équipes (PRO, FRM, U21, U17, Islande, Islande U21, Huaraz Lamas)
 - **Une ligne par match joué des 4 équipes, victoire ou défaite** (matchs depuis le dernier passage, `fait-<jour>.md`) : `| Équipe | Match | Résultat | Mérité ou non | Règle L-nnn pour/contre |`.
