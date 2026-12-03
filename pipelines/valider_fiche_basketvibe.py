@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import que_faire_blocs as qfb  # noqa: E402  (controle_forme_fiche : contrat de forme commun)
+import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au générateur de fiche)
 
 RACINE = Path(__file__).resolve().parent.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux" / "basketvibe.yaml"
@@ -276,6 +277,12 @@ def _titre(texte: str, jour: dt.date) -> dict:
             "test_declare": (test.group(1), test.group(2)) if test else None}
 
 
+def parts_adverses(tirs, noms) -> dict:
+    """{nom d'aperçu: part de tirs % ou None} : même calcul et mêmes seuils que le générateur (volume_tirs_basketvibe)."""
+    pa = vt.parts_noms(vt.fenetre(tirs, vt.charger_fenetre()), noms)
+    return {n: (v[0] if v else None) for n, v in pa.items()}
+
+
 def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, horodatage=None) -> dict:
     """Données du jour de la fiche (effectif, fatigue, blessés, taille par emplacement, aperçu adverse, parts de tirs),
     telles qu'en base avant `avant` (heure de Paris ISO ; défaut : fin du jour de la fiche)."""
@@ -332,26 +339,19 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
         hauteurs.setdefault(h["name"].split()[-1], {})[h["slot"]] = float(h["height_eff"])
     adv = lignes(f"select adversaire, poste, export_paris from gold.bv_saisie_adversaires where kind = {lit(kind)} and match_day = {lit(t['date_match'])} "
                  f"and opponent = {lit(t['adversaire'])} and export_paris < {lit(avant)} order by ordre")
-    parts = {}
+    parts, tirs = {}, None
     if t["genre"] != "amical":
-        # 02/12 : gold.bv_match_opp_focus dépasse le délai en HTTPS ; même calcul sur silver (dernière rencontre officielle).
-        stats = lignes("with m as (select fixture_id from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' "
-                       f"and {lit(t['adversaire'])} in (home_team, away_team) and match_day < {lit(t['date_match'])} "
-                       "order by match_day desc limit 1) select s.name, s.fga, s.fg3a from silver.bv_match_player_stats s "
-                       f"where s.fixture_id = (select fixture_id from m) and s.period = 0 and s.team = {lit(t['adversaire'])}")
-        total_fga = sum(float(p["fga"] or 0) for p in stats)
-        for p in stats:
-            fga = float(p["fga"] or 0)
-            parts[p["name"].split()[-1]] = (round(100.0 * fga / total_fga, 1) if total_fga else None,
-                                            round(100.0 * float(p["fg3a"] or 0) / fga, 1) if fga else None)
-    adversaires = [{"nom": a["adversaire"], "poste": a["poste"], "part_tirs": parts.get(a["adversaire"], (None, None))[0],
-                    "part_3pts": parts.get(a["adversaire"], (None, None))[1], "export_paris": str(a["export_paris"])[:16]} for a in adv]
+        # 03/12 (étape 1d-i) : même « volume de tirs » que le générateur (volume_tirs_basketvibe : moyenne de la saison, mêmes seuils).
+        tirs = vt.lire_tirs(t["adversaire"], t["date_match"], lignes)
+        parts = parts_adverses(tirs, [a["adversaire"] for a in adv])
+    adversaires = [{"nom": a["adversaire"], "poste": a["poste"], "part_tirs": parts.get(a["adversaire"]),
+                    "export_paris": str(a["export_paris"])[:16]} for a in adv]
     test = None
     if t["test_declare"]:
         test = {"id": t["test_declare"][0], "niveau": t["test_declare"][1], "source": "déclaré par la fiche (ligne 3)"}
     sortie = {"fiche": fiche.name, "jour_fiche": jour.isoformat(), "avant": avant, "genre": t["genre"], "date_match": t["date_match"],
               "adversaire": t["adversaire"], "joueurs": js, "height_eff": {j["nom"]: hauteurs.get(j["nom"], {}) for j in js},
-              "adversaires": adversaires, "test": test}
+              "adversaires": adversaires, "tirs": tirs, "test": test}
     if t["genre"] == "amical":
         # Test que donne le code : file du YAML + registre fait-* (aujourdhui_sources.lire_experiences), alternance de
         # aujourdhui.test_en_cours sur les réglages joués (gold.bv_amical_reglage) avant ce match.

@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flot, rendu des relevés)
+import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
 
 RACINE = fa.RACINE
@@ -220,31 +221,12 @@ def fenetre_tirs(donnees: dict, cfg: dict) -> dict:
     "saison" si un candidat existe ; sinon "dernier" (dernier match seul, tous les joueurs) ; aucun match : "inconnu".
     Retour : {"mode", "n" (matchs de la saison), "matchs" (utilisés), "parts": {nom: (part %, matchs joués)}, "cible": {noms candidats}}.
     """
-    W = cfg["fiche"]["intense"]["fenetre"]
-    tous = [m for m in donnees.get("tirs") or [] if sum(float(v or 0) for v in m["fga"].values()) > 0]
-
-    def moyennes(matchs):
-        cumul = {}
-        for m in matchs:
-            tot = sum(float(v or 0) for v in m["fga"].values())
-            for nom, v in m["fga"].items():
-                cumul.setdefault(nom, []).append(100.0 * float(v or 0) / tot)
-        return {nom: (round(sum(x) / len(x), 1), len(x)) for nom, x in cumul.items()}
-
-    parts = moyennes(tous)
-    cible = {nom for nom, (_, k) in parts.items() if k >= W["matchs_faible_min"]}
-    if cible:
-        return {"mode": "saison", "n": len(tous), "matchs": tous, "parts": parts, "cible": cible}
-    parts = moyennes(tous[:1])
-    return {"mode": "dernier" if tous else "inconnu", "n": len(tous), "matchs": tous[:1], "parts": parts, "cible": set(parts)}
+    return vt.fenetre(donnees.get("tirs"), cfg["fiche"]["intense"]["fenetre"])  # calcul commun au validateur (étape 1d-i)
 
 
 def parts_apercu(donnees: dict, cfg: dict) -> dict:
     """{nom de l'aperçu (nom de famille): (part %, matchs joués) ou None} ; nom des stats = nom, ou nom complet finissant par « nom »."""
-    f = fenetre_tirs(donnees, cfg)
-    p = {k: v for k, v in f["parts"].items() if k in f["cible"]}
-    trouve = lambda nom: next((v for k, v in sorted(p.items()) if k == nom or k.endswith(" " + nom)), None)  # noqa: E731
-    return {a["nom"]: trouve(a["nom"]) for a in donnees["apercu"]}
+    return vt.parts_noms(fenetre_tirs(donnees, cfg), [a["nom"] for a in donnees["apercu"]])
 
 
 def parts_tirs(donnees: dict, cfg: dict) -> dict:
@@ -491,24 +473,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     }
 
 
-def lire_tirs(adversaire: str, jour_match, lignes) -> list:
-    """Matchs officiels (ligue, coupe) terminés de l'adversaire avant le match, dans la saison de son dernier match officiel,
-    du plus récent au plus ancien : [{"jour", "contre", "fga": {nom complet: fga}}] (silver.bv_matches, bv_match_player_stats,
-    période 0, joueurs entrés en jeu : min > 0)."""
-    lit = lambda v: "'" + str(v).replace("'", "''") + "'"  # noqa: E731
-    a, j = lit(adversaire), lit(str(jour_match)[:10])
-    rows = lignes(
-        "with o as (select fixture_id, season_id, match_day, case when home_team = " + a + " then away_team else home_team end as contre "
-        f"from silver.bv_matches where competition in ('league', 'cup') and status = 'finished' and {a} in (home_team, away_team) "
-        f"and match_day < {j}), s as (select season_id from o order by match_day desc limit 1) "
-        "select o.fixture_id, o.match_day, o.contre, p.name, p.fga from o join silver.bv_match_player_stats p "
-        f"on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a} and p.min > 0 where o.season_id = (select season_id from s) "
-        "order by o.match_day desc, o.fixture_id, p.name")
-    res = {}
-    for r in rows:
-        m = res.setdefault(r["fixture_id"], {"jour": str(r["match_day"])[:10], "contre": r["contre"], "fga": {}})
-        m["fga"][r["name"]] = float(r["fga"] or 0)
-    return list(res.values())
+lire_tirs = vt.lire_tirs  # calcul commun au validateur (volume_tirs_basketvibe.py)
 
 
 def chemin_sortie(jour: dt.date, cle: str, kind: str, base=BASE) -> Path:

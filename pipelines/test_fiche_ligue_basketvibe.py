@@ -12,6 +12,7 @@ sys.path.insert(0, str(ICI))
 import fiche_ligue_basketvibe as fl  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
 import valider_fiche_basketvibe as vf  # noqa: E402
+import volume_tirs_basketvibe as vt  # noqa: E402
 
 DOSSIER = ICI / "jeu_essai" / "fiche_ligue"
 CFG = fl.charger_config()
@@ -188,9 +189,26 @@ def cas_tirs():
     yield "match à 0 tir ignoré", fl.fenetre_tirs(avec([{a: 0, b: 0}] + serie[1:]), CFG)["n"] == 5
 
 
+def cas_volume_commun():
+    """Étape 1d-i : le validateur et le générateur donnent la même cible « plus gros volume de tirs » (même module, mêmes seuils)."""
+    yield "seuils communs", vt.charger_fenetre() == CFG["fiche"]["intense"]["fenetre"]
+    for cas in CAS:
+        d = charger(cas)
+        if "tirs" not in d:
+            continue
+        noms = [a["nom"] for a in d["apercu"]]
+        gen = [n for n, (v, _) in fl.focus_adverses(d, CFG).items() if v == CFG["fiche"]["intense"]["niveau"]]
+        val = vf.parts_adverses(d["tirs"], noms)
+        yield f"{cas} : même cible", gen == ([vt.cible(val, fl.fa._cle_tri)] if vt.cible(val) else [])
+        yield f"{cas} : mêmes parts", val == fl.parts_tirs(d, CFG)
+        # Validateur : la règle « pas de Light sur les plus gros volumes » regarde les mêmes joueurs que l'Intense du générateur.
+        top = sorted((n for n in noms if val[n] is not None), key=lambda n: (-val[n], fl.fa._cle_tri(n)))[:REGLES["light"]["plus_gros_volumes"]]
+        yield f"{cas} : cible dans les gros volumes du validateur", not gen or gen[0] in top
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs):
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
