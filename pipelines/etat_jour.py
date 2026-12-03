@@ -1261,7 +1261,7 @@ REQUETES["prix_cases_revente"] = (
     "when t.age <= 25 then '22-25' when t.age <= 29 then '26-29' else '30+' end as age_band, count(*) as n, "
     "percentile_cont(0.25) within group (order by t.fee) as p25, percentile_cont(0.5) within group (order by t.fee) as median, "
     "percentile_cont(0.75) within group (order by t.fee) as p75, min(t.fee) as mini, max(t.fee) as maxi from gold.bv_transfer_history t "
-    "where t.fee > 0 and t.position is not null and t.ps_band is not null and t.sold_on >= current_date - 30 "
+    "where t.fee > 0 and t.position is not null and t.ps_band is not null and t.sold_on >= (now() at time zone 'Europe/Paris')::date - 30 "
     "and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
     "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
 # 03/12 : stock de revente = achats adultes du club depuis la reprise de la revente, pas encore revendus (cinq retiré en Python).

@@ -1272,7 +1272,7 @@ def cas_revente_03_12():
         and not [x for x in ls if x["id"] == "offres-priorite"]
     yield "tranches d'âge 16-17 / 18 / 19-21 / 22-25 / 26-29 / 30+", [ej.tranche_revente(a) for a in (16, 17, 18, 19, 21, 22, 25, 26, 29, 30)] \
         == ["16-17", "16-17", "18", "19-21", "19-21", "22-25", "22-25", "26-29", "26-29", "30+"]
-    yield "requête : 30 derniers jours", "current_date - 30" in ej.REQUETES["prix_cases_revente"]
+    yield "requête : 30 derniers jours (jour de Paris)", "::date - 30" in ej.REQUETES["prix_cases_revente"]
 
 
 CAS = [cas_revente_03_12, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
