@@ -179,10 +179,26 @@ def cas_fraicheur():
                                    [["2026-12-03T10:00:00+00:00", 101, 101, "2026-12-03T10:05:00+00:00"]])) is None
 
 
+def cas_ouverts_mesurables():
+    """04/12 : tout conseil ouvert a un critère machine valide, ou une raison « non mesurable » ; jugement sur les réglages réels."""
+    tous = cs.charger()
+    ouv = [c for c in tous if c["statut"] == "ouvert"]
+    yield "ouverts : critère machine ou non_mesurable motivé", all(
+        isinstance(c["critere"], list) or len((c.get("non_mesurable") or "").strip()) >= cs.MOTIF_MIN for c in ouv)
+    yield "ouverts avec critère : match visé et types valides", all(
+        c.get("match") and all(k["type"] in cs.TYPES for k in c["critere"]) for c in ouv if isinstance(c["critere"], list))
+    c130 = next(c for c in tous if c["id"] == "C-130")  # conseil cran 4 / Perimeter ; joué : cran 2, zone Middle (bv_amical_reglage 22/11)
+    base = {"joueurs": [{"name": "Baron", "min": 36, "defense_tier": 2, "over_36": 0}], "adverses": []}
+    yield "C-130 : cran 2 et zone Middle jouées = non conforme", cs.juger(c130, {**base, "match": {"zone_jouee": "Middle"}})[0] == "non conforme"
+    c184 = next(c for c in tous if c["id"] == "C-184")  # E5 : zone Rim, jouée « mixte » le 03/12 (bv_amical_reglage)
+    yield "C-184 (E5) : zone mixte jouée ≠ Rim = non conforme", cs.juger(c184, {**base, "match": {"zone_jouee": "mixte"}})[0] == "non conforme"
+    yield "donnée absente = non testé, jamais conforme", cs.juger(c130, {"match": {"zone_jouee": None}, "joueurs": [], "adverses": []})[0] == "non testé"
+
+
 def main():
     ok = ko = 0
     for gen in (cas_fichier, cas_numerotation, cas_enregistrer, cas_types, cas_generateurs, cas_menage, cas_zone, cas_generateurs_critere,
-                cas_fraicheur):
+                cas_fraicheur, cas_ouverts_mesurables):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
