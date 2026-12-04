@@ -1264,9 +1264,12 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 4) : non'
+  - 'zone saisie (gold.bv_zone_jouee) = Middle (attendu = Perimeter) : non'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-22) : `agress_cran` = 4, `agress_uniforme` vrai, `tir_cran4_joueurs` = 0, `primary_quarts`
     = 0, zone Perimeter ; `gold.bv_match_player_lines` : aucun `over_36` hors prolongation ; lecture : `gold.bv_match_report` `pf`, `o_fta`, `opp_fg2_pct`
@@ -1432,9 +1435,22 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'focus saisi sur Ostapczuk = intense (attendu = intense) : oui'
+  - 'focus saisi sur Chojnacki = intense (attendu = intense) : oui'
+  - 'Richard min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Bonnet min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Gimenez min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Lefebvre min saisies et jouées = 48 (attendu = 36) : non'
+  - 'Fournier min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Boyer min saisies et jouées = 24 (attendu = 24) : oui'
+  - 'Legrand min saisies et jouées = 24 (attendu = 24) : oui'
+  - 'Albano min saisies et jouées = 0 (attendu = 12) : non'
+  - 'Bernard min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 1 (attendu = 0) : non'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_zone_jouee` `sauvegarde_match` vrai (ligue 2026-11-23) ; `gold.bv_match_player_lines` : `min` Richard, Bonnet, Gimenez,
     Lefebvre, Fournier = 36, Albano = 12, Bernard = 0, aucun `over_36` ; `gold.bv_match_opp_focus` : Ostapczuk et Chojnacki `our_focus` = intense,
@@ -1475,9 +1491,12 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés : donnée manquante (attendu = 2)'
+  - 'zone saisie (gold.bv_zone_jouee) : donnée manquante (attendu = Perimeter)'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (2026-11-24) : `agress_uniforme` vrai, `agress_cran` = 2, `primary_quarts` = 0, `tir_cran4_joueurs`
     = 0 ; `gold.bv_match_player_lines` : `min` conformes, aucun `over_36` ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `opp_efg_pct`
@@ -1557,9 +1576,17 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés : donnée manquante (attendu = 2)'
+  - 'zone saisie (gold.bv_zone_jouee) : donnée manquante (attendu = Perimeter)'
+  - 'Richard min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Gimenez min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Fournier min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (2026-11-25) : `agress_uniforme` vrai, `agress_cran` = 2, `primary_quarts` = 0, `tir_cran4_joueurs`
     = 0 ; `gold.bv_match_player_lines` : `min` conformes, Richard, Bonnet, Gimenez, Lefebvre, Fournier = 0, aucun `over_36` ; lecture : `opp_fg2_pct`,
@@ -1663,9 +1690,20 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'focus saisi sur Kavaliauskas = intense (attendu = intense) : oui'
+  - 'Richard min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Bonnet min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Gimenez min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Fournier min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Boyer min saisies et jouées = 24 (attendu = 24) : oui'
+  - 'Bernard min saisies et jouées = 24 (attendu = 24) : oui'
+  - 'Legrand min saisies et jouées = 12 (attendu = 12) : oui'
+  - 'Albano min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_match_player_lines` (J11) : `min` ≤ 36 pour tous, Albano = 0, Lefebvre sans Q3 ; `gold.bv_match_opp_focus` (J11) :
     Kavaliauskas `our_focus` = ''intense'', aucun joueur à plus de 6 % des tirs de saison en ''light'' ; `gold.bv_match_report` : `oreb_pct` ≥
@@ -1728,9 +1766,15 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés : donnée manquante (attendu = 2)'
+  - 'zone saisie (gold.bv_zone_jouee) : donnée manquante (attendu = Perimeter)'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Albano min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-27) : `agress_uniforme` = true et `agress_cran` = 2 ; `gold.bv_match_player_lines`
     : `min` Bonnet, Lefebvre, Albano = 0, aucun > 36'
@@ -1817,9 +1861,15 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'Durand min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-28) : `agress_cran` = 2 et `agress_uniforme` ; `gold.bv_match_player_lines` : Durand
     `min` = 0, aucun `over_36` ; `gold.bv_zone_jouee` = Perimeter'
@@ -1941,9 +1991,15 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'Durand min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-29) : `agress_cran` = 2 et `agress_uniforme` ; `gold.bv_match_player_lines` : Durand
     `min` = 0, aucun `over_36`, `defense_tier` = 2 ; `gold.bv_zone_jouee` = Perimeter'
@@ -1980,9 +2036,12 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 4 (attendu = 4) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_match_player_lines` (friendly, 2026-11-20) : `defense_tier` = 4 pour tous les joueurs avec `min` > 0 ; `gold.bv_amical_reglage`
     : agress_cran 4 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` contre la série cran 2 ; faux si `defense_tier` ≠ 4 (plan
@@ -2168,9 +2227,20 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'focus saisi sur Barbosa = normal (attendu = intense) : non'
+  - 'focus saisi sur Ferreira = normal (attendu = intense) : non'
+  - 'focus saisi sur Cardoso = normal (attendu = light) : non'
+  - 'focus saisi sur Coutinho = normal (attendu = light) : non'
+  - 'Richard min saisies et jouées = 24 (attendu = 36) : non'
+  - 'Gimenez min saisies et jouées = 24 (attendu = 36) : non'
+  - 'Lefebvre min saisies et jouées = 24 (attendu = 36) : non'
+  - 'Boyer min saisies et jouées = 24 (attendu = 24) : oui'
+  - 'Bonnet min saisies et jouées = 48 (attendu = 12) : non'
+  - 'joueurs au-delà de 36 min = 1 (attendu = 0) : non'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_zone_jouee` `sauvegarde_match` vrai (ligue 2026-11-21) ; `gold.bv_match_player_lines` : `min` Richard, Gimenez, Lefebvre
     = 36, Boyer = 24, Bonnet = 12, aucun `over_36`, `defense_tier` = 2 ; `gold.bv_match_opp_focus` : Barbosa + Ferreira < 40 % des tirs ; `gold.bv_match_report`
@@ -2242,9 +2312,16 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Middle (attendu = Perimeter) : non'
+  - 'Richard min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 24 (attendu = 0) : non'
+  - 'Lefebvre min saisies et jouées = 12 (attendu = 0) : non'
+  - 'Durand min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-30) : `agress_cran` = 2 et `agress_uniforme` ; `gold.bv_match_player_lines` (friendly,
     2026-11-30) : `defense_tier` = 2 pour les joueurs avec `min` > 0, Durand/Bonnet/Lefebvre/Richard `min` = 0, aucun `over_36` ; `gold.bv_zone_jouee`
@@ -2321,9 +2398,15 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'Richard min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Gimenez min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (2026-12-01) : agress_cran = 2 ; `gold.bv_match_player_lines` (friendly, 2026-12-01) : `defense_tier`
     = 2 pour tout joueur avec `min` > 0, aucun `over_36`, Richard/Bonnet/Gimenez `min` = 0, Lefebvre/Fournier `min` = 12, jeunes ≤ 21 ans = 180
@@ -2753,9 +2836,14 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = mixte (attendu = Rim) : non'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Gimenez min saisies et jouées = 24 (attendu = 0) : non'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_zone_jouee` / `gold.bv_saisie_adversaires` (match_day 2026-12-03) : zone Rim (5) pour les 14 ; `gold.bv_amical_reglage`
     : `agress_cran` = 2 ; `gold.bv_match_player_lines` (friendly, 2026-12-03) : Bonnet et Gimenez `min` = 0, aucun `over_36` ; mesure : `opp_fg2_pct`
@@ -2827,9 +2915,16 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'Richard min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Bonnet min saisies et jouées = 36 (attendu = 0) : non'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Fournier min saisies et jouées = 12 (attendu = 0) : non'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-02) : `agress` = 3 pour les 11 ; `gold.bv_match_player_lines` (friendly, 2026-12-02)
     : Richard, Bonnet, Lefebvre, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report` `opp_efg_pct`, `opp_ft_rate`, `pf` contre
@@ -2885,9 +2980,14 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-04'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = mixte (attendu = Perimeter) : non'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Fournier min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-03) : `agress` = 3 pour les 11 ; `gold.bv_amical_reglage` : `agress_cran` = 2, `agress_uniforme`
     vrai ; `gold.bv_match_player_lines` (friendly, 2026-12-03) : Bonnet, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report`
