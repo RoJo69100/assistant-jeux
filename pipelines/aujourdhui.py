@@ -235,6 +235,9 @@ REQUETES = {
 }
 import etat_jour  # noqa: E402  (P2 : état par événement ; aucune dépendance vers ce module)
 REQUETES.update(etat_jour.REQUETES)
+# 04/12 : Roster du club = page_type roster (même source que fiche_ligue_basketvibe.py), lu par fraicheur._captures
+REQUETES["roster_capture"] = ("select max(captured_at at time zone 'Europe/Paris') as dernier_paris from bronze.raw_pages "
+                              "where game = 'basketvibe' and page_type = 'roster'")
 # 18/11 : mesure du gain réel, un relevé par lundi (docs/mesures/gain-hebdomadaire.md). Pour chaque lundi, la dernière capture
 # ≤ ce lundi : rang (core.standing, is_mine) ; force = PS moyen (core.player_daily) des 7 joueurs qui ont le plus de minutes sur les
 # 4 derniers matchs de ligue joués avant ce lundi (règle de league_min_last4 ; silver.bv_match_player_stats, la vue

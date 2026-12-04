@@ -38,7 +38,9 @@ def fiche_du_match(m, jour):
 def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) -> str:
     import liens
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
-    exports = list(res.get("exports") or [])
+    import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
+    exports = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
+    exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
     L.append("Exports à faire : " + (" ; ".join(exports[:6]) if exports else "aucun"))
     L.append("")
     L.append("Décisions :")
