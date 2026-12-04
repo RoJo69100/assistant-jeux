@@ -3070,3 +3070,32 @@ conseils:
   source: agent academie
   motif_critere: 'critère académie : nouveau junior dans gold.bv_roster_now et jauge silver.bv_academy_weekly, types a-g réservés aux matchs'
   non_mesurable: verdict = résultat des tests de potentiel Aubert, Leroy, Masson (rapport futur), sans seuil écrit ; aucun type académie
+- id: C-188
+  date: '2026-12-05'
+  match:
+    competition: amical
+    jour: '2026-12-05'
+    adversaire: Wrzos Zmigrod
+    journee: null
+  reglage: 'test E1 niveau A : agressivité 3 à l''écran (cran 2, équilibrée) sur tous les joueurs (agressivité écran 3, zone Perimeter, focus
+    3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
