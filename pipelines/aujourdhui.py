@@ -630,7 +630,7 @@ def brief_du_match(S, kind, adversaire, jour_match):
 
 def lignes_composition(donnees, S, jour, maintenant, ajoute):
     """5j, Y2 et Y3 : par match de ligue ou de coupe des 3 prochains jours, d'après les captures de l'aperçu en base.
-    Y2 : aperçu en base et aucun brief daté du jour de la capture ou après -> « lance l'agent tactique » (limite = verrou) ;
+    Y2 : aperçu en base et aucun brief daté du jour de la capture ou après -> « générer la fiche » (limite = verrou) ;
     aperçu absent : rien ici (la ligne d'export existante reste). Y3 : verrou dans moins de 24 h et dernier aperçu de plus de 24 h
     -> « Réexporte l'aperçu » (ligue) ; deux captures ou plus dont la composition adverse diffère -> « composition adverse
     changée » avec les noms entrés et sortis, sauf si un brief postérieur à la dernière capture en tient déjà compte.
@@ -874,7 +874,7 @@ def alertes_match(donnees, erreurs, fait, cles, jour, A, exports, ajoute):
 
 def defaite_officielle(donnees, erreurs, brief_analyste, ajoute):
     """A2 (arbitrage 15) : dernier match de ligue ou de coupe joué perdu, plus récent que le dernier brief analyste
-    -> une ligne « Analyse : lance l'agent analyste ce soir » ; série de `gold.match_objective` (règle serie) dite en clair.
+    -> une ligne « Analyse : lance l'agent analyste » ; série de `gold.match_objective` (règle serie) dite en clair.
     Amicaux exclus par la requête. Source absente du jeu de données : rien."""
     if "dernier_officiel" not in donnees:
         return
@@ -892,7 +892,7 @@ def defaite_officielle(donnees, erreurs, brief_analyste, ajoute):
     quoi = (f"{serie[0]['defaites_d_affilee']} défaites d'affilée en ligue ou coupe" if serie
             else f"défaite de {o[0]['competition_kind']}")
     vu = f"dernier brief analyste du {brief_analyste:%d/%m}" if brief_analyste else "aucun brief analyste"
-    ajoute(None, 2, "Analyse : lance l'agent analyste ce soir",
+    ajoute(None, 2, "Analyse : lance l'agent analyste",
            f"{quoi} (dernière : {o[0]['opponent']}, {d:%d/%m}, {o[0]['competition_kind']}) ; {vu}",
            "core.fixture" + (", gold.match_objective" if serie else ""))
 
@@ -1670,6 +1670,7 @@ def main() -> int:
     ap.add_argument("jeu")
     ap.add_argument("--jour", help="AAAA-MM-JJ : rejeu d'un jour passé quand la vue le permet")
     ap.add_argument("--maintenant", help="HH:MM : heure de référence pour les tests (rien n'est écrit) ; défaut : l'heure de Paris")
+    ap.add_argument("--detail", action="store_true", help="plan détaillé et bloc de session (par défaut : plan court)")
     a = ap.parse_args()
     if a.jeu != "basketvibe":
         sys.exit("aujourdhui.py : seul basketvibe est branché (lot L2)")
@@ -1691,9 +1692,16 @@ def main() -> int:
         return code
     fait = lire_fait(jour)
     S = lire_sources(donnees, jour)
-    affichage, rendu = rendre_jour(plan(donnees, erreurs, jour, maintenant, fait, S), donnees, erreurs, jour, maintenant, S, fait=fait)
+    res = plan(donnees, erreurs, jour, maintenant, fait, S)
+    affichage, rendu = rendre_jour(res, donnees, erreurs, jour, maintenant, S, fait=fait)
     import liens  # 25/11 : la réponse cite les fichiers en liens complets sur main
-    print(liens.lier(affichage))
+    import plan_court, jeunes_d_abord  # 04/12 : plan court par défaut ; détail et session en fichiers
+    session = affichage.split(SEPARATEUR, 1)[1].strip() + "\n" if SEPARATEUR in affichage else ""
+    if a.detail:
+        print(liens.lier(affichage))
+    else:
+        detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
+        print(plan_court.construire(res, donnees, jour, maintenant, detail, getattr(jeunes_d_abord, "DERNIERES_LIGNES", ())), end="")
     code = 2 if echec_massif(erreurs, n) else 0
     if not a.jour and not a.maintenant:  # instantané quotidien (écrasé si relancé le même jour) : ni rejeu ni simulation d'heure
         code = ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md",

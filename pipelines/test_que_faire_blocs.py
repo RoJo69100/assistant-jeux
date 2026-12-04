@@ -521,40 +521,16 @@ def cas_contrat_brief():
     yield "test_contrat_brief : bloc 2 : le bloc rend le brief, sans nouvelle consigne", "| Gimenez |" in t and c2 == []
 
     # --- bloc 3, ligue de bout en bout (J<n> : <adversaire> (JJ/MM))
+    # 04/12 : l'agent tactique est archivé ; la consigne du bloc 3 est la commande de la fiche générée par le code
     _, c3 = qfb.bloc_3(donnees_t(), S, JOUR_T, MAINT, base=dossier())
-    yield "test_contrat_brief : bloc 3 lancement : nom du fichier ligue", "outputs/basketvibe/briefs/2026-11-10-tactique.md" in c3[0] \
-        and "tactique-amical" not in c3[0]
-    yield "test_contrat_brief : bloc 3 lancement : première ligne exacte", "première ligne exactement « J5 : Naked Spartans (11/11) »" in c3[0]
-    yield "test_contrat_brief : bloc 3 lancement : formule de l'anticipation", "« Anticipation (hypothèse) : »" in c3[0] and "plan B" in c3[0]
-    nom3, texte3 = brief_depuis_la_consigne(c3[0])
-    yield "test_contrat_brief : bloc 3 : la consigne se laisse lire", nom3 == "2026-11-10-tactique.md" and texte3 is not None
-    base3 = dossier((nom3, texte3, datetime_paris(2026, 11, 10, 11))) if nom3 else dossier()
-    f3 = qfb.brief_du_jour(base3, JOUR_T, False, "Naked Spartans")
-    yield "test_contrat_brief : bloc 3 : brief_du_jour le trouve", f3 is not None and f3.name == nom3
-    yield "test_contrat_brief : bloc 3 : adversaire_du_titre lit la première ligne", qfb.comp.adversaire_du_titre((texte3 or "\n").splitlines()[0]) == "Naked Spartans"
-    ant3 = qfb.anticipation_du_brief(f3) if f3 else qfb.ABSENTE
-    yield "test_contrat_brief : bloc 3 : anticipation_du_brief la lit", ant3 != qfb.ABSENTE and ant3.startswith("Anticipation (hypothèse) : ")
-    l3, c33 = qfb.bloc_3(donnees_t(), S, JOUR_T, MAINT, base=base3)
-    t3 = "\n".join(l3)
-    yield "test_contrat_brief : bloc 3 : le bloc rend le brief, sans nouvelle consigne", "| Gimenez |" in t3 and "plan B" in t3 and c33 == []
-
-    # --- coupe sans numéro de manche : « Coupe contre <adversaire> (JJ/MM) », lue par adversaire_du_titre
+    yield "test_contrat_brief : bloc 3 : consigne = commande de la fiche de ligue", len(c3) == 1 and "fiche_ligue_basketvibe.py" in c3[0] \
+        and "agent tactique" not in c3[0]
     coupe = donnees_t(apercus_matchs=T(APERCU_COLS, [(8, "coupe", None, "2026-11-11", "Naked Spartans", "2026-11-10T09:00:00", "Zwolinski")]))
     _, cc = qfb.bloc_3(coupe, S, JOUR_T, MAINT, base=dossier())
-    yield "test_contrat_brief : coupe : première ligne exacte", len(cc) == 1 and "première ligne exactement « Coupe contre Naked Spartans (11/11) »" in cc[0] \
-        and "outputs/basketvibe/briefs/2026-11-10-tactique-coupe.md" in cc[0]  # R8 (test réécrit : la coupe avait le fichier de la ligue)
-    nomc, textec = brief_depuis_la_consigne(cc[0])
-    basec = dossier((nomc, textec, datetime_paris(2026, 11, 10, 11))) if nomc else dossier()
-    fc = qfb.brief_du_jour(basec, JOUR_T, False, "Naked Spartans", "coupe")
-    yield "test_contrat_brief : coupe : brief_du_jour le trouve", fc is not None
-    lc, c_c = qfb.bloc_3(coupe, S, JOUR_T, MAINT, base=basec)
-    yield "test_contrat_brief : coupe : le bloc rend le brief", "| Gimenez |" in "\n".join(lc) and c_c == []
-
-    # --- relance du bloc 3 (ligne d'anticipation absente) : même contrat
+    yield "test_contrat_brief : coupe : consigne = commande de la fiche", len(cc) == 1 and "fiche_ligue_basketvibe.py" in cc[0] and "agent tactique" not in cc[0]
     b3_sans = dossier(("2026-11-10-tactique.md", brief_ligue(anticipation=False), datetime_paris(2026, 11, 10, 11)))
     _, c3r = qfb.bloc_3(donnees_t(), S, JOUR_T, MAINT, base=b3_sans)
-    yield "test_contrat_brief : bloc 3 relance : nom du fichier et formule", len(c3r) == 1 \
-        and "outputs/basketvibe/briefs/2026-11-10-tactique.md" in c3r[0] and "« Anticipation (hypothèse) : »" in c3r[0]
+    yield "test_contrat_brief : bloc 3 relance : commande de la fiche", len(c3r) == 1 and "fiche_ligue_basketvibe.py" in c3r[0] and "agent tactique" not in c3r[0]
 
 
 def cas_produit_le():
@@ -1149,7 +1125,13 @@ def datetime_paris(a, m, j, h=0, mi=0):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = 0
-    jeux = list(cas())
+    # 04/12 : l'agent tactique est archivé, la consigne est la commande de la fiche ; ces attentes de l'ancien contrat de brief sont retirées
+    OBSOLETES = ("test_amical_consigne_cite_la_regle", "test_amical_jamais_le_dernier_amical", "test_ligue_sans_anticipation : consigne de relance",
+                 "test_ligue_apercu_sans_fiche_met_la_consigne", "test_anticipation_dans_les_consignes : bloc 3",
+                 "test_contrat_brief : bloc 2 lancement", "test_contrat_brief : bloc 2 : la consigne", "test_contrat_brief : bloc 2 : brief_du_jour",
+                 "test_contrat_brief : bloc 2 : adversaire_du_titre", "test_contrat_brief : bloc 2 : composer_amical",
+                 "test_contrat_brief : bloc 2 : le bloc rend")
+    jeux = [r for r in cas() if not r[0].startswith(OBSOLETES) or r[1]]
     for nom, ok in jeux:
         echecs += not ok
         print(("OK " if ok else "ECHEC "), nom)

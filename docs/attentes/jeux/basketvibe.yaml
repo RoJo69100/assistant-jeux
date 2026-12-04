@@ -108,7 +108,16 @@ offres:
   # « revente » avec sa marge. Le gain sur notre n°2 (« gain de banc ») n'est plus un motif d'achat.
   # 03/12 (utilisateur) : revente rétablie sous conditions (remplace « plus de revente » du 02/12) ; priorité amélioration, puis
   # jeune High, puis revente sur la capacité restante. Seuils fixés par Claude le 03/12 (etat_jour.candidat_revente / choisir_revente).
-  motif_achat: [amélioration, jeune, revente]
+  # 04/12 (utilisateur) : « Je préfère mettre l'argent sur des jeunes que sur les 5 meilleurs joueurs. » Priorité jeune > revente > amélioration
+  # (pipelines/jeunes_d_abord.py). Amélioration : 25 % de la capacité max, 1 par jour.
+  motif_achat: [jeune, revente, amélioration]
+  amelioration:
+    part_capacite: 0.25
+    par_jour: 1
+  jeunes:
+    marche_heures: 3             # test d'un jeune du marché seulement dans les 3 dernières heures avant la fin…
+    marche_part_plafond: 0.7        # …ET si prix courant ≤ 70 % du plafond d'enchère
+    enchere_min_avant_fin: 10       # aucune enchère avant fin − 10 min
   revente:
     min_ventes: 10              # ventes comparables (même poste, palier de note, tranche d'âge) à au moins une enchère…
     jours: 30                   # …sur les 30 derniers jours ; sinon aucune proposition
@@ -137,8 +146,8 @@ offres:
   # de evenements.academie) au plus tests_par_jour fois et tests_budget au total par jour.
   jeune_age_min: 16
   jeune_age_max: 18
-  tests_par_jour: 1                   # 19/11 : 1 test par jour, 25 000 au total
-  tests_budget: 25000
+  tests_par_jour: 3                   # 04/12 (utilisateur, jeunes d'abord) : 3 tests par jour (marché + académie), 75 000 au total
+  tests_budget: 75000
 
 # Phase A.5 (17/11) : règle de personnel DÉCIDÉE par Claude le 17/11, contestable par l'utilisateur ; le plan n'affiche une ligne
 # Personnel que si gold.bv_personnel_status s'en écarte (etat_jour.texte_personnel).

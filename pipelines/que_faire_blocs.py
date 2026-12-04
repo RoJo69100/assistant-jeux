@@ -411,11 +411,8 @@ def bloc_2(donnees, S, jour: dt.date, maintenant: dt.datetime, base=None) -> tup
         if tv is not None and v1_passe(controle_v1(tv, fv.read_text(encoding="utf-8"), donnees, am["date"])):
             f, tableau, repris = fv, tv, reprise(fv)
     if tableau is None:
-        consigne = (f"lancer l'agent tactique (BasketVibe, amical du {am['date']:%d/%m}, horizon aujourd'hui) : composition de l'amical selon la "
-                    "fiche tactique §2 bis, dans l'ordre : minutes aux jeunes de 21 ans ou moins (21 ans), un seul réglage testé "
-                    f"({auj.texte_test(*test[:2]) if test else 'aucun test en cours'}), titulaires protégés si ligue le soir "
-                    "(fatigue ajoutée de fatigue_amical) ; minutes réparties entre les joueurs ; chiffres cités, hypothèses signalées ; "
-                    "jamais reprise du dernier amical ni du dernier brief ; minutes par joueur dans le tableau ; " + consigne_brief(jour, True, am["match"], am["date"]))
+        import etat_jour as _ej
+        consigne = "générer la fiche de l'amical : " + _ej.commande_fiche_match("amical", am["match"], am["date"])
         return [entete, "", "composition de l'amical en préparation"], [consigne]
     lignes, consignes = [entete, ""] + ([repris] if repris else []) + [tableau, ""], []
     ant = anticipation_du_brief(f)
@@ -477,14 +474,14 @@ def bloc_3(donnees, S, jour: dt.date, maintenant: dt.datetime, base=None) -> tup
                 f, tableau, repris = fv, tv, reprise(fv)
         if tableau == comp.AUCUNE:
             lignes += ["composition en préparation", ""]
-            consignes.append(f"lancer l'agent tactique (BasketVibe, {genre} contre {m['adv']} du {jj}, horizon aujourd'hui) : composition et focus défensif "
-                             "par adversaire d'après l'aperçu adverse en base et l'effectif du jour ; chiffres cités, hypothèses signalées ; " + consigne_brief(jour, False, m["adv"], m["jour"], m["manche"], genre))
+            import etat_jour as _ej
+            consignes.append(f"générer la fiche ({genre} contre {m['adv']} du {jj}) : " + _ej.commande_fiche_match(genre, m["adv"], m["jour"]))
             continue
         ant = anticipation_du_brief(f)
         lignes += ([repris] if repris else []) + [tableau, "", ant]
         if ant == ABSENTE:
-            consignes.append(f"relancer l'agent tactique (BasketVibe, {genre} contre {m['adv']} du {jj}, horizon aujourd'hui) : ajouter au brief du jour "
-                             "la ligne « Anticipation (hypothèse) : … » avec le plan B nommé ; " + consigne_brief(jour, False, m["adv"], m["jour"], m["manche"], genre))
+            import etat_jour as _ej
+            consignes.append(f"régénérer la fiche ({genre} contre {m['adv']} du {jj}), ligne Anticipation absente : " + _ej.commande_fiche_match(genre, m["adv"], m["jour"]))
         lignes += controle_v1(tableau, Path(f).read_text(encoding="utf-8"), donnees, m["jour"])
         lignes += verifier_j_moins_1(tableau, donnees, genre, m["jour"], m["adv"]) + [""]
     return lignes, consignes

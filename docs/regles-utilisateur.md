@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-04 | Transferts | « Je préfère mettre l'argent sur des jeunes que sur les 5 meilleurs joueurs. » Priorité des achats jeune > revente > amélioration ; amélioration 25 % de la capacité max, 1 par jour ; 3 tests par jour (75 000), marché et académie ; jeune du marché testé seulement dans les 3 dernières heures avant la fin et prix ≤ 70 % du plafond, aucune enchère avant fin − 10 min. | `offres.motif_achat` |
 | 2026-12-01 | Hockey Nation, rendu | « quand tu me dis de faire des changements tu me fais pas l'output ? » : tout changement de lineup ou de plan de jeu est donné avec la fiche complète publiée (page artifact, cases à changer en rouge) et son lien, en plus de la ligne du plan. | — (`pipelines/forme.py`, contrôle Hockey Nation ; `pipelines/fiche_html_hockeynation.py`) |
 | 2026-11-30 | Transferts | « si on achète Ulziisaikhan, on vend quelqu'un après » : tout achat qui entre dans le cinq nomme le joueur qui en sort et la vente qui suit (prix attendu, net après taxe, salaire libéré, effectif restant), faite quand l'acheté est dans le Roster. | — (agent transferts, carte achat variable 13) |
 | 2026-11-30 | Méthode | « on a pas besoin de travailler sur des branches » : commit et push directement sur `main`, plus de branche par session ni par routine. | — |
