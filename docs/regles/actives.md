@@ -1,5 +1,10 @@
 # Règles actives (≤ 40 lignes) — remplace `regles-apprises.md` (archivé le 2026-11-03)
 Format : `Quand <déclencheur> → <action vérifiable>`. Classes : `docs/regles/triage.md`. Retirées, corrigées en code et déjà bloquées par un hook : `docs/regles/archive/actives-2026-11-30.md`.
+## Nouvelles (2026-12-05)
+N45. Quand un générateur refuse pour un export « périmé » → je lis la date des DONNÉES (ex. `silver.bv_player_daily` de notre équipe), pas un page_type, avant de demander un export ; écart = bug à corriger, pas un export.
+N46. Quand j'explique une cause → requête du même tour qui la prouve, sinon j'écris « cause inconnue ».
+N47. Quand je rends le plan du jour → chaque match des 24 h (ligue, coupe, amical) a sa ligne : fiche ou export qui la bloque. Script à corriger (`plan_court.py`).
+N48. Quand une fiche sort un écran entier au neutre → je le dis en tête et je propose les règles sourcées du skill tactique ; jamais une fiche de ligue « tout à 3 » sans l'annoncer.
 ## Nouvelles (2026-12-02)
 N42. Quand je fais le bloc 1 Hockey Nation → chaque match joué sans page (toutes les 7 équipes, tournoi et Islande compris) et chaque calendrier de plus de 24 h = une ligne Export. Script à corriger (conception).
 N43. Quand je propose un entraînement → comparé au réglage réel (bronze `training-settings`.trainingOn, `coach-pick-order`) lu dans le même tour ; seules les cases qui changent sont proposées.
