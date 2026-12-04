@@ -1975,3 +1975,13 @@ conseils:
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-04) : `agress` = 3 pour les 11 ; `gold.bv_amical_reglage` : `agress_cran` = 2 ; `gold.bv_match_player_lines`
     (friendly, 2026-12-04) : Bonnet, Lefebvre, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report` `opp_efg_pct`, `opp_ft_rate`,
     `pf` contre cran 0 (51,1 / 15,7 / 14,0) et cran 4 (59,9 / 40,2 / 23,5, L-035) ; faux si plan non sauvegardé'
+- id: C-187
+  date: '2026-12-04'
+  match: null
+  reglage: 'Rapport 03/12 : tester Aubert (PG), Leroy (SF), Masson (SF) ; signer un High (priorité Aubert, Leroy, Masson) ; garder 100 000/sem.'
+  critere: à écrire
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: agent academie
+  motif_critere: 'critère académie : nouveau junior dans gold.bv_roster_now et jauge silver.bv_academy_weekly, types a-g réservés aux matchs'
