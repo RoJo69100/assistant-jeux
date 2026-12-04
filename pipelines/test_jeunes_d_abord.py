@@ -158,6 +158,39 @@ def test_meyer_a_une_ligne_avec_plafond_du_code():
     assert len(L) == 1 and "plafond 1 125 000" in L[0] and "ignorer" in L[0], L
 
 
+def _marche_meyer(**plus):
+    d = {"gold.bv_exports_state": (["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"],
+                                   [[3, "Marché (enchères)", "x", "2026-12-04T11:00:00", 0.5, "s"]]),
+         "prix_cases": (["ps_band", "age_band", "n", "p25", "median", "p75", "date"], []),
+         "prix_cases_poste": (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"],
+                              [["PF", 50, "≤21", 12, 250000, 345000, 500000, 200000, 700000]]),
+         "annonces_actives": (["auction_id", "name", "position", "age", "ps", "price_now", "ends_paris", "est_weekly_salary", "height_cm", "player_id"],
+                              [["m1", "Meyer", "PF", 18, 52.3, 300000, "2026-12-04T22:27:00", 10000, 201, "pm"]]),
+         "rotation": (["player_id", "name", "position", "ps", "min_moy", "matchs_joues"], [["p1", "Titulaire", "PF", 60, 30, 4]]),
+         "prix_cases_revente": (["position", "ps", "age_band", "fee"], [])}
+    d.update(plus)
+    return d
+
+
+def test_repli_mediane_de_reference_sans_ventes_comparables():
+    """Meyer figé : aucune vente comparable → plafond = médiane de référence 345 000 ; test dès 19:27 si prix ≤ 345 000 ; enchère dès 22:17."""
+    cases_ref = ej.cases_poste(_marche_meyer())
+    assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), CAP_M, cases_ref) == (345000.0, jd.SOURCE_MEDIANE)
+    assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), 1000000.0, cases_ref) == (250000.0, jd.SOURCE_MEDIANE)  # 25 %
+    assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), CAP_M, None) == (None, None)
+    avec = ej.cases_revente(_ventes_meyer())  # quand les ventes existent, le p75 reste la règle
+    assert jd.plafond_et_source(MEYER, O, avec, CAP_M, cases_ref) == (1125000.0, jd.SOURCE_P75)
+    ouvre = dt.datetime(2026, 12, 4, 19, 27)
+    assert jd.fenetre_jeune(O, FIN, 300000, 345000.0, ouvre)[0] == "ignorer"  # 300 000 > 70 % de 345 000 (règle des 70 % conservée)
+    assert jd.fenetre_jeune(O, FIN, 345000, 345000.0, ouvre)[0] == "ignorer"
+    assert jd.fenetre_jeune(O, FIN, 241499, 345000.0, ouvre)[0] == "tester"  # 70 % de 345 000 = 241 500
+    assert jd.fenetre_jeune(O, FIN, 241501, 345000.0, ouvre)[0] == "ignorer"
+    assert jd.enchere_des(O, FIN) == dt.datetime(2026, 12, 4, 22, 17)
+    ej.offres_du_jour(_marche_meyer(), O, CAP_M, dt.datetime(2026, 12, 4, 11, 32))
+    L = [l for l in jd.lignes_du_jour(O, CAP_M) if l.startswith("Meyer")]
+    assert len(L) == 1 and "plafond 345 000 (médiane de référence)" in L[0] and "19:27" in L[0], L
+
+
 if __name__ == "__main__":
     echecs = 0
     for nom, f in sorted(globals().items()):
