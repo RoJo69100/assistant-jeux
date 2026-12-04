@@ -1233,10 +1233,37 @@ conseils:
   motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-130
   date: '2026-11-20'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-22'
+    adversaire: null
+    journee: null
   reglage: 'Amical Milano Jazz 22/11 08:00 : test E1 niveau B, Agress. écran 5 (cran 4) pour les 12 joueurs, tout le reste neutre (zone Perimeter,
     focus 3, Off. focus 3, Tir 3) ; Baron, Boyer, Leclerc, Bernard, Legrand, Albano 36 min, Durand 24, 5 autres 0 — agent Tactique, brief `2026-11-20-tactique-amical-milano-jazz-22-11.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 4
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1244,6 +1271,7 @@ conseils:
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-11-22) : `agress_cran` = 4, `agress_uniforme` vrai, `tir_cran4_joueurs` = 0, `primary_quarts`
     = 0, zone Perimeter ; `gold.bv_match_player_lines` : aucun `over_36` hors prolongation ; lecture : `gold.bv_match_report` `pf`, `o_fta`, `opp_fg2_pct`
     contre la série cran 2 (18–19/11) ; faux si agress_cran ≠ 4'
+  hors_critere: lecture opp_fg2_pct / pf / o_fta contre la série cran 2 (comparaison sans seuil)
 - id: C-127
   date: '2026-11-17'
   match: null
@@ -1274,6 +1302,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` (relevé du 2026-11-29 ou après) : `training_primary`/`training_secondary` identiques pour les 12 ;
     `gold.bv_training_gains_exact` : Bernard ≈ +2,20, Baron et Leclerc ≈ +1,60 (écart > 0,15 = facteur d''âge faux)'
+  non_mesurable: aucun type de critère ne lit training_primary/secondary (silver.bv_player_weekly) ; le gain (type g) ne prouve pas le réglage
 - id: C-129
   date: '2026-11-25'
   match: null
@@ -1287,14 +1316,122 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` (jour ≥ 2026-11-29) : `training_primary`/`secondary` identiques pour les 12 ; `gold.bv_training_gains_exact`
     semaine 2026-11-29 : Bernard +2,20 (rebond 72,0 → 74,2), Baron et Leclerc +1,60 (écart > 0,15 = facteur d''âge faux)'
+  non_mesurable: aucun type de critère ne lit training_primary/secondary (silver.bv_player_weekly) ; le gain (type g) ne prouve pas le réglage
 - id: C-132
   date: '2026-11-23'
-  match: null
+  match:
+    competition: ligue
+    jour: '2026-11-23'
+    adversaire: null
+    journee: 10
   reglage: 'Ligue J10 Wrzos Zmigrod 23/11 20:00 (verrou 19:45) : plan SAUVEGARDÉ sur le match (J9 joué avec le défaut) ; Richard, Bonnet, Gimenez,
     Lefebvre, Fournier 36 min, Boyer et Legrand 24, Albano 12, Bernard 0 ; Bonnet Off. focus 5 / Rôle 5 / Tir 5 ; agressivité écran 3 pour les
     12 (levier agressivité 1 interdit) ; Intense (4) Ostapczuk (Perimeter) et Chojnacki (Rim), aucun Give up [M§5.7, §6.6] — agent Tactique (focus
     adverses sur nous : hypothèse)'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Ostapczuk
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Chojnacki
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 24
+    fenetre: match
+    champ: minutes
+    joueur: Boyer
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 24
+    fenetre: match
+    champ: minutes
+    joueur: Legrand
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 12
+    fenetre: match
+    champ: minutes
+    joueur: Albano
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bernard
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1303,13 +1440,41 @@ conseils:
     Lefebvre, Fournier = 36, Albano = 12, Bernard = 0, aucun `over_36` ; `gold.bv_match_opp_focus` : Ostapczuk et Chojnacki `our_focus` = intense,
     aucun give_up, Ostapczuk + Chojnacki < 35 % des tirs et < 40 pts ; `gold.bv_match_report` : `opp_efg_pct` ≤ 53,9 (J9 : 53,9) ; faux si plan
     non sauvegardé ou Ostapczuk ≥ 25 pts'
+  hors_critere: 'plan sauvegardé, parts de tirs, opp_efg_pct ≤ 53,9 : pas de type de critère'
 - id: C-133
   date: '2026-11-23'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-24'
+    adversaire: null
+    journee: null
   reglage: 'Amical Kaunas 24/11 08:00 (verrou 07:45) : test E1 niveau A, agressivité écran 3 (cran 2) pour les 12, tout le reste au neutre (zone
     Perimeter, focus 3 sur les 12 adverses, Off. focus 3, aucun Tir cran 4) ; Baron, Boyer, Leclerc, Legrand, Albano, Bernard 36 min, Durand 24
     — agent Tactique'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1317,13 +1482,81 @@ conseils:
   critere_texte: '`gold.bv_amical_reglage` (2026-11-24) : `agress_uniforme` vrai, `agress_cran` = 2, `primary_quarts` = 0, `tir_cran4_joueurs`
     = 0 ; `gold.bv_match_player_lines` : `min` conformes, aucun `over_36` ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `opp_efg_pct`
     contre la série cran 2 (18/11 et 19/11)'
+  hors_critere: lecture opp_fg2_pct / pf / opp_efg_pct (comparaison sans seuil)
 - id: C-134
   date: '2026-11-23'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-25'
+    adversaire: null
+    journee: null
   reglage: 'Amical SC Barcelona 25/11 08:00 (verrou 07:45) : test E1 niveau A, agressivité écran 3 (cran 2) pour les 12, tout le reste au neutre
     (zone Perimeter, focus 3 sur les 12 adverses, Off. focus 3, aucun Tir cran 4) ; même sept que le 24/11 (Baron, Boyer, Leclerc, Legrand, Albano,
     Bernard 36 min, Durand 24) ; cinq de la ligue J11 (25/11 19:45) à 0 min — agent Tactique'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1331,13 +1564,105 @@ conseils:
   critere_texte: '`gold.bv_amical_reglage` (2026-11-25) : `agress_uniforme` vrai, `agress_cran` = 2, `primary_quarts` = 0, `tir_cran4_joueurs`
     = 0 ; `gold.bv_match_player_lines` : `min` conformes, Richard, Bonnet, Gimenez, Lefebvre, Fournier = 0, aucun `over_36` ; lecture : `opp_fg2_pct`,
     `pf`, `opp_efg_pct` (`gold.bv_match_report`) contre la série cran 2'
+  hors_critere: lecture opp_fg2_pct / pf / opp_efg_pct (comparaison sans seuil)
 - id: C-138
   date: '2026-11-24'
-  match: null
+  match:
+    competition: ligue
+    jour: '2026-11-25'
+    adversaire: null
+    journee: 11
   reglage: 'Ligue J11 Žirmūnai 25/11 20:00 (verrou 19:45, extérieur) : Richard, Bonnet, Gimenez, Lefebvre, Fournier 36 min, Boyer et Bernard 24,
     Legrand 12, Albano 0 (en vente) ; Lefebvre au repos en Q3 ; Gimenez en Q3 (Tir 3) ; Intense (4) sur Kavaliauskas seul, aucun Light au-dessus
     de 6 % des tirs ; agressivité écran 3 — agent Tactique'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Kavaliauskas
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 24
+    fenetre: match
+    champ: minutes
+    joueur: Boyer
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 24
+    fenetre: match
+    champ: minutes
+    joueur: Bernard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 12
+    fenetre: match
+    champ: minutes
+    joueur: Legrand
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Albano
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1345,12 +1670,64 @@ conseils:
   critere_texte: '`gold.bv_match_player_lines` (J11) : `min` ≤ 36 pour tous, Albano = 0, Lefebvre sans Q3 ; `gold.bv_match_opp_focus` (J11) :
     Kavaliauskas `our_focus` = ''intense'', aucun joueur à plus de 6 % des tirs de saison en ''light'' ; `gold.bv_match_report` : `oreb_pct` ≥
     15 et `quarter_margins` Q3 > −5'
+  hors_critere: 'Lefebvre sans Q3, aucun Light > 6 % des tirs, oreb_pct ≥ 15, marge Q3 : pas de type de critère'
 - id: C-140
   date: '2026-11-25'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-27'
+    adversaire: null
+    journee: null
   reglage: 'Amical Janusz Team 27/11, test E1 niveau A : agressivité écran 3 (cran 2) sur les 12, Off. focus 3, Rôle 3, Tir 3, zone Perimeter,
     focus 3 ; Bonnet, Lefebvre, Albano 0 min ; Legrand et Fournier 36, autres 24 — agent Tactique, brief `2026-11-25-tactique-amical-janusz-team-27-11.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Albano
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1369,6 +1746,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_academy_weekly` semaine 2026-11-30 : `weekly_investment` = 100 000, score ≥ 98 ; Bourdon, Cousin et Robert absents
     de `gold.bv_roster_now`'
+  non_mesurable: 'annulé : règle utilisateur du 26/11 (« High + PS poste ≥ 48 » supprimé, prospects à signer) ; aucun type académie'
 - id: C-145
   date: '2026-11-26'
   match: null
@@ -1381,12 +1759,64 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` jour ≥ 2026-11-29 : `training_primary` = three_point ; `gold.bv_training_gains_exact` : 3PT +1,60,
     Défense +0,80 (±0,15)'
+  non_mesurable: aucun type de critère ne lit training_primary (silver.bv_player_weekly) ; le gain 3PT seul ne prouve pas le réglage
 - id: C-147
   date: '2026-11-27'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-28'
+    adversaire: null
+    journee: null
   reglage: 'Amical Saile C.B. (28/11) : test E1 niveau A, agressivité 3 à l''écran (cran 2) sur les joueurs ayant joué ; zone Perimeter, focus
     3 pour les 14 adverses ; Durand 0 min (exclu, en vente), Bonnet et Lefebvre 0 min (ligue 28/11 20:00) ; aucun joueur au-delà de 36 min'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Durand
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1456,10 +1886,61 @@ conseils:
     Molina ≥ 25 pts'
 - id: C-148
   date: '2026-11-27'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-29'
+    adversaire: null
+    journee: null
   reglage: 'Amical LA TreePlanter (29/11) : test E1 niveau A, agressivité 3 à l''écran (cran 2) sur les joueurs ayant joué ; zone Perimeter, focus
     3 pour tous les adverses ; Durand 0 min (vente proposée), Bonnet et Lefebvre 0 min ; aucun joueur au-delà de 36 min'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Durand
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1468,10 +1949,37 @@ conseils:
     `min` = 0, aucun `over_36`, `defense_tier` = 2 ; `gold.bv_zone_jouee` = Perimeter'
 - id: C-128b
   date: '2026-11-19'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-20'
+    adversaire: null
+    journee: null
   reglage: 'Amical FuzzyTeam 20/11 : test E1 niveau B, agressivité écran 5 (cran 4) pour les 12 joueurs, tout le reste neutre (Off. focus, Rôle,
     Tir 3 ; focus adverse 3, zone Perimeter) — agent Tactique, brief `2026-11-19-tactique-amical-fuzzyteam-20-11.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 4
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1479,13 +1987,81 @@ conseils:
   critere_texte: '`gold.bv_match_player_lines` (friendly, 2026-11-20) : `defense_tier` = 4 pour tous les joueurs avec `min` > 0 ; `gold.bv_amical_reglage`
     : agress_cran 4 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` contre la série cran 2 ; faux si `defense_tier` ≠ 4 (plan
     non sauvegardé) ou si `pf` et `o_fta` montent sans baisse de `opp_fg2_pct`'
+  hors_critere: lecture opp_fg2_pct / pf / o_fta (comparaison sans seuil)
 - id: C-129b
   date: '2026-11-19'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-21'
+    adversaire: null
+    journee: null
   reglage: 'Amical General Mines Ironmasters 21/11 : test E1 niveau B, agressivité écran 5 (cran 4) pour les 12 joueurs, tout le reste neutre
     (Off. focus, Rôle, Tir 3 ; focus adverse 3, zone Perimeter) ; Gimenez, Lefebvre, Richard, Bonnet, Fournier à 0 min (ligue J9 le soir) — agent
     Tactique, brief `2026-11-19-tactique-amical-general-mines-ironmasters-21-11.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 4
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1493,13 +2069,105 @@ conseils:
   critere_texte: '`gold.bv_match_player_lines` (friendly, 2026-11-21) : `defense_tier` = 4 pour tous les joueurs avec `min` > 0 et `min` = 0 pour
     les 5 protégés ; `gold.bv_amical_reglage` : agress_cran 4 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` contre la série
     cran 2 ; faux si `defense_tier` ≠ 4 (plan non sauvegardé)'
+  hors_critere: lecture opp_fg2_pct / pf / o_fta (comparaison sans seuil)
 - id: C-131
   date: '2026-11-21'
-  match: null
+  match:
+    competition: ligue
+    jour: '2026-11-21'
+    adversaire: null
+    journee: 9
   reglage: 'Ligue J9 Águias do Guadiana 21/11 20:00 (verrou 19:45) : plan SAUVEGARDÉ, agressivité écran 3 pour les 12 (levier agressivité 1 interdit)
     ; Richard, Gimenez, Lefebvre 36 min, Boyer 24, Bonnet 12 (Q4 SG), aucun > 36 ; Intense (4) Barbosa (Perimeter) et Ferreira (Rim), Light Cardoso
     et Coutinho, zone Perimeter ailleurs [M§5.7, §6.3, §6.6] — agent Tactique (stats saison 2 adverses inconnues ; focus adverses sur nous : hypothèse)'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Barbosa
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Ferreira
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: light
+    fenetre: match
+    champ: focus
+    joueur: Cardoso
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: light
+    fenetre: match
+    champ: focus
+    joueur: Coutinho
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 24
+    fenetre: match
+    champ: minutes
+    joueur: Boyer
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 12
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1507,13 +2175,73 @@ conseils:
   critere_texte: '`gold.bv_zone_jouee` `sauvegarde_match` vrai (ligue 2026-11-21) ; `gold.bv_match_player_lines` : `min` Richard, Gimenez, Lefebvre
     = 36, Boyer = 24, Bonnet = 12, aucun `over_36`, `defense_tier` = 2 ; `gold.bv_match_opp_focus` : Barbosa + Ferreira < 40 % des tirs ; `gold.bv_match_report`
     : `opp_efg_pct` ≤ 52 ; faux si plan non sauvegardé ou Barbosa ou Ferreira ≥ 25 pts'
+  hors_critere: 'plan sauvegardé (sauvegarde_match), Barbosa + Ferreira < 40 % des tirs, opp_efg_pct ≤ 52 : pas de type de critère'
 - id: C-152
   date: '2026-11-28'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-11-30'
+    adversaire: null
+    journee: null
   reglage: 'Amical Real Clube Garça e Laço (30/11) : test E1 niveau A, agressivité écran 3 (cran 2) pour les 12 ; Off. focus, Rôle, Tir 3 ; zone
     Perimeter, focus 3 pour tous les adverses (inconnus) ; Baron, Leclerc, Bourdon, Legrand, Bernard 36 min, Boyer et Fournier 24, Gimenez 12
     ; Richard, Bonnet, Lefebvre, Durand 0 ; aucun joueur au-delà de 36 min — agent Tactique, brief `2026-11-28-tactique-amical-real-clube-garca-e-laco-30-11.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Durand
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1534,13 +2262,65 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (2026-12-01) : agress_cran = 2 ; `gold.bv_match_player_lines` : `defense_tier` = 2 pour tout joueur
     avec `min` > 0, aucun `over_36`, Durand `min` = 0 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` ; faux si plan non sauvegardé'
+  non_mesurable: 'remplacé par C-173 (même match 01/12, réglage refait) : jugé sur C-173'
 - id: C-173
   date: '2026-11-30'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-12-01'
+    adversaire: null
+    journee: null
   reglage: '(remplace C-154) Amical Cordoba Knicks 01/12 : test E1 niveau A, agressivité écran 3 (cran 2) pour les 11 (refait le 30/11 sur le
     Roster de 11:49, Durand absent), tout le reste neutre (Off. focus, Rôle, Tir 3 ; focus adverse 3, zone Perimeter) ; Baron, Boyer, Leclerc,
     Bourdon, Legrand, Bernard 36 min ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0 — agent Tactique, brief `2026-11-30-tactique-amical.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1704,6 +2484,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_slot_fit` : Fournier `fit_with_form` ≥ 55 au C sur les 3 prochains matchs de ligue ; faux si Ulziisaikhan vendu ≤ 880
     000 et qu''un fit au poste > 58 est mesuré chez son acheteur'
+  non_mesurable: gold.bv_slot_fit ne garde que l'état courant (aucun historique des 3 prochains matchs) ; aucun type de critère
 - id: C-178
   date: '2026-11-30'
   match:
@@ -1816,6 +2597,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-12-02) : `agress_cran` = 4 et `agress_uniforme` ; `gold.bv_match_player_lines` (friendly,
     2026-12-02) : `defense_tier` = 4 pour tout joueur avec `min` > 0, aucun `over_36`, Richard/Bonnet `min` = 0 ; faux si plan non sauvegardé'
+  non_mesurable: 'remplacé par C-183 (même match 02/12, E1 niveau A) : jugé sur C-183'
 - id: C-181
   date: '2026-12-01'
   match: null
@@ -1829,6 +2611,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-12-03) : `agress_cran` = 2 et `agress_uniforme` ; `gold.bv_match_player_lines` (friendly,
     2026-12-03) : `defense_tier` = 2 pour tout joueur avec `min` > 0, aucun `over_36`, Bonnet/Lefebvre/Fournier `min` = 0 ; faux si plan non sauvegardé'
+  non_mesurable: 'remplacé par C-186 (même match 03/12, E1 niveau A) : jugé sur C-186'
 - id: C-176
   date: '2026-11-30'
   match: null
@@ -1842,6 +2625,7 @@ conseils:
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_roster_now` : Ulziisaikhan présent après le 01/12 18:02 avec `silver.bv_transfers` fee ≤ 880 000 ; Boyer et Baron toujours
     à l''effectif ; faux si prix final > 880 000 (perdu) ou éval/min d''Ulziisaikhan < Fournier après 3 matchs de ligue'
+  non_mesurable: annulé par C-179 (enchère retirée) ; aucun type de critère ne lit gold.bv_roster_now / silver.bv_transfers
 - id: C-182
   date: '2026-12-01'
   match:
@@ -1921,11 +2705,54 @@ conseils:
     : `quarter_margins` Q1 et Q4 ≥ −3 ; faux si Q1 + Q4 ≤ −10'
 - id: C-184
   date: '2026-12-01'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-12-03'
+    adversaire: null
+    journee: null
   reglage: 'Amical Hannover Gamblers 03/12 : test E5 niveau C, zone Rim (5) sur les 14 adversaires, focus 3, agressivité remise à 3 (neutre, E1
     B jouée le 02/12) pour les 11 ; Baron, Boyer, Bourdon, Bernard 36 min, Leclerc, Legrand, Lefebvre 24, Richard, Fournier 12, Bonnet, Gimenez
     0 — agent Tactique, brief `2026-12-01-tactique-amical-hannover-03-12.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Rim
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Gimenez
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1933,13 +2760,73 @@ conseils:
   critere_texte: '`gold.bv_zone_jouee` / `gold.bv_saisie_adversaires` (match_day 2026-12-03) : zone Rim (5) pour les 14 ; `gold.bv_amical_reglage`
     : `agress_cran` = 2 ; `gold.bv_match_player_lines` (friendly, 2026-12-03) : Bonnet et Gimenez `min` = 0, aucun `over_36` ; mesure : `opp_fg2_pct`
     contre 59,4 % (Rim 27/10) et 63,8–66,0 % (Middle, L-027) ; faux si plan non sauvegardé'
+  hors_critere: lecture opp_fg2_pct contre 59,4 % (Rim 27/10) (sans seuil)
 - id: C-183
   date: '2026-12-01'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-12-02'
+    adversaire: null
+    journee: null
   reglage: 'Amical Benyo Fighters 02/12 : test E1 niveau A, agressivité 3 à l''écran (cran 2) sur les 11, Off. focus / Rôle / Tir à 3, focus 3
     et zone Perimeter (1) sur les 11 adverses ; Baron, Boyer, Leclerc, Bourdon, Bernard, Legrand 36 min, Gimenez 24, Richard, Bonnet, Lefebvre,
     Fournier 0 en Q1-Q4 (titulaires de la ligue Póvoa du soir) — agent Tactique, brief `2026-12-01-tactique-amical.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Richard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1947,13 +2834,57 @@ conseils:
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-02) : `agress` = 3 pour les 11 ; `gold.bv_match_player_lines` (friendly, 2026-12-02)
     : Richard, Bonnet, Lefebvre, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report` `opp_efg_pct`, `opp_ft_rate`, `pf` contre
     cran 0 (51,1 / 15,7 / 14,0) et cran 4 (59,9 / 40,2 / 23,5, L-035) ; faux si plan non sauvegardé'
+  hors_critere: lecture opp_efg_pct / opp_ft_rate / pf contre cran 0 et cran 4 (sans seuil)
 - id: C-186
   date: '2026-12-02'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-12-03'
+    adversaire: null
+    journee: null
   reglage: 'Amical Hannover Gamblers 03/12 (remplace C-184, zone Rim non retenue) : test E1 niveau A, agressivité 3 à l''écran (cran 2) sur les
     11, Off. focus / Rôle / Tir à 3, focus 3 et zone Perimeter (1) sur les 14 adverses ; Bourdon, Bernard, Boyer 36 min, Baron, Leclerc, Gimenez,
     Richard, Legrand 24, Lefebvre 12, Bonnet, Fournier 0 — agent Tactique, brief `2026-12-02-tactique-amical.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1961,13 +2892,65 @@ conseils:
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-03) : `agress` = 3 pour les 11 ; `gold.bv_amical_reglage` : `agress_cran` = 2, `agress_uniforme`
     vrai ; `gold.bv_match_player_lines` (friendly, 2026-12-03) : Bonnet, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report`
     `opp_efg_pct`, `opp_ft_rate`, `pf` contre cran 0 (51,1 / 15,7 / 14,0) et cran 4 (59,9 / 40,2 / 23,5, L-035) ; faux si plan non sauvegardé'
+  hors_critere: lecture opp_efg_pct / opp_ft_rate / pf contre cran 0 et cran 4 (sans seuil)
 - id: C-185
   date: '2026-12-02'
-  match: null
+  match:
+    competition: amical
+    jour: '2026-12-04'
+    adversaire: null
+    journee: null
   reglage: 'Amical Juve Caserta Fidenza 04/12 : test E1 niveau A, agressivité 3 à l''écran (cran 2) sur les 11, Off. focus / Rôle / Tir à 3, focus
     3 et zone Perimeter (1) sur les adverses ; Baron, Leclerc, Bourdon, Legrand, Bernard 36 min, Boyer, Gimenez 24, Richard 12, Bonnet, Lefebvre,
     Fournier 0 (veille de la ligue J15) — agent Tactique, brief `2026-12-02-tactique-amical-juve-caserta-fidenza-04-12.md`'
-  critere: à écrire
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: e
+    mesure: zone saisie
+    vue: gold.bv_amical_reglage.zone
+    comparaison: '='
+    seuil: Perimeter
+    fenetre: match
+    champ: zone
+    joueur: tous
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Bonnet
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Lefebvre
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    champ: minutes
+    joueur: Fournier
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
   statut: ouvert
   verdict: null
   detail: []
@@ -1975,6 +2958,7 @@ conseils:
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-04) : `agress` = 3 pour les 11 ; `gold.bv_amical_reglage` : `agress_cran` = 2 ; `gold.bv_match_player_lines`
     (friendly, 2026-12-04) : Bonnet, Lefebvre, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report` `opp_efg_pct`, `opp_ft_rate`,
     `pf` contre cran 0 (51,1 / 15,7 / 14,0) et cran 4 (59,9 / 40,2 / 23,5, L-035) ; faux si plan non sauvegardé'
+  hors_critere: lecture opp_efg_pct / opp_ft_rate / pf contre cran 0 et cran 4 (sans seuil)
 - id: C-187
   date: '2026-12-04'
   match: null
@@ -1985,3 +2969,4 @@ conseils:
   detail: []
   source: agent academie
   motif_critere: 'critère académie : nouveau junior dans gold.bv_roster_now et jauge silver.bv_academy_weekly, types a-g réservés aux matchs'
+  non_mesurable: verdict = résultat des tests de potentiel Aubert, Leroy, Masson (rapport futur), sans seuil écrit ; aucun type académie
