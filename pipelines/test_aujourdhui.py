@@ -994,11 +994,11 @@ def cas_academie_verdict():
     yield "Règle26 High, PS du test sous la rotation : signer quand même", vp("High", 44.0, 60.0) == "signer"
     yield "Règle26 High, haut sous le meilleur − 5 : signer quand même", vp("High", 46.0, 51.5) == "signer"
     yield "Roussel PG high 41,95–51,95 contre Boyer 48,7 : signer (règle du 26/11)", vp("High", 41.95, 51.95, (48.7, 56.6)) == "signer"
-    yield "Règle26 decent (Solid) : à juger sur ses compétences, jamais ignorer d'office", vp("Decent", 40.0, 50.0) == "à juger"
+    yield "04/12 decent (2 étoiles) : ignorer (règle de l'utilisateur, remplace le « à juger » du 26/11 pour Decent)", vp("Decent", 40.0, 50.0) == "ignorer"
     yield "Règle26 low : ignorer", vp("Low", 40.0, 50.0) == "ignorer"
     yield "requête ps_poste : rotation seulement (minutes en ligue > 0 sur 4 matchs)", \
         "league_min_last4 > 0" in auj.REQUETES["ps_poste"] and "bv_sell_candidates" in auj.REQUETES["ps_poste"]
-    yield "Règle26 Decent (Solid) aux bonnes compétences : à juger, pas ignorer", vp("Decent", 50.0, 60.0) == "à juger"
+    yield "04/12 Decent aux bonnes compétences : ignorer aussi ; Solid reste à juger", vp("Decent", 50.0, 60.0) == "ignorer" and vp("Solid", 50.0, 60.0) == "à juger"
     yield "Règle26 High, poste absent de l'effectif : signer", vp("High", 50.0, 60.0, None) == "signer"
     poids = [{"skill": s, "pg": w} for s, w in (("two_point", .15), ("three_point", .15), ("passing", .15), ("ball_handling", .15),
                                                   ("defense", .15), ("rebounding", .05), ("athleticism", .1), ("stamina", .1))]

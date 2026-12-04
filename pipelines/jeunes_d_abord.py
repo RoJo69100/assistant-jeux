@@ -7,6 +7,7 @@ Fonctions pures, lues par etat_jour.offres_du_jour ; seuils dans docs/attentes/j
 - Tests du jour (marché et académie, même limite) : triés par TSP max décroissant puis besoin de poste.
 """
 import datetime as dt
+import re
 
 PRIORITE = {"jeune": 0, "revente": 1, "amélioration": 2}
 
@@ -84,3 +85,42 @@ def lignes_jeunes(offres, tests, ignores, academie=()):
     lignes += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}" for i in ignores]
     lignes += [f"{p['nom']} (académie) : {p['verdict']} — {p.get('raison', 'potentiel ' + str(p.get('potentiel', '')))}" for p in academie]
     return lignes
+
+
+# 04/12 : état du jour rempli par etat_jour.offres_du_jour (marché) et aujourdhui.academie (prospects), lu par plan_court.
+ETAT = {"offres": [], "tests": [], "ignores": [], "academie": []}
+DECLARE = re.compile(r"test académie : (.+?) = (high|solid|decent|low)")
+COUT_TEST_ACADEMIE = 25000.0
+
+
+def tests_declares(texte):
+    """{nom en minuscules: potentiel} lus dans le registre fait-<jour>.md (ligne « test académie : <nom> = decent »)."""
+    return {m.group(1).strip(): m.group(2) for m in DECLARE.finditer(str(texte).lower().replace("’", "'"))}
+
+
+def _lignes_academie(p):
+    return f"{p['nom']} ({p['poste']}, {p['age']} ans) : {p['verdict']} — {p['raison']}"
+
+
+def lignes_du_jour(o, capacite):
+    """Lignes du plan court : une par jeune de 16 à 18 ans (marché et académie), « tester / signer / ignorer » + raison.
+    Tests du marché et de l'académie dans la même limite (limiter_tests) : TSP max décroissant, puis besoin de poste.
+    TSP max inconnu sur le marché (gold.bv_market_candidates n'en porte pas) : repli sur la note, donc après l'académie."""
+    E = ETAT
+    a_tester = [dict(p, source="académie", cout=COUT_TEST_ACADEMIE, prix=0.0) for p in E["academie"] if p["verdict"] == "tester"]
+    cands = [dict(t, source="marché") for t in E["tests"]] + a_tester
+    retenus = limiter_tests(cands, o, capacite if capacite is not None else 0)
+    pris = {(t["source"], t["nom"]) for t in retenus}
+    L = [f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}"
+         + (f", enchère dès {enchere_des(o, x['fin']):%H:%M}" if x.get("fin") else "") for x in E["offres"] if x["type"] == "jeune"]
+    for t in retenus:
+        if t["source"] == "académie":
+            L.append(f"{t['nom']} ({t['poste']}, {t['age']} ans) : tester — TSP max {t['tsp_max']:g}, besoin de poste {t['besoin']:g}")
+        else:
+            L.append(f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond")
+    for t in cands:
+        if (t["source"], t["nom"]) not in pris:
+            L.append(f"{t['nom']} ({t['age']} ans) : ignorer — {len(retenus)} tests du jour déjà pris")
+    L += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}" for i in E["ignores"]]
+    L += [_lignes_academie(p) for p in E["academie"] if p["verdict"] != "tester"]
+    return L

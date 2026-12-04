@@ -96,6 +96,27 @@ def test_plan_ne_dit_plus_agent_tactique():
         assert not [l for l in code if "analyste ce soir" in l], f
 
 
+def test_academie_et_marche_trois_tests():
+    """5 prospects d'académie + 3 jeunes du marché : exactement 3 tests, TSP max puis besoin ; Aubert (Decent déclaré) ignoré."""
+    import aujourdhui as auj
+    decl = jd.tests_declares("- 11:13 : fait\n  test académie : édouard aubert = decent\n")
+    assert decl == {"édouard aubert": "decent"}
+    assert auj.verdict_prospect({"position": "PG", "age": 17, "height_cm": 185, "test_potentiel": decl["édouard aubert"]})[0] == "ignorer"
+    assert auj.verdict_prospect({"position": "PG", "age": 17, "height_cm": 185, "test_potentiel": "high"})[0] == "signer"
+    pro = lambda n, tsp, b, v="tester": {"nom": n, "poste": "SF", "age": 17, "verdict": v, "raison": "r", "tsp_max": tsp, "besoin": b}  # noqa: E731
+    marche = lambda n, ps: {"nom": n, "poste": "SG", "age": 17, "prix": 1.0, "cout": 25000.0, "tsp_max": ps, "besoin": 0.0}  # noqa: E731
+    jd.ETAT.update(offres=[], ignores=[], tests=[marche("M1", 55), marche("M2", 60), marche("M3", 50)],
+                   academie=[pro("Leroy", 363, 10), pro("Masson", 343, 5), pro("Aubert", 381, 0, "ignorer"), pro("P4", 363, 20), pro("P5", 300, 1)])
+    jd.ETAT["academie"][2]["raison"] = "test Decent, ne pas signer"
+    L = jd.lignes_du_jour(O, 600000)
+    tester = [l for l in L if " : tester" in l]
+    assert len(tester) == 3
+    assert [l.split(" (")[0] for l in tester] == ["P4", "Leroy", "Masson"]  # TSP 363 (besoin 20 puis 10), puis 343
+    assert any(l.startswith("Aubert") and " : ignorer — test Decent" in l for l in L)
+    assert all(len(l.split(" — ")[1].split()) <= 10 for l in L if " — " in l)
+    assert sum(1 for l in L if l.startswith("M1 ") or l.startswith("M2 ") or l.startswith("M3 ")) == 3  # une ligne par jeune, ignorés compris
+
+
 if __name__ == "__main__":
     echecs = 0
     for nom, f in sorted(globals().items()):
