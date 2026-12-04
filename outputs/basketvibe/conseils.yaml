@@ -3099,3 +3099,81 @@ conseils:
   verdict: null
   detail: []
   source: fiche_amical
+- id: C-189
+  date: '2026-12-05'
+  match: &id001
+    competition: ligue
+    jour: '2026-12-05'
+    adversaire: Naked Spartans
+    journee: 15
+  reglage: Intense (4) sur Delgado (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)
+  critere:
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Delgado
+  - type: a
+    mesure: pts/36 du match − pts/36 de saison
+    vue: silver.bv_match_player_stats (période 0)
+    comparaison: <
+    seuil: 0
+    fenetre: match contre saison de l'adversaire avant le match
+    joueur: Delgado
+    attendu: -8.8
+    hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-190
+  date: '2026-12-05'
+  match: *id001
+  reglage: 'Jeunes en Q2 : Bourdon (fit perdu 2,8 sur le quart)'
+  critere:
+  - type: b
+    mesure: marge Q2
+    vue: gold.bv_match_report.quarter_margins
+    comparaison: '>='
+    seuil: -3
+    fenetre: match
+    quart: 2
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bourdon
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-191
+  date: '2026-12-05'
+  match: *id001
+  reglage: 'Jeunes en Q3 : Bernard (fit perdu 2,4 sur le quart)'
+  critere:
+  - type: b
+    mesure: marge Q3
+    vue: gold.bv_match_report.quarter_margins
+    comparaison: '>='
+    seuil: -3
+    fenetre: match
+    quart: 3
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 12
+    fenetre: match
+    champ: minutes
+    joueur: Bernard
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue

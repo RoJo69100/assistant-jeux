@@ -463,8 +463,11 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/period-box$') as page from silver.bv_api "
         f"where endpoint ~ '^/(fixtures|cup-fixtures)/' and substring(endpoint from '/([0-9a-f-]{{36}})/') in ({ids}) "
         f"and captured_at at time zone 'Europe/Paris' < {av} group by 1")}
-    roster_cap = lignes("select max(captured_at at time zone 'Europe/Paris') as c from bronze.raw_pages where game = 'basketvibe' "
-                        f"and page_type = 'roster' and captured_at at time zone 'Europe/Paris' < {av}")[0]["c"]
+    # 04/12 : la page Équipe du club est typée « club » depuis le 03/12 (« roster » jusqu'au 02/12) et les pages « club » comprennent
+    # aussi celles des adversaires : le Roster = dernière capture qui donne l'effectif (forme, fatigue) de NOTRE équipe.
+    roster_cap = lignes("select max(r.captured_at at time zone 'Europe/Paris') as c from silver.bv_player_daily p "
+                        "join bronze.raw_pages r on r.id = p.capture_id "
+                        f"where p.team_id = {lit(match['team_id'])} and r.captured_at at time zone 'Europe/Paris' < {av}")[0]["c"]
     roster = lignes(
         "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
         f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {lit(match['team_id'])} "
