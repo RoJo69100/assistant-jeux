@@ -117,6 +117,47 @@ def test_academie_et_marche_trois_tests():
     assert sum(1 for l in L if l.startswith("M1 ") or l.startswith("M2 ") or l.startswith("M3 ")) == 3  # une ligne par jeune, ignorés compris
 
 
+MEYER = {"name": "Meyer", "position": "PF", "age": 18, "ps": 52.3, "height_cm": 201}
+CAP_M = 6000000.0  # 25 % = 1 500 000
+
+
+def _ventes_meyer(prix=None):
+    """Ventes figées : 12 PF de 18 ans, notes 51,5 à 53,05 (± 1 de 52,3), prix 300 000 à 1 400 000 par pas de 100 000."""
+    prix = prix or [300000 + 100000 * i for i in range(12)]
+    return {"prix_cases_revente": (["position", "ps", "age_band", "fee"], [["PF", 51.5 + 0.14 * i, "18", p] for i, p in enumerate(prix)])}
+
+
+def test_age_max_18_inclus():
+    assert int(O["jeune_age_min"]) <= 16 and int(O["jeune_age_max"]) == 18
+    assert ej.tranche_revente(18) == "18" and ej.tranche_revente(17) == "16-17"
+    assert O["jeune"]["percentile"] == 0.75 and O["jeune"]["part_capacite"] == 0.25
+
+
+def test_plafond_meyer_p75_des_ventes():
+    cases = ej.cases_revente(_ventes_meyer())
+    attendu = ej.percentile([300000 + 100000 * i for i in range(12)], 0.75)  # 1 125 000
+    assert jd.plafond_jeune(MEYER, O, cases, CAP_M) == attendu == 1125000
+    assert jd.plafond_jeune(MEYER, O, cases, 3000000.0) == 750000  # plafonné à 25 % de la capacité
+    assert jd.plafond_jeune(MEYER, O, cases, None) is None
+    assert jd.plafond_jeune(dict(MEYER, age=19), O, cases, CAP_M) is None  # autre tranche d'âge : pas de comparable
+    assert jd.plafond_jeune(MEYER, O, ej.cases_revente(_ventes_meyer([500000] * 9)), CAP_M) is None  # moins de 10 ventes
+
+
+def test_meyer_a_une_ligne_avec_plafond_du_code():
+    """Marché figé : Meyer (18 ans, 201 cm, note 52,3, prix 300 000, fin 22:27) à 11:32 → UNE ligne « ignorer », plafond calculé."""
+    d = {"gold.bv_exports_state": (["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"],
+                                   [[3, "Marché (enchères)", "x", "2026-12-04T11:00:00", 0.5, "s"]]),
+         "prix_cases": (["ps_band", "age_band", "n", "p25", "median", "p75", "date"], []),
+         "annonces_actives": (["auction_id", "name", "position", "age", "ps", "price_now", "ends_paris", "est_weekly_salary", "height_cm", "player_id"],
+                              [["m1", "Meyer", "PF", 18, 52.3, 300000, "2026-12-04T22:27:00", 10000, 201, "pm"]]),
+         "rotation": (["player_id", "name", "position", "ps", "min_moy", "matchs_joues"], [["p1", "Titulaire", "PF", 60, 30, 4]])}
+    d.update(_ventes_meyer())
+    r = ej.offres_du_jour(d, O, CAP_M, dt.datetime(2026, 12, 4, 11, 32))
+    assert [x for x in jd.ETAT["ignores"] + jd.ETAT["tests"] if x["nom"] == "Meyer"], r
+    L = [l for l in jd.lignes_du_jour(O, CAP_M) if l.startswith("Meyer")]
+    assert len(L) == 1 and "plafond 1 125 000" in L[0] and "ignorer" in L[0], L
+
+
 if __name__ == "__main__":
     echecs = 0
     for nom, f in sorted(globals().items()):

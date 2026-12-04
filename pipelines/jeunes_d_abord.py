@@ -12,6 +12,29 @@ import re
 PRIORITE = {"jeune": 0, "revente": 1, "amélioration": 2}
 
 
+def plafond_jeune(r, o, cases, capacite):
+    """Plafond d'enchère d'un jeune du marché (04/12, utilisateur) = p75 des ventes comparables clôturées (même poste, même tranche
+    d'âge, note ± offres.revente.ps_fenetre, comme la revente ; cases = etat_jour.cases_revente), plafonné à offres.jeune.part_capacite
+    × capacité. None si moins de revente.min_ventes comparables ou capacité inconnue."""
+    import etat_jour as ej
+    if capacite is None or r.get("ps") is None or r.get("age") is None:
+        return None
+    rv = o["revente"]
+    f, ventes = ej.fenetre_revente(cases.get((r["position"], ej.tranche_revente(r["age"])), []), r["ps"], rv["ps_fenetre"], rv["min_ventes"])
+    if f is None:
+        return None
+    return min(ej.percentile([v[1] for v in ventes], float(o["jeune"]["percentile"])), float(o["jeune"]["part_capacite"]) * float(capacite))
+
+
+def finit_sous_24h(fin, maintenant):
+    """Le jeune du marché finit dans moins de 24 h (et pas encore terminé) : seul cas où il a une ligne."""
+    return fin is not None and maintenant is not None and 0 < (fin - maintenant).total_seconds() <= 24 * 3600
+
+
+def _eur(x):
+    return "inconnu" if x is None else f"{float(x):,.0f}".replace(",", " ")
+
+
 def fenetre_jeune(o, fin, prix, plafond, maintenant):
     """(verdict, raison de 10 mots au plus) pour un jeune du marché non testé : « tester » ou « ignorer »."""
     j = o["jeunes"]
@@ -56,7 +79,7 @@ def choisir_tests(a_tester, o, capacite, maintenant):
         if verdict == "tester":
             ok.append(t)
         else:
-            ignores.append({"nom": t["nom"], "age": t["age"], "verdict": "ignorer", "raison": raison})
+            ignores.append({"nom": t["nom"], "age": t["age"], "verdict": "ignorer", "raison": raison, "plafond": t.get("plafond")})
     return limiter_tests(ok, o, capacite), ignores
 
 
@@ -79,10 +102,10 @@ def lignes_jeunes(offres, tests, ignores, academie=()):
     lignes = []
     for x in offres:
         if x["type"] == "jeune":
-            lignes.append(f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}, enchère après {x['fin'] - dt.timedelta(minutes=10):%H:%M}"
+            lignes.append(f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}, plafond {_eur(x.get('max'))}, enchère après {x['fin'] - dt.timedelta(minutes=10):%H:%M}"
                           if x.get("fin") else f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}")
-    lignes += [f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond" for t in tests]
-    lignes += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}" for i in ignores]
+    lignes += [f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond {_eur(t.get('plafond'))}" for t in tests]
+    lignes += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}, plafond {_eur(i.get('plafond'))}" for i in ignores]
     lignes += [f"{p['nom']} (académie) : {p['verdict']} — {p.get('raison', 'potentiel ' + str(p.get('potentiel', '')))}" for p in academie]
     return lignes
 
@@ -112,15 +135,15 @@ def lignes_du_jour(o, capacite):
     retenus = limiter_tests(cands, o, capacite if capacite is not None else 0)
     pris = {(t["source"], t["nom"]) for t in retenus}
     L = [f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}"
-         + (f", enchère dès {enchere_des(o, x['fin']):%H:%M}" if x.get("fin") else "") for x in E["offres"] if x["type"] == "jeune"]
+         + f", plafond {_eur(x.get('max'))}" + (f", enchère dès {enchere_des(o, x['fin']):%H:%M}" if x.get("fin") else "") for x in E["offres"] if x["type"] == "jeune"]
     for t in retenus:
         if t["source"] == "académie":
             L.append(f"{t['nom']} ({t['poste']}, {t['age']} ans) : tester — TSP max {t['tsp_max']:g}, besoin de poste {t['besoin']:g}")
         else:
-            L.append(f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond")
+            L.append(f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond {_eur(t.get('plafond'))}")
     for t in cands:
         if (t["source"], t["nom"]) not in pris:
-            L.append(f"{t['nom']} ({t['age']} ans) : ignorer — {len(retenus)} tests du jour déjà pris")
-    L += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}" for i in E["ignores"]]
+            L.append(f"{t['nom']} ({t['age']} ans) : ignorer — {len(retenus)} tests du jour déjà pris, plafond {_eur(t.get('plafond'))}")
+    L += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}, plafond {_eur(i.get('plafond'))}" for i in E["ignores"]]
     L += [_lignes_academie(p) for p in E["academie"] if p["verdict"] != "tester"]
     return L

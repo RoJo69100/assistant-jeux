@@ -118,6 +118,13 @@ offres:
     marche_heures: 3             # test d'un jeune du marché seulement dans les 3 dernières heures avant la fin…
     marche_part_plafond: 0.7        # …ET si prix courant ≤ 70 % du plafond d'enchère
     enchere_min_avant_fin: 10       # aucune enchère avant fin − 10 min
+  # 04/12 (utilisateur) : plafond d'enchère d'un jeune de jeune_age_min à jeune_age_max ans (inclus) du marché = p75 des ventes comparables
+  # clôturées sur revente.jours jours (même poste, même tranche d'âge, note ± revente.ps_fenetre, comme la revente), plafonné à
+  # part_capacite × capacité (jeunes_d_abord.plafond_jeune). Un jeune finissant dans moins de 24 h a UNE ligne avec ce plafond.
+  jeune:
+    plafond: p75_ventes_comparables
+    percentile: 0.75
+    part_capacite: 0.25
   revente:
     min_ventes: 10              # ventes comparables (même poste, palier de note, tranche d'âge) à au moins une enchère…
     jours: 30                   # …sur les 30 derniers jours ; sinon aucune proposition
