@@ -558,8 +558,8 @@ def cas_academie_decision():
     lt = [l for l in ej.lignes([ev], CFG, MAINT) if l["action"]]
     yield "académie : tests lus → état « testé », plus de « tester 3 prospects »", ej.etat_evenement(ev, CFG, MAINT)["etat"] == "teste" \
         and lt and lt[0]["prochain"] == "decide" and "tester 3 prospects" not in lt[0]["consigne"]
-    yield "académie : verdict par prospect testé (low → ignorer ; decent/Solid → à juger sur ses compétences, règle du 26/11)", lt and all(
-        x in lt[0]["consigne"] for x in ("P1 (PF, low) : ignorer", "P2 (PF, decent) : à juger", "P3 (SF, decent) : à juger", "capture du 17/11"))
+    yield "académie : verdict par prospect testé (low → ignorer ; decent → ignorer (04/12), Solid → à juger)", lt and all(
+        x in lt[0]["consigne"] for x in ("P1 (PF, low) : ignorer", "P2 (PF, decent) : ignorer", "P3 (SF, decent) : ignorer", "capture du 17/11"))
     haut = [(0, "P1", "PF", 197, "high", True, "2026-11-17T21:50:48")] + tests[1:]
     lh = [l for l in ej.lignes([e for e in ej.construire(donnees(prospects=(cols, pros), tests_academie=(tcols, haut)), S, "/nonexistent",
                                                           dt.date(2026, 11, 17), MAINT, CFG) if e["type"] == "academie"], CFG, MAINT) if l["action"]]

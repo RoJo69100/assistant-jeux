@@ -42,12 +42,13 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) ->
     L.append("Exports à faire : " + (" ; ".join(exports[:6]) if exports else "aucun"))
     L.append("")
     L.append("Décisions :")
-    decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}")]
+    decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")]
     for limite, _, action, det, _src in sorted(decisions, key=lambda a: (a[0] is None, a[0] or dt.datetime.max, a[1]))[:10]:
         L.append(f"- {limite:%H:%M} {action}" if limite else f"- {action}")
     if not decisions:
         L.append("- aucune")
-    for t in list(lignes_jeunes)[:8]:
+    textes = " ".join(a[2] for a in decisions)
+    for t in [t for t in lignes_jeunes if t.split(" (")[0] not in textes][:8]:
         L.append(f"- {t}")
     L.append("")
     try:

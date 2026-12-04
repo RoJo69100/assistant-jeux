@@ -895,7 +895,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     rot_jouee = sorted([r for r in _rows(donnees, "rotation") if int(float(r["matchs_joues"] or 0)) > 0],
                        key=lambda r: (-float(r["min_moy"] or 0), -float(r.get("ps") or 0)))  # égalité de minutes : la meilleure note
     cinq = [str(r["player_id"]) for r in rot_jouee[:5]] if "slot_fit" in donnees and len(rot_jouee) >= 5 else []
-    vues, res, a_tester, reventes = set(), [], [], []
+    vues, res, a_tester, reventes, hors = set(), [], [], [], []
     for r in _rows(donnees, "annonces_actives"):
         if r["auction_id"] in vues or None in (_f(r.get("price_now")), _f(r.get("ps")), _f(r.get("age"))) \
                 or str(r["name"]).lower() in exclus or f"ne pas acheter {str(r['name']).lower()}" in str(refus).lower():
@@ -953,8 +953,14 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                                  "cout": float(o["cout_test"]), "age_export_h": age_export,
                                  "tsp_max": _f(r.get("tsp_max")) or float(r["ps"]), "besoin": _f(r.get("besoin_poste")) or 0.0,
                                  "plafond": _plafond_test(cases, r, capacite, sal, o)})
+            elif jeune(age):  # 04/12 : une ligne par jeune de 16 à 18 ans, même ignoré
+                taille_ok = r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
+                    {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester"
+                hors.append({"nom": r["name"], "age": age, "verdict": "ignorer",
+                             "raison": "prix au-dessus de la capacité" if taille_ok else "taille hors plage du poste ou inconnue"})
             continue
         if not titulaire and pot != "high":
+            hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "raison": f"test {pot} connu, ni enchère ni nouveau test"})
             continue  # test connu Low / Decent : ni enchère ni nouveau test
         case = case_du_poste(cases, r["position"], r["ps"], r["age"])
         if case is None or int(float(case["n"])) < int(o["case_min_ventes"]):
@@ -977,8 +983,9 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     tests, ignores = jd.choisir_tests(a_tester, o, capacite, maintenant)
     rv = choisir_revente(reventes, o, capacite, res, donnees, maintenant, cinq) if reventes else {"offres": [], "bloque": None}
     offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)
-    jd.DERNIERES_LIGNES = jd.lignes_jeunes(offres, tests, ignores)
-    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.DERNIERES_LIGNES}
+    ignores = ignores + hors
+    jd.ETAT.update(offres=offres, tests=tests, ignores=ignores)
+    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.lignes_jeunes(offres, tests, ignores)}
 
 
 def ventes_du_jour(donnees, o, tolerance, police="", bilan=None) -> list:

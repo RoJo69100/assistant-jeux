@@ -1128,7 +1128,9 @@ def verdict_prospect(p, poste=None):
         verdict = "tester"
     elif test == "high":
         verdict = "signer"
-    elif test in ("decent", "solid"):
+    elif test == "decent":  # 04/12 (utilisateur) : Decent (2 étoiles) = ne pas signer
+        verdict = "ignorer"
+    elif test == "solid":
         verdict = "à juger"
     else:
         verdict = "ignorer"
@@ -1145,11 +1147,14 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
     Vue absente ou rapport ancien : rien."""
     tests = {str(r["slot"]): r for r in lignes_de(donnees, "tests_academie") if r.get("teste") and r.get("potentiel")}  # 18/11
     poids = lignes_de(donnees, "ps_poids")
+    import jeunes_d_abord as jd  # 04/12 : prospects dans la limite commune de tests
+    decl = jd.tests_declares(lire_fait(maintenant.date()))  # « test académie : <nom> = decent » du registre du jour
+    jd.ETAT["academie"] = []
     pros = []
     for p in lignes_de(donnees, "prospects"):
         t = tests.get(str(p.get("slot")))
         f = ps_fourchette_test(_json(t.get("brackets")), p.get("position"), poids) if t else None
-        pros.append(dict(p, test_potentiel=t["potentiel"] if t else p.get("test_potentiel"),
+        pros.append(dict(p, test_potentiel=t["potentiel"] if t else (decl.get(str(p.get("name")).lower()) or p.get("test_potentiel")),
                          ps_test_bas=f[0] if f else p.get("ps_test_bas"), ps_test_haut=f[1] if f else p.get("ps_test_haut")))
     du_jour = bool(pros) and en_heure(pros[0]["rapport_paris"]).date() == maintenant.date()
     if maintenant.weekday() == JOUR_RAPPORT_ACADEMIE and not du_jour \
@@ -1184,6 +1189,10 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
     for p in pros:
         pos, age, taille = p["position"], int(p["age"]), float(p["height_cm"])
         verdict, bas, haut, test = verdict_prospect(p, postes.get(pos))
+        raison = {"tester": "taille correcte, test non lu", "signer": "test High, taille correcte", "à juger": "Solid : signer si compétences très bonnes"}.get(
+            verdict, "taille hors plage" if not test else f"test {test.capitalize()}, ne pas signer")
+        jd.ETAT["academie"].append({"nom": p["name"], "poste": pos, "age": age, "verdict": verdict, "raison": raison,
+                                    "tsp_max": float(p.get("tsp_max") or 0), "besoin": 100 - postes[pos][0] if pos in postes else 0.0})
         ps =f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"
         faible, meilleur = (_fr1(postes[pos][0]), _fr1(postes[pos][1])) if pos in postes else ("—", "—")
         tete = f"Académie, rapport du {rapport:%d/%m} : {p['name']} ({pos}, {age} ans, TSP {p['tsp_min']}-{p['tsp_max']})"
@@ -1701,7 +1710,7 @@ def main() -> int:
         print(liens.lier(affichage))
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
-        print(plan_court.construire(res, donnees, jour, maintenant, detail, getattr(jeunes_d_abord, "DERNIERES_LIGNES", ())), end="")
+        print(plan_court.construire(res, donnees, jour, maintenant, detail, jeunes_d_abord.lignes_du_jour(__import__("etat_jour").charger_offres(), res.get("capacite"))), end="")
     code = 2 if echec_massif(erreurs, n) else 0
     if not a.jour and not a.maintenant:  # instantané quotidien (écrasé si relancé le même jour) : ni rejeu ni simulation d'heure
         code = ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md",
