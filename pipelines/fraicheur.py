@@ -169,7 +169,30 @@ def dernier_dimanche_4h(maintenant):
 
 
 def _captures(donnees):
-    return {r["ecran"]: _dt(r.get("dernier_paris")) for r in _rows(donnees, "gold.bv_exports_state")}
+    """{écran: dernière capture}. 04/12 : le Roster est la page Roster DU CLUB (bronze.raw_pages, page_type roster) quand la requête
+    `roster_capture` est présente, comme dans le générateur de fiche : la ligne « Équipe (aperçu, joueurs) » de la vue prend aussi
+    l'aperçu d'un autre club et rendait le Roster « frais » dans le plan alors que la fiche le refusait."""
+    vus = {r["ecran"]: _dt(r.get("dernier_paris")) for r in _rows(donnees, "gold.bv_exports_state")}
+    roster = [_dt(r.get("dernier_paris")) for r in _rows(donnees, "roster_capture")]
+    if "roster_capture" in donnees and donnees["roster_capture"] != "rejeu":
+        vus[ROSTER] = next((x for x in roster if x is not None), None)
+    return vus
+
+
+def seuil_h(porte_nom: str, export: str):
+    """Seuil en heures d'un export d'une porte (docs/attentes/jeux/basketvibe.yaml, fraicheur.portes) ; None si absent."""
+    return (_BV["portes"].get(porte_nom, {}).get(export) or {}).get("max_h")
+
+
+def lignes_exports(manquants) -> list:
+    """Lignes « Exports à faire » du plan court, depuis verifier() (même liste que les portes des fiches) :
+    « la page Équipe (Roster …) : export de 39 h (capture du 02/12 23:28), seuil 24 h »."""
+    cle = {ROSTER: "roster", MARCHE: "marche", FINANCES: "finances", ENTRAINEMENT: "entrainement"}
+    out = []
+    for x in manquants:
+        h = seuil_h(x["porte"], cle.get(x["ecran"], "apercu" if str(x["ecran"]).startswith("aperçu") else ""))
+        out.append(f"{x['quoi'].removeprefix('exporte ')} : {x['age']}" + (f", seuil {h:g} h" if h is not None else ""))
+    return out
 
 
 def _age(vu, maintenant):
