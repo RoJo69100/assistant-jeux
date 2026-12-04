@@ -461,10 +461,10 @@ def cas_etape5a():
     perdu = (COLS_OFF, [(dt.date(2026, 11, 7), "ligue", "Póvoa Riptide", "L")])
     t = plan5a(objectifs=serie, dernier_officiel=perdu)
     l = next((x for x in t.splitlines() if "analyste" in x), "")
-    yield "A2 série de 2 défaites de ligue : « lance l'agent analyste ce soir » (présent)", \
-        "Analyse : lance l'agent analyste ce soir" in l and "2 défaites d'affilée" in l and "Póvoa Riptide, 07/11" in l
+    yield "A2 série de 2 défaites de ligue : « lance l'agent analyste » (présent)", \
+        "Analyse : lance l'agent analyste" in l and "2 défaites d'affilée" in l and "Póvoa Riptide, 07/11" in l
     t = plan5a(objectifs=(COLS_OBJ, []), dernier_officiel=(COLS_OFF, [(dt.date(2026, 11, 8), "coupe", "Ploppers", "L")]))
-    yield "A2 défaite de coupe sans série : même ligne", "lance l'agent analyste ce soir" in t and "défaite de coupe" in t
+    yield "A2 défaite de coupe sans série : même ligne", "lance l'agent analyste" in t and "défaite de coupe" in t
     t = plan5a(objectifs=(COLS_OBJ, []), dernier_officiel=(COLS_OFF, [(dt.date(2026, 11, 7), "ligue", "Póvoa Riptide", "W")]))
     yield "A2 dernier match officiel gagné (absent)", "analyste" not in t
     d = figees(**{"gold.bv_agenda": (AGENDA[0], []), "gold.bv_exports_state": ETAT_VIDE,

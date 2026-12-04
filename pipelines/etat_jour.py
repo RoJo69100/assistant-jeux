@@ -852,6 +852,12 @@ def fits_au_poste(donnees) -> dict:
     return {(str(r["player_id"]), r["slot"]): (r["name"], float(r["fit"]), r.get("position")) for r in _rows(donnees, "slot_fit") if _f(r.get("fit")) is not None}
 
 
+def _plafond_test(cases, r, capacite, sal, o):
+    """Plafond d'enchère du candidat au test (médiane de sa case) ; None si case trop petite ou salaire inconnu."""
+    c = case_du_poste(cases, r["position"], r["ps"], r["age"])
+    return enchere_max(c, capacite, sal) if c is not None and int(float(c["n"])) >= int(o["case_min_ventes"]) else None
+
+
 def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -> dict:
     """{"inconnu": texte ou None, "offres": [...], "tests": [...]} ; règle de l'utilisateur du 18/11 (titulaires de tout âge,
     remplaçants de 16 à 18 ans à fort potentiel) :
@@ -944,7 +950,9 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                     {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester":
                 a_tester.append({"type": "tester", "nom": r["name"], "poste": r["position"], "age": age, "note": float(r["ps"]),
                                  "taille": int(float(r["height_cm"])), "prix": prix, "fin": _dt(r.get("ends_paris")),
-                                 "cout": float(o["cout_test"]), "age_export_h": age_export})
+                                 "cout": float(o["cout_test"]), "age_export_h": age_export,
+                                 "tsp_max": _f(r.get("tsp_max")) or float(r["ps"]), "besoin": _f(r.get("besoin_poste")) or 0.0,
+                                 "plafond": _plafond_test(cases, r, capacite, sal, o)})
             continue
         if not titulaire and pot != "high":
             continue  # test connu Low / Decent : ni enchère ni nouveau test
@@ -965,14 +973,12 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                             cout_point=x / gain_fit if gain_fit else None))
         else:
             res.append(dict(base, type="jeune", potentiel=pot, max=x))
-    tests, total = [], 0.0
-    for t in sorted(a_tester, key=lambda t: (-t["note"], t["prix"])):
-        if len(tests) >= int(o["tests_par_jour"]) or total + t["cout"] > float(o["tests_budget"]) or total + t["cout"] > float(capacite):
-            break
-        total += t["cout"]
-        tests.append(t)
+    import jeunes_d_abord as jd  # 04/12 : jeunes d'abord (fenêtre 3 h / 70 %, TSP max puis besoin de poste)
+    tests, ignores = jd.choisir_tests(a_tester, o, capacite, maintenant)
     rv = choisir_revente(reventes, o, capacite, res, donnees, maintenant, cinq) if reventes else {"offres": [], "bloque": None}
-    return {"inconnu": None, "offres": sorted(res, key=lambda x: -x["gain"]) + rv["offres"], "tests": tests, "revente_bloquee": rv["bloque"]}
+    offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)
+    jd.DERNIERES_LIGNES = jd.lignes_jeunes(offres, tests, ignores)
+    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.DERNIERES_LIGNES}
 
 
 def ventes_du_jour(donnees, o, tolerance, police="", bilan=None) -> list:
