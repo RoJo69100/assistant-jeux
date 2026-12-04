@@ -382,6 +382,31 @@ fiche_ligue:
   # Écran 2 : aucune règle sourcée dans ce fichier pour Off. focus, Rôle, Tir, Agress. (ex. « Tir 1 pour les intérieurs » : absente)
   # → valeur neutre 3 partout, signalée dans l'annexe.
   ecran2_neutre: { off_focus: 3, role: 3, tir: 3, agress: 3 }
+  # 05/12 (utilisateur, « ok » de 00:07 sur les quatre réponses par défaut) : écran 2 et zones réglés joueur par joueur
+  # (pipelines/reglages_ligue_basketvibe.py) ; le Rôle reste neutre (aucune règle approuvée).
+  reglages:
+    agress:     # agressive si fatigue estimée au coup d'envoi ≤ fatigue_max, sinon équilibrée ; écran = cran + 1
+      fatigue_max: 15
+      cran_agressif: 4
+      cran_equilibre: 2
+      source: "utilisateur 05/12 ; effets +14 en duel, fatigue ×1,65, blessure ×2 [M§6.3, skill basketvibe-tactique 03]"
+    off_focus:  # par quart Q1-Q4 : Primary au meilleur pts/36 de ligue (saison) des cinq, Low au plus faible
+      primary: 5
+      low: 1
+      normal: 3
+      min_minutes: 60           # seuil fixé par Claude le 05/12 : moins de 60 min de ligue dans la saison = pts/36 inconnu
+      source: "utilisateur 05/12 ; Primary ≈ 1/3 de tirs en plus qu'un Normal [M§6.3]"
+    tir:        # écart Trois points − Deux points (silver.bv_player_daily) ; paliers fixés par Claude le 05/12
+      neutre: 3
+      paliers_haut: [[10, 5], [5, 4]]
+      paliers_bas: [[-10, 1], [-5, 2]]
+      source: "utilisateur 05/12 (compétence à 3 points contre compétence à 2 points) ; écran 1 = 2 pts, 5 = 3 pts [M§6.3]"
+    zone:       # par adversaire, part de tirs à 3 (fg3a / fga) de sa saison officielle ; bascules calculées par le code
+      effet_defendu: 0.03
+      effet_ouvert: 0.05
+      fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs dans la saison = Middle
+      neutre: Middle
+      source: "utilisateur 05/12 ; Perimeter : 3P% −3, 2P% +5 ; Rim : 2P% −3, 3P% +5 ; Middle = aucun décalage [M§6.6.2, skill basketvibe-tactique 04]"
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
   # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire
@@ -396,7 +421,7 @@ fiche_ligue:
     # candidat à l'Intense = joué dans au moins 2 des 3 derniers matchs officiels de son équipe ; sinon écarté, signalé en annexe.
     disponibilite: { derniers: 3, joues_min: 2, source: "L-043 (Molina 0 min en J12) ; J13 Huisman 0 min ; consigne de l'utilisateur du 03/12" }
   focus_neutre: 3
-  zone_neutre: Perimeter
+  zone_neutre: Middle               # 05/12 : Middle = aucun décalage [M§6.6.2] (Perimeter n'est pas neutre)
   zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }
 
 # ---- Rapport d'après-match (étape 1d-i, 03/12/2026) -------------------------------------------------------------------------

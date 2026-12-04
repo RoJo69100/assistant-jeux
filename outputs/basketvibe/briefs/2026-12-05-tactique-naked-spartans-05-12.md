@@ -1,7 +1,7 @@
 J15 : Naked Spartans (05/12)
 Verrou : sam. 05/12 19:45 (match 20:00, à l'extérieur) — preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui 05/12
 Adversaire : Naked Spartans (aperçu du 04/12 14:53 : 14 joueurs) — Intense sur Delgado (plus gros volume de tirs), Normal ailleurs
-<!-- généré le 2026-12-04 23:59 Paris ; effectif capturé 04/12 09:02 ; aperçu adverse 04/12 14:53 -->
+<!-- généré le 2026-12-05 00:10 Paris ; effectif capturé 04/12 09:02 ; aperçu adverse 04/12 14:53 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -14,45 +14,76 @@ Adversaire : Naked Spartans (aperçu du 04/12 14:53 : 14 joueurs) — Intense su
 ### Écran 2 — Consignes
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Baron | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Boyer | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Richard | PG | PG | PG | PG | — | PG | 36 | 3 | 3 | 3 | 3 |
-| Bonnet | SG | SG | — | SG | SG | SG | 36 | 3 | 3 | 3 | 3 |
-| Leclerc | SG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Bourdon | SF | SF | SG | — | PG | — | 36 | 3 | 3 | 3 | 3 |
-| Gimenez | SF | — | SF | SF | SF | SF | 36 | 3 | 3 | 3 | 3 |
-| Lefebvre | PF | PF | PF | C | — | PF | 36 | 3 | 3 | 3 | 3 |
-| Legrand | PF | C | — | — | PF | — | 24 | 3 | 3 | 3 | 3 |
+| Baron | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 5 |
+| Boyer | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 5 |
+| Richard | PG | PG | PG | PG | — | PG | 36 | 1 | 3 | 2 | 3 |
+| Bonnet | SG | SG | — | SG | SG | SG | 36 | 5 | 3 | 2 | 3 |
+| Leclerc | SG | — | — | — | — | — | 0 | 3 | 3 | 3 | 5 |
+| Bourdon | SF | SF | SG | — | PG | — | 36 | 3 | 3 | 3 | 5 |
+| Gimenez | SF | — | SF | SF | SF | SF | 36 | 3 | 3 | 2 | 3 |
+| Lefebvre | PF | PF | PF | C | — | PF | 36 | 5 | 3 | 1 | 3 |
+| Legrand | PF | C | — | — | PF | — | 24 | 3 | 3 | 1 | 5 |
 | Bernard | C | — | — | PF | — | — | 12 | 3 | 3 | 3 | 3 |
-| Fournier | C | — | C | — | C | C | 24 | 3 | 3 | 3 | 3 |
+| Fournier | C | — | C | — | C | C | 24 | 1 | 3 | 4 | 3 |
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Nedić | PG | 3 | Perimeter (1) |
-| Taylor | PG | 3 | Perimeter (1) |
-| Baran | SG | 3 | Perimeter (1) |
-| Cichy | SG | 3 | Perimeter (1) |
-| Drozd | SG | 3 | Perimeter (1) |
-| Janik | SG | 3 | Perimeter (1) |
-| Delgado | SF | 4 | Perimeter (1) |
-| Kasprzak | SF | 3 | Perimeter (1) |
-| Cecchi | PF | 3 | Perimeter (1) |
-| Konieczny | PF | 3 | Perimeter (1) |
-| Mikołajczyk | PF | 3 | Perimeter (1) |
-| Veselinović | PF | 3 | Perimeter (1) |
-| Greco | C | 3 | Perimeter (1) |
-| Henriques | C | 3 | Perimeter (1) |
+| Nedić | PG | 3 | Rim (5) |
+| Taylor | PG | 3 | Middle (3) |
+| Baran | SG | 3 | Middle (3) |
+| Cichy | SG | 3 | Middle (3) |
+| Drozd | SG | 3 | Middle (3) |
+| Janik | SG | 3 | Middle (3) |
+| Delgado | SF | 4 | Rim (5) |
+| Kasprzak | SF | 3 | Middle (3) |
+| Cecchi | PF | 3 | Middle (3) |
+| Konieczny | PF | 3 | Rim (5) |
+| Mikołajczyk | PF | 3 | Middle (3) |
+| Veselinović | PF | 3 | Middle (3) |
+| Greco | C | 3 | Rim (5) |
+| Henriques | C | 3 | Rim (5) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Richard, Bonnet, Bourdon, Gimenez, Lefebvre 36 ; Legrand, Fournier 24 ; Bernard 12 ; Baron, Boyer, Leclerc 0
-- [ ] Off. focus 3, Rôle 3, Tir 3, Agress. 3 pour les 11
+- [ ] Off. focus, Tir et Agress. joueur par joueur comme le tableau ; Rôle 3 pour les 11
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
-- [ ] Adversaires : Intense (4) sur Delgado seul, Normal (3) pour les autres, zone Perimeter pour tous
+- [ ] Adversaires : Intense (4) sur Delgado seul, Normal (3) pour les autres, zone joueur par joueur comme le tableau
 ## À exporter ensuite
 La page du match Naked Spartans (05/12) une fois sauvegardé, avant 19:45 ; après le match, la page du match.
 ---
 ## Annexe — pourquoi
 
 Fiche générée par `pipelines/fiche_ligue_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_ligue`, `tactique`).
+
+### Écran 2 et zones (règles de l'utilisateur du 05/12, `fiche_ligue.reglages`)
+- Agress. : 5 (agressive) si fatigue estimée ≤ 15, sinon 3 — utilisateur 05/12 ; effets +14 en duel, fatigue ×1,65, blessure ×2 [M§6.3, skill basketvibe-tactique 03]
+- Off. focus : par quart, 5 au meilleur pts/36 de ligue des cinq, 1 au plus faible ; moins de 60 min = inconnu (3)
+- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)
+- Baron : fatigue estimée 2,3 → Agress. 5 ; pts/36 inconnu → Off. focus 3 ; Trois − Deux -1,0 → Tir 3
+- Boyer : fatigue estimée 10,7 → Agress. 5 ; pts/36 10,2 → Off. focus 3 ; Trois − Deux -3,0 → Tir 3
+- Richard : fatigue estimée 18,8 → Agress. 3 ; pts/36 7,2 → Off. focus 1 ; Trois − Deux -5,0 → Tir 2
+- Bonnet : fatigue estimée 20,0 → Agress. 3 ; pts/36 27,7 → Off. focus 5 ; Trois − Deux -6,0 → Tir 2
+- Leclerc : fatigue estimée 1,9 → Agress. 5 ; pts/36 inconnu → Off. focus 3 ; Trois − Deux 4,0 → Tir 3
+- Bourdon : fatigue estimée 8,8 → Agress. 5 ; pts/36 11,5 → Off. focus 3 ; Trois − Deux -1,0 → Tir 3
+- Gimenez : fatigue estimée 16,2 → Agress. 3 ; pts/36 15,5 → Off. focus 3 ; Trois − Deux -5,0 → Tir 2
+- Lefebvre : fatigue estimée 18,9 → Agress. 3 ; pts/36 24,2 → Off. focus 5 ; Trois − Deux -21,0 → Tir 1
+- Legrand : fatigue estimée 13,3 → Agress. 5 ; pts/36 16,3 → Off. focus 3 ; Trois − Deux -25,0 → Tir 1
+- Bernard : fatigue estimée 16,2 → Agress. 3 ; pts/36 15,0 → Off. focus 3 ; Trois − Deux -2,0 → Tir 3
+- Fournier : fatigue estimée 18,8 → Agress. 3 ; pts/36 10,7 → Off. focus 1 ; Trois − Deux 5,0 → Tir 4
+- Zone : Perimeter si part de tirs à 3 > 52.6 %, Rim si < 28.6 %, sinon Middle ; moins de 20 tirs = Middle — utilisateur 05/12 ; Perimeter : 3P% −3, 2P% +5 ; Rim : 2P% −3, 3P% +5 ; Middle = aucun décalage [M§6.6.2, skill basketvibe-tactique 04]
+- Nedić : tirs à 3 12,2 % (49 tirs) → Rim
+- Taylor : tirs à 3 inconnu % (0 tirs) → Middle
+- Baran : tirs à 3 39,1 % (64 tirs) → Middle
+- Cichy : tirs à 3 inconnu % (0 tirs) → Middle
+- Drozd : tirs à 3 inconnu % (0 tirs) → Middle
+- Janik : tirs à 3 76,9 % (13 tirs) → Middle
+- Delgado : tirs à 3 26,1 % (199 tirs) → Rim
+- Kasprzak : tirs à 3 36,4 % (66 tirs) → Middle
+- Cecchi : tirs à 3 50,0 % (6 tirs) → Middle
+- Konieczny : tirs à 3 27,4 % (106 tirs) → Rim
+- Mikołajczyk : tirs à 3 38,1 % (21 tirs) → Middle
+- Veselinović : tirs à 3 0,0 % (3 tirs) → Middle
+- Greco : tirs à 3 11,9 % (109 tirs) → Rim
+- Henriques : tirs à 3 9,5 % (42 tirs) → Rim
 
 ### Composition (somme de `fit_with_form` maximale, `gold.bv_slot_fit`)
 - Somme Q1-Q4 : 1163.3 sur 20 emplacements ; prolongation : 301.9. Emplacement permis si `height_eff` ≥ 95 ; 36 min au plus ; départage : jeune de l'académie à fit égal, puis âge, puis nom.
