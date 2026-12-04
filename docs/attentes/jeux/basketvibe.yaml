@@ -123,6 +123,7 @@ offres:
   # part_capacite × capacité (jeunes_d_abord.plafond_jeune). Un jeune finissant dans moins de 24 h a UNE ligne avec ce plafond.
   jeune:
     plafond: p75_ventes_comparables
+    repli: mediane_de_reference   # 04/12 : sans revente.min_ventes ventes comparables, médiane de la case (poste, tranche d'âge) du plan
     percentile: 0.75
     part_capacite: 0.25
   revente:

@@ -929,6 +929,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             f = titulaires.get(r["position"])
             titulaire, gain_fit = f is not None and float(r["ps"]) > float(f["ps"]), None
         pot = testes.get(str(r.get("player_id") or ""))
+        PJ = jd0.plafond_et_source(r, o, rev, capacite, cases) if jeune(age) else (None, None)  # 04/12 : p75 des ventes, sinon médiane de référence
         if not titulaire and not jeune(age):
             # 25/11 : remplaçant adulte = jamais un « gain de banc » ; seulement une revente à prix très bas (motif_achat, cas c)
             if o.get("revente") and "revente" in o.get("motif_achat", []):  # 03/12 (utilisateur) : revente rétablie sous conditions
@@ -954,29 +955,29 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                                  "taille": int(float(r["height_cm"])), "prix": prix, "fin": _dt(r.get("ends_paris")),
                                  "cout": float(o["cout_test"]), "age_export_h": age_export,
                                  "tsp_max": _f(r.get("tsp_max")) or float(r["ps"]), "besoin": _f(r.get("besoin_poste")) or 0.0,
-                                 "plafond": jd0.plafond_jeune(r, o, rev, capacite)})
+                                 "plafond": PJ[0], "source_plafond": PJ[1]})
             elif jeune(age):  # 04/12 : une ligne par jeune de 16 à 18 ans, même ignoré
                 taille_ok = r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
                     {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester"
                 if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
-                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": jd0.plafond_jeune(r, o, rev, capacite),
+                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1],
                                  "raison": "prix au-dessus de la capacité" if taille_ok else "taille hors plage du poste ou inconnue"})
             continue
         if not titulaire and pot != "high":
             if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
-                hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": jd0.plafond_jeune(r, o, rev, capacite),
+                hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1],
                              "raison": f"test {pot} connu, ni enchère ni nouveau test"})
             continue  # test connu Low / Decent : ni enchère ni nouveau test
         if not titulaire:  # 04/12 : jeune High du marché = plafond du code (p75 comparables), pas la médiane de la case
-            pj = jd0.plafond_jeune(r, o, rev, capacite)
+            pj = PJ[0]
             if pj is None or prix > pj:
                 if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
-                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": pj,
+                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": pj, "source_plafond": PJ[1],
                                  "raison": "prix de référence inconnu" if pj is None else "prix au-dessus du plafond"})
                 continue
             res.append({"type": "jeune", "nom": r["name"], "poste": r["position"], "age": age, "note": float(r["ps"]), "prix": prix,
                         "fin": _dt(r.get("ends_paris")), "gain": pj - prix, "capacite": float(capacite), "salaire": sal,
-                        "age_export_h": age_export, "potentiel": pot, "max": pj})
+                        "age_export_h": age_export, "potentiel": pot, "max": pj, "source_plafond": PJ[1]})
             continue
         case = case_du_poste(cases, r["position"], r["ps"], r["age"])
         if case is None or int(float(case["n"])) < int(o["case_min_ventes"]):
