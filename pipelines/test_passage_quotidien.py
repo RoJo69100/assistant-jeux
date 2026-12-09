@@ -205,12 +205,17 @@ def cas_police():
     fin = m + dt.timedelta(hours=9)
     cibles = [{"nom": "Alan Szewczyk", "max": 550_000, "fin": fin}, {"nom": "Petit Prix", "max": 250_000, "fin": fin},
               {"nom": "Loin Loin", "max": 900_000, "fin": m + dt.timedelta(hours=40)}]
-    bargains = [{"name": "Zoran Vujovic", "bid_ceiling_resale": 300_000, "ends_paris": str(fin)},
-                {"name": "Ivo Trois", "bid_ceiling_resale": 400_000, "ends_paris": str(fin)},
-                {"name": "Quatre Refus", "bid_ceiling_resale": 500_000, "ends_paris": str(fin)}]
-    c = pq.candidats_police(cibles, bargains, m)
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : les candidats d'achat
+    # viennent des décisions de etat_jour.decisions_achat (décision « acheter », plafond), plus de gold.bv_market_bargains
+    decisions = {"z": {"nom": "Zoran Vujovic", "decision": "acheter", "plafond": 300_000, "fin": fin},
+                 "i": {"nom": "Ivo Trois", "decision": "acheter", "plafond": 400_000, "fin": fin},
+                 "q": {"nom": "Quatre Refus", "decision": "acheter", "plafond": 500_000, "fin": fin},
+                 "t": {"nom": "Jeune Teste", "decision": "tester", "plafond": 900_000, "fin": fin},
+                 "g": {"nom": "Ignore Gros", "decision": "ignorer", "plafond": 900_000, "fin": fin}}
+    c = pq.candidats_police(cibles, decisions, m)
     noms = [x["nom"] for x in c]
     yield "police : > 250 000 et fin dans 36 h retenu", "Alan Szewczyk" in noms and "Zoran Vujovic" in noms
+    yield "police : seules les décisions « acheter » du moteur", "Jeune Teste" not in noms and "Ignore Gros" not in noms
     yield "police : = 250 000 pas de police", "Petit Prix" not in noms
     yield "police : fin au-delà de 36 h exclue", "Loin Loin" not in noms
     with tempfile.TemporaryDirectory() as tmp:
@@ -273,17 +278,23 @@ def cas_police_plan():
     S = {"cibles": [], "police": "", "refus_police": ""}
     d900 = dict(T.marche(**T._plan_19()), annonces_actives=ann, prix_cases_poste=cases, tolerance_vente=(["value"], [[1.0]]),
                 **{"gold.finance_health": (["capacite_invest"], [[900000]])})
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », 2026-12-09) : candidats_plan ne porte plus que les ventes ; les
+    # achats passent par candidats_achat (etat_jour.decisions_achat à etat_jour.capacite_restante), la même décision que le plan
     yield "police du plan : amélioration à 300 000 au-dessus de 25 % de 900 000 → non proposée, seule la vente reste candidate", \
-        sorted((x["nom"], x["type"]) for x in pq.candidats_plan(d900, S, m)) == [("Nolan Baron", "vente")]
+        sorted((x["nom"], x["type"]) for x in pq.candidats_plan(d900, S, m) + pq.candidats_achat(d900, S, m)) == [("Nolan Baron", "vente")]
     d = dict(d900, **{"gold.finance_health": (["capacite_invest"], [[1300000]])})
-    c = pq.candidats_plan(d, S, m)
+    c = pq.candidats_achat(d, S, m) + pq.candidats_plan(d, S, m)
     achats = [x for x in c if x["type"] == "achat"]
     yield "police du plan : offre de max 300 000 (1 amélioration par jour) et vente de Baron à 400 000 retenues", \
         len(achats) == 1 and achats[0]["max"] == 300000 and achats[0]["nom"] in ("Gros Gain", "Petit Gain") \
         and [(x["nom"], x["type"]) for x in c if x["type"] == "vente"] == [("Nolan Baron", "vente")]
+    import etat_jour as ej
+    da = ej.decisions_achat(d, ej.capacite_restante(d, S, m), S, m)["decisions"]
+    yield "police du plan : le candidat d'achat a la décision et le plafond du moteur unique", \
+        all(any(x["nom"] == a["nom"] and x["decision"] == "acheter" and x["plafond"] == a["max"] for x in da.values()) for a in achats)
     yield "police du plan : refus « ne pas vendre » ou police déjà faite aujourd'hui → exclu", \
         "Nolan Baron" not in [x["nom"] for x in pq.candidats_plan(d, dict(S, refus_police="ne pas vendre nolan baron"), m)] \
-        and "Gros Gain" not in [x["nom"] for x in pq.candidats_plan(d, dict(S, police="## achat — gros gain"), m)]
+        and achats[0]["nom"] not in [x["nom"] for x in pq.candidats_achat(d, dict(S, police=f"## achat — {achats[0]['nom'].lower()}"), m)]
     v = next(x for x in c if x["type"] == "vente")
     yield "police du plan : consigne et dossier de type vente, « ne pas vendre » si refus", "Type : vente" in pq.consigne_police(v, m.date()) \
         and "2026-11-19-vente.md" in pq.consigne_police(v, m.date()) and "ne pas vendre Nolan Baron" in pq.consigne_police(v, m.date())
@@ -296,7 +307,7 @@ def cas_police_plan():
         finally:
             pq.lancer_agent = orig
     plus = [{"nom": f"N{i}", "max": 500000, "fin": None, "type": "vente"} for i in range(3)]
-    _, res = pq.passage_police((d, {}, 1, ""), m.date(), m, S, "rendu", lancer=lancer, plan_cands=c + plus)
+    _, res = pq.passage_police((d, {}, 1, ""), m.date(), m, S, "rendu", lancer=lancer, plan_cands=pq.candidats_plan(d, S, m) + plus)
     yield "police du plan : candidats du plan passés à la routine, plafond de 3 par passage", len(vus) == len(c) + 3 == 5 \
         and sum("plafond de 3 polices" in str(r["raison"]) for r in res) == len(vus) - 3
 

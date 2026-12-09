@@ -7,6 +7,10 @@ lecture communes (docs/etudes/2026-12-03-moteur-unique.md, section 4, étape 2),
   périmés de la tactique PRO (porte_tactique d'avant le 03/12) sur 6 cas, temps 1 et temps 2 sans Étape 0 : identiques.
 Sans réseau ni base. Figer (une seule fois, avant le déplacement) : python -I pipelines/test_parite_moteur.py --figer
 Lancer : python -I pipelines/test_parite_moteur.py   (code 1 si une sortie diffère)
+09/12 : bv_plan_figees et bv_plan_figees_sans_fait refigées seules (règle « Un seul calcul du prix d'achat, lu partout »,
+docs/regles-utilisateur.md, 2026-12-09) : seules les lignes de transferts changent (la ligne « Enchère maximale 120 000 sur
+Martin » de gold.bv_market_bargains disparaît, la demi-ligne Garder « transferts » dit la décision du moteur unique) ; les
+autres sorties restent celles du 03/12.
 """
 import datetime as dt
 import importlib.util

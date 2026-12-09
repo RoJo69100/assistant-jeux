@@ -181,15 +181,20 @@ def cas():
         any(i.startswith("Poste PG mince : profondeur 2") for i in pm["infos"]) and not any(a[2].startswith("Acheter un") for a in pm["actions"])
     rouge = figees(**{"gold.bv_finance_health": (["weekly_result_est", "weekly_personnel", "weekly_academy"], [(-5000, 60000, 100000)])})
     yield "D1 FIN-1 : résultat négatif = réduire le plus gros poste", "Réduis le poste académie (100 000" in texte(rouge)
-    yield "D1 TRF-1 : affaire fiable = enchère maximale", "Enchère maximale 120 000 sur Martin" in texte(figees())
-    yield "D1 capacité restante (capacite_invest 279 666 − 250 000 d'enchères ouvertes) trop faible = affaire abandonnée", \
-        "Martin" not in t and "tienne dans capacite_invest moins les enchères encore ouvertes" in t and "(capacité restante : 29 666)" in t
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : remplace « affaire fiable = enchère maximale »
+    # (gold.bv_market_bargains, bid_ceiling_resale du 12/11) ; la décision d'achat est etat_jour.decisions_achat (res["achats"])
+    r_trf = auj.plan(figees(), {}, JOUR, SOIR, "", {})
+    yield "D1 TRF-1 (09/12) : aucune « Enchère maximale » tirée de gold.bv_market_bargains, décisions dans res['achats']", \
+        "Martin" not in texte(figees()) and "decisions" in r_trf["achats"] and not any(a[2].startswith("Enchère maximale") for a in r_trf["actions"])
+    yield "D1 capacité restante (capacite_invest 279 666 − 250 000 d'enchères ouvertes) dite dans Garder", \
+        "Martin" not in t and "(capacité restante : 29 666)" in t
     perime = figees(**{"gold.bv_exports_state": (["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"],
                                                  [(8, "Marché (enchères)", "cibles", None, 30, "🟧 à refaire")])})
     tp = texte(perime)
     # 5i X2 : une page du Marché ancienne n'est plus cachée ; l'annonce encore ouverte reste, avec l'âge de la page
-    yield "D1 TRF-4 (5i) : Marché de 30 h = ligne Export, annonce ouverte gardée avec « page du Marché de 30 h »", \
-        "Marché (enchères) (30 h)" in tp and "Martin" in tp and "page du Marché de 30 h : le prix a pu monter" in tp
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : l'annonce de gold.bv_market_bargains n'est plus une ligne ; Marché périmé = décisions « inconnu »
+    yield "D1 TRF-4 (09/12) : Marché de 30 h = ligne Export, achats inconnus, aucune affaire nommée", \
+        "Marché (enchères) (30 h)" in tp and "Martin" not in tp and auj.plan(perime, {}, JOUR, SOIR, "", {})["achats"]["inconnu"]
     # Lisibilité : ni coupure par « … », ni code interne, une ligne longue passe sur plusieurs lignes d'affichage
     alerte = figees(**{"gold.bv_daily_alerts": (["priority", "category", "alert"], [
         (1, "blessure", "Gimenez blessé : absent 3 jours, retire-le du cinq de départ avant le verrou")])})
@@ -291,10 +296,12 @@ def cas():
     d8 = figees(**{"gold.bv_agenda": (AGENDA[0], []), "gold.bv_market_bargains": bargains9})
     t8_finies = auj.rendre(auj.plan(d8, {}, JOUR9, TOT, "", {"cibles": cibles9}), JOUR9)
     t8_ouvertes = auj.rendre(auj.plan(d8, {}, JOUR9, TOT, "", {"cibles": ouvertes}), JOUR9)
-    yield "PB8 enchères finies : rien n'est retenu, l'affaire de 120 000 tient dans capacite_invest (279 666)", \
-        "Enchère maximale 120 000 sur Martin" in t8_finies
-    yield "PB8 enchères ouvertes (250 000) : capacité 29 666, l'affaire de 120 000 est écartée", \
-        "Martin" not in t8_ouvertes and "(capacité restante : 29 666)" in t8_ouvertes
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : la capacité reste capacite_invest − enchères ouvertes (etat_jour.capacite_restante, lue aussi par la police) ;
+    # l'affaire de gold.bv_market_bargains n'est plus une ligne
+    yield "PB8 enchères finies : rien n'est retenu, capacité 279 666", \
+        auj.plan(d8, {}, JOUR9, TOT, "", {"cibles": cibles9})["capacite"] == 279666 and "Martin" not in t8_finies
+    yield "PB8 enchères ouvertes (250 000) : capacité 29 666", \
+        auj.plan(d8, {}, JOUR9, TOT, "", {"cibles": ouvertes})["capacite"] == 29666 and "(capacité restante : 29 666)" in t8_ouvertes
     # instantané du 12/11 : Bērziņš en URGENT avec un gain de -1,8 sur une page du Marché de 28 h ; Torres à 1 de prix de départ avec une
     # « marge » de 1 003 436 ; deux plafonds (726 750 dans l'action, 999 000 dans le tableau du bloc 4)
     cb12 = ["name", "position", "ps", "ref_n", "ref_reliable", "bid_ceiling_resale", "resale_margin_p25", "ends_paris", "price_now"]
@@ -310,12 +317,10 @@ def cas():
                       "annonces_24h": (ca, [(1, "Edgars Bērziņš", "PF", 29, 56.8, 600000, "2026-11-12T22:33:00", 7.7, gain, False)])})
         return auj.plan(d, {}, dt.date(2026, 11, 12), dt.datetime(2026, 11, 12, 14, 51), "", {})
     r12 = plan12(28, -1.8)
-    berz = [a for a in r12["actions"] if "Bērziņš" in a[2]]
-    yield "X 12/11 gain négatif et page de 28 h : Bērziņš pas URGENT", len(berz) == 1 and berz[0][1] == 2
-    yield "X 12/11 gain positif mais page de 28 h : pas URGENT", [a[1] for a in plan12(28, 1.0)["actions"] if "Bērziņš" in a[2]] == [2]
-    yield "X 12/11 gain positif et page fraîche, fin aujourd'hui : URGENT", [a[1] for a in plan12(3, 1.0)["actions"] if "Bērziņš" in a[2]] == [1]
-    yield "X 12/11 prix de départ ≤ 1 : aucune enchère, « marge non calculable »", not any("Torres" in a[2] for a in r12["actions"]) \
-        and any("Hilario Torres" in g and "marge non calculable" in g for g in r12["garder"])
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : remplace les contrôles X du 12/11 (Bērziņš URGENT selon le gain et l'âge de la page, Torres « marge non
+    # calculable ») : gold.bv_market_bargains n'est plus lue ; aucune ligne pour eux hors du moteur unique
+    yield "X 12/11 (09/12) : Bērziņš et Torres (gold.bv_market_bargains) ne donnent plus aucune action", \
+        not any(n in a[2] for a in r12["actions"] + plan12(3, 1.0)["actions"] for n in ("Bērziņš", "Torres"))
     sans_solde = figees(**{"gold.bv_agenda": (AGENDA[0], []), "gold.finance_health": (["capacite_invest"], []), "gold.bv_finance_health": (
         ["weekly_result_est", "weekly_personnel", "weekly_academy"], [(108847, 60000, 100000)])})
     yield "capacite_invest illisible : capacité dite illisible, affaire non écartée", "(capacité restante illisible)" in auj.rendre(
@@ -348,11 +353,9 @@ def cas():
         ("Zhang", "PG", 55.1, 9, True, 120000, 541500, "2026-11-08T19:55:44"),   # fin hier soir : plus une action
         ("Martin", "PG", 57.0, 9, True, 120000, 40000, "2026-11-09T21:00:00")])})
     tf = auj.rendre(auj.plan(finie, {}, JOUR9, matin, "", {}), JOUR9)
-    yield "PB9 enchère du Marché finie hier soir : plus de ligne ; celle de ce soir reste", \
-        "Zhang" not in tf and "21:00 — Enchère maximale 120 000 sur Martin" in tf
-    yield "PB9 fin d'enchère du Marché inconnue : l'affaire reste proposée", "Enchère maximale 120 000 sur Zhang" in auj.rendre(
-        auj.plan(figees(**{"gold.bv_agenda": (AGENDA[0], []), "gold.bv_market_bargains": (bargains9[0], [
-            ("Zhang", "PG", 55.1, 9, True, 120000, 541500, None)])}), {}, JOUR9, matin, "", {}), JOUR9)
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : remplace « celle de ce soir reste » et « fin inconnue : l'affaire reste proposée » (gold.bv_market_bargains) ;
+    # la fin des annonces est filtrée par la requête annonces_actives du moteur (ends_paris > maintenant)
+    yield "PB9 (09/12) : aucune affaire de gold.bv_market_bargains en ligne, finie ou non", "Zhang" not in tf and "Martin" not in tf
     ref = dt.datetime(2026, 11, 9, 10, 28)
     yield "PB9 défaut inchangé : jour et heure de Paris", auj.reperes(None, None, ref) == (JOUR9, ref)
     yield "PB9 --maintenant 09:18 : même jour, heure imposée", auj.reperes(None, "09:18", ref) == (JOUR9, matin)
@@ -1183,16 +1186,11 @@ def cas_marche_5i():
     p = plan5i(affaires, [])
     lig = [a for a in p["actions"] if a[2].startswith("Enchère maximale")]
     martin = next((a for a in lig if "Martin" in a[2]), None)
-    yield "X2 présent : au plus 3 lignes d'affaire sur une page de 30 h", len(lig) == 3
-    yield "X2 présent : nom, poste, PS, plafond de revente, prix à l'export, fin, âge de la page", martin is not None \
-        and "Enchère maximale 120 000 sur Martin (PG, PS 57.0)" in martin[2] and "plafond de revente" in martin[3] \
-        and "prix à l'export 80 000" in martin[3] and "fin 06/11 22:00" in martin[3] \
-        and "page du Marché de 30 h : le prix a pu monter" in martin[3]
-    yield "X2 absent : annonce finie et référence non fiable écartées", not any(n in a[2] for a in lig for n in ("Fini", "Fragile"))
-    pf = plan5i([affaires[4]], [])
-    yield "X2 absent : toutes finies, aucune ligne, la demi-ligne Garder dit le Marché du 05/11", \
-        not [a for a in pf["actions"] if a[2].startswith("Enchère maximale")] \
-        and any("transferts : affaires fiables inconnues : export de 30 h, à refaire" in g for g in pf["garder"])  # 17/11 : périmé = inconnu
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : remplace X2 (3 affaires de gold.bv_market_bargains au plus, plafond de revente du 12/11) ; Marché de 30 h :
+    # les décisions d'achat sont « inconnu » (17/11 : périmé = inconnu), aucune affaire nommée
+    yield "X2 (09/12) : aucune ligne d'affaire de gold.bv_market_bargains", lig == []
+    yield "X2 (09/12) : Marché de 30 h = achats inconnus dits dans Garder", \
+        any(g.startswith("transferts : inconnu : export de 30 h, à refaire") for g in p["garder"])
     # X3 : joueur de besoin au poste PG (note ≥ 57,2), capacité 279 666 (capacite_invest, aucune enchère ouverte)
     cands = [("Dupuis", "PG", 58.0, 1, True, 100000, 100000, "2026-11-06T21:00:00", 150000),
              ("Borne", "PG", 58.5, 1, True, 200000, 200000, "2026-11-07T10:00:00", 400000),
@@ -1225,14 +1223,16 @@ def cas_marche_5i():
     # X4 et X8
     yield "X4 chaque ligne d'enchère dit « fenêtre de mise non mesurée »", all("fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond" in a[3]
                                                                             for a in p3["actions"] + p["actions"] if a[2].startswith("Enchère maximale"))
-    yield "X8 affaire : « plafond de revente » seul, jamais « plafond de besoin »", martin is not None \
-        and "plafond de besoin" not in martin[2] + martin[3]
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : remplace X8 (affaire de gold.bv_market_bargains) ; aucun « plafond de besoin » ni affaire nommée
+    yield "X8 (09/12) : ni affaire ni « plafond de besoin »", martin is None \
+        and not any("plafond de besoin" in a[2] + a[3] for a in p["actions"])
     # X6 : 8 lignes au plus, les enchères qui finissent aujourd'hui passent en tête
     p6 = plan5i(affaires, cands)
     p6["actions"] += [(dt.datetime(2026, 11, 6, 20, i), 2, f"action {i}", "", "") for i in range(7)]
     t6 = auj.rendre(p6, JOUR)
-    yield "X6 8 lignes au plus ; Martin (fin 22:00) reste malgré 7 autres actions ; Dupuis n'est plus nommé (09/12)", \
-        len(t6.splitlines()) <= 8 and "Martin" in t6 and "Dupuis" not in t6
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09) : Martin venait de gold.bv_market_bargains, il n'est plus une action
+    yield "X6 8 lignes au plus ; ni Martin (affaire) ni Dupuis (besoin) nommés (09/12)", \
+        len(t6.splitlines()) <= 8 and "Martin" not in t6 and "Dupuis" not in t6
 
 
 def cas_composition_5j():

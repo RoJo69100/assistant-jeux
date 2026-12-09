@@ -266,43 +266,44 @@ def _date(v):
     return v if isinstance(v, dt.datetime) else dt.datetime.fromisoformat(str(v)[:19])
 
 
-def candidats_police(cibles: list, bargains: list, maintenant, seuil=SEUIL, horizon_h=HORIZON_POLICE_H) -> list:
-    """Décisions d'achat ouvertes (S['cibles'] : max) et affaires du marché (bid_ceiling_resale) de maximum > seuil dont la fin
-    tombe dans les `horizon_h` heures ; fin inconnue : exclue (pas de plafond à donner loin de la fin). Un joueur une fois."""
+def candidats_police(cibles: list, decisions, maintenant, seuil=SEUIL, horizon_h=HORIZON_POLICE_H) -> list:
+    """Décisions d'achat ouvertes (S['cibles'] : max) et annonces que le moteur unique décide d'acheter (etat_jour.decisions_achat,
+    09/12 : plus le plafond de revente de gold.bv_market_bargains) de plafond > seuil dont la fin tombe dans les `horizon_h` heures ; fin inconnue : exclue (pas
+    de plafond à donner loin de la fin). Un joueur une fois. `decisions` : dict {auction_id: décision} ou liste de décisions."""
+    decisions = list(decisions.values()) if isinstance(decisions, dict) else list(decisions or ())
     lim, vus, res = maintenant + dt.timedelta(hours=horizon_h), set(), []
     lignes = [(c.get("nom"), c.get("max"), c.get("fin")) for c in cibles] \
-        + [(r.get("name"), r.get("bid_ceiling_resale"), r.get("ends_paris")) for r in bargains]
+        + [(d.get("nom"), d.get("plafond"), d.get("fin")) for d in decisions if d.get("decision") == "acheter"]
     for nom, mx, fin in lignes:
         fin = _date(fin)
         if not nom or mx in (None, "") or float(mx) <= seuil or fin is None or not maintenant < fin <= lim \
                 or str(nom).lower() in vus:
             continue
         vus.add(str(nom).lower())
-        res.append({"nom": str(nom), "max": float(mx), "fin": fin})
+        res.append({"nom": str(nom), "max": float(mx), "fin": fin, "type": "achat"})
     return res
 
 
 def candidats_plan(donnees, S, maintenant, seuil=SEUIL, horizon_h=HORIZON_POLICE_H) -> list:
-    """19/11 (consigne de l'utilisateur) : lignes d'offres et de vente du plan (etat_jour.offres_du_jour / ventes_du_jour, mêmes seuils
-    que le plan) dont le montant dépasse le seuil : offre = max(enchère max, prix), fin dans les horizon_h heures ; vente = prix
-    attendu, annonce à créer (pas de fin). Joueur déjà nommé par la police du jour (S['police']) : exclu."""
-    import aujourdhui as auj
+    """19/11 (consigne de l'utilisateur) : lignes de vente du plan (etat_jour.ventes_du_jour, mêmes seuils que le plan) dont le prix
+    attendu dépasse le seuil (annonce à créer, pas de fin). 09/12 : les achats viennent seulement de candidats_police (décisions du
+    moteur unique). Joueur déjà nommé par la police du jour (S['police']) : exclu."""
     import etat_jour as ej
     import que_faire_blocs as qfb
     o = ej.charger_offres()
-    cap = next((r.get("capacite_invest") for r in auj.lignes_de(donnees, "gold.finance_health")), None)
-    ouvertes = [c for c in S.get("cibles", []) if c.get("fin") is None or c["fin"] > maintenant]
-    cap = None if cap in (None, "") else float(cap) - sum(float(c["max"]) for c in ouvertes)
     refus, deja = S.get("refus_police", ""), str(S.get("police", "")).lower()
-    of = ej.offres_du_jour(donnees, o, cap, maintenant, [c["nom"] for c in S.get("cibles", [])], refus)["offres"][:int(o["max_offres"])]
     ventes = ej.ventes_du_jour(donnees, o, qfb._tolerance(donnees), f"{S.get('police', '')}\n{refus}")[:int(o["max_ventes"])]
-    lim, res = maintenant + dt.timedelta(hours=horizon_h), []
-    for x in of:
-        mx, fin = max(float(x["max"]), float(x["prix"])), x.get("fin")
-        if mx > seuil and fin is not None and maintenant < fin <= lim:
-            res.append({"nom": x["nom"], "max": mx, "fin": fin, "type": "achat"})
-    res += [{"nom": x["nom"], "max": float(x["prix"]), "fin": None, "type": "vente"} for x in ventes if float(x["prix"]) > seuil]
+    res = [{"nom": x["nom"], "max": float(x["prix"]), "fin": None, "type": "vente"} for x in ventes if float(x["prix"]) > seuil]
     return [c for c in res if c["nom"].lower() not in deja]
+
+
+def candidats_achat(donnees, S, maintenant) -> list:
+    """09/12 (utilisateur, « un seul calcul du prix d'achat ») : candidats d'achat de la police = décisions de etat_jour.decisions_achat
+    à la capacité du plan (etat_jour.capacite_restante). Joueur déjà nommé par la police du jour : exclu."""
+    import etat_jour as ej
+    da = ej.decisions_achat(donnees, ej.capacite_restante(donnees, S, maintenant), S, maintenant)
+    deja = str(S.get("police", "")).lower()
+    return [c for c in candidats_police(S.get("cibles", []), da["decisions"], maintenant) if c["nom"].lower() not in deja]
 
 
 def consigne_police(c: dict, jour) -> str:
@@ -709,8 +710,8 @@ def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, pla
     import aujourdhui as auj
     import aujourdhui_sources as src
     donnees, erreurs, n, fait = ctx
-    cands = candidats_police(S.get("cibles", []), auj.lignes_de(donnees, "gold.bv_market_bargains"), maintenant)
-    vus = {c["nom"].lower() for c in cands}  # 19/11 : + lignes d'offres et de vente du plan au-dessus du seuil
+    cands = candidats_achat(donnees, S, maintenant)  # 09/12 : décisions du moteur unique (etat_jour.decisions_achat)
+    vus = {c["nom"].lower() for c in cands}  # 19/11 : + lignes de vente du plan au-dessus du seuil
     cands += [c for c in (plan_cands if plan_cands is not None else candidats_plan(donnees, S, maintenant)) if c["nom"].lower() not in vus]
     if not cands:
         return rendu, []

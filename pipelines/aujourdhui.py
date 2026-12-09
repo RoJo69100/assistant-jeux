@@ -68,19 +68,8 @@ REQUETES = {
     "gold.finance_health": "select capacite_invest, charges_periode, reserve_periodes from gold.finance_health "
                            "where game = 'basketvibe'",  # 18/11 : capacité = capacite_invest − enchères ouvertes
     "gold.bv_position_summary": "select * from gold.bv_position_summary limit 10",
-    # 5i : seules les annonces encore ouvertes (fin à venir ou inconnue) ; le prix est celui de la page exportée
-    "gold.bv_market_bargains": "select name, position, ps, price_now, ref_n, ref_reliable, bid_ceiling_resale, resale_margin_p25, "
-                               "ends_paris from gold.bv_market_bargains "
-                               "where ends_paris is null or ends_paris > now() at time zone 'Europe/Paris' "
-                               "order by resale_margin_p25 desc nulls last limit 8",
-    # plafond de besoin = médiane de la tranche de PS et d'âge (02/12, comparables de même âge, L-029 ; gold.bv_price_ref_ps sans poste)
-    "gold.bv_market_candidates": "select c.name, c.position, c.ps, c.would_rank_in_slot, c.enters_top8, c.current_price, "
-                                 "greatest(c.current_price, c.starting_price) as price_now, c.ends_paris, r.median as ref_median "
-                                 "from gold.bv_market_candidates c left join gold.bv_price_ref_ps r "
-                                 "on r.ps_band = (floor(c.ps / 5) * 5)::int and r.age_band = case when c.age <= 21 then '≤21' "
-                                 "when c.age <= 25 then '22-25' when c.age <= 29 then '26-29' else '30+' end "
-                                 "where c.ends_paris is null or c.ends_paris > now() at time zone 'Europe/Paris' "
-                                 "order by c.ps desc nulls last limit 30",
+    # 09/12 (utilisateur, « un seul calcul du prix d'achat ») : gold.bv_market_bargains (plafond de revente du 12/11) et
+    # gold.bv_market_candidates.ref_median ne sont plus lues ; décision et plafond : etat_jour.decisions_achat.
     "gold.bv_personnel_status": "select * from gold.bv_personnel_status limit 10",
     "joueurs_declin": "select name, age from gold.bv_roster_now where age >= 31 order by age desc",
     "decisions_achat": "select id, label, hypothesis from learn.decision where game = 'basketvibe' and domain = 'achat' "
@@ -1067,28 +1056,6 @@ def prix_attendu(donnees, nom):
     return float(case["median"])
 
 
-def plafond_revente_0312(donnees, r, cap):
-    """09/12 : plafond d'une affaire de gold.bv_market_bargains selon la règle de revente du 03/12 (etat_jour.candidat_revente),
-    au plus revente.part_capacite × capacite_invest. None : requêtes absentes des données (anciens rejeux : plafond du 12/11) ;
-    {"inconnu": raison} : requête illisible ou annonce absente ; {"rejet": raison} : la règle refuse ; sinon {"max", "p25", "net", "n"}."""
-    import etat_jour as ej
-    if "annonces_actives" not in donnees or "prix_cases_revente" not in donnees:
-        return None
-    for k in ("annonces_actives", "prix_cases_revente"):
-        if donnees.get(k) in (None, "rejeu"):
-            return {"inconnu": f"{k} illisible"}
-    a = next((x for x in lignes_de(donnees, "annonces_actives") if x["name"] == r["name"]), None)
-    if a is None:
-        return {"inconnu": "annonce absente d'annonces_actives"}
-    o = ej.charger_offres()
-    c = ej.candidat_revente(a, o, ej.cases_revente(donnees), ej._f(a.get("est_weekly_salary")), ej._f(a.get("price_now")))
-    if c is None:
-        return {"rejet": "moins de ventes comparables que revente.min_ventes, marge < revente.marge_min, prix au-dessus du plafond "
-                         "ou salaire inconnu"}
-    x = c["max"] if cap in (None, "") else min(c["max"], float(o["revente"]["part_capacite"]) * float(cap))
-    return {"max": round(x), "p25": c["p25"], "net": c["revente_nette"], "n": c["n_case"]}
-
-
 def police_d_abord(nom, montant, police) -> bool:
     """17/11, règle 6 générale : le montant dépasse SEUIL_GROS_MONTANT et la trace de la police du jour (`police`) ne nomme pas `nom`."""
     from police import SEUIL_GROS_MONTANT
@@ -1515,46 +1482,9 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     # 7. Décisions par secteur (étape 6 du skill) : une ligne si la règle du YAML se déclenche, sinon « Garder »
     m = manque(donnees, erreurs, "gold.bv_position_summary", "Équipe (aperçu, joueurs)")
     pos = lignes_de(donnees, "gold.bv_position_summary")
-    # 5i : une page du Marché ancienne n'est plus cachée ; chaque ligne dit l'âge de la page et que le prix a pu monter.
-    marche = etat.get("Marché (enchères)") or {}
-    age_h = marche.get("age_h")
-    page = f"page du Marché de {int(float(age_h))} h : le prix a pu monter" if age_h is not None \
-        else "âge de la page du Marché inconnu : le prix a pu monter"
-    if marche.get("dernier_paris"):
-        jj_mm = f"{str(marche['dernier_paris'])[8:10]}/{str(marche['dernier_paris'])[5:7]}"
-    elif age_h is not None:
-        jj_mm = f"{maintenant - dt.timedelta(hours=float(age_h)):%d/%m}"
-    else:
-        jj_mm = None
-    dans_marche = f"dans le Marché du {jj_mm}" if jj_mm else "dans le Marché exporté"
-    MISE = "fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond"  # X4 : aucun historique des mises en base
-
-    def fin_de(r):
-        return dt.datetime.fromisoformat(str(r["ends_paris"])[:19]) if r.get("ends_paris") else None
-
-    def fin_txt(fin):
-        return f"fin {fin:%d/%m %H:%M}" if fin else "fin inconnue"
-
-    def prio_fin(fin):  # l'enchère qui finit aujourd'hui passe en tête (horizon = aujourd'hui)
-        return 1 if fin and fin.date() == jour else 2
-
-    decides = [norm(c["nom"]) for c in S.get("cibles", [])]  # déjà décidés (plafond de la décision) : pas de 2e ligne
-
     # Capacité (18/11, règle de l'utilisateur, remplace PB8) : capacite_invest (gold.finance_health) moins les enchères encore
     # ouvertes, jamais le solde.
-    cap = next((r.get("capacite_invest") for r in lignes_de(donnees, "gold.finance_health")), None)
-    ouvertes = [c for c in S.get("cibles", []) if c["fin"] is None or c["fin"] > maintenant]
-    reste_cap = float(cap) - sum(c["max"] for c in ouvertes) if cap not in (None, "") else None
-
-    def libre(r):
-        return not any(n in norm(r["name"]) for n in decides)
-
-    def pas_finie(r):  # une enchère du Marché dont la fin est passée n'est plus une action (PB9) ; fin inconnue : reste proposée
-        fin = r.get("ends_paris")
-        return not fin or dt.datetime.fromisoformat(str(fin)[:19]) > maintenant
-
-    def finance(prix):  # prix inconnu ou capacité illisible : on ne tranche pas, la cible reste proposée
-        return reste_cap is None or prix is None or float(prix) <= reste_cap
+    reste_cap = etat_jour.capacite_restante(donnees, S, maintenant)  # 09/12 : même calcul que la police du passage quotidien
 
     if m:
         ajoute(None, 3, m)
@@ -1598,55 +1528,15 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             garder.append(f"finances : seuil non atteint (résultat hebdo estimé +{montant(res)}, la réduction de charges commence sous 0)")
         solde_projete(donnees, erreurs, fh[0], ajoute)
     ligne_capacite(donnees, jour, ajoute)
-    m = manque(donnees, erreurs, "gold.bv_market_bargains", "Marché (enchères)")
-    if m:
-        ajoute(None, 2, m)
-    else:
-        bargains = lignes_de(donnees, "gold.bv_market_bargains")
-        for r in bargains:  # phase 0 (12/11) : prix de départ ≤ 1 : la marge p25 est le p25 lui-même, rien de calculable
-            if r.get("price_now") is not None and float(r["price_now"]) <= PRIX_NON_SIGNIFICATIF and pas_finie(r):
-                garder.append(f"transferts : {r['name']} ({r['position']}, PS {r['ps']}), prix de départ "
-                              f"{montant(float(r['price_now']))} : marge non calculable")
-        refus_jour = ((S or {}).get("police", "") + "\n" + (S or {}).get("refus_police", "")).lower()
-        plaf = {r["name"]: plafond_revente_0312(donnees, r, cap) for r in bargains}
-        for nom, p in plaf.items():
-            if p is not None and p.get("rejet"):
-                garder.append(f"transferts : {nom} : {p['rejet']} (règle de revente du 03/12)")
-        bonnes = [r for r in bargains
-                  if vrai(r["ref_reliable"]) and float(r["resale_margin_p25"] or 0) > 0 and int(r["ref_n"] or 0) >= 5 and libre(r)
-                  and f"ne pas acheter {str(r['name']).lower()}" not in refus_jour  # 09/12 : décision de la police du jour
-                  and not (plaf[r["name"]] or {}).get("rejet")
-                  and finance((plaf[r["name"]] or {}).get("max", r["bid_ceiling_resale"])) and pas_finie(r)
-                  and not (r.get("price_now") is not None and float(r["price_now"]) <= PRIX_NON_SIGNIFICATIF)][:3]
-        gains = {norm(a["name"]): a.get("gain_vs_my_second") for a in lignes_de(donnees, "annonces_24h")}
-        frais = age_h is not None and float(age_h) <= MARCHE_FRAIS_H
-        for r in bonnes:  # X2 : affaire ouverte, même sur une page ancienne ; X8 : « plafond de revente »
-            fin = fin_de(r)
-            prix = r.get("price_now")
-            gain = gains.get(norm(r["name"]))
-            # phase 0 (12/11) : URGENT seulement si l'achat renforce mon cinq (gain > 0) et si la page du Marché est fraîche
-            prio = prio_fin(fin) if frais and gain not in (None, "") and float(gain) > 0 else max(prio_fin(fin), 2)
-            p = plaf[r["name"]]
-            if p is not None and p.get("inconnu"):  # 09/12 : règle du 03/12 incalculable = aucun montant
-                ajoute(fin, prio, f"Enchère sur {r['name']} ({r['position']}, PS {r['ps']}) : plafond inconnu ({p['inconnu']})",
-                       f"{fin_txt(fin)} ; {page}", "gold.bv_market_bargains")
-                continue
-            plafond = p["max"] if p is not None else r["bid_ceiling_resale"]
-            if police_d_abord(r["name"], plafond, S.get("police", "")):  # règle 6 : pas de plafond avant la police
-                ajoute(fin, prio, f"Enchère sur {r['name']} ({r['position']}, PS {r['ps']}) : police d'abord : "
-                                  "python pipelines/dossier.py basketvibe achat", f"{fin_txt(fin)} ; {page}", "gold.bv_market_bargains")
-                continue
-            regle = (f"règle du 03/12 : p25 des {p['n']} ventes comparables {montant(p['p25'])}, revente nette {montant(p['net'])}, "
-                     f"/ 1,25, au plus 25 % de la capacité" if p is not None else "plafond de revente (95 % du p25)")
-            ajoute(fin, prio, f"Enchère maximale {montant(plafond)} sur {r['name']} ({r['position']}, PS {r['ps']})",
-                   regle + " ; prix à l'export " + (montant(prix) if prix is not None else "inconnu")
-                   + f" ; {fin_txt(fin)} ; marge de revente p25 {montant(r['resale_margin_p25'])} ; {page} ; {MISE}",
-                   "gold.bv_market_bargains")
-        if not bonnes:
-            garder.append("transferts : " + conclusion_vide(
-                f"aucune affaire fiable ouverte {dans_marche} qui tienne dans capacite_invest moins les enchères encore ouvertes (capacité restante"
-                + (f" : {montant(reste_cap)}" if reste_cap is not None else " illisible") + ")",
-                donnees, "Marché (enchères)", maintenant).replace("inconnu :", "affaires fiables inconnues :", 1))
+    # 09/12 (utilisateur, « un seul calcul du prix d'achat, lu partout ») : l'ancien bloc des affaires (gold.bv_market_bargains,
+    # plafond de revente du 12/11, repli de plafond_revente_0312) est supprimé. Décision et plafond de chaque annonce :
+    # etat_jour.decisions_achat, lue aussi par le détail (table « Qui acheter ») et la police du passage quotidien.
+    achats = etat_jour.decisions_achat(donnees, reste_cap, S or {}, maintenant)
+    capa = f"(capacité restante : {montant(reste_cap)})" if reste_cap is not None else "(capacité restante illisible)"
+    if achats["inconnu"]:
+        garder.append(f"transferts : {achats['inconnu']} {capa}")
+    elif not any(d["decision"] == "acheter" for d in achats["decisions"].values()):
+        garder.append(f"transferts : aucun achat selon les règles du jour (jeunes, revente du 03/12, amélioration ≤ 25 % de la capacité) {capa}")
     m = manque(donnees, erreurs, "gold.bv_personnel_status", "Personnel")
     pers = lignes_de(donnees, "gold.bv_personnel_status")
     if m:
@@ -1665,7 +1555,8 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
                       if l["action"] and str(l["id"]).startswith(("amélioration-", "revente-", "offres-priorite"))]
     except Exception as e:  # noqa: BLE001 - jamais de silence : la lecture en échec est dite
         infos.append(f"Transferts du jour illisibles ({type(e).__name__} : {str(e)[:120]})")
-    return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts}
+    return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts,
+            "achats": achats}
 
 
 def rendre(res, jour, erreurs=None):
