@@ -3126,9 +3126,11 @@ conseils:
     joueur: Delgado
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-09'
+  detail:
+  - 'focus saisi sur Delgado = intense (attendu = intense) : oui'
+  - 'Delgado : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = −11,7 (attendu < 0) : oui'
   source: fiche_ligue
 - id: C-190
   date: '2026-12-05'
@@ -3150,9 +3152,11 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-09'
+  detail:
+  - 'marge Q2 = −3 (attendu ≥ −3) : oui'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-191
   date: '2026-12-05'
@@ -3174,9 +3178,11 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bernard
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-09'
+  detail:
+  - 'marge Q3 = 3 (attendu ≥ −3) : oui'
+  - 'Bernard min saisies et jouées = 12 (attendu = 12) : oui'
   source: fiche_ligue
 - id: C-192
   date: '2026-12-09'
