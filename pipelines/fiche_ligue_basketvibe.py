@@ -298,6 +298,21 @@ def generer(donnees: dict, cfg: dict) -> tuple:
     return 0, rendre(donnees, cfg, cinq, ref, jeunes)
 
 
+def verifs_ecrans(cinq, qs, adv, foc, F, zone_neutre="Middle") -> list:
+    """Trois lignes « - [ ] » du bloc « Après sauvegarde, vérifie » (utilisateur, 09/12) : meneur (PG) de chaque quart, cible de
+    l'Intense, zones différentes de Middle. Fonction pure, générée depuis les tableaux de la fiche."""
+    intense = [a for a in adv if foc[a["nom"]][0] >= 4]
+    hors = [a for a in adv if foc[a["nom"]][1] != zone_neutre]
+    zn = f"{zone_neutre} ({F['zones_ecran'][zone_neutre]})"
+    return ["- [ ] Meneur (PG) : " + ", ".join(f"{q} {cinq[q]['PG']}" for q in qs),
+            ("- [ ] Intense (4) : " + ", ".join(f"{a['nom']} ({a['poste']})" for a in intense)
+             + (" seul" if len(intense) == 1 else "") + " ; Normal (3) pour les autres") if intense
+            else "- [ ] Intense : aucun ; Normal (3) pour tous",
+            ("- [ ] Zones autres que Middle : " + ", ".join(f"{a['nom']} {foc[a['nom']][1]} ({F['zones_ecran'][foc[a['nom']][1]]})"
+                                                           for a in hors) + f" ; {zn} pour les autres") if hors
+            else f"- [ ] Zones : {zn} pour tous"]
+
+
 def annexe_jeunes(donnees, cfg, cinq, ref, jeunes) -> list:
     """Lignes de l'annexe : règle des jeunes, minutes, bonus attendu, fit perdu par quart (avant = référence, après = retenu)."""
     F, J = cfg["fiche"], cfg["fiche"]["jeunes_ligue"]
@@ -312,9 +327,16 @@ def annexe_jeunes(donnees, cfg, cinq, ref, jeunes) -> list:
     L += [f"- Règle (décision de l'utilisateur du 03/12) : un jeune entre en {' ou '.join(J['quarts'])} seulement, "
           f"{J['max_par_quart']} au plus par quart, si la perte de fit du quart ≤ {str(J['perte_fit_max']).replace('.', ',')} "
           "par rapport à la meilleure composition ; Q1, Q4 et prolongation : à fit égal seulement."]
+    c = lambda x: str(round(float(x), 1)).replace(".", ",")  # noqa: E731
+    # 09/12 : la référence est la meilleure composition sur Q1-Q4 ; avec les jeunes, Q2 et Q3 peuvent s'échanger des joueurs, donc
+    # un quart peut gagner du fit (fiche BC Gelrode : Q2 perdu 1,0, Q3 gagné 1,0, total 0,0) : perte signée et total des quarts.
     for q, x in jeunes.items():
-        L.append(f"- {q} : {', '.join(x['jeunes']) or 'aucun jeune'} — fit {str(x['fit']).replace('.', ',')} contre "
-                 f"{str(x['ref']).replace('.', ',')} au meilleur, perdu {str(x['perte']).replace('.', ',')}.")
+        L.append(f"- {q} : {', '.join(x['jeunes']) or 'aucun jeune'} — fit {c(x['fit'])} contre {c(x['ref'])} dans la référence, "
+                 + (f"perdu {c(x['perte'])}." if x["perte"] > 0 else f"gagné {c(-x['perte'])}." if x["perte"] < 0 else "perte 0,0."))
+    if len(jeunes) > 1:
+        tf, tr = sum(x["fit"] for x in jeunes.values()), sum(x["ref"] for x in jeunes.values())
+        L.append(f"- {' + '.join(jeunes)} : fit {c(tf)} contre {c(tr)} dans la référence, perte {c(abs(tr - tf)) if round(tr - tf, 1) else '0,0'}"
+                 + (" (gain)" if round(tr - tf, 1) < 0 else "") + " ; un quart peut gagner quand des joueurs changent de quart.")
     L += [f"- Minutes de jeunes (Q1-Q4) : {apres} (meilleur fit seul : {avant}) ; bonus attendu {bonus:,} ".replace(",", " ")
           + f"({F['bonus_jeune_par_minute']} par minute de ligue, M§10.1.3 ; plafond {J['plafond_minutes_semaine']} min "
           "par semaine de ligue, minutes des autres matchs de la semaine non comptées : inconnues) ; expérience plus vite jusqu'à "
@@ -373,11 +395,9 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           f"- [ ] Min : {fa._minutes_groupees(mins)}",
           ("- [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau" if RG and RG.get("role") else
            f"- [ ] Off. focus, Tir et Agress. joueur par joueur comme le tableau ; Rôle {e2['role']} pour les {n}" if RG else
-           f"- [ ] Off. focus {e2['off_focus']}, Rôle {e2['role']}, Tir {e2['tir']}, Agress. {e2['agress']} pour les {n}"),
-          f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
-          "- [ ] Adversaires : " + (f"Intense (4) sur {intense[0]} seul, Normal (3) pour les autres" if intense else "Normal (3) pour tous")
-          + (f", zone {next(iter({z for _, z in foc.values()}))} pour tous" if len({z for _, z in foc.values()}) == 1
-             else ", zone joueur par joueur comme le tableau"),
+           f"- [ ] Off. focus {e2['off_focus']}, Rôle {e2['role']}, Tir {e2['tir']}, Agress. {e2['agress']} pour les {n}")
+          + f" ; aucun joueur à plus de {R['minutes_max']['valeur']} min, 5 joueurs différents par quart",
+          *verifs_ecrans(cinq, quarts + [prol], adv, foc, F),  # 09/12 (utilisateur) : meneur, Intense, zones hors Middle
           "## À exporter ensuite",
           f"La page du match {m['opponent']} ({d:%d/%m}) une fois sauvegardé, avant {verrou:%H:%M} ; après le match, la page du match.",
           "---", "## Annexe — pourquoi", "",
