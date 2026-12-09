@@ -68,7 +68,10 @@ def test_anticipation_plan_b_applique_si_neutralise_plus():
     L, plan_b = _ant((-9.0, -3.0))
     t = "\n".join(L)
     assert "Anticipation" in L[0] and "avant le match" in L[1] and "(déduit)" in t
-    assert "−8,8" in t or "-8,8" in t
+    # étude du Match Engine du 09/12 (docs/etudes/2026-12-09-match-engine.md) : −9,79 [−13,53 ; −6,20], 13 joueurs-matchs, 10 matchs
+    assert "Perte possible si Intense : -9,8 pts/36 [-13,5 ; -6,2] (13 joueurs-matchs, 10 matchs)" in t, t
+    assert "2026-12-09-match-engine.md" in t and "-8,8 pts/36" not in t  # l'ancienne valeur ne sert plus d'estimation
+    assert "si Intense, ≈ 17,2 pts/36 [13,5 ; 20,8]" in t, t  # 27,0 − 9,79 ; 27,0 − 13,53 ; 27,0 − 6,20
     assert "Bonnet (Off. focus 5, 27,0 pts/36" in t and "Lefebvre (Off. focus 3, 23,4" not in t  # 23,4 < 24 et pas Primary
     assert "volume repris par Lefebvre" in t, t
     assert plan_b == {"Bonnet": 4, "Lefebvre": 4}, plan_b
