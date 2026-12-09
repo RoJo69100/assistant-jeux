@@ -131,6 +131,34 @@ def alerte_police(decisions, police: str):
             + f", seuil {f(seuil)} — aucune action avant `python -I pipelines/dossier.py basketvibe achat` (ou `vente`) puis l'agent police")
 
 
+JEUNES_MAX = 8
+TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
+
+
+def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
+    """09/12 (règle du 04/12 : une place par jeune, avec son plafond) : au plus `n` lignes ; au-delà, les ignorés restants sont
+    regroupés en une ligne « Autres jeunes ignorés : Nom (raison, plafond X) ; … » (le plan du 09/12 coupait à 8 et perdait
+    Aguinaldo, Gajić, Brambilla)."""
+    lignes = list(lignes)
+    if len(lignes) <= n:
+        return [f"- {t}" for t in lignes]
+    garder = [t for t in lignes if " : ignorer — " not in t]
+    ignores = [t for t in lignes if " : ignorer — " in t]
+    seuls = ignores[:max(0, n - 1 - len(garder))]
+    reste = ignores[len(seuls):]
+    courts = []
+    for t in reste:
+        m = TROP_TOT.match(t)
+        if m is None:
+            courts.append(t.split(" : ignorer — ")[0])
+            continue
+        raison = m.group(2).replace("trop tôt, test à partir de ", "trop tôt, dès ")
+        if m.group(3) is None and " ; " in raison:  # prospect d'académie : la dernière clause dit le test (« test : decent »)
+            raison = raison.rsplit(" ; ", 1)[1]
+        courts.append(f"{m.group(1)} ({raison}" + (f", {m.group(3)})" if m.group(3) else ")"))
+    return [f"- {t}" for t in garder + seuls] + [f"- Autres jeunes ignorés ({len(reste)}) : " + " ; ".join(courts)]
+
+
 def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), police=None) -> str:
     import liens
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
@@ -150,12 +178,13 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
         L += [rouge, ""]
     L.append("Décisions :")
     for limite, _, action, det, _src in sorted(decisions, key=lambda a: (a[0] is None, a[0] or dt.datetime.max, a[1]))[:10]:
-        L.append(f"- {limite:%H:%M} {action}" if limite else f"- {action}")
+        # 09/12 : une échéance d'un autre jour est datée (Gentile « 12:51 » finissait le 10/12)
+        quand = (f"{limite:%H:%M}" if limite.date() == jour else f"{limite:%d/%m %H:%M}") if limite else None
+        L.append(f"- {quand} {action}" if quand else f"- {action}")
     if not decisions:
         L.append("- aucune")
     textes = " ".join(a[2] for a in decisions)
-    for t in [t for t in lignes_jeunes if t.split(" (")[0] not in textes][:8]:
-        L.append(f"- {t}")
+    L += lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
     L.append("")
     try:
         import que_faire_blocs as qfb

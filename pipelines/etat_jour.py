@@ -1511,12 +1511,13 @@ def verdict_entrainement(fichier):
 MANQUE_SIGNATURE = ("ignorer (PS au poste non mesurable : exporte l'Équipe et la page Académie)")  # jamais « à juger »
 
 
-def _tests_academie(donnees):
+def _tests_academie(donnees, declares=None):
     """(n, verdicts, capture) : n = prospects du rapport encore au verdict « tester » (None si une taille ou un poste manque) ;
     verdicts des prospects testés, lus sur la dernière capture de la page Académie (requête « tests_academie », max(captured_at)) :
     règle de signature de l'utilisateur du 17/11 (potentiel énorme, meilleures caractéristiques du poste, bonne taille).
     Potentiel autre que high : ignorer. High et taille juste : la mesure des compétences au poste manque, elle est nommée."""
     import aujourdhui as auj
+    declares = declares or {}  # 09/12 : « test académie : <nom> = … » des registres (aujourdhui.tests_declares_depuis)
     pros = _rows(donnees, "prospects")
     if not pros or any(p.get("position") not in auj.PLAGE_TAILLE or p.get("height_cm") in (None, "") for p in pros):
         return None, [], None
@@ -1533,6 +1534,8 @@ def _tests_academie(donnees):
         return 0, [{"nom": p["name"], "poste": p["position"], "potentiel": "", "verdict": "signé"} for p in signes], capture
     for p in pros:
         t = tests.get(str(p["slot"]))
+        if t is None and declares.get(str(p.get("name")).lower()):
+            t = {"potentiel": declares[str(p["name"]).lower()], "brackets": None}
         f = auj.ps_fourchette_test(auj._json(t.get("brackets")), p["position"], poids) if t else None
         verdict = auj.verdict_prospect(dict(p, test_potentiel=t["potentiel"] if t else None,
                                             ps_test_bas=f[0] if f else None, ps_test_haut=f[1] if f else None), postes.get(p["position"]))[0]
@@ -1596,7 +1599,7 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
         for q in occurrences(c["quand"], maintenant):
             ev = {"type": t, "id": f"{t}-{q:%Y-%m-%d}", "quand": q, "maj_at": None}
             if t == "academie":
-                n, verdicts, capture = _tests_academie(donnees)
+                n, verdicts, capture = _tests_academie(donnees, __import__("aujourdhui").tests_declares_depuis(jour, base))
                 ev.update(rapport_at=rapport, decide=_cle(S, "academie", q.date()) or any(v["verdict"] == "signé" for v in verdicts),
                           tests=n, verdicts=verdicts, capture=capture,
                           fiche=fiche_academie(base, rapport))
