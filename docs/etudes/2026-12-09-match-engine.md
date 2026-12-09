@@ -57,15 +57,24 @@ Pentes univariées : deux points → pts/36 arrières +2,04 [+1,16 ; +3,00] (02/
 | Lock | les deux | 3 / 3 | indéterminé | −16,29 pts/36, −12,36 part ; pas d'intervalle | indéterminé : n trop petit (< 8 matchs), inchangé |
 
 ### E1 — agressivité défensive (amicaux vérifiés)
-Pas relancé : le mode `e1` demande la liste des amicaux vérifiés du registre (`expérience=E1:…`), qui n'a pas été relue dans ce
-passage. Statut du 02/12 inchangé : indéterminé, n trop petit.
+Relancé le 09/12 (2e passage). Registre relu : lignes `[expérience=E1:…]` des `outputs/basketvibe/fait-*.md` sur main et sur
+`claude/passage-quotidien` : 14/11 et 18/11 (A), 20/11 (B), aucune nouvelle ligne depuis le 02/12.
+`python -I pipelines/etudes/match_engine_2026_12_09.py e1 <cache> 2026-11-14,2026-11-18 2026-11-20` (1 requête, `gold.bv_amical_reglage`).
+
+| niveau | amicaux vérifiés 02/12 | amicaux vérifiés 09/12 | groupe | estimé / IC | comparaison |
+|---|---|---|---|---|---|
+| A (cran 2) | 2 (14/11, 18/11) | 2 (14/11, 18/11), réglage conforme | v5 amical | — | confirmé (indéterminé : n trop petit, < 8 matchs) |
+| B (cran 4) | 1 (20/11) | 1 (20/11), réglage conforme | v5 amical | — | confirmé (indéterminé : n trop petit) |
+
+Aucun amical E1 joué depuis le 20/11 : l'expérience n'avance plus (requis selon la carte citée le 18/11 : 24, 12 par niveau).
 
 ## Infirmé
 Aucune ligne : toutes les associations du 02/12 gardent leur signe et leur intervalle hors de 0, et les lignes indéterminées le restent.
 
 ## Ce qui change pour les fiches
-- L'effet d'un Intense dans la section « Anticipation » (`fiche_ligue.anticipation.effet_intense`) reste à −8,8 [−13,4 ; −4,6]
-  (02/12). La valeur du 09/12 est −9,8 [−13,5 ; −6,2] (13 joueurs-matchs, 10 matchs) ; la mise à jour du YAML est à décider.
+- L'effet d'un Intense dans la section « Anticipation » (`fiche_ligue.anticipation.effet_intense`) vaut depuis le 09/12 la valeur
+  de cette étude : −9,79 [−13,53 ; −6,20] (13 joueurs-matchs, 10 matchs), décision de l'utilisateur du 09/12 ; la fiche de
+  BC Gelrode du 09/12 garde −8,8 (non régénérée).
 
 ## Sources (exécutées le 09/12, une requête à la fois)
 - `python -I pipelines/etudes/match_engine_2026_12_09.py perimetre <cache>` (46 requêtes) ; `… c <cache> 2000 20261116` (1) ; `… b <cache> 2000 20261116` (1) ; `… a <cache> 2000 20261116` (1).
