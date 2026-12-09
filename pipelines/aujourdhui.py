@@ -1104,6 +1104,16 @@ def vendre_remplacable(donnees, ajoute, police=""):
           if r.get("gap") is not None and r.get("weekly_salary") is not None and not vrai(r.get("on_transfer_list"))
           and float(r["gap"]) <= tol and f"ne pas vendre {str(r['name']).lower()}" not in police.lower()
           and int(r["available_players"]) - (1 if vrai(r.get("available")) else 0) >= DISPONIBLES_APRES_VENTE]
+    # 09/12 : règle 14 (19/11) appliquée ici aussi : un 16-18 ans n'est vendu que si son test du marché est Low ou Decent
+    # (Bourdon, 16 ans, Solid à 3 étoiles, proposé à la vente le 09/12) ; âge lu dans la requête « vendre », inconnu = règle non appliquée
+    o = etat_jour.charger_offres()
+    ages = {str(v["player_id"]): v.get("age") for v in lignes_de(donnees, "vendre") if v.get("player_id")}
+    tests = {str(t["player_id"]): etat_jour.potentiel_marche(t) for t in lignes_de(donnees, "tests_marche") if t.get("player_id")}
+    def jeune_protege(r):
+        a = ages.get(str(r["player_id"])) if r.get("player_id") else None
+        return a not in (None, "") and int(o["jeune_age_min"]) <= int(float(a)) <= int(o["jeune_age_max"]) \
+            and tests.get(str(r.get("player_id"))) not in ("low", "decent")
+    ok = [r for r in ok if not jeune_protege(r)]
     if not ok:
         return
     r = max(ok, key=lambda r: float(r["weekly_salary"]))

@@ -49,6 +49,21 @@ def test_sans_police_meme_contenu():
     assert len(A) == 1 and "remplaçant Thibault Bonnet au poste SG" in A[0][2] and "économie 23 174 par semaine" in A[0][2], A
 
 
+def _jeune(tests):
+    d = donnees()
+    d["vendre"] = (VEN, [["b1", "Étienne Bourdon", "SF", 16, 53.0, 23174, "SG", 1, 30, False]])
+    d["tests_marche"] = (["player_id", "potentiel", "etoiles"], tests)
+    return d
+
+
+def test_regle_14_jeune_solid_ou_sans_test_jamais_vendu():
+    """Base réelle du 09/12 18:43 : « Vendre Étienne Bourdon » (16 ans, test potential_bucket decent à 3 étoiles = Solid à l'écran).
+    Règle 14 (19/11) : un 16-18 ans n'est vendu que si son test est Low ou Decent ; Solid se mise (règle du 09/12), il ne se vend pas."""
+    assert ligne_vente(_jeune([["b1", "decent", "3"]])) == [], "Solid vendu"
+    assert ligne_vente(_jeune([])) == [], "jeune sans test vendu"
+    assert len(ligne_vente(_jeune([["b1", "decent", "2"]]))) == 1, "Fair (decent, 2 étoiles) : vente possible"
+
+
 def test_joue_ce_soir_dans_le_plan_court():
     A = ligne_vente(donnees())
     fiches = [(dt.datetime(2026, 12, 9, 20, 0), FICHE_LIGUE), (dt.datetime(2026, 12, 10, 8, 0), FICHE_AMICAL)]
