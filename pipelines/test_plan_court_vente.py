@@ -1,0 +1,80 @@
+"""Vente « remplaçable » dans le plan court (09/12, consigne de l'utilisateur ; règle aujourdhui.vendre_remplacable inchangée) :
+la ligne donne le remplaçant au poste, l'économie par semaine, et « joue ce soir (fiche) » quand le joueur est dans une fiche des 24 h.
+Le 09/12, « Vendre Étienne Bourdon : police d'abord » ne disait ni Bonnet (remplaçant SG, écart 0,6 ≤ 1,0), ni 23 174 par semaine,
+ni qu'il joue 36 min ce soir contre BC Gelrode (fiche du 09/12). Données figées.
+
+  python -I pipelines/test_plan_court_vente.py
+"""
+import datetime as dt
+import sys
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import aujourdhui as auj  # noqa: E402
+import plan_court as pc  # noqa: E402
+
+JOUR, MAINTENANT = dt.date(2026, 12, 9), dt.datetime(2026, 12, 9, 15, 20)
+REM = ["player_id", "name", "best_slot", "fit_best", "replacement_name", "replacement_fit", "gap", "weekly_salary", "on_transfer_list",
+       "available", "available_players"]
+VEN = ["player_id", "name", "position", "age", "ps", "salary", "best_slot", "rank_in_slot", "league_min_last4", "on_transfer_list"]
+FICHE_LIGUE = "- [ ] Min : Richard, Bourdon, Lefebvre, Legrand, Bernard, Fournier 36 ; Boyer 24 ; Baron, Bonnet, Leclerc, Gimenez 0\n"
+FICHE_AMICAL = "- [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0\n"
+
+
+def donnees(prix_case=400000):
+    return {"tolerance_vente": (["value"], [[1.0]]),
+            "gold.bv_sell_replacement": (REM, [["b1", "Étienne Bourdon", "SG", 53.0, "Thibault Bonnet", 52.4, 0.6, 23174, False, True, 11]]),
+            "vendre": (VEN, [["b1", "Étienne Bourdon", "SG", 24, 53.0, 23174, "SG", 1, 30, False]]),
+            "prix_cases": (["ps_band", "age_band", "n", "p25", "median", "p75", "last_sale"], [[50, "22-25", 9, 300000, prix_case, 500000, "2026-12-01"]])}
+
+
+def ligne_vente(d, police=""):
+    A = []
+    auj.vendre_remplacable(d, lambda *a: A.append(a), police)
+    return A
+
+
+def test_police_d_abord_dit_remplacant_et_economie():
+    A = ligne_vente(donnees())
+    assert len(A) == 1 and "police d'abord" in A[0][2], A
+    assert "remplaçant Thibault Bonnet au poste SG" in A[0][2] and "économie 23 174 par semaine" in A[0][2], A
+
+
+def test_sans_police_meme_contenu():
+    A = ligne_vente(donnees(prix_case=100000))
+    assert len(A) == 1 and "remplaçant Thibault Bonnet au poste SG" in A[0][2] and "économie 23 174 par semaine" in A[0][2], A
+
+
+def test_joue_ce_soir_dans_le_plan_court():
+    A = ligne_vente(donnees())
+    fiches = [(dt.datetime(2026, 12, 9, 20, 0), FICHE_LIGUE), (dt.datetime(2026, 12, 10, 8, 0), FICHE_AMICAL)]
+    t = pc.construire({"actions": A}, {}, JOUR, MAINTENANT, police="", fiches=fiches)
+    l = next(x for x in t.splitlines() if "Vendre Étienne Bourdon" in x)
+    assert "joue ce soir (fiche)" in l and "Thibault Bonnet" in l and "23 174" in l, l
+
+
+def test_joue_demain_matin_date():
+    fiches = [(dt.datetime(2026, 12, 10, 8, 0), FICHE_AMICAL)]
+    assert pc.joue_dans_fiche("Étienne Bourdon", fiches, JOUR) == "joue le 10/12 08:00 (fiche)"
+
+
+def test_hors_fiche_ou_zero_minute():
+    assert pc.joue_dans_fiche("Thibault Bonnet", [(dt.datetime(2026, 12, 9, 20, 0), FICHE_LIGUE)], JOUR) is None
+    A = ligne_vente(donnees())
+    t = pc.construire({"actions": A}, {}, JOUR, MAINTENANT, police="", fiches=[])
+    assert "joue" not in next(x for x in t.splitlines() if "Vendre Étienne Bourdon" in x)
+
+
+if __name__ == "__main__":
+    n = 0
+    for nom, f in list(globals().items()):
+        if nom.startswith("test_") and callable(f):
+            try:
+                f()
+                print("OK ", nom)
+            except (AssertionError, AttributeError, TypeError, StopIteration) as e:
+                n += 1
+                print("ÉCHEC", nom, type(e).__name__, str(e)[:600])
+    print(f"{n} échec(s)")
+    sys.exit(1 if n else 0)

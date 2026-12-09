@@ -1111,11 +1111,14 @@ def vendre_remplacable(donnees, ajoute, police=""):
     if not ok:
         return
     r = max(ok, key=lambda r: float(r["weekly_salary"]))
+    fr = lambda x: str(round(float(x), 1)).replace(".", ",")
     if police_d_abord(r["name"], prix_attendu(donnees, r["name"]), police):  # règle 6 : aucune action avant la police
-        ajoute(None, 2, f"Vendre {r['name']} : police d'abord : python pipelines/dossier.py basketvibe vente", "",
+        # 09/12 (utilisateur) : la ligne dit aussi le remplaçant, l'écart contre la tolérance et l'économie par semaine
+        ajoute(None, 2, f"Vendre {r['name']} : police d'abord : python pipelines/dossier.py basketvibe vente ; remplaçant "
+                        f"{r['replacement_name']} au poste {r['best_slot']}, écart {fr(r['gap'])} (tolérance {fr(tol)}), "
+                        f"économie {montant(r['weekly_salary'])} par semaine", "",
                "gold.bv_sell_replacement, gold.bv_price_ref_ps")
         return
-    fr = lambda x: str(round(float(x), 1)).replace(".", ",")
     ajoute(None, 2, f"Vendre {r['name']} : économie {montant(r['weekly_salary'])} par semaine, remplaçant {r['replacement_name']} "
                     f"au poste {r['best_slot']}, écart {fr(r['gap'])}",
            f"force au poste {fr(r['fit_best'])} contre {fr(r['replacement_fit'])}, tolérance {fr(tol)} "
