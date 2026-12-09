@@ -6,7 +6,9 @@ docs/attentes/jeux/basketvibe.yaml, bloc fiche_ligue.reglages. Fonctions pures, 
    Effets [M§6.3, skill basketvibe-tactique 03] : +14 en duel, fatigue ×1,65, blessure ×2.
 2. Off. focus : dans chaque quart Q1-Q4, Primary pour le meilleur marqueur (pts/36 de la saison de ligue) des cinq, Low pour le plus
    faible ; un joueur à la fois Primary et Low dans deux quarts = Normal ; moins de min_minutes en ligue = inconnu = Normal.
-3. Tir : écart compétence Trois points − Deux points (silver.bv_player_daily) → 1 (2 pts) à 5 (3 pts), seuils fixés par Claude.
+3. Tir : écart compétence Trois points − Deux points (silver.bv_player_daily) → 1 (2 pts) à 5 (3 pts), seuils fixés par Claude ;
+   09/12 : PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points (rétro 05/12 point 6, skill 07).
+3b. Rôle (09/12) : passeur (1) pour le PG de la composition à la Passe la plus haute, scoreur (5) pour le Primary, sinon 3.
 4. Zone par adversaire : part de tirs à 3 (fg3a / fga, saison officielle) comparée aux points de bascule calculés depuis les effets
    de la zone [M§6.6.2, skill 04] : Perimeter (3P% −d, 2P% +o), Rim (2P% −d, 3P% +o), Middle neutre.
 """
@@ -52,13 +54,46 @@ def tir(j: dict, R: dict) -> int:
     if j.get("trois") is None or j.get("deux") is None:
         return t["neutre"]
     e = float(j["trois"]) - float(j["deux"])
+    v = t["neutre"]
     for seuil, val in t["paliers_haut"]:
         if e >= float(seuil):
-            return int(val)
-    for seuil, val in t["paliers_bas"]:
-        if e <= float(seuil):
-            return int(val)
-    return t["neutre"]
+            v = int(val)
+            break
+    else:
+        for seuil, val in t["paliers_bas"]:
+            if e <= float(seuil):
+                v = int(val)
+                break
+    return min(v, plafond_tir(j, R))
+
+
+def plafond_tir(j: dict, R: dict) -> int:
+    """09/12 (rétro 05/12 point 6) : PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points [M§7.1, skill 07] ; sinon 5."""
+    p = R["tir"].get("plafond_interieurs")
+    if not p or j.get("poste") not in p["postes"]:
+        return 5
+    if j.get("deux") is not None and j.get("trois") is not None and float(j["deux"]) >= float(j["trois"]):
+        return int(p["max_si_deux_ge_trois"])
+    return int(p["max"])
+
+
+def role(joueurs: list, cinq: dict, quarts: list, off: dict, R: dict) -> dict:
+    """{nom: valeur écran du Rôle} (09/12, rétro 05/12 point 6) : passeur (1) pour le joueur placé PG dans la composition Q1-Q4
+    à la Passe la plus haute (Passe inconnue : aucun passeur) ; scoreur (5) pour le joueur Primary (Off. focus = primary) ;
+    les deux à la fois = neutre ; les autres neutre (3). `off` = sortie de off_focus()."""
+    r = R.get("role")
+    if not r:
+        return {j["nom"]: 3 for j in joueurs}
+    par_nom = {j["nom"]: j for j in joueurs}
+    pg = {cinq[q].get("PG") for q in quarts} - {None}
+    connus = [n for n in pg if (par_nom.get(n) or {}).get("passe") is not None]
+    passeur = max(connus, key=lambda n: (float(par_nom[n]["passe"]), n)) if connus else None
+    res = {}
+    for j in joueurs:
+        n = j["nom"]
+        prim = off.get(n) == R["off_focus"]["primary"]
+        res[n] = r["neutre"] if (prim and n == passeur) else r["scoreur"] if prim else r["passeur"] if n == passeur else r["neutre"]
+    return res
 
 
 def bascules(Z: dict) -> tuple:

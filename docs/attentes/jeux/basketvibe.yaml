@@ -383,7 +383,7 @@ fiche_ligue:
   # → valeur neutre 3 partout, signalée dans l'annexe.
   ecran2_neutre: { off_focus: 3, role: 3, tir: 3, agress: 3 }
   # 05/12 (utilisateur, « ok » de 00:07 sur les quatre réponses par défaut) : écran 2 et zones réglés joueur par joueur
-  # (pipelines/reglages_ligue_basketvibe.py) ; le Rôle reste neutre (aucune règle approuvée).
+  # (pipelines/reglages_ligue_basketvibe.py) ; 09/12 : Rôle réglé (reglages.role), Tir des PF et C plafonné (reglages.tir).
   reglages:
     agress:     # agressive si fatigue estimée au coup d'envoi ≤ fatigue_max, sinon équilibrée ; écran = cran + 1
       fatigue_max: 15
@@ -401,7 +401,15 @@ fiche_ligue:
       paliers_haut: [[10, 5], [5, 4]]
       paliers_bas: [[-10, 1], [-5, 2]]
       source: "utilisateur 05/12 (compétence à 3 points contre compétence à 2 points) ; écran 1 = 2 pts, 5 = 3 pts [M§6.3]"
-    zone:       # par adversaire, part de tirs à 3 (fg3a / fga) de sa saison officielle ; bascules calculées par le code
+      # 09/12 (rétro du 05/12, point 6 ; consigne de l'utilisateur du 09/12) : un tir à 2 au cercle utilise Deux points, Athlétisme,
+      # taille et poids ; attaque principale PF = Deux points, C = Deux points + Rebond [M§7.1, skill basketvibe-tactique 07]
+      plafond_interieurs: { postes: [PF, C], max: 3, max_si_deux_ge_trois: 2 }
+    role:       # 09/12 (rétro du 05/12, point 6 ; consigne de l'utilisateur du 09/12) ; écran 1 = passeur, 5 = scoreur [M§6.3, skill 03]
+      neutre: 3
+      passeur: 1                # le PG de la composition (Q1-Q4) à la Passe la plus haute ; Passe + Dribble = passes décisives [M§7.1]
+      scoreur: 5                # le joueur Primary (Off. focus 5) ; à la fois passeur et Primary = neutre
+      source: "utilisateur 09/12 (rétro 05/12 point 6) ; Passe ou tir : 5 crans, de passeur à scoreur [M§6.3] ; PG : Dribble + Passe [M§7.1]"
+    zone:      # par adversaire, part de tirs à 3 (fg3a / fga) de sa saison officielle ; bascules calculées par le code
       effet_defendu: 0.03
       effet_ouvert: 0.05
       fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs dans la saison = Middle
