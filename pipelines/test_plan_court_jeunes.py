@@ -45,6 +45,12 @@ def test_chaque_jeune_a_sa_place_avec_son_plafond():
             assert plafond in ligne.split(nom, 1)[1][:120], (nom, plafond, ligne)
 
 
+def test_prospect_academie_garde_sa_raison():
+    t = plan(jeunes=[j for j in JEUNES if "Aubert" not in j] + ["Édouard Aubert (PG, 17 ans) : ignorer — taille 183 cm (plage du poste 172-191) ; test : decent"])
+    ligne = next(l for l in t.splitlines() if "Édouard Aubert" in l)
+    assert "test : decent" in ligne.split("Édouard Aubert", 1)[1][:120], ligne
+
+
 def test_plan_court_reste_court():
     assert len(plan().splitlines()) <= pc.LIGNES_MAX
 

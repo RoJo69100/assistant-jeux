@@ -132,7 +132,7 @@ def alerte_police(decisions, police: str):
 
 
 JEUNES_MAX = 8
-TROP_TOT = re.compile(r"^(.+?) \(\d+ ans\) : ignorer — (.+?), (plafond .+?)(?: \(.+\))?$")
+TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
 
 
 def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
@@ -153,7 +153,9 @@ def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
             courts.append(t.split(" : ignorer — ")[0])
             continue
         raison = m.group(2).replace("trop tôt, test à partir de ", "trop tôt, dès ")
-        courts.append(f"{m.group(1)} ({raison}, {m.group(3)})")
+        if m.group(3) is None and " ; " in raison:  # prospect d'académie : la dernière clause dit le test (« test : decent »)
+            raison = raison.rsplit(" ; ", 1)[1]
+        courts.append(f"{m.group(1)} ({raison}" + (f", {m.group(3)})" if m.group(3) else ")"))
     return [f"- {t}" for t in garder + seuls] + [f"- Autres jeunes ignorés ({len(reste)}) : " + " ; ".join(courts)]
 
 
