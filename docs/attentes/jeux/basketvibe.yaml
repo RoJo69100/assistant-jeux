@@ -415,6 +415,19 @@ fiche_ligue:
       fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs dans la saison = Middle
       neutre: Middle
       source: "utilisateur 05/12 ; Perimeter : 3P% −3, 2P% +5 ; Rim : 2P% −3, 3P% +5 ; Middle = aucun décalage [M§6.6.2, skill basketvibe-tactique 04]"
+  # 09/12 (consigne de l'utilisateur) : section « Anticipation » de la fiche — focus adverse DÉDUIT (aucune page ne l'enregistre),
+  # pipelines/neutralisation_basketvibe.py ; seuils min_match, min_saison, derniers_matchs fixés par Claude le 09/12.
+  anticipation:
+    off_focus: 5                # joueurs visés : Off. focus 5 (Primary) dans la fiche…
+    pts36_min: 24               # … ou pts/36 de ligue ≥ 24 (consigne de l'utilisateur du 09/12)
+    min_match: 12               # le meilleur marqueur d'en face doit avoir joué ≥ 12 min dans le match
+    min_saison: 60              # et ≥ 60 min de ligue hors ce match (même seuil que reglages.off_focus.min_minutes)
+    derniers_matchs: 15         # matchs de l'adversaire retenus (les plus récents)
+    tirages: 2000
+    graine: 20261116            # même graine que l'étude du Match Engine du 02/12
+    effet_intense: { estime: -8.8, bas: -13.4, haut: -4.6, n: "11 joueurs-matchs, 8 matchs",
+                     source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C) : mesuré sur NOS focus Intense sur leurs joueurs — ordre de grandeur" }
+    plan_b_off_focus: 4         # plan B : Off. focus 4 au joueur visé et 4 à celui qui reprend le volume (répartition, consigne du 09/12)
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
   # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire
