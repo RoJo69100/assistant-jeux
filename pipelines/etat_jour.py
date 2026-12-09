@@ -915,7 +915,16 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                                 "prix": _f(r.get("price_now")), "fin": _dt(r.get("ends_paris")), "decision": decision,
                                 "plafond": plafond, "motif": motif, "raison": raison, "gain_fit": gain}
 
-    perime = auj.inconnu_si_perime(donnees, MARCHE, maintenant)
+    import fraicheur as fr_
+    import jeunes_d_abord as jd_
+    jd_.ETAT.update(offres=[], tests=[], ignores=[])  # 09/12 : un « inconnu » ne laisse pas les jeunes d'un appel précédent
+    # 09/12 : même seuil que la porte transferts de l'Étape 0 (fraicheur.depasse : Marché périmé dès 6 h, règles du 01/12 et du
+    # 02/12) ; inconnu_si_perime (> 6 h) laissait « tester Estrada » au plan court quand le détail disait « Marché trop ancien »
+    age_m = auj.age_export_h(donnees, MARCHE, maintenant)
+    seuil_m = fr_.porte("basketvibe", "transferts")["marche"]
+    perime = (f"inconnu : âge de l'export {MARCHE} illisible, à refaire" if age_m is None else
+              f"inconnu : export de {int(age_m)} h, à refaire (Marché périmé dès {seuil_m['max_h']:g} h)" if fr_.depasse(age_m, seuil_m)
+              else None)
     if perime is not None:
         return {"inconnu": perime, "offres": [], "tests": [], "decisions": {}}
     if capacite is None:
