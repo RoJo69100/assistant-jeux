@@ -27,6 +27,8 @@ def lignes(q):
 
 
 def v(x, d=1):
+    if isinstance(x, float) and round(x, d) == 0:
+        x = 0.0  # jamais « −0,0 »
     return "inconnu" if x is None else (f"{x:+.{d}f}" if isinstance(x, float) and x < 0 else f"{x:.{d}f}").replace(".", ",").replace("-", "−")
 
 
@@ -56,6 +58,220 @@ def fiche(chemin):
             elif sec == 3:
                 e3[c[0]] = (c[2], c[3].split(" ")[0])
     return comp, e2, e3
+
+
+# ---- 09/12 (2e demande) : indice avec et sans le match ; fatigue au coup d'envoi ; fautes adverses par Agress. -----------------
+# Fonctions pures (testées sur données figées : pipelines/test_complement_match_basketvibe.py) ; lectures à part (lire_*).
+
+V4_LIGUE_DEBUT = "2026-10-27"  # groupe « v4 ligue » : ligue après le 26/10 (pipelines/etude_evenements_basketvibe.groupe)
+
+
+def indice_avec_sans(nd: dict, adversaire: str, fx: str, A: dict) -> dict:
+    """Indice de neutralisation de `adversaire` avec et sans le match `fx` (sans : le match est retiré de toutes les lignes, saison
+    des joueurs comprise, comme s'il n'avait pas eu lieu)."""
+    sans = {**nd, "lignes": [r for r in nd["lignes"] if str(r["fixture_id"]) != str(fx)]}
+    return {"avec": (nb.indice(nd, adversaire, A), nb.temoin(nd, A)), "sans": (nb.indice(sans, adversaire, A), nb.temoin(sans, A))}
+
+
+def fatigue_coup_envoi(releves: list, ko, autres_ko: list, F: dict):
+    """Fatigue estimée au coup d'envoi `ko` (datetime Paris), même règle que la fiche (fiche_ligue_basketvibe.fatigue_estimee) :
+    dernier relevé avant `ko`, − (recup_fixe + recup_taux × fatigue) par nuit ; None si aucun relevé ou si un autre match officiel
+    a été joué entre le relevé et `ko` (sa fatigue n'est pas dans le relevé). releves = [(datetime, fatigue)]."""
+    import datetime as dt
+    avant = [(p, f) for p, f in releves if p < ko and f is not None]
+    if not avant:
+        return None
+    p, f = max(avant, key=lambda x: x[0])
+    if any(p < o + dt.timedelta(hours=1) <= ko for o in autres_ko if o != ko):
+        return None
+    e = float(f)
+    for _ in range(max((ko.date() - p.date()).days, 0)):
+        e = max(e - (F["recup_fixe"] + F["recup_taux"] * e), 0.0)
+    return round(e, 1)
+
+
+def ecarts_pts36(stats: list, min_match: float, min_saison: float) -> list:
+    """Écart de pts/36 de chaque joueur-match (≥ min_match min) à sa moyenne de saison hors ce match (≥ min_saison min ailleurs).
+    stats = [{fixture_id, season_id, player_id, name, min, pts}] de NOS joueurs."""
+    tot = {}
+    for r in stats:
+        t = tot.setdefault((r["season_id"], r["player_id"]), [0.0, 0.0])
+        t[0], t[1] = t[0] + float(r["pts"] or 0), t[1] + float(r["min"] or 0)
+    out = []
+    for r in stats:
+        mn = float(r["min"] or 0)
+        pts, (tp, tm) = float(r["pts"] or 0), tot[(r["season_id"], r["player_id"])]
+        if mn >= min_match and tm - mn >= min_saison:
+            base = 36 * (tp - pts) / (tm - mn)
+            out.append({**r, "pts36": 36 * pts / mn, "base": base, "ecart": 36 * pts / mn - base})
+    return out
+
+
+def _boot(grappes: dict, stat, tirages: int, graine: int):
+    """IC 95 % par bootstrap sur les grappes (matchs) ; stat(liste de valeurs) → nombre ou None."""
+    import random
+    cles = sorted(grappes)
+    if len(cles) < 2:
+        return None
+    rnd, res = random.Random(graine), []
+    for _ in range(tirages):
+        x = stat([v for _ in cles for v in grappes[cles[rnd.randrange(len(cles))]]])
+        if x is not None:
+            res.append(x)
+    res.sort()
+    return (res[int(0.025 * len(res))], res[int(0.975 * len(res)) - 1]) if res else None
+
+
+def _pente(pts):
+    n = len(pts)
+    if n < 3:
+        return None
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    sxx = sum((x - mx) ** 2 for x, _ in pts)
+    return None if not sxx else sum((x - mx) * (y - my) for x, y in pts) / sxx
+
+
+def assoc_fatigue(points: list, seuils: tuple, tirages: int, graine: int) -> dict:
+    """points = [{fixture_id, fatigue, ecart}] : pente de l'écart de pts/36 par 10 points de fatigue (IC bootstrap par match) et
+    écart moyen par tranche de fatigue (≤ s1, s1–s2, > s2)."""
+    pts = [p for p in points if p["fatigue"] is not None]
+    g = {}
+    for p in pts:
+        g.setdefault(p["fixture_id"], []).append((p["fatigue"], p["ecart"]))
+    pente = _pente([v for l in g.values() for v in l])
+    ic = _boot(g, lambda l: None if _pente(l) is None else 10 * _pente(l), tirages, graine)
+    s1, s2 = seuils
+    tr = []
+    for lib, f in ((f"≤ {s1}", lambda x: x <= s1), (f"{s1} à {s2}", lambda x: s1 < x <= s2), (f"> {s2}", lambda x: x > s2)):
+        e = [p["ecart"] for p in pts if f(p["fatigue"])]
+        gg = {k: [y for x, y in l if f(x)] for k, l in g.items()}
+        gg = {k: l for k, l in gg.items() if l}
+        tr.append({"tranche": lib, "n": len(e), "moyenne": sum(e) / len(e) if e else None,
+                   "ic": _boot(gg, lambda l: sum(l) / len(l) if l else None, tirages, graine)})
+    return {"n": len(pts), "n_matchs": len(g), "pente10": None if pente is None else 10 * pente, "ic": ic, "tranches": tr,
+            "sans_fatigue": len(points) - len(pts)}
+
+
+def agress_fautes(nous: list, eux: dict, reglages: dict, tirages: int, graine: int) -> dict:
+    """(c) Associations, pas des effets : fautes de nos joueurs et lancers francs adverses selon l'Agress. saisie.
+    nous = [{fixture_id, player_id, min, pf}] (nos joueurs, match entier) ; eux = {fixture_id: {fga, fta}} (adversaire) ;
+    reglages = {fixture_id: {player_id: Agress. 1-5}} (réglages utilisés). Joueur : fautes/36 par Agress. ; match : FTA et FTA/FGA
+    adverses selon la part de nos minutes à Agress. ≥ 4."""
+    J, M = {}, {}
+    for r in nous:
+        a = (reglages.get(r["fixture_id"]) or {}).get(str(r["player_id"]))
+        mn = float(r["min"] or 0)
+        if a is None or mn <= 0:
+            continue
+        J.setdefault(a, {}).setdefault(r["fixture_id"], []).append((float(r["pf"] or 0), mn))
+        m = M.setdefault(r["fixture_id"], [0.0, 0.0])
+        m[0], m[1] = m[0] + (mn if a >= 4 else 0.0), m[1] + mn
+    ratio = lambda l: 36 * sum(p for p, _ in l) / sum(m for _, m in l) if l and sum(m for _, m in l) else None  # noqa: E731
+    joueurs = [{"agress": a, "n": sum(len(l) for l in g.values()), "n_matchs": len(g),
+                "pf36": ratio([v for l in g.values() for v in l]), "ic": _boot(g, ratio, tirages, graine)} for a, g in sorted(J.items())]
+    tr, matchs = ((0, 1 / 3, "moins d'un tiers"), (1 / 3, 2 / 3, "un tiers à deux tiers"), (2 / 3, 1.01, "deux tiers ou plus")), []
+    for lo, hi, lib in tr:
+        fx = [f for f, (a4, tot) in M.items() if tot and lo <= a4 / tot < hi and f in eux]
+        fta = [float(eux[f]["fta"] or 0) for f in fx]
+        rate = [float(eux[f]["fta"] or 0) / float(eux[f]["fga"]) for f in fx if float(eux[f]["fga"] or 0)]
+        g = {f: [float(eux[f]["fta"] or 0)] for f in fx}
+        matchs.append({"tranche": lib, "n": len(fx), "fta": sum(fta) / len(fta) if fta else None,
+                       "ft_rate": 100 * sum(rate) / len(rate) if rate else None, "ic_fta": _boot(g, lambda l: sum(l) / len(l), tirages, graine)})
+    return {"joueurs": joueurs, "matchs": matchs, "n_matchs": len(M)}
+
+
+def lire_v4(executer) -> dict:
+    """Lectures courtes, l'une après l'autre : nos matchs de ligue v4 (joueurs, totaux adverses), réglages utilisés, relevés de
+    fatigue de notre équipe, nos matchs officiels (coups d'envoi)."""
+    import datetime as dt
+
+    def L(q):
+        cols, rows = executer(q)
+        return [dict(zip(cols, r)) for r in rows]
+    ms = L("select fixture_id::text as fixture_id, season_id::text as season_id, match_day, kickoff_time, competition, my_side, "
+           "home_team_id::text as home_id, away_team_id::text as away_id from silver.bv_matches where status = 'finished' "
+           f"and my_side is not null and competition in ('league', 'cup') and match_day >= '{V4_LIGUE_DEBUT}'")
+    lig = [m for m in ms if m["competition"] == "league"]
+    ids = [m["fixture_id"] for m in lig]
+    nous, eux, reg = [], {}, {}
+    for i in range(0, len(ids), 20):
+        lst = ",".join(f"'{x}'" for x in ids[i:i + 20])
+        nous += L("select fixture_id::text as fixture_id, player_id::text as player_id, name, min, pts, fga, fta, pf "
+                  f"from silver.bv_match_player_stats where period = 0 and is_mine and fixture_id in ({lst})")
+        for r in L("select fixture_id::text as fixture_id, sum(fga) as fga, sum(fta) as fta from silver.bv_match_player_stats "
+                   f"where period = 0 and not is_mine and fixture_id in ({lst}) group by fixture_id"):
+            eux[r["fixture_id"]] = r
+        for r in L(f"select fixture_id::text as fixture_id, player_directives from silver.bv_match_tactics where fixture_id in ({lst})"):
+            d = r["player_directives"] if not isinstance(r["player_directives"], str) else json.loads(r["player_directives"])
+            reg[r["fixture_id"]] = {str(p["player_id"]): int(p["defense_tier"]) + 1 for p in d or [] if p.get("defense_tier") is not None}
+    equipe = {(m["home_id"] if m["my_side"] == "home" else m["away_id"]) for m in ms}
+    deb = dt.date.fromisoformat(V4_LIGUE_DEBUT) - dt.timedelta(days=7)
+    fin = max(dt.date.fromisoformat(str(m["match_day"])[:10]) for m in ms)
+    rel, a = [], deb
+    while a <= fin:
+        b = min(a + dt.timedelta(days=6), fin)
+        rel += L("select p.player_id::text as player_id, p.fatigue, (r.captured_at at time zone 'Europe/Paris')::text as paris "
+                 "from silver.bv_player_daily p join bronze.raw_pages r on r.id = p.capture_id where p.team_id::text in ("
+                 + ",".join(f"'{t}'" for t in equipe) + f") and p.day between '{a}' and '{b}'")
+        a = b + dt.timedelta(days=1)
+    return {"matchs": [{k: (str(v) if v is not None else None) for k, v in m.items()} for m in ms],
+            "nous": [{k: (float(v) if k in ("min", "pts", "fga", "fta", "pf") and v is not None else v) for k, v in r.items()} for r in nous],
+            "eux": {k: {"fga": float(v["fga"] or 0), "fta": float(v["fta"] or 0)} for k, v in eux.items()}, "reglages": reg,
+            "releves": [{"player_id": r["player_id"], "fatigue": None if r["fatigue"] is None else float(r["fatigue"]),
+                         "paris": str(r["paris"])[:19]} for r in rel]}
+
+
+def coup_envoi(m: dict):
+    """datetime Paris du coup d'envoi ; heure absente : 20:00 (etat_jour.matchs.ligue.coup_envoi_defaut)."""
+    import datetime as dt
+    k = m.get("kickoff_time")
+    if k and len(str(k)) >= 16:
+        x = dt.datetime.fromisoformat(str(k)[:19].replace(" ", "T"))
+        return x if len(str(k)) <= 19 else x  # déjà en heure de Paris (colonne lue telle quelle)
+    hm = str(k)[:5] if k else "20:00"
+    return dt.datetime.fromisoformat(f"{str(m['match_day'])[:10]}T{hm}:00")
+
+
+def sections_v4(d: dict, fx_analyse: str, F: dict, A: dict, tirages: int, graine: int) -> list:
+    """Sections G et H du rapport (fatigue, Agress.) depuis les données de lire_v4 (figées ou lues)."""
+    import datetime as dt
+    ms = {m["fixture_id"]: m for m in d["matchs"]}
+    lig = {k: m for k, m in ms.items() if m["competition"] == "league"}
+    kos = {k: coup_envoi(m) for k, m in ms.items()}
+    rel = {}
+    for r in d["releves"]:
+        rel.setdefault(r["player_id"], []).append((dt.datetime.fromisoformat(r["paris"]), r["fatigue"]))
+    stats = [{**r, "season_id": lig[r["fixture_id"]]["season_id"]} for r in d["nous"] if r["fixture_id"] in lig]
+    ec = ecarts_pts36(stats, A["min_match"], A["min_saison"])
+    for e in ec:
+        e["fatigue"] = fatigue_coup_envoi(rel.get(e["player_id"], []), kos[e["fixture_id"]], list(kos.values()), F)
+    s = assoc_fatigue(ec, (15, F.get("seuil_remplacer", 22)), tirages, graine)
+    v1 = lambda x: v(x) if x is None or x >= 0 else v(x)  # noqa: E731
+    ic = lambda t: "" if not t else f" [{v(t[0])} ; {v(t[1])}]"  # noqa: E731
+    L = ["", "### G. Fatigue au coup d'envoi, explication concurrente de l'Intense adverse (nos matchs de ligue v4, joueurs à "
+         f"{A['min_match']} min ou plus, saison hors ce match ≥ {A['min_saison']} min)",
+         f"- Échantillon : {s['n']} joueurs-matchs sur {s['n_matchs']} matchs ({s['sans_fatigue']} sans fatigue estimable : relevé absent "
+         "ou match officiel entre le relevé et le coup d'envoi).",
+         f"- Pente : {v1(s['pente10'])} pts/36 par 10 points de fatigue{ic(s['ic'])} (association, IC bootstrap par match, graine {graine}, "
+         f"{tirages} tirages)."]
+    L += [f"- Fatigue {t['tranche']} : écart moyen {v1(t['moyenne'])} pts/36{ic(t['ic'])} ({t['n']} joueurs-matchs)" for t in s["tranches"]]
+    L += ["| Joueur (ce match) | Fatigue estimée au coup d'envoi | Pts/36 match | Pts/36 saison | Écart | Écart attendu par la fatigue seule |",
+          "|---|---|---|---|---|---|"]
+    moy = sum(e["ecart"] for e in ec if e["fatigue"] is not None) / max(1, s["n"])
+    fm = sum(e["fatigue"] for e in ec if e["fatigue"] is not None) / max(1, s["n"])
+    for e in sorted([e for e in ec if e["fixture_id"] == str(fx_analyse)], key=lambda e: -e["base"]):
+        att = None if e["fatigue"] is None or s["pente10"] is None else moy + s["pente10"] / 10 * (e["fatigue"] - fm)
+        L.append(f"| {court(e['name'])} | {v(e['fatigue'])} | {v(e['pts36'])} | {v(e['base'])} | {v1(e['ecart'])} | {v1(att)} |")
+    a = agress_fautes([r for r in d["nous"] if r["fixture_id"] in lig], d["eux"], {k: x for k, x in d["reglages"].items() if k in lig},
+                      tirages, graine)
+    L += ["", f"### H. Fautes et lancers francs adverses selon notre Agress. (nos matchs de ligue v4 avec réglages utilisés : "
+          f"{a['n_matchs']} matchs ; associations, pas des effets)",
+          "| Agress. (écran) | Joueurs-matchs | Matchs | Fautes/36 de nos joueurs | IC 95 % |", "|---|---|---|---|---|"]
+    L += [f"| {j['agress']} | {j['n']} | {j['n_matchs']} | {v(j['pf36'], 2)} | {ic(j['ic']).strip() or 'inconnu'} |" for j in a["joueurs"]]
+    L += ["| Part de nos minutes à Agress. 4-5 | Matchs | LF tentés adverses (moyenne) | IC 95 % | FT rate adverse (FTA/FGA, %) |",
+          "|---|---|---|---|---|"]
+    L += [f"| {m['tranche']} | {m['n']} | {v(m['fta'])} | {ic(m['ic_fta']).strip() or 'inconnu'} | {v(m['ft_rate'])} |" for m in a["matchs"]]
+    return L
 
 
 def main(fx, chemin_fiche, adversaire):
@@ -170,7 +386,8 @@ def main(fx, chemin_fiche, adversaire):
     import heure_paris
     nd = nb.lire(heure_paris.paris().date() + dt.timedelta(days=1))  # saison jusqu'à aujourd'hui, ce match compris
     A = nb.charger_config()
-    ind, tem = nb.indice(nd, adversaire, A), nb.temoin(nd, A)
+    av = indice_avec_sans(nd, adversaire, fx, A)
+    ind, tem = av["avec"]
     L += ["", "### E. Effet DÉDUIT de l'adversaire sur nos meilleurs marqueurs (aucune page n'enregistre son focus ni sa zone)"]
     for n, (p36, s36) in sorted(ecart_pts.items(), key=lambda kv: -(kv[1][1] or 0))[:3]:
         if s36 is None:
@@ -181,11 +398,23 @@ def main(fx, chemin_fiche, adversaire):
                  + ("dans" if dedans else "sous" if e < A["effet_intense"]["bas"] else "au-dessus de")
                  + f" l'intervalle d'un Intense [{v(A['effet_intense']['bas'])} ; {v(A['effet_intense']['haut'])}] (déduit, un seul match).")
     L.append(f"- Indice de neutralisation de {adversaire} (déduit, saison, ce match compris) : {nb.resume(ind, tem)}.")
+    L.append(f"- Même indice SANS ce match (retiré de toutes les lignes) : {nb.resume(*av['sans'])}.")
     ce = [x for x in ind["details"] if x["day"] == str(m["match_day"])[:10]]
     if ce:
         x = ce[0]
         L.append(f"  - ce match : meilleur marqueur d'en face selon la règle = {x['joueur']} ({x['min']:.0f} min) {v(x['pts36_match'])} "
                  f"contre {v(x['pts36_saison'])} → {v(x['ecart'])}.")
+    # 6. Fatigue au coup d'envoi (G) et fautes adverses par Agress. (H) : nos matchs de ligue v4 (lecture ou cache figé)
+    cache = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+    if cache and cache.exists():
+        d4 = json.loads(cache.read_text(encoding="utf-8"))
+    else:
+        d4 = lire_v4(sqlmod.executer)
+        if cache:
+            cache.write_text(json.dumps(d4, ensure_ascii=False), encoding="utf-8")
+    import yaml
+    Fy = yaml.safe_load((ICI.parent / "docs" / "attentes" / "jeux" / "basketvibe.yaml").read_text(encoding="utf-8"))["tactique"]["fatigue"]
+    L += sections_v4(d4, fx, Fy, A, A["tirages"], A["graine"])
     print("\n".join(L))
     return 0
 
