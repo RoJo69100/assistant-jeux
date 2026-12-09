@@ -425,8 +425,8 @@ fiche_ligue:
     derniers_matchs: 15         # matchs de l'adversaire retenus (les plus récents)
     tirages: 2000
     graine: 20261116            # même graine que l'étude du Match Engine du 02/12
-    effet_intense: { estime: -8.8, bas: -13.4, haut: -4.6, n: "11 joueurs-matchs, 8 matchs",
-                     source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C) : mesuré sur NOS focus Intense sur leurs joueurs — ordre de grandeur" }
+    effet_intense: { estime: -9.79, bas: -13.53, haut: -6.20, n: "13 joueurs-matchs, 10 matchs",
+                     source: "étude du Match Engine du 09/12 (docs/etudes/2026-12-09-match-engine.md, C, confirmé ; 02/12 : −8,8 [−13,4 ; −4,6], 11 joueurs-matchs) : mesuré sur NOS focus Intense sur leurs joueurs — ordre de grandeur" }
     plan_b_off_focus: 4         # plan B : Off. focus 4 au joueur visé et 4 à celui qui reprend le volume (répartition, consigne du 09/12)
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
