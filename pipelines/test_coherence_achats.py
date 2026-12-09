@@ -119,6 +119,17 @@ def test_saxena_daukantas_ignores_estrada_teste_babii_trop_tot():
     assert "Volodymyr Babii (17 ans) : ignorer — trop tôt" in court
 
 
+def test_refus_de_la_police_partout_dans_le_detail():
+    """Base réelle du 09/12 16:19 : la police de 10:55 dit « ne pas acheter Alessandro Gentile » ; la table « Qui acheter » disait
+    ignorer mais la section « Offres et ventes du jour » du même détail proposait « revente : Alessandro Gentile … 378 494 »."""
+    d = charger()
+    s = dict(S, refus_police="ne pas acheter alessandro gentile")
+    res = auj.plan(d, {}, JOUR, MAINTENANT, "", s)
+    detail, _ = auj.rendre_jour(res, d, {}, JOUR, MAINTENANT, s, fait="")
+    assert du_detail(detail, "Alessandro Gentile")[0] == "ignorer"
+    assert not [l for l in detail.splitlines() if "revente : Alessandro Gentile" in l], "Gentile encore proposé dans le détail"
+
+
 def test_alerte_rouge_lit_le_plafond_du_moteur():
     """La ligne 🟥 du plan court compte le plafond de etat_jour.decisions_achat, jamais une somme relue dans le texte."""
     d = charger()
