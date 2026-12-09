@@ -1559,45 +1559,12 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         faible = min(pos, key=lambda r: float(r["ps_avg"]))
         minces = [r for r in pos if int(r["depth"]) <= 2]
         cible = minces[0] if minces else faible
-        x = round(float(cible["ps_max"]) + 1, 1)
-        offres = []  # X3 : annonces ouvertes au poste de la cible dont le PS atteint la note ; plafond de besoin = médiane PS/âge (02/12)
-        for r in lignes_de(donnees, "gold.bv_market_candidates"):
-            if r["position"] != cible["position"] or float(r["ps"]) < x or not libre(r) or not pas_finie(r):
-                continue
-            prix = r.get("price_now") if r.get("price_now") is not None else r.get("current_price")
-            med = r.get("ref_median")
-            plafond = None if med is None else float(med)  # 02/12 : jamais au-dessus de la médiane ; la capacité ne borne pas
-            if plafond is None and not finance(prix) or plafond is not None and prix is not None and float(prix) > plafond:
-                continue  # le prix à l'export dépasse déjà le plafond de besoin ou la capacité
-            offres.append((r, prix, plafond))
-        offres = offres[:3]
-        # R4 : Marché périmé (statut de gold.bv_exports_state) et aucune annonce au poste : « aucune annonce » serait une affirmation sur une
-        # page trop vieille ; la demande d'export du Marché (ligne Exports ci-dessus) la remplace.
-        marche_perime = bool(marche) and not str(marche.get("statut", "")).endswith(("à jour", "optionnel")) \
-            and not declare(fait, cles, jour, "Marché (enchères)")
-        if (minces or offres) and marche_perime and not offres:
-            pass  # le besoin existe (poste mince) ; sa ligne attend un Marché à jour, la demande d'export est déjà dans la liste des exports
-        elif minces or offres:
-            note = str(x).replace(".", ",")
-            tete = f"Acheter un {cible['position']} de note ≥ {note}"
-            if offres:
-                tete += " : " + " ; ".join(
-                    f"{r['name']} (PS {r['ps']}) : " + (f"{montant(prix)} à l'export" if prix is not None else "prix inconnu")
-                    + f", {fin_txt(fin_de(r))}, " + (f"plafond de besoin {montant(pl)}, à valider" if pl is not None
-                                                      else "plafond de besoin non calculé (aucune référence de prix)")
-                    for r, prix, pl in offres)
-            else:
-                tete += " : " + conclusion_vide(f"aucune annonce au poste {cible['position']} {dans_marche} (annonces encore ouvertes de l'export)",
-                                                donnees, "Marché (enchères)", maintenant)
-            fins = [f for f in (fin_de(r) for r, _, _ in offres) if f]
-            detail = f"poste {cible['position']} : profondeur {cible['depth']}, PS moyen {cible['ps_avg']}"
-            if offres:
-                detail += " ; plafond de besoin = médiane des prix de la tranche de PS et d'âge (comparables de même âge)"
-                somme = sum(pl for _, _, pl in offres if pl is not None)
-                if reste_cap is not None and somme > reste_cap:  # 02/12 : la capacité vérifie la somme des plafonds
-                    detail += f" ; somme des plafonds {montant(somme)} > capacité restante {montant(reste_cap)} : une enchère à la fois, dans cet ordre"
-                detail += f" ; {page} ; {MISE}"
-            ajoute(min(fins) if fins else None, prio_fin(min(fins)) if fins else 2, tete, detail, "gold.bv_position_summary")
+        # 09/12 (utilisateur, « un seul moteur pour les transferts ») : l'ancien bloc « Acheter un {poste} de note ≥ X » (plafond =
+        # médiane, « la capacité ne borne pas ») nommait Mohit Saxena à 1 499 999 et déclenchait le 🟥 Transferts. Les achats viennent
+        # seulement de que_faire_blocs.lignes_transferts_du_jour (res["transferts"]) ; un poste mince reste une info, sans joueur ni prix.
+        if minces:
+            infos.append(f"Poste {cible['position']} mince : profondeur {cible['depth']}, PS moyen {cible['ps_avg']} (info ; achats "
+                         "selon les règles jeunes, revente et amélioration, lignes Transferts)")
         else:
             garder.append(f"effectif, acheter : seuil non atteint (le poste le plus faible, {faible['position']} PS {faible['ps_avg']}, "
                           f"a assez de joueurs : {faible['depth']} contre 2 au plus pour un poste mince)")
@@ -1685,7 +1652,17 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         t_pers = etat_jour.texte_personnel(etat_jour.charger_personnel(), pers)  # 17/11 : ligne seulement si écart à la règle
         if t_pers:
             ajoute(None, 3, t_pers)
-    return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap}
+    # 09/12 (utilisateur) : un seul moteur pour les achats du plan court, que_faire_blocs.lignes_transferts_du_jour (etat_jour :
+    # amélioration ≥ gain_ajustement_min, 25 % de la capacité et 1 par jour, revente du 03/12, jeunes d'abord). Les jeunes passent
+    # par jeunes_d_abord.lignes_du_jour (même calcul) ; ici l'amélioration, la revente et la ligne de priorité.
+    transferts = []
+    try:
+        import que_faire_blocs as qfb
+        transferts = [l["consigne"] for l in qfb.lignes_transferts_du_jour(donnees, reste_cap, S or {}, maintenant)
+                      if l["action"] and str(l["id"]).startswith(("amélioration-", "revente-", "offres-priorite"))]
+    except Exception as e:  # noqa: BLE001 - jamais de silence : la lecture en échec est dite
+        infos.append(f"Transferts du jour illisibles ({type(e).__name__} : {str(e)[:120]})")
+    return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts}
 
 
 def rendre(res, jour, erreurs=None):
