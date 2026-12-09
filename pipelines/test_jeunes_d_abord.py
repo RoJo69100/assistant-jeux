@@ -191,6 +191,19 @@ def test_repli_mediane_de_reference_sans_ventes_comparables():
     assert len(L) == 1 and "plafond 345 000 (médiane de référence)" in L[0] and "19:27" in L[0], L
 
 
+def test_heure_d_ouverture_datee_si_autre_jour():
+    """09/12 (utilisateur) : « dès 07:10 » d'un jeune qui ouvre le lendemain prend la date (« dès 07:10 le 10/12 »)."""
+    m = dt.datetime(2026, 12, 9, 15, 20)
+    demain = dt.datetime(2026, 12, 10, 10, 10)  # ouverture 07:10 le 10/12
+    assert jd.fenetre_jeune(O, demain, 1000, 26375.0, m) == ("ignorer", "trop tôt, test à partir de 07:10 le 10/12")
+    ce_soir = dt.datetime(2026, 12, 9, 21, 45)  # ouverture 18:45 le 09/12 : sans date
+    assert jd.fenetre_jeune(O, ce_soir, 1000, 26375.0, m) == ("ignorer", "trop tôt, test à partir de 18:45")
+    lignes = [f"Jeune {i} (17 ans) : ignorer — trop tôt, test à partir de 18:{i:02d}, plafond 26 375 (médiane de référence)" for i in range(9)]
+    lignes.append("Volodymyr Babii (17 ans) : ignorer — trop tôt, test à partir de 07:10 le 10/12, plafond 26 375 (médiane de référence)")
+    court = " ".join(pc.lignes_jeunes_court(lignes))
+    assert "Volodymyr Babii (trop tôt, dès 07:10 le 10/12, plafond 26 375)" in court, court
+
+
 if __name__ == "__main__":
     echecs = 0
     for nom, f in sorted(globals().items()):

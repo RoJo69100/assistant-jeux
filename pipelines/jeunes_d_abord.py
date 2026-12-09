@@ -66,7 +66,8 @@ def fenetre_jeune(o, fin, prix, plafond, maintenant):
         return "ignorer", "enchère terminée"
     ouverture = fin - dt.timedelta(hours=float(j["marche_heures"]))
     if reste > float(j["marche_heures"]):
-        return "ignorer", f"trop tôt, test à partir de {ouverture:%H:%M}"
+        # 09/12 (utilisateur) : une ouverture d'un autre jour est datée (« 07:10 le 10/12 »)
+        return "ignorer", f"trop tôt, test à partir de {ouverture:%H:%M}" + ("" if ouverture.date() == maintenant.date() else f" le {ouverture:%d/%m}")
     if plafond is None:
         return "ignorer", "plafond d'enchère inconnu"
     part = float(j["marche_part_plafond"])
