@@ -19,7 +19,7 @@ CFG = fl.charger_config()
 REGLES = vf.charger_regles()
 R = CFG["tactique"]
 CAS = ["zirmunai-25-11-2026-11-25-1100", "chara-legends-28-11-2026-11-27-2000", "eindhoven-wizards-30-11-2026-11-30-1521",
-       "povoa-riptide-02-12-2026-11-30-2131", "povoa-riptide-02-12-2026-12-01-1917"]
+       "povoa-riptide-02-12-2026-11-30-2131", "povoa-riptide-02-12-2026-12-01-1917", "bc-gelrode-09-12-2026-12-09-1113"]
 
 
 def charger(cas):
@@ -218,13 +218,47 @@ def cas_volume_commun():
         yield f"{cas} : cible dans les gros volumes du validateur", not gen or gen[0] in top
 
 
+def bloc(texte, titre):
+    """Lignes d'un bloc « ## titre » jusqu'au titre suivant."""
+    L = texte.splitlines()
+    i = L.index(titre)
+    return [l for l in L[i + 1:next(k for k in range(i + 1, len(L)) if L[k].startswith("#") or L[k] == "---")] if l]
+
+
+def cas_verif_et_jeunes():
+    """09/12 (utilisateur) : le bloc « Après sauvegarde, vérifie » donne le meneur de chaque quart, les zones autres que Middle et la
+    cible de l'Intense ; le bloc jeunes ne montre plus « perdu -1,0 » : quand Q2 et Q3 s'échangent des joueurs, la perte par quart
+    est signée (gagné / perdu) et la perte de Q2 + Q3 est donnée. Données réelles figées : BC Gelrode, 09/12 11:13."""
+    d = charger("bc-gelrode-09-12-2026-12-09-1113")
+    code, texte = fl.generer(d, CFG)
+    v = bloc(texte, "## Après sauvegarde, vérifie")
+    yield "Gelrode : 5 lignes de vérification au plus", code == 0 and 0 < len(v) <= 5 and all(l.startswith("- [ ] ") for l in v)
+    yield "Gelrode : meneur de chaque quart", "- [ ] Meneur (PG) : Q1 Boyer, Q2 Richard, Q3 Richard, Q4 Boyer, Prol. Richard" in v
+    yield "Gelrode : zones autres que Middle", "- [ ] Zones autres que Middle : Claessens Perimeter (1) ; Middle (3) pour les autres" in v
+    yield "Gelrode : cible de l'Intense", "- [ ] Intense (4) : Desmet (SF) seul ; Normal (3) pour les autres" in v
+    j = bloc(texte, "### Jeunes de l'académie (21 ans ou moins, `silver.bv_players.academy_junior`)")
+    # Preuve : réf. Q2 = Richard 57,8 + Bourdon 55,1 + Legrand 52,4 + Lefebvre 63,9 + Fournier 58,7 = 287,9 ;
+    # retenu Q2 = Richard 57,8 + Bourdon 55,1 + Fournier (SF) 56,8 + Bernard (PF) 53,3 + Lefebvre (C) 63,9 = 286,9 ;
+    # réf. Q3 = 286,9 (Fournier SF, Bernard C) ; retenu Q3 = 287,9 (Legrand SF, Fournier C) : Q2 et Q3 échangés, total 574,8 des deux côtés.
+    yield "Gelrode : Q2 perdu 1,0", "- Q2 : Bernard, Bourdon — fit 286,9 contre 287,9 dans la référence, perdu 1,0." in j, j
+    yield "Gelrode : Q3 gagné 1,0, jamais « perdu -1,0 »", ("- Q3 : Bourdon — fit 287,9 contre 286,9 dans la référence, gagné 1,0." in j
+                                                         and "perdu -" not in texte), j
+    yield "Gelrode : perte de Q2 + Q3", any(l.startswith("- Q2 + Q3 : fit 574,8 contre 574,8 dans la référence, perte 0,0") for l in j), j
+    # Sans Intense ni zone hors Middle : lignes explicites.
+    t = copy.deepcopy(d)
+    t["tirs"], t["zones"] = [], {}
+    v2 = bloc(fl.generer(t, CFG)[1], "## Après sauvegarde, vérifie")
+    yield "sans Intense : « aucun »", "- [ ] Intense : aucun ; Normal (3) pour tous" in v2, v2
+    yield "sans zone hors Middle : Middle pour tous", "- [ ] Zones : Middle (3) pour tous" in v2, v2
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun):
-        for nom, res in gen():
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun, cas_verif_et_jeunes):
+        for nom, res, *detail in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
-                print("ÉCHEC", nom)
+                print("ÉCHEC", nom, *detail)
     print(f"{ok}/{ok + ko}")
     return 1 if ko else 0
 

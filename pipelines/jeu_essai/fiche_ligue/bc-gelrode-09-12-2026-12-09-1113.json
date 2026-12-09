@@ -1,0 +1,1020 @@
+{
+ "apercu": [
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Hendrickx",
+   "poste": "PG"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Vandenberg",
+   "poste": "PG"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Franqui",
+   "poste": "SG"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Marchal",
+   "poste": "SG"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Bernard",
+   "poste": "SF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Claessens",
+   "poste": "SF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Desmet",
+   "poste": "SF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Dupuis",
+   "poste": "PF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Fontaine",
+   "poste": "PF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Willems",
+   "poste": "PF"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "DeWinter",
+   "poste": "C"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Leclercq",
+   "poste": "C"
+  },
+  {
+   "export": "2026-12-09T10:21",
+   "nom": "Renard",
+   "poste": "C"
+  }
+ ],
+ "cle": "bc-gelrode-09-12",
+ "fit": {
+  "Baron": {
+   "C": {
+    "fit_with_form": 25.2,
+    "height_eff": 56.6
+   },
+   "PF": {
+    "fit_with_form": 32.6,
+    "height_eff": 73.2
+   },
+   "PG": {
+    "fit_with_form": 45.4,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 36.6,
+    "height_eff": 82.2
+   },
+   "SG": {
+    "fit_with_form": 41.9,
+    "height_eff": 94.0
+   }
+  },
+  "Bernard": {
+   "C": {
+    "fit_with_form": 53.3,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 53.3,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 40.9,
+    "height_eff": 83.0
+   },
+   "SF": {
+    "fit_with_form": 50.2,
+    "height_eff": 98.0
+   },
+   "SG": {
+    "fit_with_form": 45.1,
+    "height_eff": 90.0
+   }
+  },
+  "Bonnet": {
+   "C": {
+    "fit_with_form": 39.8,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 49.1,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 54.3,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 53.4,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 54.5,
+    "height_eff": 100.0
+   }
+  },
+  "Bourdon": {
+   "C": {
+    "fit_with_form": 41.6,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 51.3,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 54.8,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 54.0,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 55.1,
+    "height_eff": 100.0
+   }
+  },
+  "Boyer": {
+   "C": {
+    "fit_with_form": 38.3,
+    "height_eff": 80.6
+   },
+   "PF": {
+    "fit_with_form": 45.7,
+    "height_eff": 96.0
+   },
+   "PG": {
+    "fit_with_form": 49.7,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 47.5,
+    "height_eff": 99.2
+   },
+   "SG": {
+    "fit_with_form": 48.8,
+    "height_eff": 100.0
+   }
+  },
+  "Fournier": {
+   "C": {
+    "fit_with_form": 58.7,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 58.7,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 47.2,
+    "height_eff": 83.0
+   },
+   "SF": {
+    "fit_with_form": 56.8,
+    "height_eff": 98.0
+   },
+   "SG": {
+    "fit_with_form": 51.3,
+    "height_eff": 90.0
+   }
+  },
+  "Gimenez": {
+   "C": {
+    "fit_with_form": 61.7,
+    "height_eff": 89.4
+   },
+   "PF": {
+    "fit_with_form": 68.2,
+    "height_eff": 98.8
+   },
+   "PG": {
+    "fit_with_form": 68.9,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 69.7,
+    "height_eff": 100.0
+   },
+   "SG": {
+    "fit_with_form": 70.2,
+    "height_eff": 100.0
+   }
+  },
+  "Leclerc": {
+   "C": {
+    "fit_with_form": 32.6,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 40.3,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 43.5,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 43.0,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 44.1,
+    "height_eff": 100.0
+   }
+  },
+  "Lefebvre": {
+   "C": {
+    "fit_with_form": 63.9,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 63.9,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 52.4,
+    "height_eff": 85.4
+   },
+   "SF": {
+    "fit_with_form": 61.9,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 56.7,
+    "height_eff": 91.6
+   }
+  },
+  "Legrand": {
+   "C": {
+    "fit_with_form": 53.9,
+    "height_eff": 100.0
+   },
+   "PF": {
+    "fit_with_form": 53.9,
+    "height_eff": 100.0
+   },
+   "PG": {
+    "fit_with_form": 46.4,
+    "height_eff": 90.2
+   },
+   "SF": {
+    "fit_with_form": 52.4,
+    "height_eff": 99.2
+   },
+   "SG": {
+    "fit_with_form": 48.9,
+    "height_eff": 94.8
+   }
+  },
+  "Richard": {
+   "C": {
+    "fit_with_form": 41.6,
+    "height_eff": 76.2
+   },
+   "PF": {
+    "fit_with_form": 51.4,
+    "height_eff": 94.0
+   },
+   "PG": {
+    "fit_with_form": 57.8,
+    "height_eff": 100.0
+   },
+   "SF": {
+    "fit_with_form": 54.3,
+    "height_eff": 98.4
+   },
+   "SG": {
+    "fit_with_form": 57.2,
+    "height_eff": 100.0
+   }
+  }
+ },
+ "joueurs": [
+  {
+   "academie": true,
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "deux": 44,
+   "fatigue": 2.69,
+   "forme": 6,
+   "min_ligue": 12.0,
+   "nom": "Leclerc",
+   "passe": 34,
+   "poste": "SG",
+   "pts_ligue": 6.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 50
+  },
+  {
+   "academie": true,
+   "age": 16,
+   "blesse_jusqu_au": null,
+   "deux": 56,
+   "fatigue": 12.75,
+   "forme": 7,
+   "min_ligue": 108.0,
+   "nom": "Bourdon",
+   "passe": 46,
+   "poste": "SF",
+   "pts_ligue": 38.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 54
+  },
+  {
+   "academie": false,
+   "age": 25,
+   "blesse_jusqu_au": null,
+   "deux": 52,
+   "fatigue": 19.22,
+   "forme": 6,
+   "min_ligue": 528.0,
+   "nom": "Richard",
+   "passe": 69,
+   "poste": "PG",
+   "pts_ligue": 113.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 47
+  },
+  {
+   "academie": false,
+   "age": 23,
+   "blesse_jusqu_au": null,
+   "deux": 65,
+   "fatigue": 18.79,
+   "forme": 8,
+   "min_ligue": 327.8,
+   "nom": "Legrand",
+   "passe": 38,
+   "poste": "PF",
+   "pts_ligue": 153.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 40
+  },
+  {
+   "academie": false,
+   "age": 28,
+   "blesse_jusqu_au": null,
+   "deux": 45,
+   "fatigue": 18.59,
+   "forme": 9,
+   "min_ligue": 504.0,
+   "nom": "Fournier",
+   "passe": 46,
+   "poste": "C",
+   "pts_ligue": 150.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 50
+  },
+  {
+   "academie": false,
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "deux": 78,
+   "fatigue": 25.91,
+   "forme": 7,
+   "min_ligue": 564.0,
+   "nom": "Bonnet",
+   "passe": 40,
+   "poste": "SG",
+   "pts_ligue": 409.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 72
+  },
+  {
+   "academie": false,
+   "age": 20,
+   "blesse_jusqu_au": null,
+   "deux": 51,
+   "fatigue": 12.62,
+   "forme": 6,
+   "min_ligue": 264.0,
+   "nom": "Boyer",
+   "passe": 53,
+   "poste": "PG",
+   "pts_ligue": 74.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 48
+  },
+  {
+   "academie": false,
+   "age": 29,
+   "blesse_jusqu_au": null,
+   "deux": 75,
+   "fatigue": 20.68,
+   "forme": 6,
+   "min_ligue": 536.2,
+   "nom": "Lefebvre",
+   "passe": 51,
+   "poste": "PF",
+   "pts_ligue": 358.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 54
+  },
+  {
+   "academie": true,
+   "age": 18,
+   "blesse_jusqu_au": null,
+   "deux": 38,
+   "fatigue": 19.19,
+   "forme": 8,
+   "min_ligue": 216.0,
+   "nom": "Bernard",
+   "passe": 44,
+   "poste": "C",
+   "pts_ligue": 81.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 34
+  },
+  {
+   "academie": true,
+   "age": 17,
+   "blesse_jusqu_au": null,
+   "deux": 43,
+   "fatigue": 3.22,
+   "forme": 5,
+   "min_ligue": 0.0,
+   "nom": "Baron",
+   "passe": 61,
+   "poste": "PG",
+   "pts_ligue": 0.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 44
+  },
+  {
+   "academie": false,
+   "age": 26,
+   "blesse_jusqu_au": null,
+   "deux": 63,
+   "fatigue": 22.65,
+   "forme": 10,
+   "min_ligue": 497.5,
+   "nom": "Gimenez",
+   "passe": 51,
+   "poste": "SF",
+   "pts_ligue": 214.0,
+   "releve": "2026-12-09T09:14",
+   "trois": 57
+  }
+ ],
+ "jour": "2026-12-09",
+ "maintenant": "2026-12-09T11:13",
+ "match": {
+  "coup_envoi": "2026-12-09T20:00:00",
+  "day": "2026-12-09",
+  "fixture_id": "1a72521d-0b4f-4876-9e7d-c16245beddbc",
+  "home": true,
+  "kind": "ligue",
+  "opponent": "BC Gelrode",
+  "round_no": 17,
+  "verrou": "2026-12-09T19:45:00"
+ },
+ "neutralisation": {
+  "indice": {
+   "details": [
+    {
+     "attaque": "Naked Spartans",
+     "day": "2026-11-02",
+     "defense": "BC Gelrode",
+     "ecart": 8.2,
+     "joueur": "Patryk Zwoliński",
+     "min": 24.0,
+     "poste": "C",
+     "pts36_match": 28.5,
+     "pts36_saison": 20.3
+    },
+    {
+     "attaque": "BC KIT",
+     "day": "2026-11-04",
+     "defense": "BC Gelrode",
+     "ecart": 1.4,
+     "joueur": "Oleg Danylenko",
+     "min": 23.8,
+     "poste": "SF",
+     "pts36_match": 21.2,
+     "pts36_saison": 19.8
+    },
+    {
+     "attaque": "Águias do Guadiana",
+     "day": "2026-11-07",
+     "defense": "BC Gelrode",
+     "ecart": 3.8,
+     "joueur": "Rafael Simões",
+     "min": 24.0,
+     "poste": "PG",
+     "pts36_match": 24.0,
+     "pts36_saison": 20.2
+    },
+    {
+     "attaque": "Astur Hoops",
+     "day": "2026-11-09",
+     "defense": "BC Gelrode",
+     "ecart": -3.6,
+     "joueur": "Marcos Aguayo",
+     "min": 36.0,
+     "poste": "SG",
+     "pts36_match": 15.0,
+     "pts36_saison": 18.6
+    },
+    {
+     "attaque": "C.B.Granada",
+     "day": "2026-11-11",
+     "defense": "BC Gelrode",
+     "ecart": 11.6,
+     "joueur": "Cipriano Guerrero",
+     "min": 21.4,
+     "poste": "C",
+     "pts36_match": 30.3,
+     "pts36_saison": 18.7
+    },
+    {
+     "attaque": "Chomelix Cow",
+     "day": "2026-11-14",
+     "defense": "BC Gelrode",
+     "ecart": -2.2,
+     "joueur": "Thibault Bonnet",
+     "min": 24.0,
+     "poste": "SG",
+     "pts36_match": 24.0,
+     "pts36_saison": 26.2
+    },
+    {
+     "attaque": "Wrzos Zmigrod",
+     "day": "2026-11-16",
+     "defense": "BC Gelrode",
+     "ecart": -17.9,
+     "joueur": "Ireneusz Ostapczuk",
+     "min": 24.0,
+     "poste": "SG",
+     "pts36_match": 4.5,
+     "pts36_saison": 22.4
+    },
+    {
+     "attaque": "Žirmūnai",
+     "day": "2026-11-18",
+     "defense": "BC Gelrode",
+     "ecart": 2.2,
+     "joueur": "Aurimas Kavaliauskas",
+     "min": 23.5,
+     "poste": "SG",
+     "pts36_match": 26.0,
+     "pts36_saison": 23.9
+    },
+    {
+     "attaque": "Chara legends",
+     "day": "2026-11-21",
+     "defense": "BC Gelrode",
+     "ecart": -1.6,
+     "joueur": "Cándido Hernández",
+     "min": 48.0,
+     "poste": "PF",
+     "pts36_match": 13.5,
+     "pts36_saison": 15.1
+    },
+    {
+     "attaque": "Eindhoven Wizards",
+     "day": "2026-11-23",
+     "defense": "BC Gelrode",
+     "ecart": 0.1,
+     "joueur": "Joris Bosman",
+     "min": 31.0,
+     "poste": "PF",
+     "pts36_match": 25.5,
+     "pts36_saison": 25.5
+    },
+    {
+     "attaque": "Póvoa Riptide",
+     "day": "2026-11-25",
+     "defense": "BC Gelrode",
+     "ecart": -5.5,
+     "joueur": "Eduardo Castro",
+     "min": 24.0,
+     "poste": "SF",
+     "pts36_match": 22.5,
+     "pts36_saison": 28.0
+    },
+    {
+     "attaque": "Naked Spartans",
+     "day": "2026-11-28",
+     "defense": "BC Gelrode",
+     "ecart": -1.7,
+     "joueur": "Longin Kasprzak",
+     "min": 24.0,
+     "poste": "SF",
+     "pts36_match": 19.5,
+     "pts36_saison": 21.2
+    },
+    {
+     "attaque": "BC KIT",
+     "day": "2026-11-30",
+     "defense": "BC Gelrode",
+     "ecart": 0.4,
+     "joueur": "Oleg Danylenko",
+     "min": 48.0,
+     "poste": "SF",
+     "pts36_match": 20.2,
+     "pts36_saison": 19.8
+    },
+    {
+     "attaque": "Águias do Guadiana",
+     "day": "2026-12-02",
+     "defense": "BC Gelrode",
+     "ecart": -2.7,
+     "joueur": "Rafael Simões",
+     "min": 24.0,
+     "poste": "PG",
+     "pts36_match": 18.0,
+     "pts36_saison": 20.7
+    },
+    {
+     "attaque": "Astur Hoops",
+     "day": "2026-12-05",
+     "defense": "BC Gelrode",
+     "ecart": 1.7,
+     "joueur": "César Boada",
+     "min": 41.0,
+     "poste": "PF",
+     "pts36_match": 19.3,
+     "pts36_saison": 17.7
+    }
+   ],
+   "equipe": "BC Gelrode",
+   "exclus": 0,
+   "ic": [
+    -3.6,
+    2.7
+   ],
+   "moyenne": -0.4,
+   "n": 15
+  },
+  "temoin": {
+   "exclus": 1,
+   "ic": [
+    -3.1,
+    -1.9
+   ],
+   "moyenne": -2.5,
+   "n": 1017
+  }
+ },
+ "officiels": [
+  {
+   "apercu": "2026-11-30T21:10:42.303",
+   "coup_envoi": "2026-11-30T20:00:00",
+   "day": "2026-11-30",
+   "fixture_id": "75b540ba-cc46-4cc3-a255-f006404b493b",
+   "kind": "ligue",
+   "opponent": "Eindhoven Wizards",
+   "page": "2026-11-30T21:10:42.641"
+  },
+  {
+   "apercu": "2026-12-02T20:51:15.323",
+   "coup_envoi": "2026-12-02T20:00:00",
+   "day": "2026-12-02",
+   "fixture_id": "c2cd4cc2-9ab9-44be-b26d-87037562e0c7",
+   "kind": "ligue",
+   "opponent": "Póvoa Riptide",
+   "page": "2026-12-02T20:51:15.333"
+  },
+  {
+   "apercu": "2026-12-09T11:03:21.934",
+   "coup_envoi": "2026-12-05T20:00:00",
+   "day": "2026-12-05",
+   "fixture_id": "09796e58-f092-4fd4-ba4c-6dc3c551a1fd",
+   "kind": "ligue",
+   "opponent": "Naked Spartans",
+   "page": "2026-12-09T11:03:22.11"
+  },
+  {
+   "apercu": "2026-12-09T10:22:53.835",
+   "coup_envoi": "2026-12-07T20:00:00",
+   "day": "2026-12-07",
+   "fixture_id": "1b61ba6c-71eb-4d15-b993-db5568d6b7f8",
+   "kind": "ligue",
+   "opponent": "BC KIT",
+   "page": "2026-12-09T10:22:54.095"
+  },
+  {
+   "apercu": "2026-12-09T10:21:30.376",
+   "coup_envoi": "2026-12-09T20:00:00",
+   "day": "2026-12-09",
+   "fixture_id": "1a72521d-0b4f-4876-9e7d-c16245beddbc",
+   "kind": "ligue",
+   "opponent": "BC Gelrode",
+   "page": null
+  },
+  {
+   "apercu": "2026-12-03T16:20:18.667",
+   "coup_envoi": "2026-12-12T20:00:00",
+   "day": "2026-12-12",
+   "fixture_id": "5e2fbe03-0e81-4694-8f28-848b2b5611e2",
+   "kind": "ligue",
+   "opponent": "Astur Hoops",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-12-19T20:00:00",
+   "day": "2026-12-19",
+   "fixture_id": "791448f8-d56a-49eb-9a3d-8315b87a65b8",
+   "kind": "ligue",
+   "opponent": "Wrzos Zmigrod",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-12-16T20:00:00",
+   "day": "2026-12-16",
+   "fixture_id": "5ac9f8fb-2636-4090-b624-960a553a61de",
+   "kind": "ligue",
+   "opponent": "Águias do Guadiana",
+   "page": null
+  },
+  {
+   "apercu": null,
+   "coup_envoi": "2026-12-14T20:00:00",
+   "day": "2026-12-14",
+   "fixture_id": "d69edbd6-9429-498c-bd03-e51bd5e9f199",
+   "kind": "ligue",
+   "opponent": "C.B.Granada",
+   "page": null
+  }
+ ],
+ "roster_capture": "2026-12-09T09:14:34.79",
+ "tirs": [
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "Jeroen Hendrickx": 2.0,
+    "Koen Bernard": 12.0,
+    "Lars DeWinter": 22.0,
+    "Seppe Dupuis": 21.0,
+    "Stijn Claessens": 22.0,
+    "Ward Desmet": 25.0
+   },
+   "jour": "2026-12-05"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "Jeroen Franqui": 6.0,
+    "Jeroen Hendrickx": 9.0,
+    "Koen Bernard": 12.0,
+    "Lars DeWinter": 12.0,
+    "Quentin Leclercq": 1.0,
+    "Seppe Dupuis": 18.0,
+    "Stijn Claessens": 10.0,
+    "Ward Desmet": 10.0
+   },
+   "jour": "2026-12-02"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "Jeroen Hendrickx": 4.0,
+    "Koen Bernard": 10.0,
+    "Lars DeWinter": 11.0,
+    "Nico Marchal": 4.0,
+    "Seppe Dupuis": 17.0,
+    "Stijn Claessens": 25.0,
+    "Ward Desmet": 19.0
+   },
+   "jour": "2026-11-30"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "Jeroen Hendrickx": 4.0,
+    "Koen Bernard": 9.0,
+    "Lars DeWinter": 12.0,
+    "Nico Marchal": 2.0,
+    "Seppe Dupuis": 25.0,
+    "Stijn Claessens": 13.0,
+    "Ward Desmet": 27.0
+   },
+   "jour": "2026-11-28"
+  },
+  {
+   "contre": "Póvoa Riptide",
+   "fga": {
+    "Jeroen Hendrickx": 3.0,
+    "Koen Bernard": 21.0,
+    "Lars DeWinter": 26.0,
+    "Quentin Leclercq": 16.0,
+    "Seppe Dupuis": 6.0,
+    "Stijn Claessens": 18.0
+   },
+   "jour": "2026-11-25"
+  },
+  {
+   "contre": "Eindhoven Wizards",
+   "fga": {
+    "Bram Fontaine": 3.0,
+    "Jelle Renard": 0.0,
+    "Jeroen Hendrickx": 3.0,
+    "Koen Bernard": 17.0,
+    "Lars DeWinter": 21.0,
+    "Quentin Leclercq": 21.0,
+    "Seppe Dupuis": 20.0,
+    "Stijn Claessens": 14.0
+   },
+   "jour": "2026-11-23"
+  },
+  {
+   "contre": "Chara legends",
+   "fga": {
+    "Jeroen Hendrickx": 6.0,
+    "Koen Bernard": 16.0,
+    "Lars DeWinter": 22.0,
+    "Quentin Leclercq": 19.0,
+    "Seppe Dupuis": 24.0,
+    "Stijn Claessens": 14.0
+   },
+   "jour": "2026-11-21"
+  },
+  {
+   "contre": "Žirmūnai",
+   "fga": {
+    "Jelle Renard": 18.0,
+    "Jeroen Franqui": 10.0,
+    "Jeroen Hendrickx": 5.0,
+    "Koen Bernard": 10.0,
+    "Nico Marchal": 10.0,
+    "Seppe Dupuis": 20.0,
+    "Stijn Claessens": 16.0
+   },
+   "jour": "2026-11-18"
+  },
+  {
+   "contre": "Wrzos Zmigrod",
+   "fga": {
+    "Bram Fontaine": 4.0,
+    "Jelle Renard": 15.0,
+    "Jeroen Hendrickx": 2.0,
+    "Koen Bernard": 7.0,
+    "Nathan Vandenberg": 5.0,
+    "Nico Marchal": 0.0,
+    "Robby Willems": 6.0,
+    "Seppe Dupuis": 12.0,
+    "Stijn Claessens": 15.0,
+    "Ward Desmet": 19.0
+   },
+   "jour": "2026-11-16"
+  },
+  {
+   "contre": "Chomelix Cow",
+   "fga": {
+    "Bram Fontaine": 3.0,
+    "Jelle Renard": 1.0,
+    "Jeroen Hendrickx": 5.0,
+    "Koen Bernard": 7.0,
+    "Quentin Leclercq": 9.0,
+    "Seppe Dupuis": 19.0,
+    "Stijn Claessens": 14.0,
+    "Ward Desmet": 24.0
+   },
+   "jour": "2026-11-14"
+  },
+  {
+   "contre": "C.B.Granada",
+   "fga": {
+    "Jeroen Hendrickx": 4.0,
+    "Koen Bernard": 15.0,
+    "Quentin Leclercq": 14.0,
+    "Seppe Dupuis": 17.0,
+    "Stijn Claessens": 19.0,
+    "Ward Desmet": 14.0
+   },
+   "jour": "2026-11-11"
+  },
+  {
+   "contre": "Astur Hoops",
+   "fga": {
+    "Jeroen Franqui": 11.0,
+    "Jeroen Hendrickx": 2.0,
+    "Koen Bernard": 8.0,
+    "Lars DeWinter": 2.0,
+    "Nathan Vandenberg": 2.0,
+    "Nico Marchal": 0.0,
+    "Quentin Leclercq": 4.0,
+    "Seppe Dupuis": 9.0,
+    "Stijn Claessens": 24.0,
+    "Ward Desmet": 22.0
+   },
+   "jour": "2026-11-09"
+  },
+  {
+   "contre": "Águias do Guadiana",
+   "fga": {
+    "Jeroen Franqui": 2.0,
+    "Jeroen Hendrickx": 3.0,
+    "Koen Bernard": 13.0,
+    "Lars DeWinter": 18.0,
+    "Seppe Dupuis": 9.0,
+    "Stijn Claessens": 20.0,
+    "Ward Desmet": 17.0
+   },
+   "jour": "2026-11-07"
+  },
+  {
+   "contre": "BC KIT",
+   "fga": {
+    "Jeroen Hendrickx": 5.0,
+    "Koen Bernard": 8.0,
+    "Lars DeWinter": 16.0,
+    "Nathan Vandenberg": 7.0,
+    "Seppe Dupuis": 20.0,
+    "Stijn Claessens": 18.0,
+    "Ward Desmet": 24.0
+   },
+   "jour": "2026-11-04"
+  },
+  {
+   "contre": "Naked Spartans",
+   "fga": {
+    "Jeroen Hendrickx": 0.0,
+    "Koen Bernard": 10.0,
+    "Lars DeWinter": 12.0,
+    "Seppe Dupuis": 27.0,
+    "Stijn Claessens": 26.0,
+    "Ward Desmet": 11.0
+   },
+   "jour": "2026-11-02"
+  }
+ ],
+ "zones": {
+  "Bernard": [
+   175.0,
+   86.0
+  ],
+  "Claessens": [
+   268.0,
+   143.0
+  ],
+  "DeWinter": [
+   174.0,
+   74.0
+  ],
+  "Desmet": [
+   212.0,
+   102.0
+  ],
+  "Dupuis": [
+   264.0,
+   102.0
+  ],
+  "Fontaine": [
+   10.0,
+   6.0
+  ],
+  "Franqui": [
+   29.0,
+   14.0
+  ],
+  "Hendrickx": [
+   57.0,
+   21.0
+  ],
+  "Leclercq": [
+   84.0,
+   38.0
+  ],
+  "Marchal": [
+   16.0,
+   8.0
+  ],
+  "Renard": [
+   34.0,
+   15.0
+  ],
+  "Vandenberg": [
+   14.0,
+   6.0
+  ],
+  "Willems": [
+   6.0,
+   2.0
+  ]
+ }
+}
