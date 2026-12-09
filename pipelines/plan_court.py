@@ -108,9 +108,35 @@ def matchs_24h(donnees, jour, maintenant) -> list:
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) -> str:
+TRANSFERT = re.compile(r"Enchère (?:sur|maximale)|Vendre |Mets .+ en vente|Acheter |revente", re.I)
+SOMME = re.compile(r"(?<![\d\-/:.,])(\d{1,3}(?:[  ]\d{3})+)(?![\d\-/:])")
+POLICE_NOM = re.compile(r"^## (?:achat|vente) — (.+?) — ", re.M)
+
+
+def alerte_police(decisions, police: str):
+    """09/12 (règle du jeu) : tout transfert cumulé au-dessus de police.SEUIL_GROS_MONTANT exige `dossier.py` puis l'agent police avant
+    toute action. Transferts du jour non nommés par la trace police du jour (`police-<jour>.md`) : ligne « police d'abord », ou cumul
+    (plus gros montant de chaque ligne : les joueurs d'une même ligne sont des alternatives) au-dessus du seuil → ligne 🟥 ; sinon None."""
+    from police import SEUIL_GROS_MONTANT
+    seuil = SEUIL_GROS_MONTANT["basketvibe"]
+    noms = [n.strip().lower() for n in POLICE_NOM.findall(str(police or "").lower())]
+    ouverts = [t for t in decisions if TRANSFERT.search(t) and not any(n and n in t.lower() for n in noms)]
+    d_abord = [t for t in ouverts if "police d'abord" in t]
+    cumul = sum(max((int(re.sub(r"\D", "", s)) for s in SOMME.findall(t)), default=0) for t in ouverts)
+    if not d_abord and cumul <= seuil:
+        return None
+    f = lambda x: f"{int(x):,}".replace(",", " ")  # noqa: E731
+    return (f"🟥 Transferts : {len(ouverts)} transfert(s) sans police du jour, cumul {f(cumul)}"
+            + (f" (+ {len(d_abord)} « police d'abord » sans montant affiché)" if d_abord else "")
+            + f", seuil {f(seuil)} — aucune action avant `python -I pipelines/dossier.py basketvibe achat` (ou `vente`) puis l'agent police")
+
+
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), police=None) -> str:
     import liens
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
+    if police is None:
+        import aujourdhui_sources as src
+        police = src.lire_police(SORTIE, jour)
     import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
     exports = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
     exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
@@ -118,8 +144,11 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) ->
     L.append("")
     if donnees:  # 09/12 : pages de match manquantes, puis matchs des 24 h avec leur fiche ou leur porte
         L += lignes_pages_manquantes(donnees, maintenant)[:9] + [""] + matchs_24h(donnees, jour, maintenant)[:6] + [""]
-    L.append("Décisions :")
     decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")]
+    rouge = alerte_police([a[2] for a in decisions], police)
+    if rouge:
+        L += [rouge, ""]
+    L.append("Décisions :")
     for limite, _, action, det, _src in sorted(decisions, key=lambda a: (a[0] is None, a[0] or dt.datetime.max, a[1]))[:10]:
         L.append(f"- {limite:%H:%M} {action}" if limite else f"- {action}")
     if not decisions:

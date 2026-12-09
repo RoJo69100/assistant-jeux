@@ -266,12 +266,21 @@ def cas_police_plan():
     cases = T._plan_19()["prix_cases_poste"]
     # 02/12 : enchère max = médiane de la case (et non plus le p75) ; médiane 300 000 pour garder un max au-dessus de 250 000
     cases = (cases[0], cases[1] + [["SG", 50, "22-25", 4, 100000, 300000, 400000, 90000, 500000]])
-    d = dict(T.marche(**T._plan_19()), annonces_actives=ann, prix_cases_poste=cases, tolerance_vente=(["value"], [[1.0]]),
-             **{"gold.finance_health": (["capacite_invest"], [[900000]])})
+    # 09/12 : rouge depuis 4d2a718 (04/12, 47dbcce « jeunes d'abord ») : une amélioration n'est proposée que si son plafond est
+    # ≤ 25 % de la capacité (offres.amelioration.part_capacite) et 1 par jour. À 900 000 de capacité (plafond 225 000), les deux
+    # améliorations à 300 000 ne sont plus proposées, donc plus candidates à la police. Capacité portée à 1 300 000 (plafond
+    # 325 000) : la règle de police (> 250 000 → dossier puis police) est testée telle quelle, sur l'unique amélioration du jour.
     S = {"cibles": [], "police": "", "refus_police": ""}
+    d900 = dict(T.marche(**T._plan_19()), annonces_actives=ann, prix_cases_poste=cases, tolerance_vente=(["value"], [[1.0]]),
+                **{"gold.finance_health": (["capacite_invest"], [[900000]])})
+    yield "police du plan : amélioration à 300 000 au-dessus de 25 % de 900 000 → non proposée, seule la vente reste candidate", \
+        sorted((x["nom"], x["type"]) for x in pq.candidats_plan(d900, S, m)) == [("Nolan Baron", "vente")]
+    d = dict(d900, **{"gold.finance_health": (["capacite_invest"], [[1300000]])})
     c = pq.candidats_plan(d, S, m)
-    yield "police du plan : offre de max 300 000 et vente de Baron à 400 000 retenues, offre à 1 000 (max 300 000) aussi", \
-        sorted((x["nom"], x["type"]) for x in c) == [("Gros Gain", "achat"), ("Nolan Baron", "vente"), ("Petit Gain", "achat")]
+    achats = [x for x in c if x["type"] == "achat"]
+    yield "police du plan : offre de max 300 000 (1 amélioration par jour) et vente de Baron à 400 000 retenues", \
+        len(achats) == 1 and achats[0]["max"] == 300000 and achats[0]["nom"] in ("Gros Gain", "Petit Gain") \
+        and [(x["nom"], x["type"]) for x in c if x["type"] == "vente"] == [("Nolan Baron", "vente")]
     yield "police du plan : refus « ne pas vendre » ou police déjà faite aujourd'hui → exclu", \
         "Nolan Baron" not in [x["nom"] for x in pq.candidats_plan(d, dict(S, refus_police="ne pas vendre nolan baron"), m)] \
         and "Gros Gain" not in [x["nom"] for x in pq.candidats_plan(d, dict(S, police="## achat — gros gain"), m)]
@@ -288,8 +297,8 @@ def cas_police_plan():
             pq.lancer_agent = orig
     plus = [{"nom": f"N{i}", "max": 500000, "fin": None, "type": "vente"} for i in range(3)]
     _, res = pq.passage_police((d, {}, 1, ""), m.date(), m, S, "rendu", lancer=lancer, plan_cands=c + plus)
-    yield "police du plan : candidats du plan passés à la routine, plafond de 3 par passage", len(vus) == 6 \
-        and sum("plafond de 3 polices" in str(r["raison"]) for r in res) == 3
+    yield "police du plan : candidats du plan passés à la routine, plafond de 3 par passage", len(vus) == len(c) + 3 == 5 \
+        and sum("plafond de 3 polices" in str(r["raison"]) for r in res) == len(vus) - 3
 
 
 def cas_relance():
