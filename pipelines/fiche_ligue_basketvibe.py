@@ -355,7 +355,8 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     mins = {}
     if RG:
         of_ = rg.off_focus(donnees["joueurs"], cinq, quarts, RG)
-        reg = {j["nom"]: (of_[j["nom"]], e2["role"], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}
+        ro_ = rg.role(donnees["joueurs"], cinq, quarts, of_, RG)  # 09/12 : rétro 05/12 point 6
+        reg = {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}
     else:
         reg = {j["nom"]: (e2["off_focus"], e2["role"], e2["tir"], e2["agress"]) for j in joueurs}
     for j in joueurs:
@@ -367,7 +368,8 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     L += [f"| {a['nom']} | {a['poste']} | {foc[a['nom']][0]} | {foc[a['nom']][1]} ({F['zones_ecran'][foc[a['nom']][1]]}) |" for a in adv]
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {fa._minutes_groupees(mins)}",
-          (f"- [ ] Off. focus, Tir et Agress. joueur par joueur comme le tableau ; Rôle {e2['role']} pour les {n}" if RG else
+          ("- [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau" if RG and RG.get("role") else
+           f"- [ ] Off. focus, Tir et Agress. joueur par joueur comme le tableau ; Rôle {e2['role']} pour les {n}" if RG else
            f"- [ ] Off. focus {e2['off_focus']}, Rôle {e2['role']}, Tir {e2['tir']}, Agress. {e2['agress']} pour les {n}"),
           f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
           "- [ ] Adversaires : " + (f"Intense (4) sur {intense[0]} seul, Normal (3) pour les autres" if intense else "Normal (3) pour tous")
@@ -417,12 +419,19 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
          f"sinon {rg.AGRESS_ECRAN(RG['agress']['cran_equilibre'])} — {RG['agress']['source']}",
          f"- Off. focus : par quart, {RG['off_focus']['primary']} au meilleur pts/36 de ligue des cinq, {RG['off_focus']['low']} au plus "
          f"faible ; moins de {RG['off_focus']['min_minutes']} min = inconnu (3)",
-         "- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)"]
+         "- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)"
+         + (" ; PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points (tir à 2 au cercle : Deux points, Athlétisme, taille, poids "
+            "[M§7.1, skill basketvibe-tactique 07] ; utilisateur 09/12)" if RG["tir"].get("plafond_interieurs") else "")]
+    if RG.get("role"):
+        L.append(f"- Rôle : {RG['role']['passeur']} (passeur) pour le PG de la composition à la Passe la plus haute, "
+                 f"{RG['role']['scoreur']} (scoreur) pour le Primary, sinon {RG['role']['neutre']} — {RG['role']['source']}")
     for j in fa.ordre_ecran(donnees["joueurs"]):
-        o_, _, t_, a_ = reg[j["nom"]]
+        o_, r_, t_, a_ = reg[j["nom"]]
         e = None if j.get("trois") is None or j.get("deux") is None else float(j["trois"]) - float(j["deux"])
+        plaf = rg.plafond_tir(j, RG)
         L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
-                 f"Trois − Deux {v(e)} → Tir {t_}")
+                 f"Trois − Deux {v(e)} → Tir {t_}" + (f" (plafond {plaf}, {j['poste']})" if plaf < 5 else "")
+                 + (f" ; Passe {v(j.get('passe'))} → Rôle {r_}" if RG.get("role") else ""))
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
              f"moins de {RG['zone']['fga_min']} tirs = Middle — {RG['zone']['source']}")
     z = donnees.get("zones") or {}
@@ -512,7 +521,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
         f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {lit(match['team_id'])} "
         f"and p.day between {lit(jour - dt.timedelta(days=7))} and {lit(jour)}), j as (select max(day) d from c) "
-        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, c.two_point, c.three_point, "
+        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, c.two_point, c.three_point, c.passing, "
         "(select bp.academy_junior from silver.bv_players bp where bp.player_id = c.player_id) as academie from c "
         "where c.day = (select d from j) order by c.player_id, c.paris desc")
     fit = {}
@@ -564,7 +573,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "academie": r["academie"],
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None,
-                     "deux": r.get("two_point"), "trois": r.get("three_point"),
+                     "deux": r.get("two_point"), "trois": r.get("three_point"), "passe": r.get("passing"),
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
         "zones": zones,
         "fit": fit,

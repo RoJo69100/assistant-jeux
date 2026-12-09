@@ -33,6 +33,28 @@ def test_tir_ecart_trois_moins_deux():
     assert rg.tir({"trois": None, "deux": 60}, RG) == 3
 
 
+def test_tir_plafond_pf_c():
+    """09/12 (rétro 05/12 point 6) : Fournier (C, Trois − Deux +5 → 4 le 05/12) passe à 3 ; un C à Deux ≥ Trois plafonné à 2."""
+    assert rg.tir({"poste": "C", "trois": 65, "deux": 60}, RG) == 3  # cas Fournier du 05/12
+    assert rg.tir({"poste": "PF", "trois": 80, "deux": 60}, RG) == 3
+    assert rg.tir({"poste": "C", "trois": 60, "deux": 61}, RG) == 2 and rg.tir({"poste": "C", "trois": 60, "deux": 60}, RG) == 2
+    assert rg.tir({"poste": "PF", "trois": 40, "deux": 60}, RG) == 1  # sous le plafond : inchangé
+    assert rg.tir({"poste": "SG", "trois": 70, "deux": 60}, RG) == 5  # arrières non plafonnés
+    assert rg.tir({"poste": "C", "trois": None, "deux": 60}, RG) == 3
+
+
+def test_role_passeur_et_scoreur():
+    j = [{"nom": "P1", "poste": "PG", "passe": 70}, {"nom": "P2", "poste": "PG", "passe": 75}, {"nom": "S", "poste": "SG"},
+         {"nom": "F", "poste": "SF"}, {"nom": "B", "poste": "C"}, {"nom": "X", "poste": "PG", "passe": 99}]
+    cinq = {"Q1": {"PG": "P1", "SG": "S", "SF": "F", "PF": "B", "C": "B"}, "Q2": {"PG": "P2", "SG": "S", "SF": "F", "PF": "B", "C": "B"}}
+    off = {"P1": 3, "P2": 3, "S": 5, "F": 3, "B": 1, "X": 3}
+    r = rg.role(j, cinq, ["Q1", "Q2"], off, RG)
+    assert r == {"P1": 3, "P2": 1, "S": 5, "F": 3, "B": 3, "X": 3}, r  # X (hors composition) n'est pas le passeur
+    assert rg.role(j, cinq, ["Q1", "Q2"], dict(off, P2=5), RG)["P2"] == 3  # passeur et Primary à la fois = neutre
+    sans = [dict(x, passe=None) for x in j]
+    assert rg.role(sans, cinq, ["Q1", "Q2"], off, RG)["P2"] == 3  # Passe inconnue : aucun passeur
+
+
 def test_zone_bascules_depuis_les_effets():
     haut, bas = rg.bascules(RG["zone"])
     assert round(haut, 3) == 0.526 and round(bas, 3) == 0.286  # 0,10 / 0,19 et 0,06 / 0,21
