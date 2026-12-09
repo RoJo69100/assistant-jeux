@@ -238,7 +238,7 @@ REQUETES.update(etat_jour.REQUETES)
 # 04/12 : Roster = dernière capture qui donne l'effectif de NOTRE équipe (forme, fatigue ; même source que fiche_ligue_basketvibe.py,
 # lu par fraicheur._captures). Le page_type « roster » n'existe plus depuis le 03/12 (page Équipe typée « club »).
 REQUETES["roster_capture"] = ("select max(r.captured_at at time zone 'Europe/Paris') as dernier_paris from silver.bv_player_daily p "
-                              "join bronze.raw_pages r on r.id = p.capture_id join silver.bv_my_team me on me.team_id = p.team_id")
+                              "join bronze.raw_pages r on r.id = p.capture_id join silver.bv_my_team me on me.team_id::text = p.team_id")  # 09/12 : team_id uuid (bv_my_team) vs text (bv_player_daily)
 # 18/11 : mesure du gain réel, un relevé par lundi (docs/mesures/gain-hebdomadaire.md). Pour chaque lundi, la dernière capture
 # ≤ ce lundi : rang (core.standing, is_mine) ; force = PS moyen (core.player_daily) des 7 joueurs qui ont le plus de minutes sur les
 # 4 derniers matchs de ligue joués avant ce lundi (règle de league_min_last4 ; silver.bv_match_player_stats, la vue
