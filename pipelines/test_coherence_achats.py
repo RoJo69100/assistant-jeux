@@ -157,6 +157,29 @@ def test_alerte_rouge_lit_le_plafond_du_moteur():
     assert "cumul 378 494" in l, l
 
 
+def _avec_test_estrada(d, bucket, etoiles):
+    """Base réelle du 09/12 16:52 : Estrada testé (40 000) ; l'API rend potential_bucket « decent » et 3 étoiles, l'écran « Solid »."""
+    d = dict(d)
+    d["tests_marche"] = (["player_id", "potentiel", "etoiles"],
+                         [r + [None] for r in d["tests_marche"][1]] + [["c3040183-6ed4-4c69-ad5f-0961f1d026be", bucket, etoiles]])
+    return d
+
+
+def test_jeune_teste_solid_sous_le_plafond_se_mise():
+    """Règle de l'utilisateur du 09/12 : jeune du marché testé Solid (3 étoiles), prix sous son plafond : se mise ; Decent/Fair : ignorer.
+    Le moteur lisait « decent » sans les étoiles et ignorait Estrada (Solid, 2 750)."""
+    assert "potential_stars" in ej.REQUETES["tests_marche"]
+    solid = _avec_test_estrada(charger(), "decent", "3")
+    res = auj.plan(solid, {}, JOUR, MAINTENANT, "", S)
+    e = next(x for x in res["achats"]["decisions"].values() if x["nom"] == "Fernando Estrada")
+    assert e["decision"] == "acheter" and e["plafond"] and e["plafond"] >= 2750, e
+    c = du_court(sorties(solid)[0], "Fernando Estrada")
+    assert c == ("acheter", e["plafond"]), c
+    fair = _avec_test_estrada(charger(), "decent", "2")
+    e2 = next(x for x in auj.plan(fair, {}, JOUR, MAINTENANT, "", S)["achats"]["decisions"].values() if x["nom"] == "Fernando Estrada")
+    assert e2["decision"] == "ignorer", e2
+
+
 def test_aucun_code_hors_etat_jour_ne_lit_bid_ceiling_resale():
     fautifs = [f.name for f in ICI.glob("*.py") if not f.name.startswith("test_") and f.name != "etat_jour.py"
                and "bid_ceiling_resale" in f.read_text(encoding="utf-8")]
