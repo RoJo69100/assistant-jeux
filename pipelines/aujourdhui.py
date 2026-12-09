@@ -461,6 +461,17 @@ def lire_fait(jour, base=None):
     return f.read_text(encoding="utf-8").lower().replace("’", "'") if f.exists() else ""
 
 
+def tests_declares_depuis(jour, base=None) -> dict:
+    """09/12 : {nom: potentiel} des « test académie : <nom> = <potentiel> » de tous les registres fait-<date>.md jusqu'à `jour`
+    inclus (un test fait ne se refait pas ; Aubert, testé le 04/12, était encore « à tester » le 09/12)."""
+    import jeunes_d_abord as jd
+    res = {}
+    for f in sorted(Path(base or BASE).glob("fait-????-??-??.md")):
+        if f.stem[5:] <= jour.isoformat():
+            res.update(jd.tests_declares(f.read_text(encoding="utf-8").lower().replace("’", "'")))
+    return res
+
+
 def lire_sources(donnees, jour, base=BASE):
     """Fichiers du jour (aujourdhui_sources.py) et décisions d'achat ouvertes de la base."""
     return {"tactique": src.lire_tactique(base, jour), "restes": src.lire_restes(base, jour),
@@ -1174,7 +1185,7 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
     tests = {str(r["slot"]): r for r in lignes_de(donnees, "tests_academie") if r.get("teste") and r.get("potentiel")}  # 18/11
     poids = lignes_de(donnees, "ps_poids")
     import jeunes_d_abord as jd  # 04/12 : prospects dans la limite commune de tests
-    decl = jd.tests_declares(lire_fait(maintenant.date()))  # « test académie : <nom> = decent » du registre du jour
+    decl = tests_declares_depuis(maintenant.date())  # 09/12 : « test académie : <nom> = … » de tous les registres jusqu'au jour
     jd.ETAT["academie"] = []
     pros = []
     for p in lignes_de(donnees, "prospects"):
