@@ -130,6 +130,20 @@ def test_refus_de_la_police_partout_dans_le_detail():
     assert not [l for l in detail.splitlines() if "revente : Alessandro Gentile" in l], "Gentile encore proposé dans le détail"
 
 
+def test_marche_de_6_h_aucune_decision_d_achat():
+    """Base réelle du 09/12 16:27 : Marché de 6 h, l'Étape 0 du détail disait « aucune ligne d'achat ni de vente : le Marché est trop
+    ancien » (porte transferts : périmé dès 6 h, règles du 01/12 et du 02/12) mais le plan court disait encore « Fernando Estrada :
+    tester » (le moteur ne périmait le Marché qu'au-delà de 6 h). Même seuil partout : ≥ 6 h = inconnu, aucune décision."""
+    d = charger()
+    cols, rows = d["gold.bv_exports_state"]
+    i, j = cols.index("ecran"), cols.index("age_h")
+    d["gold.bv_exports_state"] = (cols, [r[:j] + [6] + r[j + 1:] if r[i] == "Marché (enchères)" else r for r in rows])
+    res = auj.plan(d, {}, JOUR, MAINTENANT, "", S)
+    assert res["achats"]["inconnu"] and not res["achats"]["decisions"], res["achats"]["inconnu"]
+    court = sorties(d)[0]
+    assert du_court(court, "Fernando Estrada")[0] == "ignorer", [l for l in court.splitlines() if "Estrada" in l]
+
+
 def test_alerte_rouge_lit_le_plafond_du_moteur():
     """La ligne 🟥 du plan court compte le plafond de etat_jour.decisions_achat, jamais une somme relue dans le texte."""
     d = charger()
