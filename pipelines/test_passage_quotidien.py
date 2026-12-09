@@ -632,7 +632,24 @@ def cas_rapport_match():
     yield "analyste sans rapport : aucun chiffre de match", "rapport de match absent" in c
 
 
-CAS = [cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+def cas_plan_court_09_12():
+    """09/12 (utilisateur) : le que-faire de la routine portait le plan long (08/12 : 6 exports en rouge, aucune décision) ;
+    il porte désormais le plan court de plan_court.construire, le détail restant l'instantané aujourdhui-<jour>.md."""
+    jour, maintenant = dt.date(2026, 12, 9), dt.datetime(2026, 12, 9, 10, 41)
+    res = {"actions": [(None, 2, "Vendre Baron : mise en vente à 400 000", "", "s"), (None, 3, "Exporter la page Finances", "", "s")]}
+    court = pq.plan_court_du_passage(({}, {}, 0, {}), jour, maintenant, {}, plan=lambda *a: res)
+    L = court.splitlines()
+    yield "plan court : titre, exports, décisions", L[0] == "# BasketVibe — 09/12 10:41" and any(l.startswith("Exports à faire") for l in L) \
+        and "Décisions :" in L and "- Vendre Baron : mise en vente à 400 000" in L
+    yield "plan court : 40 lignes au plus, pas le plan long", len(L) <= 40 and "état par événement" not in court
+    yield "plan court : détail = instantané du jour", any("aujourdhui-2026-12-09.md" in l for l in L if l.startswith("Détail"))
+    qf = pq.que_faire(jour, court, [], [], None)
+    yield "que-faire : porte le plan court", "Décisions :" in qf and qf.startswith("# Que faire — BasketVibe — 09/12/2026")
+    src = Path(pq.__file__).read_text(encoding="utf-8")
+    yield "main : que_faire reçoit le plan court, pas le rendu long", "que_faire(jour, court, res" in src and "que_faire(jour, rendu, res" not in src
+
+
+CAS = [cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
