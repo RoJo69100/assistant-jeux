@@ -870,6 +870,29 @@ def _plafond_test(cases, r, capacite, sal, o):
     return enchere_max(c, capacite, sal) if c is not None and int(float(c["n"])) >= int(o["case_min_ventes"]) else None
 
 
+SOURCE_P75 = "p75 des ventes"
+SOURCE_MEDIANE = "médiane de référence"
+
+
+def plafond_jeune(r, o, cases, capacite, cases_ref=None):
+    """(plafond, source) d'enchère d'un jeune du marché (04/12, utilisateur) : p75 des ventes comparables clôturées (même poste, même tranche
+    d'âge, note ± offres.revente.ps_fenetre, comme la revente ; cases = cases_revente) ; sans assez de ventes comparables
+    (revente.min_ventes), repli sur la médiane de référence du marché (même poste, même tranche d'âge : cases_ref = cases_poste, au moins
+    case_min_ventes ventes). Toujours plafonné à offres.jeune.part_capacite × capacité. (None, None) si aucune référence ou capacité
+    inconnue. 09/12 : déplacé de jeunes_d_abord (un seul calcul du prix d'achat, dans etat_jour)."""
+    if capacite is None or r.get("ps") is None or r.get("age") is None:
+        return None, None
+    cap = float(o["jeune"]["part_capacite"]) * float(capacite)
+    rv = o["revente"]
+    f, ventes = fenetre_revente(cases.get((r["position"], tranche_revente(r["age"])), []), r["ps"], rv["ps_fenetre"], rv["min_ventes"])
+    if f is not None:
+        return min(percentile([v[1] for v in ventes], float(o["jeune"]["percentile"])), cap), SOURCE_P75
+    case = case_du_poste(cases_ref, r["position"], r["ps"], r["age"]) if cases_ref else None
+    if case is not None and int(float(case["n"])) >= int(o["case_min_ventes"]):
+        return min(float(case["median"]), cap), SOURCE_MEDIANE
+    return None, None
+
+
 def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -> dict:
     """{"inconnu": texte ou None, "offres": [...], "tests": [...]} ; règle de l'utilisateur du 18/11 (titulaires de tout âge,
     remplaçants de 16 à 18 ans à fort potentiel) :
@@ -880,21 +903,33 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
       potentiel » (cout_test), tests_par_jour au plus et tests_budget au total, meilleure note d'abord. Test connu : jamais retesté.
     Enchère max X (enchere_max) ; ligne supprimée si le prix relu (dernier export, gold.bv_market_candidates) dépasse X. Triées par
     gain attendu (médiane − prix). Marché périmé ou capacité illisible : « inconnu ». La revente (prix ≤ p25) ne donne plus de ligne
-    d'enchère (18/11). `exclus` : noms déjà décidés (leur plafond est déjà retiré de la capacité)."""
+    d'enchère (18/11). `exclus` : noms déjà décidés (leur plafond est déjà retiré de la capacité).
+    09/12 (utilisateur, « un seul calcul du prix d'achat ») : "decisions" = {auction_id: {nom, decision (acheter / tester / ignorer /
+    décidé), plafond, motif (jeune, revente, amélioration), raison, prix, fin, gain_fit}} pour CHAQUE annonce ; le plan court, la table
+    « Qui acheter » du détail, les candidats de la police et la ligne 🟥 la lisent (decisions_achat), aucun autre calcul."""
     import aujourdhui as auj
-    import que_faire_blocs as qfb
+    dec = {}
+
+    def note(r, decision, raison, plafond=None, motif=None, gain=None):
+        dec[r["auction_id"]] = {"nom": r["name"], "poste": r.get("position"), "age": _f(r.get("age")), "note": _f(r.get("ps")),
+                                "prix": _f(r.get("price_now")), "fin": _dt(r.get("ends_paris")), "decision": decision,
+                                "plafond": plafond, "motif": motif, "raison": raison, "gain_fit": gain}
+
     perime = auj.inconnu_si_perime(donnees, MARCHE, maintenant)
     if perime is not None:
-        return {"inconnu": perime, "offres": [], "tests": []}
+        return {"inconnu": perime, "offres": [], "tests": [], "decisions": {}}
     if capacite is None:
-        return {"inconnu": "inconnu : capacité d'investissement illisible (capacite_invest de gold.finance_health)", "offres": [], "tests": []}
+        return {"inconnu": "inconnu : capacité d'investissement illisible (capacite_invest de gold.finance_health)", "offres": [], "tests": [],
+                "decisions": {}}
     if donnees.get("rotation") is None:  # 18/11 : sans rotation, aucun titulaire connu
-        return {"inconnu": "inconnu : rotation illisible (minutes de ligue), offres non classées", "offres": [], "tests": []}
-    exclus = {str(x).lower() for x in exclus}
+        return {"inconnu": "inconnu : rotation illisible (minutes de ligue), offres non classées", "offres": [], "tests": [], "decisions": {}}
+    if "annonces_actives" in donnees and donnees["annonces_actives"] is None:  # 09/12 : requête lue en échec = inconnu, aucun montant
+        return {"inconnu": "inconnu : annonces_actives illisible, aucun plafond d'achat", "offres": [], "tests": [], "decisions": {}}
+    exclus ={str(x).lower() for x in exclus}
     age_export = auj.age_export_h(donnees, MARCHE, maintenant)
     cases = cases_poste(donnees)
     rev = cases_revente(donnees)
-    import jeunes_d_abord as jd0  # 04/12 : plafond jeune = p75 des ventes comparables, plafonné à 25 % de la capacité
+    import jeunes_d_abord as jd0  # 04/12 : fenêtre des 3 h, fin sous 24 h
     fits = fits_au_poste(donnees)
     gain_min = float(o.get("gain_ajustement_min", 1.0))
     titulaires = {}  # 18/11 : titulaire du poste = le plus de minutes de ligue (min_moy) parmi ceux qui ont joué
@@ -911,8 +946,16 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     cinq = [str(r["player_id"]) for r in rot_jouee[:5]] if "slot_fit" in donnees and len(rot_jouee) >= 5 else []
     vues, res, a_tester, reventes, hors = set(), [], [], [], []
     for r in _rows(donnees, "annonces_actives"):
-        if r["auction_id"] in vues or None in (_f(r.get("price_now")), _f(r.get("ps")), _f(r.get("age"))) \
-                or str(r["name"]).lower() in exclus or f"ne pas acheter {str(r['name']).lower()}" in str(refus).lower():
+        if r["auction_id"] in vues:
+            continue
+        if None in (_f(r.get("price_now")), _f(r.get("ps")), _f(r.get("age"))):
+            note(r, "ignorer", "prix, note ou âge inconnu")
+            continue
+        if str(r["name"]).lower() in exclus:
+            note(r, "décidé", "enchère déjà décidée (plafond de la décision)")
+            continue
+        if f"ne pas acheter {str(r['name']).lower()}" in str(refus).lower():
+            note(r, "ignorer", "police : ne pas acheter")
             continue  # 19/11 : « ne pas acheter » d'une police des 14 derniers jours
         vues.add(r["auction_id"])
         age, prix, sal = int(float(r["age"])), float(r["price_now"]), _f(r.get("est_weekly_salary"))
@@ -941,13 +984,20 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             f = titulaires.get(r["position"])
             titulaire, gain_fit = f is not None and float(r["ps"]) > float(f["ps"]), None
         pot = testes.get(str(r.get("player_id") or ""))
-        PJ = jd0.plafond_et_source(r, o, rev, capacite, cases) if jeune(age) else (None, None)  # 04/12 : p75 des ventes, sinon médiane de référence
+        PJ = plafond_jeune(r, o, rev, capacite, cases) if jeune(age) else (None, None)  # 04/12 : p75 des ventes, sinon médiane de référence
+        g = None if gain_fit is None else round(gain_fit, 2)
+        pas_cinq = (f"gain d'ajustement {_virg(gain_fit)} < {_virg(gain_min)} sur notre meilleur au {poste}" if gain_fit is not None
+                    else "gain d'ajustement inconnu")
         if not titulaire and not jeune(age):
             # 25/11 : remplaçant adulte = jamais un « gain de banc » ; seulement une revente à prix très bas (motif_achat, cas c)
             if o.get("revente") and "revente" in o.get("motif_achat", []):  # 03/12 (utilisateur) : revente rétablie sous conditions
                 c = candidat_revente(r, o, cases_revente(donnees), sal, prix)
                 if c is not None:
-                    reventes.append(dict(c, fin=_dt(r.get("ends_paris")), capacite=float(capacite), age_export_h=age_export))
+                    reventes.append(dict(c, fin=_dt(r.get("ends_paris")), capacite=float(capacite), age_export_h=age_export,
+                                         aid=r["auction_id"], gain_fit=g))
+                    note(r, "ignorer", "revente : budget ou marge insuffisants (règle du 03/12)", motif="revente", gain=g)
+                else:
+                    note(r, "ignorer", pas_cinq + " ; pas une revente (règle du 03/12)", gain=g)
                 continue
             case = case_du_poste(cases, r["position"], r["ps"], r["age"])
             if prix > auj.PRIX_NON_SIGNIFICATIF and motif_achat(o, None, age, None, prix, case, sal, capacite) == "revente":  # prix 0 = inconnu (18/11)
@@ -958,7 +1008,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                             "mediane": med, "p25": float(case["p25"]), "p75": float(case["p75"]), "n_case": int(float(case["n"])),
                             "fin": _dt(r.get("ends_paris")), "mini": _f(case.get("mini")), "maxi": _f(case.get("maxi")),
                             "gain": med - prix, "capacite": float(capacite), "salaire": sal, "age_export_h": age_export, "max": x,
-                            "revente_nette": net, "marge_au_max": net - x, "marge_au_prix": net - prix})
+                            "revente_nette": net, "marge_au_max": net - x, "marge_au_prix": net - prix, "aid": r["auction_id"], "gain_fit": g})
+            note(r, "ignorer", pas_cinq + " ; pas une revente", gain=g)
             continue  # remplaçant adulte : jamais d'enchère hors revente (règles du 18/11 et du 25/11)
         if not titulaire and pot is None:
             if prix <= float(capacite) - (sal or 0) and r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
@@ -967,32 +1018,39 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                                  "taille": int(float(r["height_cm"])), "prix": prix, "fin": _dt(r.get("ends_paris")),
                                  "cout": float(o["cout_test"]), "age_export_h": age_export,
                                  "tsp_max": _f(r.get("tsp_max")) or float(r["ps"]), "besoin": _f(r.get("besoin_poste")) or 0.0,
-                                 "plafond": PJ[0], "source_plafond": PJ[1]})
+                                 "plafond": PJ[0], "source_plafond": PJ[1], "aid": r["auction_id"]})
+                note(r, "ignorer", "test : limite du jour", PJ[0], "jeune", g)  # remplacé par « tester » s'il est retenu
             elif jeune(age):  # 04/12 : une ligne par jeune de 16 à 18 ans, même ignoré
                 taille_ok = r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
                     {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester"
+                raison = "prix au-dessus de la capacité" if taille_ok else "taille hors plage du poste ou inconnue"
                 if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
-                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1],
-                                 "raison": "prix au-dessus de la capacité" if taille_ok else "taille hors plage du poste ou inconnue"})
+                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1], "raison": raison})
+                note(r, "ignorer", raison, PJ[0], "jeune", g)
+            else:
+                note(r, "ignorer", pas_cinq, gain=g)
             continue
         if not titulaire and pot != "high":
             if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
                 hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1],
                              "raison": f"test {pot} connu, ni enchère ni nouveau test"})
+            note(r, "ignorer", f"test {pot} connu, ni enchère ni nouveau test", PJ[0], "jeune", g)
             continue  # test connu Low / Decent : ni enchère ni nouveau test
         if not titulaire:  # 04/12 : jeune High du marché = plafond du code (p75 comparables), pas la médiane de la case
             pj = PJ[0]
             if pj is None or prix > pj:
+                raison = "prix de référence inconnu" if pj is None else "prix au-dessus du plafond"
                 if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
-                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": pj, "source_plafond": PJ[1],
-                                 "raison": "prix de référence inconnu" if pj is None else "prix au-dessus du plafond"})
+                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": pj, "source_plafond": PJ[1], "raison": raison})
+                note(r, "ignorer", raison, pj, "jeune", g)
                 continue
             res.append({"type": "jeune", "nom": r["name"], "poste": r["position"], "age": age, "note": float(r["ps"]), "prix": prix,
                         "fin": _dt(r.get("ends_paris")), "gain": pj - prix, "capacite": float(capacite), "salaire": sal,
-                        "age_export_h": age_export, "potentiel": pot, "max": pj, "source_plafond": PJ[1]})
+                        "age_export_h": age_export, "potentiel": pot, "max": pj, "source_plafond": PJ[1], "aid": r["auction_id"], "gain_fit": g})
             continue
         case = case_du_poste(cases, r["position"], r["ps"], r["age"])
         if case is None or int(float(case["n"])) < int(o["case_min_ventes"]):
+            note(r, "ignorer", f"prix inconnu : moins de {o['case_min_ventes']} ventes au poste", gain=g)
             continue  # 19/11 : moins de case_min_ventes ventes au poste = prix inconnu, aucune ligne
         med = float(case["median"])
         base = {"nom": r["name"], "poste": r["position"], "age": age, "note": float(r["ps"]), "prix": prix, "mediane": med,
@@ -1001,20 +1059,69 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                 "gain": med - prix, "capacite": float(capacite), "salaire": sal, "age_export_h": age_export}
         x = enchere_max(case, capacite, sal)
         if x is None or prix > x:  # prix relu au-dessus de l'enchère max : ligne supprimée
+            note(r, "ignorer", "prix au-dessus de l'enchère max (médiane de la tranche)", x, "amélioration" if titulaire else "jeune", g)
             continue
         if titulaire:
             res.append(dict(base, type="amélioration", faible=f["name"], faible_note=float(f["ps"]), max=x, slot=poste, fit=fit_c,
-                            faible_fit=fit_t and fit_t[1], gain_fit=gain_fit,
+                            faible_fit=fit_t and fit_t[1], gain_fit=gain_fit, aid=r["auction_id"],
                             cout_point=x / gain_fit if gain_fit else None))
         else:
-            res.append(dict(base, type="jeune", potentiel=pot, max=x))
+            res.append(dict(base, type="jeune", potentiel=pot, max=x, aid=r["auction_id"], gain_fit=g))
     import jeunes_d_abord as jd  # 04/12 : jeunes d'abord (fenêtre 3 h / 70 %, TSP max puis besoin de poste)
     tests, ignores = jd.choisir_tests(a_tester, o, capacite, maintenant)
     rv = choisir_revente(reventes, o, capacite, res, donnees, maintenant, cinq) if reventes else {"offres": [], "bloque": None}
-    offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)
+    # 09/12 : max_offres appliqué ici (avant : par chaque lecteur), pour que toutes les sorties lisent la même liste
+    offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)[:int(o.get("max_offres", 99))]
     ignores = ignores + hors
     jd.ETAT.update(offres=offres, tests=tests, ignores=ignores)
-    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.lignes_jeunes(offres, tests, ignores)}
+    gardes = {x.get("aid") for x in offres}
+    a = o.get("amelioration", {})
+    def rangee(x):
+        return {"auction_id": x.get("aid"), "name": x["nom"], "position": x.get("poste"), "age": x.get("age"), "ps": x.get("note"),
+                "price_now": x.get("prix"), "ends_paris": x.get("fin")}
+    for x in res + rv["offres"]:
+        if x.get("aid") in gardes:
+            continue
+        r_ = rangee(x)
+        pourquoi = (f"amélioration : {a.get('par_jour', 1)} par jour au plus, ou plafond > {float(a.get('part_capacite', 0.25)):.0%} de la capacité"
+                    if x["type"] == "amélioration" else f"au-delà de {o.get('max_offres')} offres par jour")
+        note(r_, "ignorer", pourquoi, x.get("max"), x["type"], x.get("gain_fit"))
+    for x in reventes:
+        if x.get("aid") not in gardes and rv.get("bloque"):
+            dec[x["aid"]]["raison"] = rv["bloque"]
+    for x in offres + tests:
+        if x.get("aid") not in dec:
+            note(rangee(x), "ignorer", None)
+    for x in offres:
+        dec[x["aid"]].update(decision="acheter", plafond=None if x.get("max") is None else round(float(x["max"])), motif=x["type"], raison=None)
+    for t in tests:
+        dec[t["aid"]].update(decision="tester", plafond=None if t.get("plafond") is None else round(float(t["plafond"])), motif="jeune", raison=None)
+    for i in ignores:  # fenêtre des 3 h, prix > 70 % du plafond, limite de tests : la raison dite au plan court
+        aid = next((k for k, v in dec.items() if v["nom"] == i["nom"] and v["decision"] == "ignorer"), None)
+        if aid is not None and i.get("raison"):
+            dec[aid]["raison"] = i["raison"]
+    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.lignes_jeunes(offres, tests, ignores),
+            "decisions": dec}
+
+
+def capacite_restante(donnees, S, maintenant):
+    """Capacité (18/11, règle de l'utilisateur) : capacite_invest de gold.finance_health moins les enchères décidées encore ouvertes,
+    jamais le solde ; None si illisible. 09/12 : un seul calcul, lu par le plan et la police du passage quotidien."""
+    import aujourdhui as auj
+    cap = next((r.get("capacite_invest") for r in auj.lignes_de(donnees, "gold.finance_health")), None)
+    if cap in (None, ""):
+        return None
+    ouvertes = [c for c in (S or {}).get("cibles", []) if c.get("fin") is None or c["fin"] > maintenant]
+    return float(cap) - sum(float(c["max"]) for c in ouvertes)
+
+
+def decisions_achat(donnees, capacite, S=None, maintenant=None, o=None) -> dict:
+    """09/12 (utilisateur) : LA décision d'achat de chaque annonce du Marché (offres_du_jour), avec les mêmes décidés et refus de police
+    que le plan : {"inconnu": texte ou None, "decisions": {auction_id: {...}}}. Lue par le plan court (lignes Transferts, ligne 🟥), la
+    table « Qui acheter » du détail et les candidats de la police du passage quotidien."""
+    S = S or {}
+    of = offres_du_jour(donnees, o or charger_offres(), capacite, maintenant, [c["nom"] for c in S.get("cibles", [])], S.get("refus_police", ""))
+    return {"inconnu": of["inconnu"], "decisions": of.get("decisions", {})}
 
 
 def ventes_du_jour(donnees, o, tolerance, police="", bilan=None) -> list:

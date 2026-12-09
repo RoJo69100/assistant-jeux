@@ -17,24 +17,9 @@ SOURCE_MEDIANE = "médiane de référence"
 
 
 def plafond_et_source(r, o, cases, capacite, cases_ref=None):
-    """(plafond, source) d'enchère d'un jeune du marché (04/12, utilisateur) : p75 des ventes comparables clôturées (même poste, même tranche
-    d'âge, note ± offres.revente.ps_fenetre, comme la revente ; cases = etat_jour.cases_revente) ; sans assez de ventes comparables
-    (revente.min_ventes), repli sur la médiane de référence du marché (même poste, même tranche d'âge : case du plan, cases_ref =
-    etat_jour.cases_poste, au moins case_min_ventes ventes). Toujours plafonné à offres.jeune.part_capacite × capacité.
-    (None, None) si aucune référence ou capacité inconnue."""
+    """09/12 (utilisateur, « un seul calcul du prix d'achat ») : le calcul vit dans etat_jour.plafond_jeune ; nom gardé pour les appelants."""
     import etat_jour as ej
-    import que_faire_blocs as qfb  # noqa: F401
-    if capacite is None or r.get("ps") is None or r.get("age") is None:
-        return None, None
-    cap = float(o["jeune"]["part_capacite"]) * float(capacite)
-    rv = o["revente"]
-    f, ventes = ej.fenetre_revente(cases.get((r["position"], ej.tranche_revente(r["age"])), []), r["ps"], rv["ps_fenetre"], rv["min_ventes"])
-    if f is not None:
-        return min(ej.percentile([v[1] for v in ventes], float(o["jeune"]["percentile"])), cap), SOURCE_P75
-    case = ej.case_du_poste(cases_ref, r["position"], r["ps"], r["age"]) if cases_ref else None
-    if case is not None and int(float(case["n"])) >= int(o["case_min_ventes"]):
-        return min(float(case["median"]), cap), SOURCE_MEDIANE
-    return None, None
+    return ej.plafond_jeune(r, o, cases, capacite, cases_ref)
 
 
 def plafond_jeune(r, o, cases, capacite, cases_ref=None):

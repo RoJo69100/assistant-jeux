@@ -117,7 +117,7 @@ FIN = re.compile(r" ; fin (\d\d/\d\d \d\d:\d\d|inconnue)")
 
 def court_transfert(t: str) -> str:
     """Ligne courte d'une offre de lignes_transferts_du_jour : « type : nom (poste, âge, note), enchère max X, à P (export) », la fin,
-    et « police d'abord » si la ligne la porte. Le cumul de la police (alerte_police) lit la plus grosse somme : l'enchère max."""
+    et « police d'abord » si la ligne la porte. Le cumul de la police (alerte_police) lit le plafond de etat_jour.decisions_achat."""
     if not t.startswith(("amélioration : ", "revente : ", "jeune : ")):
         return t
     fin = FIN.search(t)
@@ -159,24 +159,40 @@ def joue_dans_fiche(nom, fiches, jour):
     return None
 
 
-def alerte_police(decisions, police: str):
+MOTEUR = ("amélioration : ", "revente : ", "jeune : ")  # lignes d'achat du moteur unique (court_transfert)
+
+
+def alerte_police(decisions, police: str, achats=None):
     """09/12 (règle du jeu) : tout transfert cumulé au-dessus de police.SEUIL_GROS_MONTANT exige `dossier.py` puis l'agent police avant
     toute action. Transferts du jour non nommés par la trace police du jour (`police-<jour>.md`) : ligne « police d'abord », ou cumul
-    (plus gros montant de chaque ligne : les joueurs d'une même ligne sont des alternatives) au-dessus du seuil → ligne 🟥 ; sinon None."""
+    au-dessus du seuil → ligne 🟥 ; sinon None. 09/12 (utilisateur, « un seul calcul du prix d'achat ») : le montant d'un achat est
+    le plafond de etat_jour.decisions_achat (`achats`, décision « acheter »), jamais une somme relue dans le texte ; les autres
+    lignes (ventes, mises en vente) gardent le plus gros montant de leur texte (les joueurs d'une même ligne sont des alternatives).
+    Aucun montant (vente « police d'abord » seule) : « vente sans montant », jamais « cumul 0 »."""
     from police import SEUIL_GROS_MONTANT
     seuil = SEUIL_GROS_MONTANT["basketvibe"]
     noms = [n.strip().lower() for n in POLICE_NOM.findall(str(police or "").lower())]
-    ouverts = [t for t in decisions if TRANSFERT.search(t) and not any(n and n in t.lower() for n in noms)]
+
+    def nomme(t):
+        return any(n and n in str(t).lower() for n in noms)
+    ouverts = [t for t in decisions if TRANSFERT.search(t) and not t.startswith(MOTEUR) and not nomme(t)]
     d_abord = [t for t in ouverts if "police d'abord" in t]
-    # 09/12 : une économie de salaire (« économie 23 174 par semaine ») n'est pas une somme de transfert ; une ligne « police
-    # d'abord » n'affiche pas son montant (compté à part)
+    # une économie de salaire (« économie 23 174 par semaine ») n'est pas une somme de transfert
     cumul = sum(max((int(re.sub(r"\D", "", s)) for s in SOMME.findall(ECONOMIE.sub("", t))), default=0)
                 for t in ouverts if t not in d_abord)
+    a_ouverts = [d for d in ((achats or {}).get("decisions") or {}).values()
+                 if d.get("decision") == "acheter" and d.get("plafond") is not None and not nomme(d.get("nom"))]
+    cumul += sum(int(round(float(d["plafond"]))) for d in a_ouverts)
     if not d_abord and cumul <= seuil:
         return None
     f = lambda x: f"{int(x):,}".replace(",", " ")  # noqa: E731
-    return (f"🟥 Transferts : {len(ouverts)} transfert(s) sans police du jour, cumul {f(cumul)}"
-            + (f" (+ {len(d_abord)} « police d'abord » sans montant affiché)" if d_abord else "")
+    if cumul:
+        somme = f"cumul {f(cumul)}" + (f" (+ {len(d_abord)} « police d'abord » sans montant affiché)" if d_abord else "")
+    else:
+        ventes = all(VENTE_NOM.match(t) for t in d_abord)
+        somme = (("vente" if ventes else "transfert") + " sans montant") if len(d_abord) == 1 \
+            else f"{len(d_abord)} " + ("ventes" if ventes else "transferts") + " sans montant"
+    return (f"🟥 Transferts : {len(ouverts) + len(a_ouverts)} transfert(s) sans police du jour, {somme}"
             + f", seuil {f(seuil)} — aucune action avant `python -I pipelines/dossier.py basketvibe achat` (ou `vente`) puis l'agent police")
 
 
@@ -224,7 +240,7 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
     decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")
                  and a[4] not in ACHATS_HORS_MOTEUR]
     decisions += [(None, 2, court_transfert(t), "", "etat_jour") for t in res.get("transferts") or []]
-    rouge = alerte_police([a[2] for a in decisions], police)
+    rouge = alerte_police([a[2] for a in decisions], police, res.get("achats"))
     if rouge:
         L += [rouge, ""]
     L.append("Décisions :")

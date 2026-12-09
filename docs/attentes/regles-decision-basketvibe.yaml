@@ -52,7 +52,8 @@ secteurs:
     - id: EFF-1
       option: acheter
       condition: "gold.bv_position_summary.depth <= 2 sur un poste (poste mince), ou gold.bv_market_candidates.enters_top8 = true avec would_rank_in_slot = 1 sur le poste le plus faible"
-      action: "Fais une enchère sur <joueur> (poste <poste>, PS >= <ps du titulaire + 1>) jusqu'à <bid_ceiling_resale>"
+      # 09/12 (règle « Un seul calcul du prix d'achat, lu partout ») : plus de ligne d'achat ici ; poste mince = info, achats par etat_jour.decisions_achat
+      action: "Info : poste <poste> mince (aucun joueur ni prix) ; achats selon etat_jour.decisions_achat"
       raison: "poste <poste> : profondeur <depth>, PS moyen <ps_avg> ; <joueur> entre dans le top 8 (TS +<x>)"
       prouvera_erreur: "mesure : TS de l'équipe (standings.club_strength) sans hausse après l'arrivée ; échéance : 2 matchs de ligue"
       source: "fiche effectif.md livrable 1 (postes minces <= 2) ; [M§2.2] TS = top 8"
@@ -99,7 +100,8 @@ secteurs:
     - id: TRF-1
       option: acheter_bonne_affaire
       condition: "export Marché < 24 h (gold.bv_exports_state) ; gold.bv_market_bargains.ref_reliable = true ; resale_margin_p25 > 0 ; comparables >= 5"
-      action: "Enchère maximale <bid_ceiling_resale> sur <joueur>, fin de l'enchère <heure Paris>"
+      # 09/12 (règle « Un seul calcul du prix d'achat, lu partout ») : plafond = etat_jour.decisions_achat (revente du 03/12), plus bid_ceiling_resale
+      action: "Enchère maximale <plafond de etat_jour.decisions_achat> sur <joueur>, fin de l'enchère <heure Paris>"
       raison: "prix <x> contre p25 de la tranche <y> (<n> ventes comparables), taxe 5 % déduite"
       prouvera_erreur: "mesure : revente au p25 impossible (marge nette < 0) ou TS sans gain ; échéance : 14 jours (durée médiane de détention du marché)"
       source: "fiche transferts.md règle 4 ; [M§11.1], [M§11.3], [M§10.3]"

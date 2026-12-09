@@ -532,39 +532,19 @@ def _export_marche(donnees):
     return None
 
 
-def _achetable(r, cases, capacite):
-    """(plafond, achetable) d'une annonce : prix <= médiane de sa case (case fiable) et <= capacité restante."""
-    prix = float(r["price_now"])
-    case = cases.get((palier_note(r["ps"]), tranche_age(r["age"])))
-    if case is None:
-        return None, "non (case sans référence de prix)"
-    mediane = float(case["median"])
-    plafond = mediane if capacite is None else min(mediane, float(capacite))
-    if int(float(case["n"])) < CASE_FIABLE_N:
-        return plafond, f"non (case peu fiable : {int(float(case['n']))} ventes)"
-    if prix > mediane:
-        return plafond, "non (prix au-dessus de la médiane de la case)"
-    if capacite is None:
-        return plafond, "non (capacité restante illisible)"
-    if prix > float(capacite):
-        return plafond, "non (au-dessus de la capacité restante)"
-    return plafond, "oui"
+def _decision_texte(d, inconnu=None) -> str:
+    """Cellule « Décision » : celle du moteur unique (etat_jour.decisions_achat), avec son motif ou sa raison."""
+    if d is None:
+        return f"ignorer ({inconnu or 'annonce absente des annonces actives du moteur'})"
+    if d["decision"] in ("acheter", "tester"):
+        return d["decision"] + (f" ({d['motif']})" if d.get("motif") else "")
+    return d["decision"] + (f" ({d['raison']})" if d.get("raison") else "")
 
 
-PLAFOND_ACTION = re.compile(r"^Enchère maximale ([\d\s ]+) sur (.+?) \(")
-
-
-def plafonds_des_actions(actions) -> dict:
-    """{nom normalisé: plafond} des actions « Enchère maximale N sur X (…) » : le tableau du bloc 4 reprend ce plafond (un seul par joueur)."""
-    res = {}
-    for a in actions or ():
-        m = PLAFOND_ACTION.match(sans_heure(a[2]))
-        if m:
-            res[forme.norm(m.group(2))] = float(re.sub(r"\D", "", m.group(1)))
-    return res
-
-
-def _table_annonces(donnees, capacite, actions=()) -> list:
+def _table_annonces(donnees, capacite, S=None, maintenant=None) -> list:
+    """09/12 (utilisateur, « un seul calcul du prix d'achat ») : décision et plafond lus dans etat_jour.decisions_achat, comme le plan
+    court et la police ; plus de médiane de case ni d'« achetable » calculés ici."""
+    import etat_jour as ej
     titre = ["**Qui acheter (annonces du Marché qui se terminent dans les 24 h)**", ""]
     vues, annonces = set(), []
     for r in auj.lignes_de(donnees, "annonces_24h"):
@@ -577,18 +557,16 @@ def _table_annonces(donnees, capacite, actions=()) -> list:
         precis = ", ".join(x for x in ((f"export du {quand:%d/%m}" if quand else ""), (f"{n} annonces" if n is not None else "")) if x)
         return titre + [auj.conclusion_vide("aucune annonce du Marché ne se termine dans les 24 h" + (f" ({precis})" if precis else ""),
                                             donnees, MARCHE), ""]
-    cases = _cases(donnees)
-    decides = plafonds_des_actions(actions)
-    lignes = titre + ["| Nom | Poste | Âge | Note | Prix actuel | Médiane de la case | Plafond | Fin | Gain pour mon cinq | Achetable |",
-                      "|---|---|---|---|---|---|---|---|---|---|"]
+    da = ej.decisions_achat(donnees, capacite, S, maintenant)
+    lignes = titre + ["| Nom | Poste | Âge | Note | Prix actuel | Plafond | Fin | Gain d'ajustement | Décision |",
+                      "|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(annonces, key=lambda r: float(r["heures"])):
-        plafond, verdict = _achetable(r, cases, capacite)
-        plafond = decides.get(forme.norm(r["name"]), plafond)  # phase 0 (12/11) : le plafond de l'action d'enchère, pas un second
-        case = cases.get((palier_note(r["ps"]), tranche_age(r["age"])))
-        gain = r.get("gain_vs_my_second")
+        d = da["decisions"].get(r["auction_id"])
+        plafond = d["plafond"] if d and d["decision"] in ("acheter", "tester") else None
+        gain = d.get("gain_fit") if d else None
         lignes.append(f"| {r['name']} | {r['position']} | {int(float(r['age']))} | {_virg(r['ps'])} | {auj.montant(r['price_now'])} | "
-                      f"{auj.montant(case['median']) if case else '—'} | {auj.montant(plafond) if plafond is not None else '—'} | "
-                      f"dans {_virg(r['heures'])} h | {('+' if float(gain) > 0 else '') + _virg(gain) if gain is not None else '—'} | {verdict} |")
+                      f"{auj.montant(plafond) if plafond is not None else '—'} | dans {_virg(r['heures'])} h | "
+                      f"{('+' if float(gain) > 0 else '') + _virg(gain) if gain is not None else '—'} | {_decision_texte(d, da['inconnu'])} |")
     return lignes + [""]
 
 
@@ -664,13 +642,13 @@ def _table_vente(donnees, tolerance, police="") -> list:
     return lignes + [l for _, _, l in sorted(rangees)] + [""]
 
 
-def bloc_4(donnees, erreurs, capacite, tolerance, actions=(), police="", maintenant=None) -> list:
-    """Bloc 4 : table des prix, annonces des 24 h avec « achetable », qui vendre avec « vendable » / « nécessaire »,
+def bloc_4(donnees, erreurs, capacite, tolerance, actions=(), police="", maintenant=None, S=None) -> list:
+    """Bloc 4 : table des prix, annonces des 24 h avec la décision du moteur unique (etat_jour.decisions_achat), qui vendre avec « vendable » / « nécessaire »,
     puis les lignes de transferts déjà produites par plan() (enchères, achats, mises en vente), sans heure.
     Une proposition reste une proposition : rien n'est acheté ni vendu sans l'accord écrit de l'utilisateur (bloc 10)."""
     sortie = []
     for noms, fabrique in ((("prix_cases",), lambda: _table_prix(donnees)),
-                           (("annonces_24h",), lambda: _table_annonces(donnees, capacite, actions)),
+                           (("annonces_24h",), lambda: _table_annonces(donnees, capacite, dict(S or {}, police=police), maintenant)),
                            ((), lambda: _offres_et_ventes(donnees, capacite, police, maintenant)),
                            (("vendre", "gold.bv_sell_replacement"), lambda: _table_vente(donnees, tolerance, police))):
         illisibles = [n for n in noms if donnees.get(n) in (None, "rejeu")]
@@ -1071,7 +1049,7 @@ def rendre_blocs(res, donnees, erreurs, jour: dt.date, maintenant: dt.datetime, 
     # 17/11 : anciens blocs 0 et 1 remplacés par la section d'état. 18/11 : anciens blocs 3 (composition de ligue/coupe) et 10
     # (« à valider par écrit ») retirés : ils contredisaient l'état par événement (« composition en préparation » contre la fiche
     # du jour ; achats au solde et cibles abandonnées par la police). Le match et les transferts ne viennent plus que de l'état.
-    blocs = {2: b2, 4: bloc_4(donnees, erreurs, res.get("capacite"), tol, actions, S.get("police", ""), maintenant), 5: bloc_5(etudes), 6: b6,
+    blocs = {2: b2, 4: bloc_4(donnees, erreurs, res.get("capacite"), tol, actions, S.get("police", ""), maintenant, S), 5: bloc_5(etudes), 6: b6,
              7: b7, 8: bloc_8(actions, etudes, garder, erreurs), 9: bloc_9(actions, etudes, garder, erreurs)}
     be, ce = bloc_etat(donnees, S, base or BASE, jour, maintenant, res.get("capacite"))  # P2 : en tête du plan, à côté des blocs actuels
     texte = [TITRE_ETAT, ""] + be

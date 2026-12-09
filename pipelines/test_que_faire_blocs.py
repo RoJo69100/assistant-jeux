@@ -624,11 +624,26 @@ def cas_bloc_4():
     cases = [l for l in t.splitlines() if re.match(r"\| (≤21|22-25|26-29|30\+) \| \d\d ", l)]
     yield "test_table_prix_une_ligne_par_case", len(cases) == 4
     yield "test_table_prix_colonnes", all(x in t for x in ("Prix bas", "Médian", "Prix haut", "Dernière vente", "93 888", "08/11"))
-    # instantané du 12/11 : Bērziņš à 726 750 dans l'action et 999 000 dans le tableau ; un seul plafond, celui de l'action
-    act = [(None, 2, "Enchère maximale 80 000 sur Paul Aubert (PG, PS 47.0)", "plafond de revente (95 % du p25)", "s")]
-    t_pl = "\n".join(qfb.bloc_4(donnees_4(), {}, 300000, 1.0, act))
-    ligne_aubert = next((l for l in t_pl.splitlines() if l.startswith("| Paul Aubert")), "")
-    yield "test_bloc_4_un_seul_plafond", "| 80 000 |" in ligne_aubert and "93 888" not in ligne_aubert.split("|")[7]
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md, 2026-12-09 ; remplace le test du
+    # 12/11 « un seul plafond, celui de l'action ») : décision et plafond de la table viennent de etat_jour.decisions_achat
+    import etat_jour as ej
+    faux = {"inconnu": None, "decisions": {
+        "a1": {"nom": "Paul Aubert", "decision": "acheter", "plafond": 80000, "motif": "revente", "raison": None, "gain_fit": 2.1},
+        "a2": {"nom": "Luc Brun", "decision": "ignorer", "plafond": None, "motif": None, "raison": "gain d'ajustement -1,0 < 1", "gain_fit": -1.0},
+        "a3": {"nom": "Marc Cler", "decision": "tester", "plafond": 14625, "motif": "jeune", "raison": None, "gain_fit": None}}}
+    orig, ej.decisions_achat = ej.decisions_achat, lambda *a, **k: faux
+    try:
+        t_pl = "\n".join(qfb.bloc_4(donnees_4(), {}, 300000, 1.0)).splitlines()
+    finally:
+        ej.decisions_achat = orig
+    yield "test_bloc_4_un_seul_plafond : acheter = plafond du moteur", \
+        re.search(r"\| 80 000 \| dans 5,5 h \| \+2,1 \| acheter \(revente\) \|\s*$", ligne_de(t_pl, "Paul Aubert")) is not None
+    yield "test_bloc_4_un_seul_plafond : ignorer = pas de plafond, raison du moteur", \
+        re.search(r"\| — \| dans 6,5 h \| -1,0 \| ignorer \(gain d'ajustement -1,0 < 1\) \|\s*$", ligne_de(t_pl, "Luc Brun")) is not None
+    yield "test_bloc_4_un_seul_plafond : tester = plafond du test", "| 14 625 |" in ligne_de(t_pl, "Marc Cler") \
+        and ligne_de(t_pl, "Marc Cler").rstrip().endswith("| tester (jeune) |")
+    yield "test_bloc_4_un_seul_plafond : annonce sans décision = ignorer, jamais « oui »", \
+        "| ignorer (annonce absente des annonces actives du moteur) |" in ligne_de(t_pl, "Yan Dole")
     # 26/11 : TypeError float(None) sur rank_in_slot (_table_vente) ; un joueur sans rang au poste s'affiche « sans rang »
     sans_rang = T(VENTE[0], [("p9", "Ilan Sansrang", "SF", 19, 40.0, 9000, None, None, None, False)])
     try:
@@ -639,17 +654,16 @@ def cas_bloc_4():
     yield "test_table_vente_rang_none_sans_rang", ok_sr
     yield "test_requetes_bloc_4_existent", all(k in auj.REQUETES for k in ("prix_cases", "annonces_24h", "vendre", "annonces_export"))
 
-    # achetable : prix <= médiane de la case, case fiable, dans la capacité restante
+    # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », 2026-12-09) : la colonne « Achetable » (médiane de la case, capacité)
+    # est remplacée par « Décision », lue dans etat_jour.decisions_achat comme le plan court et la police (test_coherence_achats.py)
     L = t.splitlines()
-    yield "test_achetable_sous_la_mediane : oui", re.search(r"\| oui \|\s*$", ligne_de(L, "Paul Aubert")) is not None
-    yield "test_achetable_sous_la_mediane : au-dessus de la médiane = non", "non (prix au-dessus de la médiane" in ligne_de(L, "Luc Brun")
-    yield "test_achetable_sous_la_mediane : case non fiable = non", "non (case peu fiable" in ligne_de(L, "Marc Cler")
-    yield "test_achetable_sous_la_mediane : case sans référence = non", "non (case sans référence" in ligne_de(L, "Eli Ferrand")
-    petit = "\n".join(qfb.bloc_4(donnees_4(), {}, 40000, 1.0)).splitlines()
-    yield "test_achetable_sous_la_mediane : capacité insuffisante = non", "non (au-dessus de la capacité restante" in ligne_de(petit, "Paul Aubert")
-    inconnue = "\n".join(qfb.bloc_4(donnees_4(), {}, None, 1.0)).splitlines()
-    yield "test_achetable : capacité illisible = non", "non (capacité restante illisible" in ligne_de(inconnue, "Paul Aubert")
-    yield "test_annonces_colonnes", all(x in t for x in ("Prix actuel", "Médiane de la case", "Plafond", "Gain pour mon cinq", "Achetable", "dans 5,5 h"))
+    da = ej.decisions_achat(donnees_4(), 300000, {"police": "maël bernard"}, None)
+    yield "test_decision_lue_dans_le_moteur : chaque ligne = etat_jour.decisions_achat", all(
+        ligne_de(L, r[1]).rstrip().endswith(f"| {qfb._decision_texte(da['decisions'].get(r[0]), da['inconnu'])} |") for r in ANN[1])
+    yield "test_decision_lue_dans_le_moteur : aucun « oui » ni médiane de case", \
+        not any(re.search(r"\| (oui|non \()", ligne_de(L, r[1])) for r in ANN[1])
+    yield "test_annonces_colonnes", all(x in t for x in ("Prix actuel", "Plafond", "Gain d'ajustement", "Décision", "dans 5,5 h")) \
+        and "Achetable" not in t and "Médiane de la case" not in t
     yield "test_annonces_triees_par_fin", t.index("Paul Aubert") < t.index("Luc Brun") < t.index("Yan Dole")
 
     # aucune annonce dans les 24 h : phrase exacte de la revue ciblée 1
