@@ -1,5 +1,9 @@
 # Règles actives (≤ 40 lignes) — remplace `regles-apprises.md` (archivé le 2026-11-03)
 Format : `Quand <déclencheur> → <action vérifiable>`. Classes : `docs/regles/triage.md`. Retirées, corrigées en code et déjà bloquées par un hook : `docs/regles/archive/actives-2026-11-30.md`.
+## Nouvelles (2026-12-09)
+N49. Quand une commande peut durer plus de 2 min → `timeout` explicite (≤ 600000) en avant-plan ; jamais de passage en tâche de fond si l'utilisateur l'a interdit.
+N50. Quand l'utilisateur exige « une requête à la fois » → lecture en série (`PARALLELE = 1`) ; `aujourdhui.py` n'a pas encore d'option : hook à écrire.
+N51. Quand je corrige un moteur de décision (achat, export) → je cherche tous les blocs qui produisent la même décision (plan court ET détail) dans le même tour ; reste : table « Qui acheter » du bloc 4, export des pages de match sans fiche.
 ## Nouvelles (2026-12-05)
 N45. Quand un générateur refuse pour un export « périmé » → je lis la date des DONNÉES (ex. `silver.bv_player_daily` de notre équipe), pas un page_type, avant de demander un export ; écart = bug à corriger, pas un export.
 N46. Quand j'explique une cause → requête du même tour qui la prouve, sinon j'écris « cause inconnue ».
