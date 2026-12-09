@@ -179,6 +179,15 @@ def _captures(donnees):
     return vus
 
 
+def _illisibles(donnees) -> set:
+    """09/12 : écrans dont la requête de capture a échoué (None) : « lecture impossible », jamais « jamais exporté ». Le 08/12,
+    `roster_capture` en erreur (uuid = text) donnait « Roster jamais exporté » alors que l'effectif était capturé."""
+    out = {ROSTER} if "roster_capture" in donnees and donnees["roster_capture"] is None else set()
+    if "gold.bv_exports_state" in donnees and donnees["gold.bv_exports_state"] is None:
+        out |= {ROSTER, MARCHE, FINANCES, ENTRAINEMENT}
+    return out
+
+
 def seuil_h(porte_nom: str, export: str):
     """Seuil en heures d'un export d'une porte (docs/attentes/jeux/basketvibe.yaml, fraicheur.portes) ; None si absent."""
     return (_BV["portes"].get(porte_nom, {}).get(export) or {}).get("max_h")
@@ -214,13 +223,13 @@ def _a_jouer(donnees, maintenant, genres):
 def verifier(donnees, maintenant) -> list:
     """Exports trop vieux, absents ou manquants : [{porte, ecran, quoi, age, pourquoi}] ; vide = la porte est ouverte."""
     vus, res = _captures(donnees), []
-    illisible = "gold.bv_exports_state" in donnees and donnees["gold.bv_exports_state"] is None  # 30/11 : lecture en échec, pas « jamais »
+    illisibles = _illisibles(donnees)  # 30/11 : lecture en échec, pas « jamais » ; 09/12 : aussi roster_capture
 
     def trop_vieux(porte, ecran, pourquoi, max_h=None, apres=None):
         vu = vus.get(ecran)
         age = _age(vu, maintenant)
         if vu is None or (max_h is not None and age >= max_h) or (apres is not None and vu <= apres):
-            quand = ("lecture impossible (base indisponible), relance le plan" if illisible and vu is None else
+            quand = ("lecture impossible (base indisponible), relance le plan" if ecran in illisibles and vu is None else
                      "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})")
             res.append({"porte": porte, "ecran": ecran, "quoi": f"exporte {LIBELLES.get(ecran, ecran)}", "pourquoi": pourquoi,
                         "age": quand})
@@ -232,12 +241,14 @@ def verifier(donnees, maintenant) -> list:
         r_l = _LIGUE["roster"]
         trop_vieux(p, ROSTER, f"fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de {r_l['max_h']} h)",
                    r_l["max_h"], dim if r_l.get("apres_traitement") else None)
-        joues = [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") == "ligue" and _dt(r.get("coup_envoi_paris"))
-                 and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant]  # 30/11 : un match en cours n'a pas encore de page
+        # 09/12 : un match joué (played) compte même sans heure de coup d'envoi en base (BC KIT du 07/12 était ignoré et la
+        # porte demandait la page de Naked Spartans du 05/12) ; 30/11 : un match en cours n'a pas encore de page
+        joues = [r for r in _rows(donnees, "etat_match") if r.get("competition_kind") == "ligue" and (
+                 r.get("played") or (_dt(r.get("coup_envoi_paris")) and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant))]
         if joues:
-            d = max(joues, key=lambda r: _dt(r["coup_envoi_paris"]))
-            page, ce = _dt(d.get("page_paris")), _dt(d["coup_envoi_paris"])
-            if page is None or page < ce:
+            d = max(joues, key=lambda r: (_date(r["day"]), _dt(r.get("coup_envoi_paris")) or dt.datetime.min))
+            page, ce = _dt(d.get("page_paris")), _dt(d.get("coup_envoi_paris"))
+            if page is None or (ce is not None and page < ce):
                 res.append({"porte": p, "ecran": f"page du match de ligue {d['fixture_id']}",
                             "quoi": f"exporte la page du match de ligue contre {d['opponent']} ({_date(d['day']):%d/%m})",
                             "age": "absente de la base", "pourquoi": "fiche de ligue : minutes et fatigue du dernier match de ligue joué"})
