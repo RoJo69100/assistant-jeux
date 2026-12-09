@@ -125,6 +125,38 @@ def court_transfert(t: str) -> str:
             + (" — police d'abord : dossier.py puis agent police" if "police d'abord" in t else ""))
 SOMME = re.compile(r"(?<![\d\-/:.,])(\d{1,3}(?:[  ]\d{3})+)(?![\d\-/:])")
 POLICE_NOM = re.compile(r"^## (?:achat|vente) — (.+?) — ", re.M)
+ECONOMIE = re.compile(r"économie [\d  ]+ par semaine")
+VENTE_NOM = re.compile(r"^(?:Vendre (.+?) :|Mets (.+?) en vente)")
+
+
+def fiches_24h(donnees, jour, maintenant) -> list:
+    """[(coup d'envoi, texte de la fiche)] des matchs non joués des 24 h dont la fiche existe (mêmes matchs que matchs_24h)."""
+    import fraicheur as fr
+    out = []
+    for r in _rows(donnees, "etat_match"):
+        d, ce = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris"))
+        quand = ce or (dt.datetime.combine(d, dt.time(23, 59)) if d else None)
+        if r.get("played") or quand is None or not (maintenant <= quand <= maintenant + dt.timedelta(hours=24)):
+            continue
+        fiche, _ = fiche_du_match({"kind": r.get("competition_kind"), "adv": r.get("opponent"), "jour": d}, jour)
+        if fiche:
+            out.append((quand, (RACINE / fiche).read_text(encoding="utf-8")))
+    return out
+
+
+def joue_dans_fiche(nom, fiches, jour):
+    """09/12 (utilisateur) : « joue ce soir (fiche) » si `nom` (nom de famille, comme dans la fiche) a des minutes dans la ligne
+    « Min : … » d'une fiche des 24 h ; un autre jour : « joue le JJ/MM HH:MM (fiche) ». None sinon."""
+    nom_f = str(nom).split()[-1].lower()
+    for quand, texte in sorted(fiches, key=lambda f: f[0]):
+        ligne = next((l for l in texte.splitlines() if "Min :" in l), "")
+        for groupe in ligne.split("Min :", 1)[-1].split(" ; "):
+            noms, _, minutes = groupe.strip().rpartition(" ")
+            if minutes.isdigit() and int(minutes) > 0 and nom_f in [n.strip().lower() for n in noms.split(",")]:
+                if quand.date() == jour:
+                    return "joue ce soir (fiche)" if quand.hour >= 12 else f"joue aujourd'hui à {quand:%H:%M} (fiche)"
+                return f"joue le {quand:%d/%m %H:%M} (fiche)"
+    return None
 
 
 def alerte_police(decisions, police: str):
@@ -136,7 +168,10 @@ def alerte_police(decisions, police: str):
     noms = [n.strip().lower() for n in POLICE_NOM.findall(str(police or "").lower())]
     ouverts = [t for t in decisions if TRANSFERT.search(t) and not any(n and n in t.lower() for n in noms)]
     d_abord = [t for t in ouverts if "police d'abord" in t]
-    cumul = sum(max((int(re.sub(r"\D", "", s)) for s in SOMME.findall(t)), default=0) for t in ouverts)
+    # 09/12 : une économie de salaire (« économie 23 174 par semaine ») n'est pas une somme de transfert ; une ligne « police
+    # d'abord » n'affiche pas son montant (compté à part)
+    cumul = sum(max((int(re.sub(r"\D", "", s)) for s in SOMME.findall(ECONOMIE.sub("", t))), default=0)
+                for t in ouverts if t not in d_abord)
     if not d_abord and cumul <= seuil:
         return None
     f = lambda x: f"{int(x):,}".replace(",", " ")  # noqa: E731
@@ -173,7 +208,7 @@ def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
     return [f"- {t}" for t in garder + seuls] + [f"- Autres jeunes ignorés ({len(reste)}) : " + " ; ".join(courts)]
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), police=None) -> str:
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), police=None, fiches=None) -> str:
     import liens
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
     if police is None:
@@ -193,7 +228,12 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
     if rouge:
         L += [rouge, ""]
     L.append("Décisions :")
+    if fiches is None:
+        fiches = fiches_24h(donnees, jour, maintenant) if donnees else []
     for limite, _, action, det, _src in sorted(decisions, key=lambda a: (a[0] is None, a[0] or dt.datetime.max, a[1]))[:10]:
+        v = VENTE_NOM.match(action)  # 09/12 : un vendu qui joue dans une fiche des 24 h le dit
+        joue = joue_dans_fiche(v.group(1) or v.group(2), fiches, jour) if v else None
+        action = f"{action} — {joue}" if joue else action
         # 09/12 : une échéance d'un autre jour est datée (Gentile « 12:51 » finissait le 10/12)
         quand = (f"{limite:%H:%M}" if limite.date() == jour else f"{limite:%d/%m %H:%M}") if limite else None
         L.append(f"- {quand} {action}" if quand else f"- {action}")

@@ -1098,9 +1098,12 @@ def cas_regle6_generale():
         auj.vendre_remplacable(d, lambda *a: A.append(a), police)
         return A
     sans = ligne()
-    yield "Règle6 vente > 250 000 sans police : « police d'abord », aucune action ni économie ni remplaçant", \
-        len(sans) == 1 and sans[0][2] == "Vendre Nolan Baron : police d'abord : python pipelines/dossier.py basketvibe vente" \
-        and "économie" not in sans[0][2] + sans[0][3] and "remplaçant" not in sans[0][2] + sans[0][3]
+    # 09/12, règle de l'utilisateur (docs/regles-utilisateur.md, vente « remplaçable ») : remplace « ni économie ni remplaçant » ;
+    # la ligne reste « police d'abord » en tête, sans prix de vente, et dit le remplaçant, l'écart et l'économie par semaine
+    yield "Règle6 vente > 250 000 sans police : « police d'abord » en tête, aucun prix de vente ; remplaçant et économie dits (09/12)", \
+        len(sans) == 1 and sans[0][2].startswith("Vendre Nolan Baron : police d'abord : python pipelines/dossier.py basketvibe vente ; ") \
+        and "remplaçant " in sans[0][2] and "économie " in sans[0][2] and "par semaine" in sans[0][2] \
+        and not any(m in sans[0][2] + sans[0][3] for m in ("mise en vente", "prix attendu", "294 999"))
     yield "Règle6 la police couvre le joueur (sans « ne pas vendre ») : la ligne normale", \
         ligne("- décision : vendre nolan baron")[0][2].startswith("Vendre Nolan Baron : économie 16 691")
     yield "Règle6 la police couvre un autre joueur : toujours « police d'abord »", \
