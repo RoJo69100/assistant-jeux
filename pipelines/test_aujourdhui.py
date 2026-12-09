@@ -174,7 +174,11 @@ def cas():
     yield "D1 capacité restante = capacite_invest − enchères ouvertes (18/11)", "réserve" not in t \
         and "(capacité restante : 29 666)" in t
     mince = figees(**{"gold.bv_position_summary": (["position", "depth", "ps_avg", "ps_max"], [("PG", 2, 49.4, 56.2), ("SG", 4, 46.4, 51.6)])})
-    yield "D1 EFF-1 : poste mince = acheter un PG de note ≥ 57,2", "Acheter un PG de note ≥ 57,2" in texte(mince)
+    # 09/12, règle de l'utilisateur « Un seul moteur pour les transferts » (docs/regles-utilisateur.md) : remplace « poste mince =
+    # acheter un PG de note ≥ 57,2 » ; un poste mince est une info sans joueur ni prix, jamais une ligne d'achat
+    pm = auj.plan(mince, {}, JOUR, SOIR, "", {})
+    yield "D1 EFF-1 (09/12) : poste mince = info « Poste PG mince », aucune ligne « Acheter un »", \
+        any(i.startswith("Poste PG mince : profondeur 2") for i in pm["infos"]) and not any(a[2].startswith("Acheter un") for a in pm["actions"])
     rouge = figees(**{"gold.bv_finance_health": (["weekly_result_est", "weekly_personnel", "weekly_academy"], [(-5000, 60000, 100000)])})
     yield "D1 FIN-1 : résultat négatif = réduire le plus gros poste", "Réduis le poste académie (100 000" in texte(rouge)
     yield "D1 TRF-1 : affaire fiable = enchère maximale", "Enchère maximale 120 000 sur Martin" in texte(figees())
@@ -1193,22 +1197,19 @@ def cas_marche_5i():
              ("Bas", "PG", 56.0, 2, True, 1000, 1000, "2026-11-07T10:00:00", 5000),
              ("Ailier", "SF", 60.0, 1, True, 1000, 1000, "2026-11-07T10:00:00", 5000),
              ("Tard", "PG", 60.0, 1, True, 1000, 1000, "2026-11-06T08:00:00", 5000)]
+    # 09/12, règle de l'utilisateur « Un seul moteur pour les transferts » (docs/regles-utilisateur.md) : remplace les contrôles X3
+    # (« Acheter un PG de note ≥ 57,2 : Dupuis … plafond de besoin 150 000 », médiane non bornée par la capacité, du 02/12) ;
+    # les achats viennent seulement de lignes_transferts_du_jour, le poste mince est une info sans joueur ni prix.
     p3 = plan5i([], cands)
-    ach = next((a for a in p3["actions"] if a[2].startswith("Acheter un PG")), None)
-    yield "X3 présent : nomme les annonces au poste qui atteignent la note, prix à l'export, fin, plafond de besoin à valider", ach is not None \
-        and "Dupuis (PS 58.0) : 100 000 à l'export, fin 06/11 21:00, plafond de besoin 150 000, à valider" in ach[2]
-    # 02/12 (règle de l'utilisateur) : plafond = médiane de la tranche, jamais la capacité ; la capacité vérifie la somme des plafonds
-    yield "X3 présent : plafond de besoin = médiane de la tranche (400 000), jamais borné par la capacité (279 666)", ach is not None \
-        and "Borne (PS 58.5) : 200 000 à l'export, fin 07/11 10:00, plafond de besoin 400 000, à valider" in ach[2]
-    yield "X3 somme des plafonds 550 000 > capacité restante 279 666 : dite dans le détail", ach is not None \
-        and "somme des plafonds 550 000 > capacité restante 279 666" in ach[3] and "p75" not in ach[3]
-    yield "X3 absent : note non atteinte, autre poste, fin passée, prix au-dessus du plafond", ach is not None \
-        and not any(n in ach[2] for n in ("Bas", "Ailier", "Tard", "Cher"))
+    yield "X3 (09/12) : aucune annonce de besoin nommée, aucun « Acheter un », aucun « plafond de besoin »", \
+        not any(a[2].startswith("Acheter un") or any(n in a[2] for n, *_ in cands) or "plafond de besoin" in a[2] + a[3]
+                for a in p3["actions"])
+    yield "X3 (09/12) : le poste mince reste dit, en info, sans joueur ni prix", \
+        any(i.startswith("Poste PG mince") and not any(n in i for n, *_ in cands) for i in p3["infos"])
     frais = (vieux[0], [(8, "Marché (enchères)", "cibles", "2026-11-06T13:00:00", 6, "🟩 à jour")])
     pa = plan5i([], [], frais)
-    aucun = next((a for a in pa["actions"] if a[2].startswith("Acheter un PG")), None)
-    yield "X3 absent : aucune annonce, Marché à jour : le dit avec la date du Marché", aucun is not None \
-        and "aucune annonce au poste PG dans le Marché du 06/11" in aucun[2]
+    yield "X3 (09/12) : aucune annonce, Marché à jour : pas de ligne « Acheter un PG », info du poste mince", \
+        not any(a[2].startswith("Acheter un PG") for a in pa["actions"]) and any(i.startswith("Poste PG mince") for i in pa["infos"])
     # R4 : Marché périmé (règle de gold.bv_exports_state) : « Acheter un X : aucune annonce » devient la demande d'export du Marché
     pp = plan5i([], [])
     yield "R4 Marché périmé, aucune annonce : plus de ligne « Acheter un PG », l'export du Marché est demandé", \
@@ -1216,19 +1217,19 @@ def cas_marche_5i():
     pj = plan5i([], [], (vieux[0], [(8, "Marché (enchères)", "cibles", None, None, "🟥 jamais")]))
     yield "R4 Marché jamais exporté, aucune annonce : même demande", not any(a[2].startswith("Acheter un PG") for a in pj["actions"]) \
         and "Marché (enchères) (jamais exporté)" in pj["exports"]
-    yield "R4 Marché périmé, des annonces au poste : la ligne reste (annonces à l'export, âge de la page dit)", any(
-        a[2].startswith("Acheter un PG") and "Dupuis" in a[2] for a in plan5i([], [("Dupuis", "PG", 58.0, 1, True, 100000, 100000, "2026-11-06T21:00:00", 150000)])["actions"])
+    yield "R4 (09/12) Marché périmé, des annonces au poste : toujours aucune ligne « Acheter un PG » nommée", not any(
+        a[2].startswith("Acheter un PG") or "Dupuis" in a[2] for a in plan5i([], [("Dupuis", "PG", 58.0, 1, True, 100000, 100000, "2026-11-06T21:00:00", 150000)])["actions"])
     # X4 et X8
     yield "X4 chaque ligne d'enchère dit « fenêtre de mise non mesurée »", all("fenêtre de mise non mesurée : mise près de la fin ; ne dépasse pas le plafond" in a[3]
-                                                                            for a in p3["actions"] + p["actions"] if a[2].startswith(("Enchère maximale", "Acheter un PG")) and "annonce" not in a[2])
-    yield "X8 affaire : « plafond de revente » seul ; besoin : « plafond de besoin » seul", martin is not None and ach is not None \
-        and "plafond de besoin" not in martin[2] + martin[3] and "plafond de revente" not in ach[2] + ach[3]
+                                                                            for a in p3["actions"] + p["actions"] if a[2].startswith("Enchère maximale"))
+    yield "X8 affaire : « plafond de revente » seul, jamais « plafond de besoin »", martin is not None \
+        and "plafond de besoin" not in martin[2] + martin[3]
     # X6 : 8 lignes au plus, les enchères qui finissent aujourd'hui passent en tête
     p6 = plan5i(affaires, cands)
     p6["actions"] += [(dt.datetime(2026, 11, 6, 20, i), 2, f"action {i}", "", "") for i in range(7)]
     t6 = auj.rendre(p6, JOUR)
-    yield "X6 8 lignes au plus ; Martin (fin 22:00) et Dupuis (fin 21:00) restent malgré 7 autres actions", \
-        len(t6.splitlines()) <= 8 and "Martin" in t6 and "Dupuis" in t6
+    yield "X6 8 lignes au plus ; Martin (fin 22:00) reste malgré 7 autres actions ; Dupuis n'est plus nommé (09/12)", \
+        len(t6.splitlines()) <= 8 and "Martin" in t6 and "Dupuis" not in t6
 
 
 def cas_composition_5j():

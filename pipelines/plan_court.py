@@ -108,7 +108,21 @@ def matchs_24h(donnees, jour, maintenant) -> list:
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
 
 
-TRANSFERT = re.compile(r"Enchère (?:sur|maximale)|Vendre |Mets .+ en vente|Acheter |revente", re.I)
+TRANSFERT = re.compile(r"Enchère (?:sur|maximale)|Vendre |Mets .+ en vente|Acheter |revente|amélioration : |jeune : ", re.I)
+# 09/12 (utilisateur, « un seul moteur pour les transferts ») : les achats du plan court viennent seulement de
+# que_faire_blocs.lignes_transferts_du_jour (res["transferts"]) ; l'ancien bloc d'achat et les affaires n'y entrent plus.
+ACHATS_HORS_MOTEUR = ("gold.bv_position_summary", "gold.bv_market_bargains")
+FIN = re.compile(r" ; fin (\d\d/\d\d \d\d:\d\d|inconnue)")
+
+
+def court_transfert(t: str) -> str:
+    """Ligne courte d'une offre de lignes_transferts_du_jour : « type : nom (poste, âge, note), enchère max X, à P (export) », la fin,
+    et « police d'abord » si la ligne la porte. Le cumul de la police (alerte_police) lit la plus grosse somme : l'enchère max."""
+    if not t.startswith(("amélioration : ", "revente : ", "jeune : ")):
+        return t
+    fin = FIN.search(t)
+    return (t.split(" ; ")[0] + (f", fin {fin.group(1)}" if fin else "")
+            + (" — police d'abord : dossier.py puis agent police" if "police d'abord" in t else ""))
 SOMME = re.compile(r"(?<![\d\-/:.,])(\d{1,3}(?:[  ]\d{3})+)(?![\d\-/:])")
 POLICE_NOM = re.compile(r"^## (?:achat|vente) — (.+?) — ", re.M)
 
@@ -172,7 +186,9 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
     L.append("")
     if donnees:  # 09/12 : pages de match manquantes, puis matchs des 24 h avec leur fiche ou leur porte
         L += lignes_pages_manquantes(donnees, maintenant)[:9] + [""] + matchs_24h(donnees, jour, maintenant)[:6] + [""]
-    decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")]
+    decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")
+                 and a[4] not in ACHATS_HORS_MOTEUR]
+    decisions += [(None, 2, court_transfert(t), "", "etat_jour") for t in res.get("transferts") or []]
     rouge = alerte_police([a[2] for a in decisions], police)
     if rouge:
         L += [rouge, ""]
