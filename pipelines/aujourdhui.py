@@ -1056,6 +1056,35 @@ def prix_attendu(donnees, nom):
     return float(case["median"])
 
 
+def lecteurs_page_amical(donnees, r, conseils=None):
+    """09/12 (consigne de l'utilisateur, export Wrzos Zmigrod) : (besoin, lecteur) de la page d'un amical joué à qui manquent des
+    parties (gold.bv_captures_manquantes). Seuls les quarts (period-box : box de période 0 et quarts) sont lus pour un amical :
+    - par la porte de la fiche d'amical si c'est le dernier amical joué (fiche_amical_basketvibe.porte) → ("besoin", …) ;
+    - par un conseil ouvert sur ce match (conseils.yaml : ses critères lisent gold.bv_match_player_lines, vide sans quarts) →
+      ("optionnel", « jugement du conseil C-… ») ;
+    sinon (None, None). Le play-by-play d'un amical n'est lu par rien (étude du Match Engine : périmètre « v4 ligue » ; la box
+    de page (dom) n'est lue par aucune règle d'amical)."""
+    if "quarts" not in str(r.get("manque") or ""):
+        return None, None
+    d = en_date(r["day"])
+    if not any(x.get("competition_kind") == "amical" and vrai(x.get("played")) and en_date(x["day"]) > d
+               for x in lignes_de(donnees, "etat_match")):
+        return "besoin", "porte de la fiche d'amical : dernier amical joué (fiche_amical_basketvibe.porte)"
+    if conseils is None:
+        import conseils_basketvibe as cb
+        try:
+            conseils = cb.charger()
+        except Exception:  # noqa: BLE001 - conseils.yaml illisible : le lecteur est inconnu, l'export reste optionnel
+            return "optionnel", "conseils.yaml illisible : lecteur inconnu"
+    ids = [c.get("id") for c in conseils or []
+           if str(c.get("statut", "")).strip().lower().startswith("ouvert") and (c.get("match") or {}).get("competition") == "amical"
+           and str((c.get("match") or {}).get("jour"))[:10] == d.isoformat()
+           and norm(str((c.get("match") or {}).get("adversaire"))) == norm(str(r.get("libelle")))]
+    if ids:
+        return "optionnel", "sert au jugement du conseil " + ", ".join(ids) + " (gold.bv_match_player_lines, vide sans les quarts)"
+    return None, None
+
+
 def police_d_abord(nom, montant, police) -> bool:
     """17/11, règle 6 générale : le montant dépasse SEUIL_GROS_MONTANT et la trace de la police du jour (`police`) ne nomme pas `nom`."""
     from police import SEUIL_GROS_MONTANT
@@ -1417,7 +1446,14 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         infos.append(r["ligne"])
     manquants = lignes_de(donnees, "gold.bv_captures_manquantes")
     for r in [x for x in manquants if x["kind"] == "match"][:5]:
-        exports.append(f"Page du match contre {r['libelle']} ({en_date(r['day']):%d/%m}) : {r['manque']} manquent")
+        texte = f"Page du match contre {r['libelle']} ({en_date(r['day']):%d/%m}) : {r['manque']} manquent"
+        if r.get("competition_kind") == "amical":  # 09/12 : la page d'un amical n'est un export que si quelque chose la lit
+            besoin, lecteur = lecteurs_page_amical(donnees, r)
+            if besoin is None:
+                infos.append(f"{texte} — rien ne s'en sert aujourd'hui (info, aucun export)")
+                continue
+            texte += f" — {lecteur}" if besoin == "besoin" else f" — optionnel ({lecteur})"
+        exports.append(texte)
     clubs_vieux = [x for x in manquants if x["kind"] == "club"]
     if clubs_vieux:  # 09/12 : jamais un export sans preuve du besoin (match des 48 h ET porte de fraîcheur fermée)
         attendus = effectifs_attendus(donnees, clubs_vieux, maintenant)

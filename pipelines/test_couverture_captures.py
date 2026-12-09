@@ -66,6 +66,42 @@ def main() -> int:
     loin = amical[:2] + (dt.date(2026, 11, 9),) + amical[3:7] + (dt.datetime(2026, 11, 9, 8, 0),) + amical[8:]
     p4 = auj.plan(dict(d, etat_match=(em_cols, [loin])), {}, ta.JOUR, ta.SOIR)
     controle("BV : adversaire au-delà de 48 h = aucun export", not any("KK Bedex" in e for e in p4["exports"]), str(p4["exports"][:4]))
+    # 09/12 (consigne de l'utilisateur) : la page d'un amical joué (quarts, play-by-play) n'est un export que si quelque chose la lit
+    # aujourd'hui. Lecteurs : la porte de la fiche d'amical (period-box du DERNIER amical joué, fiche_amical_basketvibe.porte) et un
+    # conseil ouvert sur ce match (conseils.yaml, critères sur gold.bv_match_player_lines, vide sans les quarts). Le play-by-play
+    # d'un amical n'est lu par rien (périmètre de l'étude du Match Engine : « v4 ligue »). Cas réel : Wrzos Zmigrod (05/12).
+    import conseils_basketvibe as cb
+    cm = ["kind", "ref", "libelle", "day", "competition_kind", "manque", "age_j"]
+    wrzos = ("match", "w1", "Wrzos Zmigrod", dt.date(2026, 11, 5), "amical", "quarts, play-by-play", None)
+    olala = ("f9", "amical", dt.date(2026, 11, 9), "Olala Parker", True, True, "W", dt.datetime(2026, 11, 9, 8, 0),
+             None, None, dt.datetime(2026, 11, 9, 10, 22), None, None, None)
+    c188 = {"id": "C-188", "statut": "ouvert", "match": {"competition": "amical", "jour": "2026-11-05", "adversaire": "Wrzos Zmigrod"},
+            "critere": [{"vue": "gold.bv_match_player_lines.over_36"}]}
+    dw = dict(d, etat_match=(em_cols, [olala]), **{"gold.bv_captures_manquantes": (cm, [wrzos])})
+    orig = cb.charger
+    try:
+        cb.charger = lambda *a, **k: [c188]
+        pw = auj.plan(dw, {}, ta.JOUR, ta.SOIR)
+        cb.charger = lambda *a, **k: []
+        pv = auj.plan(dw, {}, ta.JOUR, ta.SOIR)
+    finally:
+        cb.charger = orig
+    controle("BV : amical (pas le dernier) lu par un conseil ouvert = export « optionnel » nommant le conseil",
+             any(e.startswith("Page du match contre Wrzos Zmigrod (05/11)") and "optionnel" in e and "C-188" in e for e in pw["exports"]),
+             str(pw["exports"][:4]))
+    controle("BV : amical (pas le dernier) que rien ne lit = info, aucun export",
+             not any("Wrzos" in e for e in pv["exports"])
+             and any("Wrzos Zmigrod (05/11)" in i and "rien ne s'en sert aujourd'hui" in i for i in pv["infos"]),
+             str(pv["exports"][:4]) + " | " + str(pv["infos"][:4]))
+    dl = dict(d, etat_match=(em_cols, []), **{"gold.bv_captures_manquantes": (cm, [wrzos])})
+    try:
+        cb.charger = lambda *a, **k: []
+        pl = auj.plan(dl, {}, ta.JOUR, ta.SOIR)
+    finally:
+        cb.charger = orig
+    controle("BV : dernier amical joué sans quarts = export (porte de la fiche d'amical), pas optionnel",
+             any(e.startswith("Page du match contre Wrzos Zmigrod (05/11)") and "porte de la fiche d'amical" in e and "optionnel" not in e
+                 for e in pl["exports"]), str(pl["exports"][:4]))
     p0 = auj.plan(ta.figees(), {}, ta.JOUR, ta.SOIR)
     controle("BV : sans les vues, aucune ligne ajoutée", not any("Dernière capture" in i for i in p0["infos"]) and not any("manquent" in e for e in p0["exports"]))
     controle("BV : requêtes déclarées", "gold.derniere_capture" in auj.REQUETES and "gold.bv_captures_manquantes" in auj.REQUETES)
