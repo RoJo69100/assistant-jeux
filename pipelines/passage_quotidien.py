@@ -688,6 +688,21 @@ def rejouer():
     return jour, maintenant, rendu, etats, S, alerte, cfg, (donnees, erreurs, n, fait)
 
 
+def plan_court_du_passage(ctx, jour, maintenant, S, plan=None, construire=None) -> str:
+    """09/12 (utilisateur) : le que-faire de la routine porte le PLAN COURT (plan_court.construire, comme `aujourdhui.py basketvibe`),
+    plus le plan long. Le détail reste l'instantané aujourdhui-<jour>.md, déjà écrit et poussé par la routine (aucun nouveau fichier)."""
+    import aujourdhui as auj
+    import etat_jour as ej
+    import jeunes_d_abord
+    import plan_court
+    donnees, erreurs, n, fait = ctx
+    res = (plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S)
+    detail = (BASE / f"aujourdhui-{jour.isoformat()}.md")
+    detail = detail.relative_to(RACINE).as_posix() if detail.is_relative_to(RACINE) else None
+    return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail,
+                                                 jeunes_d_abord.lignes_du_jour(ej.charger_offres(), res.get("capacite")))
+
+
 def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, plan_cands=None):
     """(rendu annoté, résultats police) : candidats > SEUIL finissant dans 36 h → lancer_polices ; si une police a tourné, le
     plan est rendu de nouveau (la trace du jour lève « police d'abord ») et l'instantané réécrit ; puis annoter()."""
@@ -781,7 +796,8 @@ def main() -> int:
     gardes += [f"🟥 Composition : la fiche {x} fait jouer {n}, dont la vente est proposée au plan — retire-le de la fiche"
                for x, n in fiches_avec_vendus(BASE, [e["fiche"] for e in etats if e.get("fiche")], joueurs_en_vente(rendu))]
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
-    f.write_text(liens.lier(que_faire(jour, rendu, res, gardes, alerte, polices, a_saisir(etats, maintenant))), encoding="utf-8")
+    court = plan_court_du_passage(ctx, jour, maintenant, S)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
+    f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, a_saisir(etats, maintenant))), encoding="utf-8")
     print(statut_agents(res))
     for l in lignes_composition(rendu):
         print(l)

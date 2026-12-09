@@ -22,6 +22,10 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 3. Interdits : aucun achat, aucune vente, aucune enchère (règle 2) ; aucune somme au-dessus de 250 000 sans `python pipelines/dossier.py
    basketvibe achat` puis l'agent police ; ne lance aucun agent hors du script ; ne modifie aucun fichier à la main.
 
-Réponse finale : la section « Aujourd'hui — état par événement » du que-faire du jour, en entier (c'est le livrable de l'utilisateur,
-sans limite de lignes), puis la ligne « Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
+Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » à « Détail : », 40 lignes au plus), puis la ligne
+« Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
 ```
+
+09/12 : le que-faire porte le plan court (`plan_court.construire`, comme `python -I pipelines/aujourdhui.py basketvibe`) ; le plan
+long reste dans l'instantané `aujourdhui-AAAA-MM-JJ.md`, lié en dernière ligne (« Détail : »). Si ta routine garde l'ancienne
+« Réponse finale » (section « Aujourd'hui — état par événement »), remplace-la par celle ci-dessus.
