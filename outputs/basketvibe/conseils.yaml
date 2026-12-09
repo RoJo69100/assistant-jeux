@@ -1299,13 +1299,14 @@ conseils:
     Legrand rebond/défense, Bernard rebond/athlétisme, Fournier rebond/défense) ; changer la principale de Bernard seulement si rebond ≥ 75 [M§8.4]
     — agent Entraînement, brief `2026-11-23-entrainement-entrainement-22-11.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-09'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` (relevé du 2026-11-29 ou après) : `training_primary`/`training_secondary` identiques pour les 12 ;
     `gold.bv_training_gains_exact` : Bernard ≈ +2,20, Baron et Leclerc ≈ +1,60 (écart > 0,15 = facteur d''âge faux)'
   non_mesurable: aucun type de critère ne lit training_primary/secondary (silver.bv_player_weekly) ; le gain (type g) ne prouve pas le réglage
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-129
   date: '2026-11-25'
   match: null
@@ -3177,3 +3178,147 @@ conseils:
   verdict: null
   detail: []
   source: fiche_ligue
+- id: C-192
+  date: '2026-12-09'
+  match: &id002
+    competition: ligue
+    jour: '2026-12-09'
+    adversaire: BC Gelrode
+    journee: 17
+  reglage: Intense (4) sur Desmet (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)
+  critere:
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Desmet
+  - type: a
+    mesure: pts/36 du match − pts/36 de saison
+    vue: silver.bv_match_player_stats (période 0)
+    comparaison: <
+    seuil: 0
+    fenetre: match contre saison de l'adversaire avant le match
+    joueur: Desmet
+    attendu: -8.8
+    hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-193
+  date: '2026-12-09'
+  match: *id002
+  reglage: 'Jeunes en Q2 : Bernard, Bourdon (fit perdu 1,0 sur le quart)'
+  critere:
+  - type: b
+    mesure: marge Q2
+    vue: gold.bv_match_report.quarter_margins
+    comparaison: '>='
+    seuil: -3
+    fenetre: match
+    quart: 2
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bernard
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bourdon
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-194
+  date: '2026-12-09'
+  match: *id002
+  reglage: 'Jeunes en Q3 : Bourdon (fit perdu -1,0 sur le quart)'
+  critere:
+  - type: b
+    mesure: marge Q3
+    vue: gold.bv_match_report.quarter_margins
+    comparaison: '>='
+    seuil: -3
+    fenetre: match
+    quart: 3
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bourdon
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-195
+  date: '2026-12-09'
+  match:
+    competition: amical
+    jour: '2026-12-10'
+    adversaire: ZDANES BC
+    journee: null
+  reglage: 'test E1 niveau A : agressivité 3 à l''écran (cran 2, équilibrée) sur tous les joueurs (agressivité écran 3, zone Perimeter, focus
+    3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-196
+  date: '2026-12-09'
+  match:
+    competition: amical
+    jour: '2026-12-11'
+    adversaire: Haifa Suns
+    journee: null
+  reglage: 'test E1 niveau A : agressivité 3 à l''écran (cran 2, équilibrée) sur tous les joueurs (agressivité écran 3, zone Perimeter, focus
+    3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
