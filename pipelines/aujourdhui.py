@@ -887,6 +887,27 @@ def alertes_match(donnees, erreurs, fait, cles, jour, A, exports, ajoute):
                 exports.append(texte)
 
 
+FENETRE_EFFECTIF = dt.timedelta(hours=48)  # 09/12, consigne de l'utilisateur : effectif adverse demandé pour un match des 48 h
+
+
+def effectifs_attendus(donnees, clubs_vieux, maintenant):
+    """[(club, match, nom de porte)] : clubs dont l'effectif a plus de 7 jours, adversaires d'un match non joué des 48 h
+    (gold.bv_etat_match) dont la porte de fraîcheur (fraicheur.verifier) est fermée. Les autres ne sont pas des exports."""
+    import fraicheur
+    fermees = fraicheur.portes_fermees(fraicheur.verifier(donnees, maintenant))
+    fin, out = maintenant + FENETRE_EFFECTIF, []
+    for x in clubs_vieux:
+        for m in lignes_de(donnees, "etat_match"):
+            ce = fraicheur._dt(m.get("coup_envoi_paris"))
+            dans = (maintenant <= ce <= fin) if ce else (maintenant.date() <= en_date(m["day"]) <= fin.date())
+            porte = fraicheur.porte_agent("tactique", m.get("competition_kind"))
+            if (not m.get("played") and dans and porte in fermees
+                    and norm(str(m.get("opponent") or "")) in (norm(str(x["libelle"] or "")), norm(str(x["ref"])))):
+                out.append((x, m, fraicheur.NOMS.get(porte, porte)))
+                break
+    return out
+
+
 def defaite_officielle(donnees, erreurs, brief_analyste, ajoute):
     """A2 (arbitrage 15) : dernier match de ligue ou de coupe joué perdu, plus récent que le dernier brief analyste
     -> une ligne « Analyse : lance l'agent analyste » ; série de `gold.match_objective` (règle serie) dite en clair.
@@ -1428,9 +1449,15 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     for r in [x for x in manquants if x["kind"] == "match"][:5]:
         exports.append(f"Page du match contre {r['libelle']} ({en_date(r['day']):%d/%m}) : {r['manque']} manquent")
     clubs_vieux = [x for x in manquants if x["kind"] == "club"]
-    if clubs_vieux:
-        exemples = ", ".join(str(x["libelle"] or x["ref"]) for x in clubs_vieux[:3])
-        exports.append(f"Effectif de {len(clubs_vieux)} club(s) adverse(s) vieux de plus de 7 jours (ex. {exemples}) : page /c/<club>, onglet statistiques")
+    if clubs_vieux:  # 09/12 : jamais un export sans preuve du besoin (match des 48 h ET porte de fraîcheur fermée)
+        attendus = effectifs_attendus(donnees, clubs_vieux, maintenant)
+        for x, m, porte in attendus:
+            exports.append(f"Effectif de {x['libelle'] or x['ref']} ({x['age_j']} j), adversaire du {en_date(m['day']):%d/%m} "
+                           f"({m['competition_kind']}), porte « {porte} » fermée : page /c/{x['ref']}, onglet statistiques")
+        reste = len(clubs_vieux) - len(attendus)
+        if reste:
+            infos.append(f"{reste} effectifs de clubs de plus de 7 jours, aucune fiche ne les attend" if reste > 1 else
+                         "1 effectif de club de plus de 7 jours, aucune fiche ne l'attend")
 
     # 5. Exports en retard + aperçu + historique des transferts (ligne finale)
     m = manque(donnees, erreurs, "gold.bv_exports_state", "tous les écrans")
