@@ -159,6 +159,23 @@ def joue_dans_fiche(nom, fiches, jour):
     return None
 
 
+REMPLACANT = re.compile(r"remplaçant (.+?) au poste")
+
+
+def fatigue_dans_fiche(nom, fiches, jour):
+    """09/12 (utilisateur) : fatigue du remplaçant au match des 24 h, lue dans la première fiche (« - Bonnet : fatigue estimée 25,9 → »),
+    avec l'exclusion de la fiche (« - Exclus : Bonnet (fatigue estimée 25.9 > 22) ») ; aucune fiche ou nom absent : « inconnue »."""
+    nom_f = str(nom).split()[-1]
+    for quand, texte in sorted(fiches, key=lambda f: f[0]):
+        m = re.search(rf"^- {re.escape(nom_f)} : fatigue estimée ([\d,.]+)", texte, re.M)
+        if m is None:
+            continue
+        moment = ("ce soir" if quand.hour >= 12 else f"à {quand:%H:%M}") if quand.date() == jour else f"le {quand:%d/%m %H:%M}"
+        ex = re.search(rf"^- Exclus :.*?\b{re.escape(nom_f)} \(fatigue estimée [\d.,]+ (> [\d.,]+)\)", texte, re.M)
+        return f"{nom_f} : fatigue estimée {m.group(1)} {moment} (fiche" + (f" ; exclu du match, fatigue {ex.group(1)})" if ex else ")")
+    return f"fatigue de {nom_f} ce soir inconnue (" + ("absente de la fiche des 24 h)" if fiches else "aucune fiche des 24 h)")
+
+
 MOTEUR = ("amélioration : ", "revente : ", "jeune : ")  # lignes d'achat du moteur unique (court_transfert)
 
 
@@ -250,6 +267,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
         v = VENTE_NOM.match(action)  # 09/12 : un vendu qui joue dans une fiche des 24 h le dit
         joue = joue_dans_fiche(v.group(1) or v.group(2), fiches, jour) if v else None
         action = f"{action} — {joue}" if joue else action
+        rp = REMPLACANT.search(action) if v else None  # 09/12 : fatigue du remplaçant au match des 24 h (fiche)
+        action = f"{action} ; {fatigue_dans_fiche(rp.group(1), fiches, jour)}" if rp else action
         # 09/12 : une échéance d'un autre jour est datée (Gentile « 12:51 » finissait le 10/12)
         quand = (f"{limite:%H:%M}" if limite.date() == jour else f"{limite:%d/%m %H:%M}") if limite else None
         L.append(f"- {quand} {action}" if quand else f"- {action}")

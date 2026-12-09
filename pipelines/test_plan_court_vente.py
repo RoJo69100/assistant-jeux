@@ -18,7 +18,10 @@ JOUR, MAINTENANT = dt.date(2026, 12, 9), dt.datetime(2026, 12, 9, 15, 20)
 REM = ["player_id", "name", "best_slot", "fit_best", "replacement_name", "replacement_fit", "gap", "weekly_salary", "on_transfer_list",
        "available", "available_players"]
 VEN = ["player_id", "name", "position", "age", "ps", "salary", "best_slot", "rank_in_slot", "league_min_last4", "on_transfer_list"]
-FICHE_LIGUE = "- [ ] Min : Richard, Bourdon, Lefebvre, Legrand, Bernard, Fournier 36 ; Boyer 24 ; Baron, Bonnet, Leclerc, Gimenez 0\n"
+FICHE_LIGUE = ("- [ ] Min : Richard, Bourdon, Lefebvre, Legrand, Bernard, Fournier 36 ; Boyer 24 ; Baron, Bonnet, Leclerc, Gimenez 0\n"
+               "- Bonnet : fatigue estimée 25,9 → Agress. 3 ; pts/36 26,1 → Off. focus 3\n"
+               "- Bourdon : fatigue estimée 12,8 → Agress. 5 ; pts/36 12,7 → Off. focus 3\n"
+               "- Exclus : Bonnet (fatigue estimée 25.9 > 22); Gimenez (fatigue estimée 22.6 > 22).\n")  # fiche BC Gelrode du 09/12
 FICHE_AMICAL = "- [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0\n"
 
 
@@ -52,6 +55,28 @@ def test_joue_ce_soir_dans_le_plan_court():
     t = pc.construire({"actions": A}, {}, JOUR, MAINTENANT, police="", fiches=fiches)
     l = next(x for x in t.splitlines() if "Vendre Étienne Bourdon" in x)
     assert "joue ce soir (fiche)" in l and "Thibault Bonnet" in l and "23 174" in l, l
+
+
+def test_fatigue_du_remplacant_ce_soir():
+    """09/12 (utilisateur) : la ligne dit la fatigue du remplaçant ce soir, lue dans la fiche (Bonnet 25,9, exclu au-delà de 22)."""
+    A = ligne_vente(donnees())
+    t = pc.construire({"actions": A}, {}, JOUR, MAINTENANT, police="", fiches=[(dt.datetime(2026, 12, 9, 20, 0), FICHE_LIGUE)])
+    l = next(x for x in t.splitlines() if "Vendre Étienne Bourdon" in x)
+    assert "Bonnet : fatigue estimée 25,9 ce soir (fiche ; exclu du match, fatigue > 22)" in l, l
+
+
+def test_fatigue_du_remplacant_inconnue_sans_fiche():
+    A = ligne_vente(donnees())
+    t = pc.construire({"actions": A}, {}, JOUR, MAINTENANT, police="", fiches=[])
+    l = next(x for x in t.splitlines() if "Vendre Étienne Bourdon" in x)
+    assert "fatigue de Bonnet ce soir inconnue (aucune fiche des 24 h)" in l, l
+
+
+def test_rouge_vente_sans_montant():
+    """La ligne 🟥 du 09/12 disait « cumul 0 » pour la seule vente de Bourdon (police d'abord, sans montant affiché)."""
+    A = ligne_vente(donnees())
+    r = pc.alerte_police([a[2] for a in A], "")
+    assert r is not None and "vente sans montant" in r and "cumul 0" not in r, r
 
 
 def test_joue_demain_matin_date():
