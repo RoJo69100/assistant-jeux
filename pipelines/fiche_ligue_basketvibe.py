@@ -369,7 +369,6 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
         L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {o_} | {r_} | {t_} | {a_} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
     L += [f"| {a['nom']} | {a['poste']} | {foc[a['nom']][0]} | {foc[a['nom']][1]} ({F['zones_ecran'][foc[a['nom']][1]]}) |" for a in adv]
-    L += ant
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {fa._minutes_groupees(mins)}",
           ("- [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau" if RG and RG.get("role") else
@@ -384,6 +383,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           "---", "## Annexe — pourquoi", "",
           "Fiche générée par `pipelines/fiche_ligue_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
           "(`fiche_ligue`, `tactique`).", "",
+          *(ant + [""] if ant else []),  # 09/12 : raisonnement et plan B en annexe (FORME_FICHE, que_faire_blocs.ANTICIPATION)
           *annexe_reglages(donnees, cfg, reg, fat, foc),
           "### Composition (somme de `fit_with_form` maximale, `gold.bv_slot_fit`)",
           f"- Somme Q1-Q4 : {somme_fit(cinq, donnees['fit'], quarts)} sur 20 emplacements ; prolongation : "
@@ -440,13 +440,15 @@ def anticipation(donnees, cfg, cinq, of_) -> tuple:
          (f"- Indice de neutralisation (déduit) : {nb.resume(ind, tem)}." if ind and tem else
           "- Indice de neutralisation : inconnu (matchs de l'adversaire absents de la base) → plan A gardé."),
          f"- Perte possible si Intense : {v(E['estime'])} pts/36 [{v(E['bas'])} ; {v(E['haut'])}] ({E['n']}) — {E['source']}.",
-         "- Plan B " + ("**appliqué aux tableaux ci-dessus** (l'adversaire neutralise plus que la ligue)." if conseille else
-                        f"non appliqué ({verdict}) : les tableaux gardent le plan A ; à saisir à la place si tu veux répartir le risque.")]
+         "Anticipation (hypothèse) : plan B " + ("**appliqué aux tableaux** (l'adversaire neutralise plus que la ligue) — "
+                                                 if conseille else f"non appliqué ({verdict}), les tableaux gardent le plan A — ")
+         + "focus adverse déduit, jamais observé (aucune page ne l'enregistre) ; détail par joueur ci-dessous."]
     plan_b = {}
     for n in sorted(vises, key=lambda x: (-(p36[x] or 0), x)):
         reprend = {}
         for q in dans[n]:
-            autres = [x for x in cinq[q].values() if x != n and p36.get(x) is not None]
+            connus = [x for x in cinq[q].values() if x != n and p36.get(x) is not None]
+            autres = [x for x in connus if x not in vises] or connus  # relais hors des joueurs visés : répartir, pas concentrer
             if autres:
                 b = max(autres, key=lambda x: (p36[x], x))
                 reprend.setdefault(b, []).append(q)

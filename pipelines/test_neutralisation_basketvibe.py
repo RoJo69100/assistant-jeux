@@ -74,9 +74,21 @@ def test_anticipation_plan_b_applique_si_neutralise_plus():
     assert plan_b == {"Bonnet": 4, "Lefebvre": 4}, plan_b
 
 
+def test_anticipation_relais_hors_des_vises():
+    """Cas du 09/12 (BC Gelrode) : Lefebvre et Legrand tous deux Primary ; le relais de l'un n'est pas l'autre."""
+    j = [{"nom": n, "pts_ligue": p, "min_ligue": 360} for n, p in [("Lef", 240), ("Leg", 168), ("Ber", 135), ("Fou", 107), ("Ric", 77)]]
+    cinq = {q: {"PG": "Ric", "SG": "Ber", "SF": "Leg", "PF": "Lef", "C": "Fou"} for q in ["Q1", "Q2", "Q3", "Q4"]}
+    of_ = {"Lef": 5, "Leg": 5, "Ber": 3, "Fou": 3, "Ric": 1}
+    neu = {"indice": {"equipe": "X", "n": 15, "moyenne": -6.0, "ic": (-9.0, -3.0), "exclus": 0, "details": []},
+           "temoin": {"n": 1000, "moyenne": -2.0, "ic": (-2.5, -1.5), "exclus": 0}}
+    L, plan_b = fl.anticipation({"joueurs": j, "neutralisation": neu}, CFG, cinq, of_)
+    assert all("volume repris par Ber" in l for l in L if l.startswith("- Lef") or l.startswith("- Leg")), L
+    assert plan_b == {"Lef": 4, "Leg": 4, "Ber": 4}, plan_b
+
+
 def test_anticipation_plan_a_garde_si_indistinct():
     L, plan_b = _ant((-8.0, 1.0))
-    assert plan_b == {} and any("non appliqué (indistinct de la ligue)" in l for l in L)
+    assert plan_b == {} and any("non appliqué (indistinct de la ligue)" in l and l.startswith("Anticipation (hypothèse) : ") for l in L)
 
 
 def test_anticipation_sans_indice():
