@@ -1035,6 +1035,28 @@ def prix_attendu(donnees, nom):
     return float(case["median"])
 
 
+def plafond_revente_0312(donnees, r, cap):
+    """09/12 : plafond d'une affaire de gold.bv_market_bargains selon la règle de revente du 03/12 (etat_jour.candidat_revente),
+    au plus revente.part_capacite × capacite_invest. None : requêtes absentes des données (anciens rejeux : plafond du 12/11) ;
+    {"inconnu": raison} : requête illisible ou annonce absente ; {"rejet": raison} : la règle refuse ; sinon {"max", "p25", "net", "n"}."""
+    import etat_jour as ej
+    if "annonces_actives" not in donnees or "prix_cases_revente" not in donnees:
+        return None
+    for k in ("annonces_actives", "prix_cases_revente"):
+        if donnees.get(k) in (None, "rejeu"):
+            return {"inconnu": f"{k} illisible"}
+    a = next((x for x in lignes_de(donnees, "annonces_actives") if x["name"] == r["name"]), None)
+    if a is None:
+        return {"inconnu": "annonce absente d'annonces_actives"}
+    o = ej.charger_offres()
+    c = ej.candidat_revente(a, o, ej.cases_revente(donnees), ej._f(a.get("est_weekly_salary")), ej._f(a.get("price_now")))
+    if c is None:
+        return {"rejet": "moins de ventes comparables que revente.min_ventes, marge < revente.marge_min, prix au-dessus du plafond "
+                         "ou salaire inconnu"}
+    x = c["max"] if cap in (None, "") else min(c["max"], float(o["revente"]["part_capacite"]) * float(cap))
+    return {"max": round(x), "p25": c["p25"], "net": c["revente_nette"], "n": c["n_case"]}
+
+
 def police_d_abord(nom, montant, police) -> bool:
     """17/11, règle 6 générale : le montant dépasse SEUIL_GROS_MONTANT et la trace de la police du jour (`police`) ne nomme pas `nom`."""
     from police import SEUIL_GROS_MONTANT
@@ -1577,9 +1599,16 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             if r.get("price_now") is not None and float(r["price_now"]) <= PRIX_NON_SIGNIFICATIF and pas_finie(r):
                 garder.append(f"transferts : {r['name']} ({r['position']}, PS {r['ps']}), prix de départ "
                               f"{montant(float(r['price_now']))} : marge non calculable")
+        refus_jour = ((S or {}).get("police", "") + "\n" + (S or {}).get("refus_police", "")).lower()
+        plaf = {r["name"]: plafond_revente_0312(donnees, r, cap) for r in bargains}
+        for nom, p in plaf.items():
+            if p is not None and p.get("rejet"):
+                garder.append(f"transferts : {nom} : {p['rejet']} (règle de revente du 03/12)")
         bonnes = [r for r in bargains
                   if vrai(r["ref_reliable"]) and float(r["resale_margin_p25"] or 0) > 0 and int(r["ref_n"] or 0) >= 5 and libre(r)
-                  and finance(r["bid_ceiling_resale"]) and pas_finie(r)
+                  and f"ne pas acheter {str(r['name']).lower()}" not in refus_jour  # 09/12 : décision de la police du jour
+                  and not (plaf[r["name"]] or {}).get("rejet")
+                  and finance((plaf[r["name"]] or {}).get("max", r["bid_ceiling_resale"])) and pas_finie(r)
                   and not (r.get("price_now") is not None and float(r["price_now"]) <= PRIX_NON_SIGNIFICATIF)][:3]
         gains = {norm(a["name"]): a.get("gain_vs_my_second") for a in lignes_de(donnees, "annonces_24h")}
         frais = age_h is not None and float(age_h) <= MARCHE_FRAIS_H
@@ -1589,12 +1618,20 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             gain = gains.get(norm(r["name"]))
             # phase 0 (12/11) : URGENT seulement si l'achat renforce mon cinq (gain > 0) et si la page du Marché est fraîche
             prio = prio_fin(fin) if frais and gain not in (None, "") and float(gain) > 0 else max(prio_fin(fin), 2)
-            if police_d_abord(r["name"], r["bid_ceiling_resale"], S.get("police", "")):  # règle 6 : pas de plafond avant la police
+            p = plaf[r["name"]]
+            if p is not None and p.get("inconnu"):  # 09/12 : règle du 03/12 incalculable = aucun montant
+                ajoute(fin, prio, f"Enchère sur {r['name']} ({r['position']}, PS {r['ps']}) : plafond inconnu ({p['inconnu']})",
+                       f"{fin_txt(fin)} ; {page}", "gold.bv_market_bargains")
+                continue
+            plafond = p["max"] if p is not None else r["bid_ceiling_resale"]
+            if police_d_abord(r["name"], plafond, S.get("police", "")):  # règle 6 : pas de plafond avant la police
                 ajoute(fin, prio, f"Enchère sur {r['name']} ({r['position']}, PS {r['ps']}) : police d'abord : "
                                   "python pipelines/dossier.py basketvibe achat", f"{fin_txt(fin)} ; {page}", "gold.bv_market_bargains")
                 continue
-            ajoute(fin, prio, f"Enchère maximale {montant(r['bid_ceiling_resale'])} sur {r['name']} ({r['position']}, PS {r['ps']})",
-                   "plafond de revente (95 % du p25) ; prix à l'export " + (montant(prix) if prix is not None else "inconnu")
+            regle = (f"règle du 03/12 : p25 des {p['n']} ventes comparables {montant(p['p25'])}, revente nette {montant(p['net'])}, "
+                     f"/ 1,25, au plus 25 % de la capacité" if p is not None else "plafond de revente (95 % du p25)")
+            ajoute(fin, prio, f"Enchère maximale {montant(plafond)} sur {r['name']} ({r['position']}, PS {r['ps']})",
+                   regle + " ; prix à l'export " + (montant(prix) if prix is not None else "inconnu")
                    + f" ; {fin_txt(fin)} ; marge de revente p25 {montant(r['resale_margin_p25'])} ; {page} ; {MISE}",
                    "gold.bv_market_bargains")
         if not bonnes:

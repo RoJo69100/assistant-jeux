@@ -610,8 +610,9 @@ def lignes_transferts_du_jour(donnees, capacite, S, maintenant=None) -> list:
                                 refus=S.get("refus_police", ""))  # 19/11 : « ne pas vendre / acheter » des 14 derniers jours
 
 
-def _offres_et_ventes(donnees, capacite, police="") -> list:
-    ls = lignes_transferts_du_jour(donnees, capacite, {"police": police})
+def _offres_et_ventes(donnees, capacite, police="", maintenant=None) -> list:
+    # 09/12 : l'heure passe aux offres (fenêtre des 3 h des jeunes), sinon le détail dit « tester » ce que le plan court ignore
+    ls = lignes_transferts_du_jour(donnees, capacite, {"police": police}, maintenant)
     titre = ["**Offres et ventes du jour (mêmes lignes que l'état par événement)**", ""]
     return titre + (["- " + l["consigne"] for l in ls] or ["aucune offre ni vente selon les règles du jour (section offres du yaml)"]) + [""]
 
@@ -663,14 +664,14 @@ def _table_vente(donnees, tolerance, police="") -> list:
     return lignes + [l for _, _, l in sorted(rangees)] + [""]
 
 
-def bloc_4(donnees, erreurs, capacite, tolerance, actions=(), police="") -> list:
+def bloc_4(donnees, erreurs, capacite, tolerance, actions=(), police="", maintenant=None) -> list:
     """Bloc 4 : table des prix, annonces des 24 h avec « achetable », qui vendre avec « vendable » / « nécessaire »,
     puis les lignes de transferts déjà produites par plan() (enchères, achats, mises en vente), sans heure.
     Une proposition reste une proposition : rien n'est acheté ni vendu sans l'accord écrit de l'utilisateur (bloc 10)."""
     sortie = []
     for noms, fabrique in ((("prix_cases",), lambda: _table_prix(donnees)),
                            (("annonces_24h",), lambda: _table_annonces(donnees, capacite, actions)),
-                           ((), lambda: _offres_et_ventes(donnees, capacite, police)),
+                           ((), lambda: _offres_et_ventes(donnees, capacite, police, maintenant)),
                            (("vendre", "gold.bv_sell_replacement"), lambda: _table_vente(donnees, tolerance, police))):
         illisibles = [n for n in noms if donnees.get(n) in (None, "rejeu")]
         sortie += [vue_illisible(n) for n in illisibles] + [""] if illisibles else fabrique()
@@ -1070,7 +1071,7 @@ def rendre_blocs(res, donnees, erreurs, jour: dt.date, maintenant: dt.datetime, 
     # 17/11 : anciens blocs 0 et 1 remplacés par la section d'état. 18/11 : anciens blocs 3 (composition de ligue/coupe) et 10
     # (« à valider par écrit ») retirés : ils contredisaient l'état par événement (« composition en préparation » contre la fiche
     # du jour ; achats au solde et cibles abandonnées par la police). Le match et les transferts ne viennent plus que de l'état.
-    blocs = {2: b2, 4: bloc_4(donnees, erreurs, res.get("capacite"), tol, actions, S.get("police", "")), 5: bloc_5(etudes), 6: b6,
+    blocs = {2: b2, 4: bloc_4(donnees, erreurs, res.get("capacite"), tol, actions, S.get("police", ""), maintenant), 5: bloc_5(etudes), 6: b6,
              7: b7, 8: bloc_8(actions, etudes, garder, erreurs), 9: bloc_9(actions, etudes, garder, erreurs)}
     be, ce = bloc_etat(donnees, S, base or BASE, jour, maintenant, res.get("capacite"))  # P2 : en tête du plan, à côté des blocs actuels
     texte = [TITRE_ETAT, ""] + be
