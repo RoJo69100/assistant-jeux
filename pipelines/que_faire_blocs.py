@@ -588,9 +588,10 @@ def lignes_transferts_du_jour(donnees, capacite, S, maintenant=None) -> list:
                                 refus=S.get("refus_police", ""))  # 19/11 : « ne pas vendre / acheter » des 14 derniers jours
 
 
-def _offres_et_ventes(donnees, capacite, police="", maintenant=None) -> list:
-    # 09/12 : l'heure passe aux offres (fenêtre des 3 h des jeunes), sinon le détail dit « tester » ce que le plan court ignore
-    ls = lignes_transferts_du_jour(donnees, capacite, {"police": police}, maintenant)
+def _offres_et_ventes(donnees, capacite, S=None, maintenant=None) -> list:
+    # 09/12 : l'heure passe aux offres (fenêtre des 3 h des jeunes), sinon le détail dit « tester » ce que le plan court ignore ;
+    # 09/12 : S entier (décidés, refus de la police des 14 jours), sinon la section proposait Gentile que la police refusait
+    ls = lignes_transferts_du_jour(donnees, capacite, S or {}, maintenant)
     titre = ["**Offres et ventes du jour (mêmes lignes que l'état par événement)**", ""]
     return titre + (["- " + l["consigne"] for l in ls] or ["aucune offre ni vente selon les règles du jour (section offres du yaml)"]) + [""]
 
@@ -649,7 +650,7 @@ def bloc_4(donnees, erreurs, capacite, tolerance, actions=(), police="", mainten
     sortie = []
     for noms, fabrique in ((("prix_cases",), lambda: _table_prix(donnees)),
                            (("annonces_24h",), lambda: _table_annonces(donnees, capacite, dict(S or {}, police=police), maintenant)),
-                           ((), lambda: _offres_et_ventes(donnees, capacite, police, maintenant)),
+                           ((), lambda: _offres_et_ventes(donnees, capacite, dict(S or {}, police=police), maintenant)),
                            (("vendre", "gold.bv_sell_replacement"), lambda: _table_vente(donnees, tolerance, police))):
         illisibles = [n for n in noms if donnees.get(n) in (None, "rejeu")]
         sortie += [vue_illisible(n) for n in illisibles] + [""] if illisibles else fabrique()
