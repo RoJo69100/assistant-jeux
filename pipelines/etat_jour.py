@@ -135,6 +135,17 @@ def _autre_ok(ev, etat, maintenant, cfg) -> bool:
     raise ValueError(f"état inconnu : {t} / {etat}")
 
 
+def aligner_avis(avis: str, verdicts: list) -> str:
+    """09/12 (utilisateur) : l'avis de l'agent académie (segments « Nom ; … » séparés par « | ») est antérieur aux tests ; un
+    prospect testé (capture ou test déclaré au registre, _tests_academie) remplace son segment par « Nom (poste) ; test X ; verdict »
+    (Aubert : « inconnu ; … TESTER » du 03/12 alors que son test Decent du 04/12 était déclaré)."""
+    out = []
+    for seg in avis.split(" | "):
+        v = next((x for x in verdicts if x.get("nom") and (seg.startswith(x["nom"]) or seg.startswith(str(x["nom"]).split()[-1]))), None)
+        out.append(f"{v['nom']} ({v['poste']}) ; test {v['potentiel']} ; {v['verdict']}" if v and v.get("potentiel") else seg)
+    return " | ".join(out)
+
+
 def _autre_gabarit(ev, etat, maintenant, cfg):
     t = ev["type"]
     if etat == "rapport_attendu":
@@ -147,6 +158,7 @@ def _autre_gabarit(ev, etat, maintenant, cfg):
             cout = f"{n * cfg['evenements']['academie']['cout_test']:,}".replace(",", " ")
             base_l = f"décision attendue : tester {n} prospect{'s' if n > 1 else ''} ({cout}), rapport du {_jj(ev['quand'])}"
             f = ev.get("fiche") or {}  # 22/11 : après l'agent académie, la ligne reprend son verdict prospect par prospect
+            f = dict(f, verdict=aligner_avis(f["verdict"], ev.get("verdicts") or [])) if f.get("verdict") else f
             return None, _avec_fiche(base_l + (f" — {f['verdict']}" if f.get("verdict") else ""), f), True
         return None, f"décide pour chaque prospect du rapport du {_jj(ev['quand'])} : tester, signer ou ignorer", True
     if etat == "decide":

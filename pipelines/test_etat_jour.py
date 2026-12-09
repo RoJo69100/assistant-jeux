@@ -618,6 +618,12 @@ def cas_academie_declencheur():
               "fiche": f, "maj_at": None}
         c = ej.etat_evenement(ev, CFG, dt.datetime(2026, 11, 23, 16, 0))["consigne"]
         yield "académie : la ligne « tester 3 prospects » reprend le verdict de l'agent et le lien", "tester 3 prospects" in c and "Besson ; énorme" in c and "2026-11-23-academie-x.md" in c
+        # 09/12 (utilisateur) : un test déclaré après l'avis de l'agent (Aubert, Decent le 04/12, avis du 03/12 « inconnu ; TESTER »)
+        # remplace le segment de l'avis : jamais l'ancien « inconnu » d'un prospect testé
+        ev2 = dict(ev, tests=2, verdicts=[{"nom": "Besson", "poste": "PG", "potentiel": "decent", "verdict": "ignorer"}])
+        c2 = ej.etat_evenement(ev2, CFG, dt.datetime(2026, 11, 23, 16, 0))["consigne"]
+        yield "académie (09/12) : prospect testé = « Besson (PG) ; test decent ; ignorer », plus l'ancien avis", \
+            "Besson (PG) ; test decent ; ignorer" in c2 and "Besson ; énorme" not in c2
 
 
 def cas_agents():
