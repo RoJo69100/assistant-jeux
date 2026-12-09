@@ -353,8 +353,11 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     L += ["### Écran 2 — Consignes",
           "| Joueur | Poste | " + " | ".join(quarts) + f" | {prol} | Min | Off. focus | Rôle | Tir | Agress. |", "|---" * 12 + "|"]
     mins = {}
+    ant = []
     if RG:
         of_ = rg.off_focus(donnees["joueurs"], cinq, quarts, RG)
+        ant, plan_b = anticipation(donnees, cfg, cinq, of_)  # 09/12 : focus adverse déduit ; plan B appliqué s'il est conseillé
+        of_.update(plan_b)
         ro_ = rg.role(donnees["joueurs"], cinq, quarts, of_, RG)  # 09/12 : rétro 05/12 point 6
         reg = {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}
     else:
@@ -366,6 +369,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
         L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {o_} | {r_} | {t_} | {a_} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
     L += [f"| {a['nom']} | {a['poste']} | {foc[a['nom']][0]} | {foc[a['nom']][1]} ({F['zones_ecran'][foc[a['nom']][1]]}) |" for a in adv]
+    L += ant
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {fa._minutes_groupees(mins)}",
           ("- [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau" if RG and RG.get("role") else
@@ -397,13 +401,67 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
         else:
             L.append(f"- {j['nom']} {str(float(j['fatigue'])).replace('.', ',')} → {str(e).replace('.', ',')} "
                      f"(relevé {_hm(j['releve'])}, forme {j.get('forme')})")
-    L += ["", "### Écrans 2 et 3 (règles sourcées seulement)",
-          "- Écran 2 : aucune règle sourcée dans `fiche_ligue` pour Off. focus, Rôle, Tir, Agress. → 3 partout (neutre, à décider).",
-          "- Écran 3 : " + (f"Intense sur {intense[0]} ({str(parts[intense[0]]).replace('.', ',')} % des tirs en moyenne) ; "
-                            if intense else "parts de tirs inconnues : Normal pour tous ; ")
-          + "aucun Light ; zone : aucune règle « zone par poste » sourcée → Perimeter pour tous (neutre, à décider)."]
+    # 09/12 : lignes « 3 partout » et « Perimeter pour tous » supprimées (périmées depuis les réglages du 05/12)
+    L += ["", "### Écran 3 — focus (plus gros volume de tirs)",
+          "- " + (f"Intense sur {intense[0]} ({str(parts[intense[0]]).replace('.', ',')} % des tirs en moyenne) ; "
+                  if intense else "parts de tirs inconnues : Normal pour tous ; ")
+          + "aucun Light ; zones : voir « Écran 2 et zones »." if RG else
+          "- Écran 2 : aucune règle sourcée → 3 partout (neutre, à décider) ; zone neutre pour tous."]
     L += annexe_tirs(donnees, cfg, parts) + ["Aucun achat, vente ni enchère."]
     return "\n".join(L) + "\n"
+
+
+def anticipation(donnees, cfg, cinq, of_) -> tuple:
+    """09/12 (consigne de l'utilisateur) : section « Anticipation » — pour chaque joueur de la composition à Off. focus 5 ou
+    ≥ pts36_min pts/36 : indice de neutralisation de l'adversaire (DÉDUIT, pipelines/neutralisation_basketvibe.py), perte possible
+    s'il prend un Intense (acquis du Match Engine, ordre de grandeur) et plan B de répartition de l'Off. focus. Le plan B n'est
+    appliqué aux tableaux que si l'adversaire neutralise plus que la ligue (IC de son indice sous la moyenne du témoin).
+    Rend (lignes, {nom: Off. focus du plan B appliqué})."""
+    import neutralisation_basketvibe as nb
+    import reglages_ligue_basketvibe as rg
+    A, RG = cfg["fiche"].get("anticipation"), cfg["fiche"]["reglages"]
+    if not A:
+        return [], {}
+    quarts = cfg["tactique"]["quarts"]
+    p36 = {j["nom"]: rg.pts36(j, RG) for j in donnees["joueurs"]}
+    dans = {n: [q for q in quarts if n in cinq[q].values()] for n in p36}
+    vises = [n for n in p36 if dans[n] and (of_.get(n) == A["off_focus"] or (p36[n] is not None and p36[n] >= A["pts36_min"]))]
+    if not vises:
+        return [], {}
+    neu = donnees.get("neutralisation") or {}
+    ind, tem = neu.get("indice"), neu.get("temoin")
+    verdict = nb.verdict(ind, tem) if ind and tem else "inconnu"
+    conseille = verdict == "neutralise plus que la ligue"
+    E = A["effet_intense"]
+    v = lambda x: "inconnu" if x is None else str(round(float(x), 1)).replace(".", ",")  # noqa: E731
+    L = ["### Anticipation — focus adverse sur nos marqueurs (déduit)",
+         "- Les réglages se saisissent avant le match : le plan B est une répartition de l'Off. focus saisie maintenant, "
+         "pas une correction en cours de match.",
+         (f"- Indice de neutralisation (déduit) : {nb.resume(ind, tem)}." if ind and tem else
+          "- Indice de neutralisation : inconnu (matchs de l'adversaire absents de la base) → plan A gardé."),
+         f"- Perte possible si Intense : {v(E['estime'])} pts/36 [{v(E['bas'])} ; {v(E['haut'])}] ({E['n']}) — {E['source']}.",
+         "- Plan B " + ("**appliqué aux tableaux ci-dessus** (l'adversaire neutralise plus que la ligue)." if conseille else
+                        f"non appliqué ({verdict}) : les tableaux gardent le plan A ; à saisir à la place si tu veux répartir le risque.")]
+    plan_b = {}
+    for n in sorted(vises, key=lambda x: (-(p36[x] or 0), x)):
+        reprend = {}
+        for q in dans[n]:
+            autres = [x for x in cinq[q].values() if x != n and p36.get(x) is not None]
+            if autres:
+                b = max(autres, key=lambda x: (p36[x], x))
+                reprend.setdefault(b, []).append(q)
+        b = max(reprend, key=lambda x: (len(reprend[x]), p36[x], x)) if reprend else None
+        pb = A["plan_b_off_focus"]
+        apres = None if p36[n] is None else p36[n] + E["estime"]
+        ligne = (f"- {n} (Off. focus {of_.get(n)}, {v(p36[n])} pts/36 de ligue) : si Intense, ≈ {v(apres)} pts/36"
+                 + (f" [{v(p36[n] + E['bas'])} ; {v(p36[n] + E['haut'])}]" if p36[n] is not None else "")
+                 + (f" ; volume repris par {b} ({v(p36[b])} pts/36, {', '.join(reprend[b])}) ; plan B : {n} Off. focus "
+                    f"{min(of_.get(n), pb)}, {b} Off. focus {max(of_.get(b), pb)}" if b else " ; aucun relais connu (pts/36 inconnus)"))
+        L.append(ligne)
+        if conseille and b:
+            plan_b[n] = min(of_.get(n), pb)
+            plan_b[b] = max(plan_b.get(b, of_.get(b)), pb)
+    return L, plan_b
 
 
 def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
@@ -555,6 +613,11 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p.name, sum(p.fga) as fga, sum(p.fg3a) as fg3a from o join silver.bv_match_player_stats p "
         f"on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a_} and p.min > 0 "
         "where o.season_id = (select season_id from s) group by p.name")
+    # 09/12 : indice de neutralisation de l'adversaire (déduit), requêtes courtes par semaine, l'une après l'autre
+    import neutralisation_basketvibe as nb
+    A = nb.charger_config()
+    nd = nb.lire(match["day"], executer)
+    neutralisation = {"indice": nb.indice(nd, match["opponent"], A), "temoin": nb.temoin(nd, A)}
     zones = {}
     for a in apercu:
         x = next((r for r in t3 if r["name"] == a["adversaire"] or str(r["name"]).endswith(" " + str(a["adversaire"]))), None)
@@ -576,6 +639,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "deux": r.get("two_point"), "trois": r.get("three_point"), "passe": r.get("passing"),
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
         "zones": zones,
+        "neutralisation": neutralisation,
         "fit": fit,
         "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
     }
