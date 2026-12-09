@@ -35,6 +35,79 @@ def fiche_du_match(m, jour):
     return None, ej.commande_fiche_match(genre, m["adv"], m["jour"])
 
 
+GENRES = ("ligue", "coupe", "amical")
+
+
+def _rows(donnees, nom):
+    d = (donnees or {}).get(nom)
+    if not d or d == "rejeu":
+        return []
+    cols, lignes = d
+    return [dict(zip(cols, l)) for l in lignes]
+
+
+def pages_manquantes(donnees, maintenant) -> list:
+    """09/12 : [(genre, jour, adversaire, ce qui manque)] des matchs joués (14 derniers jours) sans page d'après-match en base,
+    ligue puis coupe puis amical, du plus ancien au plus récent ; ne bloque jamais une fiche.
+    Deux sources, réunies : gold.bv_captures_manquantes (box, quarts, play-by-play) et gold.bv_etat_match (page_paris absente ou
+    antérieure au coup d'envoi). Le 08/12, la vue gold.bv_captures_manquantes pouvait dépasser le délai : sa lecture en échec
+    laissait la liste vide sans le dire (aujourdhui.py, bloc 4 bis) ; gold.bv_etat_match, lu à chaque plan, sert de filet."""
+    import fraicheur as fr
+    out, vus = {}, set()
+    for r in _rows(donnees, "gold.bv_captures_manquantes"):
+        if r.get("kind") != "match":
+            continue
+        g = r.get("competition_kind") or "?"
+        d = fr._date(r.get("day"))
+        out[(str(r.get("libelle")), d)] = (g, d, r.get("libelle"), r.get("manque"))
+    for r in _rows(donnees, "etat_match"):
+        d, ce, page = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris")), fr._dt(r.get("page_paris"))
+        if not r.get("played") or d is None or d < maintenant.date() - dt.timedelta(days=14):
+            continue
+        if ce is not None and ce + fr.DUREE_MATCH > maintenant:
+            continue
+        if page is None or (ce is not None and page < ce):
+            cle = (str(r.get("opponent")), d)
+            if cle not in out:
+                out[cle] = (r.get("competition_kind"), d, r.get("opponent"), "page d'après-match")
+    rang = {g: i for i, g in enumerate(GENRES)}
+    return sorted(out.values(), key=lambda x: (rang.get(x[0], 9), x[1] or dt.date.min, str(x[2])))
+
+
+def lignes_pages_manquantes(donnees, maintenant) -> list:
+    L = ["Pages de match manquantes (n'empêchent aucune fiche) :"]
+    if (donnees or {}).get("gold.bv_captures_manquantes", ()) is None:
+        L.append("- vue gold.bv_captures_manquantes illisible (délai) : liste tirée de gold.bv_etat_match seul")
+    pm = pages_manquantes(donnees, maintenant)
+    L += [f"- {g} {d:%d/%m} {adv} : {quoi}" for g, d, adv, quoi in pm] or ["- aucune"]
+    return L
+
+
+def matchs_24h(donnees, jour, maintenant) -> list:
+    """09/12 : une ligne par match (ligue, coupe, amical) des 24 h à venir : sa fiche, sinon la porte qui la bloque, sinon la
+    commande du générateur."""
+    import fraicheur as fr
+    manq = fr.verifier(donnees, maintenant) if donnees else []
+    L = []
+    for r in _rows(donnees, "etat_match"):
+        if r.get("played"):
+            continue
+        d, ce = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris"))
+        quand = ce or (dt.datetime.combine(d, dt.time(23, 59)) if d else None)
+        if quand is None or not (maintenant <= quand <= maintenant + dt.timedelta(hours=24)):
+            continue
+        g = r.get("competition_kind")
+        porte = "tactique_amical" if g == "amical" else "tactique_ligue"
+        m = {"kind": g, "adv": r.get("opponent"), "jour": d}
+        fiche, cmd = fiche_du_match(m, jour)
+        bloque = fr.raison(manq, porte) if fr.porte_agent("tactique", g) in fr.portes_fermees(manq) else None
+        h = f"{ce:%d/%m %H:%M}" if ce else f"{d:%d/%m}"
+        import liens
+        L.append(f"- {g} {h} {r.get('opponent')} : " + (f"fiche {liens.md(fiche)}" if fiche else
+                                                        f"bloquée — {bloque}" if bloque else f"fiche à générer — {cmd}"))
+    return ["Matchs des 24 h :"] + (L or ["- aucun"])
+
+
 def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) -> str:
     import liens
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
@@ -43,6 +116,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=()) ->
     exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
     L.append("Exports à faire : " + (" ; ".join(exports[:6]) if exports else "aucun"))
     L.append("")
+    if donnees:  # 09/12 : pages de match manquantes, puis matchs des 24 h avec leur fiche ou leur porte
+        L += lignes_pages_manquantes(donnees, maintenant)[:9] + [""] + matchs_24h(donnees, jour, maintenant)[:6] + [""]
     L.append("Décisions :")
     decisions = [a for a in res.get("actions", []) if DECISION.search(f"{a[2]} {a[3] or ''}") and not a[2].startswith("Académie, rapport")]
     for limite, _, action, det, _src in sorted(decisions, key=lambda a: (a[0] is None, a[0] or dt.datetime.max, a[1]))[:10]:

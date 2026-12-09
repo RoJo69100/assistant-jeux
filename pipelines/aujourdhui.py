@@ -58,7 +58,7 @@ JOUR_PARIS_SQL = "(now() at time zone 'Europe/Paris')::date"
 REQUETES = {
     "gold.derniere_capture": "select ligne from gold.derniere_capture where game = 'basketvibe'",
     "gold.base_taille": "select ligne from gold.base_taille",  # brique base (migration gold 078)
-    "gold.bv_captures_manquantes": "select kind, ref, libelle, day, manque, age_j from gold.bv_captures_manquantes "
+    "gold.bv_captures_manquantes": "select kind, ref, libelle, day, competition_kind, manque, age_j from gold.bv_captures_manquantes "
                                    "order by day desc nulls last, age_j desc",
     "gold.bv_agenda": "select day, at_time, priority, category, action from gold.bv_agenda "
                       "where day <= (now() at time zone 'Europe/Paris')::date + 1 order by day, at_time, priority",
