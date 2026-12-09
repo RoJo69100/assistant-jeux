@@ -947,7 +947,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             t = titulaires.get(r["position"])
             if t is None or float(r["min_moy"] or 0) > float(t["min_moy"] or 0):
                 titulaires[r["position"]] = r
-    testes = {str(r["player_id"]): str(r["potentiel"]).strip().lower() for r in _rows(donnees, "tests_marche")
+    testes = {str(r["player_id"]): potentiel_marche(r) for r in _rows(donnees, "tests_marche")
               if r.get("player_id") and r.get("potentiel")}
     jeune = lambda a: int(o["jeune_age_min"]) <= a <= int(o["jeune_age_max"])  # noqa: E731
     rot_jouee = sorted([r for r in _rows(donnees, "rotation") if int(float(r["matchs_joues"] or 0)) > 0],
@@ -1039,7 +1039,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             else:
                 note(r, "ignorer", pas_cinq, gain=g)
             continue
-        if not titulaire and pot != "high":
+        if not titulaire and pot not in ("high", "solid"):  # 09/12 (utilisateur) : Solid se mise comme High ; Decent/Fair : ignorer
             if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
                 hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1],
                              "raison": f"test {pot} connu, ni enchère ni nouveau test"})
@@ -1122,6 +1122,16 @@ def capacite_restante(donnees, S, maintenant):
         return None
     ouvertes = [c for c in (S or {}).get("cibles", []) if c.get("fin") is None or c["fin"] > maintenant]
     return float(cap) - sum(float(c["max"]) for c in ouvertes)
+
+
+def potentiel_marche(r) -> str:
+    """09/12 : potentiel d'un test du marché. L'API rend potential_bucket « decent » pour Solid (3 étoiles) comme pour Fair (2 étoiles) ;
+    les étoiles tranchent : 4 et plus = high, 3 = solid, sinon le bucket (decent, low)."""
+    b = str(r.get("potentiel") or "").strip().lower()
+    e = _f(r.get("etoiles"))
+    if b == "high" or (e is not None and e >= 4):
+        return "high"
+    return "solid" if e == 3 else b
 
 
 def decisions_achat(donnees, capacite, S=None, maintenant=None, o=None) -> dict:
@@ -1244,8 +1254,11 @@ def texte_transfert(x, o) -> str:
                      f"de minutes sur {o['matchs_rotation']} matchs de ligue), gain {_virg1(x['gain_fit'])} (≥ {_virg1(o.get('gain_ajustement_min', 1.0))}), "
                      f"coût par point gagné {_m(x['cout_point'])} (enchère max / gain) ; max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
         elif x["type"] == "jeune":
-            seuil = (f"remplaçant {o['jeune_age_min']}-{o['jeune_age_max']} ans, test de potentiel connu High ; "
-                     f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
+            pot = {"solid": "Solid", "high": "High"}.get(str(x.get("potentiel") or ""), "High")  # 09/12 : Solid se mise aussi
+            ref = (f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus)" if x.get("mediane") is not None
+                   else f"max = plafond du jeune {_m(x['max'])} ({x.get('source_plafond') or 'comparables'})")  # 04/12 : plafond_jeune, sans médiane
+            seuil = (f"remplaçant {o['jeune_age_min']}-{o['jeune_age_max']} ans, test de potentiel connu {pot} ; "
+                     f"{ref} ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
         elif x.get("remise") is not None:  # 03/12 : revente rétablie sous conditions
             rv = o["revente"]
             seuil = (f"REVENTE (n'entre pas dans le cinq), marge {_m(x['marge_au_max'])} à l'enchère max (≥ {_m(float(rv['marge_min']))}) : "
@@ -1268,7 +1281,8 @@ def texte_transfert(x, o) -> str:
         age = f"export du Marché de {age:.0f} h" if age is not None else "âge de l'export du Marché illisible"
         prix = (f"prix inconnu (aucune enchère, {age})" if x["prix"] <= auj.PRIX_NON_SIGNIFICATIF  # 18/11 : « à 0 » = inconnu
                 else f"à {_m(x['prix'])} ({age})")
-        t = f"{x['type']} : {qui}, enchère max {_m(x['max'])}, {prix} ; médiane du poste {_m(x['mediane'])}{_fourchette(x)} ; {seuil} ; fin {fin}"
+        med = f" ; médiane du poste {_m(x['mediane'])}{_fourchette(x)}" if x.get("mediane") is not None else ""  # jeune : plafond_jeune, sans médiane
+        t = f"{x['type']} : {qui}, enchère max {_m(x['max'])}, {prix}{med} ; {seuil} ; fin {fin}"
     t += " — proposition seulement (règle 2)"
     if max(x["prix"], x.get("max") or 0) > SEUIL_GROS_MONTANT["basketvibe"]:
         t += " — police d'abord : dossier.py puis agent police"
@@ -1505,7 +1519,8 @@ REQUETES["rotation"] = requete_rotation(charger_offres()["matchs_rotation"])  # 
 # l'API), dernière capture ; aucune vue silver ne le porte. 12 ms mesuré le 18/11.
 REQUETES["tests_marche"] = (
     "select distinct on (right(p.page_url, 36)) right(p.page_url, 36) as player_id, "
-    "jsonb_path_query_first(p.payload, 'lax $.body.**.potential_bucket') #>> '{}' as potentiel "
+    "jsonb_path_query_first(p.payload, 'lax $.body.**.potential_bucket') #>> '{}' as potentiel, "
+    "jsonb_path_query_first(p.payload, 'lax $.body.**.potential_stars') #>> '{}' as etoiles "
     "from bronze.raw_pages p where p.game = 'basketvibe' and p.page_type = 'player' "
     "and p.source_url ~ '/players/[0-9a-f-]{36}/(season-profile|transfer-auction)' "
     "and jsonb_path_exists(p.payload, 'lax $.body.**.potential_bucket ? (@ != null)') "
