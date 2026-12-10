@@ -886,6 +886,17 @@ def test_rentable(o, plafond, prix):
         return True, None
     return False, (f"test non rentable : plafond {_m(float(plafond))} − prix {_m(float(prix))} = {_m(gain)} < {_m(seuil)} "
                    f"({k:g} × {_m(float(o['cout_test']))}, multiple supposé)")
+
+
+def test_academie_rentable(p, donnees, o=None):
+    """10/12 (utilisateur, extension à l'académie) : test_rentable d'un prospect d'académie, prix 0 (signature sans prix d'achat),
+    plafond = celui d'un jeune du marché de même poste, âge et note estimée (ps_mid du rapport), plafond_jeune ; capacité sans les
+    enchères ouvertes. Seul appelé par aujourdhui.academie (lignes du jour) et _tests_academie (état de l'événement)."""
+    o = charger_offres() if o is None else o
+    cap = capacite_restante(donnees, {}, None)
+    plafond = plafond_jeune({"position": p.get("position"), "age": p.get("age"), "ps": _f(p.get("ps_mid"))}, o,
+                            cases_revente(donnees), cap, cases_poste(donnees))[0]
+    return test_rentable(o, plafond, 0)
 SOURCE_MEDIANE = "médiane de référence"
 
 
@@ -1714,7 +1725,7 @@ def _tests_academie(donnees, declares=None):
         verdict = auj.verdict_prospect(dict(p, test_potentiel=t["potentiel"] if t else None,
                                             ps_test_bas=f[0] if f else None, ps_test_haut=f[1] if f else None), postes.get(p["position"]))[0]
         if t is None:
-            n += verdict == "tester"
+            n += verdict == "tester" and test_academie_rentable(p, donnees)[0]  # 10/12 : test non rentable = ignorer
             continue
         verdicts.append({"nom": p["name"], "poste": p["position"], "potentiel": str(t["potentiel"]).lower(),
                          "verdict": "à juger (Solid : signer s'il a de très bonnes compétences, règle du 26/11)" if verdict == "à juger"
