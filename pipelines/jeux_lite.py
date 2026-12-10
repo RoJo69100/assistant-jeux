@@ -6,7 +6,8 @@
   python -I pipelines/jeux_lite.py generer                  écrit le script des jeux lite au domaine prouvé qui n'en ont pas, build, installer
   python -I pipelines/jeux_lite.py semaine [--jeu slug] [--semaine AAAA-Wnn]
   python -I pipelines/jeux_lite.py ajouter <slug> --jour mardi --heure 20:00 --quoi "…"   (ligne de data/manual/semaine/AAAA-Wnn.yaml)
-  python -I pipelines/jeux_lite.py verifier-fiches [--jeu slug]
+  python -I pipelines/jeux_lite.py verifier-fiches [--jeu slug]   sections, sources, D#id en base, aucun pseudo ; sortie = écarts
+  python -I pipelines/jeux_lite.py volume <slug> | lire-regles <slug> | lire-discord <slug> --salon "…" [--avant-id N] | auteurs <ids>
 
 Registre : docs/jeux-lite/registre.yaml. L'avancement d'un jeu se mesure par requête (bronze.raw_pages,
 bronze.discord_messages), jamais par déclaration. Requêtes l'une après l'autre (transport de pipelines/sql.py).
@@ -404,6 +405,172 @@ def calendrier(reg: dict, manuelles: list, lundi, jeu: str = None, aujourdhui=No
     return "\n".join(t)
 
 
+# ---------- fiches express ----------
+
+SECTIONS_FICHE = ["1. Comment le jeu marche", "2. Caractéristiques qui comptent", "3. Conseils des joueurs", "4. À faire",
+                  "5. À ne pas faire", "6. À améliorer en priorité", "7. Tactiques ou compositions à essayer",
+                  "8. Rythme de la semaine", "9. Inconnu / à vérifier"]
+TAG = re.compile(r"\[(M|D|O|\?)\]")
+COMMENTAIRE = re.compile(r"<!--.*?-->", re.S)
+ID_D = re.compile(r"\bD#(\d+)")
+
+
+def _sans_commentaires(texte: str) -> str:
+    return COMMENTAIRE.sub("", texte)
+
+
+def ids_cites(texte: str) -> set:
+    return {int(x) for x in ID_D.findall(_sans_commentaires(texte))}
+
+
+def sections(texte: str) -> dict:
+    """{titre: [lignes non vides]} des sections « ## … » (commentaires HTML retirés)."""
+    res, cour = {}, None
+    for l in _sans_commentaires(texte).splitlines():
+        if l.startswith("## "):
+            cour = l[3:].strip()
+            res[cour] = []
+        elif cour is not None and l.strip() and not l.lstrip().startswith("#") and not re.fullmatch(r"\|?[-| :]+\|?", l.strip()):
+            res[cour].append(l.strip())
+    return res
+
+
+def ecarts_fiche(texte: str, messages) -> list:
+    """Écarts d'une fiche express au gabarit. messages = {id: auteur} des D#id cités lus en base, ou None (pas de contrôle en base)."""
+    ecarts, secs = [], sections(texte)
+    for s in SECTIONS_FICHE:
+        if s not in secs:
+            ecarts.append(f"section absente : {s}")
+    for titre, lignes in secs.items():
+        if titre not in SECTIONS_FICHE:
+            continue
+        n = titre.split(".")[0]
+        if n == "1" and len(lignes) > 10:
+            ecarts.append(f"§1 : {len(lignes)} lignes, 10 lignes au plus")
+        for l in lignes:
+            tags = list(TAG.finditer(l))
+            court = l[:70]
+            if not tags:
+                ecarts.append(f"§{n} sans source : {court}")
+                continue
+            tag, suite = tags[-1].group(1), l[tags[-1].end():]
+            if tag == "?" and n != "9":
+                ecarts.append(f"§{n} : [?] seulement en §9 : {court}")
+            if tag == "M" and not re.search(r"https?://\S+", suite):
+                ecarts.append(f"§{n} : [M] sans URL : {court}")
+            if tag == "O" and not suite.strip():
+                ecarts.append(f"§{n} : [O] sans page_id ni requête : {court}")
+            if tag == "D":
+                if not ID_D.search(suite):
+                    ecarts.append(f"§{n} : [D] sans D#id : {court}")
+                if not re.search(r"(?<![D\w])#[^\s,]+", suite):
+                    ecarts.append(f"§{n} : [D] sans salon : {court}")
+                if not re.search(r"\d{4}-\d{2}-\d{2}", suite):
+                    ecarts.append(f"§{n} : [D] sans date : {court}")
+                if not re.search(r"dit par \d+ joueurs?\b", suite):
+                    ecarts.append(f"§{n} : [D] sans « dit par N joueurs » : {court}")
+                if n == "1":
+                    ecarts.append(f"§1 : règle tirée d'un avis ([D]), seules [M] et [O] : {court}")
+                if n == "2" and "avis" not in l.lower():
+                    ecarts.append(f"§2 : un avis de joueur [D] doit dire « avis » : {court}")
+    if messages is not None:
+        for i in sorted(ids_cites(texte)):
+            if i not in messages:
+                ecarts.append(f"D#{i} absent de bronze.discord_messages")
+        corps = _sans_commentaires(texte)
+        for a in sorted({str(a) for a in messages.values() if a and len(str(a).strip()) >= 3}):
+            if re.search(rf"(?<!\w){re.escape(a.strip())}(?!\w)", corps, re.I):
+                ecarts.append("pseudo Discord d'un auteur cité présent dans la fiche (dépôt public)")
+    return ecarts
+
+
+def _liste_ids(ids) -> str:
+    return ",".join(str(int(i)) for i in ids)
+
+
+def messages_en_base(ids) -> dict:
+    """{id: auteur} des messages cités (une requête) ; l'auteur ne sert qu'au contrôle, jamais affiché."""
+    if not ids:
+        return {}
+    import sql  # noqa: PLC0415
+    _, lignes = sql.executer(f"select id, author from bronze.discord_messages where id in ({_liste_ids(ids)})")
+    return {int(i): a for i, a in lignes}
+
+
+def verifier_fiches(reg: dict, jeu: str = None, racine: Path = RACINE) -> list:
+    """Écarts « <slug> : … » des fiches docs/fiches/<slug>/resume.md des jeux lite (ou du jeu demandé)."""
+    res = []
+    for j in reg["jeux"]:
+        if (jeu and j["slug"] != jeu) or (not jeu and j["niveau"] != "lite"):
+            continue
+        f = racine / "docs" / "fiches" / j["slug"] / "resume.md"
+        if not f.is_file():
+            if jeu:
+                res.append(f"{j['slug']} : pas de fiche")
+            continue
+        texte = f.read_text(encoding="utf-8")
+        res += [f"{j['slug']} : {e}" for e in ecarts_fiche(texte, messages_en_base(ids_cites(texte)))]
+    return res
+
+
+def _jeu_sql(slug: str) -> str:
+    if not SLUG.match(slug):
+        raise ValueError(f"slug invalide : {slug!r}")
+    return f"lower(game) = '{slug}'"
+
+
+def volume(slug: str) -> str:
+    """Messages et auteurs par salon, puis pages de règles : deux requêtes l'une après l'autre."""
+    import sql  # noqa: PLC0415
+    _, salons = sql.executer(
+        "select coalesce(channel, '(sans salon)') as salon, count(*) as n, count(distinct author) as auteurs, "
+        "min(posted_at)::date::text as du, max(posted_at)::date::text as au from bronze.discord_messages "
+        f"where {_jeu_sql(slug)} group by 1 order by 2 desc")
+    _, pages = sql.executer(
+        "select id, page_type, page_url, captured_at::date::text as le from bronze.raw_pages "
+        f"where {_jeu_sql(slug)} and page_type ~* '{REGLES_SQL}' order by captured_at desc limit 100")
+    t = [f"{slug} : {sum(int(s[1]) for s in salons)} messages Discord, {len(salons)} salons, {len(pages)} pages de règles", "",
+         "| salon | messages | auteurs | du | au |", "|---|---|---|---|---|"]
+    t += [f"| {s} | {n} | {a} | {du} | {au} |" for s, n, a, du, au in salons]
+    t += ["", "| page_id | page_type | url | capturée le |", "|---|---|---|---|"]
+    t += [f"| {i} | {pt} | {u} | {le} |" for i, pt, u, le in pages]
+    return "\n".join(t)
+
+
+def lire_regles(slug: str, limite: int = 10, max_car: int = 6000) -> str:
+    """Texte des dernières pages de règles distinctes (une requête pour la liste, puis une par page)."""
+    import sql  # noqa: PLC0415
+    _, pages = sql.executer(
+        "select distinct on (page_url) id, page_type, page_url from bronze.raw_pages "
+        f"where {_jeu_sql(slug)} and page_type ~* '{REGLES_SQL}' order by page_url, captured_at desc")
+    t = []
+    for i, pt, u in pages[:limite]:
+        _, v = sql.executer(f"select bronze.payload_at({int(i)}, array['text']::text[]) as valeur")
+        texte = str(v[0][0] or "") if v else ""
+        t += [f"=== page_id {i} | {pt} | [M] {u}", texte[:max_car] + (" […]" if len(texte) > max_car else ""), ""]
+    return "\n".join(t) or f"{slug} : aucune page de règles en base"
+
+
+def lire_discord(slug: str, salon: str, avant_id: int = None, limite: int = 200) -> str:
+    """Un lot de messages d'un salon, du plus récent au plus ancien ; jamais l'auteur."""
+    import sql  # noqa: PLC0415
+    limite = max(1, min(int(limite), 300))
+    filtre = f" and id < {int(avant_id)}" if avant_id else ""
+    _, lignes = sql.executer(
+        "select id, posted_at::date::text as le, payload->>'content' as texte from bronze.discord_messages "
+        f"where {_jeu_sql(slug)} and channel = {sql.litteral(salon)}{filtre} order by id desc limit {limite}")
+    t = [f"D#{i} | {salon} | {le} | {(x or '').strip()}" for i, le, x in lignes]
+    if lignes:
+        t.append(f"-- {len(lignes)} messages ; lot suivant : --avant-id {lignes[-1][0]}")
+    return "\n".join(t) or "aucun message"
+
+
+def auteurs(ids) -> int:
+    import sql  # noqa: PLC0415
+    _, l = sql.executer(f"select count(distinct author) as n from bronze.discord_messages where id in ({_liste_ids(ids)})")
+    return int(l[0][0]) if l else 0
+
+
 # ---------- ligne de commande ----------
 
 def main(argv=None) -> int:
@@ -429,6 +596,18 @@ def main(argv=None) -> int:
     t.add_argument("--heure", required=True, help="HH:MM, heure de Paris")
     t.add_argument("--quoi", required=True)
     t.add_argument("--semaine", help="AAAA-Wnn (défaut : semaine de la date, sinon semaine en cours)")
+    v = sous.add_parser("verifier-fiches")
+    v.add_argument("--jeu")
+    sous.add_parser("volume").add_argument("slug")
+    r = sous.add_parser("lire-regles")
+    r.add_argument("slug")
+    r.add_argument("--limite", type=int, default=10)
+    d = sous.add_parser("lire-discord")
+    d.add_argument("slug")
+    d.add_argument("--salon", required=True)
+    d.add_argument("--avant-id", type=int)
+    d.add_argument("--limite", type=int, default=200)
+    sous.add_parser("auteurs").add_argument("ids", help="D#id séparés par des virgules")
     a = p.parse_args(argv)
     reg = charger()
     ecarts = valider(reg)
@@ -477,6 +656,22 @@ def main(argv=None) -> int:
             sem = a.semaine or semaine_de(auj)
         print(calendrier(reg, lire_semaine(SEMAINES / f"{sem}.yaml"), lundi_de(sem), jeu=getattr(a, "jeu", None) if a.cmd == "semaine" else None,
                          aujourdhui=auj))
+    elif a.cmd == "verifier-fiches":
+        ecarts = verifier_fiches(reg, a.jeu)
+        print("\n".join(ecarts) if ecarts else "aucun écart")
+        return 1 if ecarts else 0
+    elif a.cmd in ("volume", "lire-regles", "lire-discord") and a.slug not in {j["slug"] for j in reg["jeux"]}:
+        print(f"Refusé : {a.slug} absent du registre")
+        return 1
+    elif a.cmd == "volume":
+        print(volume(a.slug))
+    elif a.cmd == "lire-regles":
+        print(lire_regles(a.slug, a.limite))
+    elif a.cmd == "lire-discord":
+        print(lire_discord(a.slug, a.salon, a.avant_id, a.limite))
+    elif a.cmd == "auteurs":
+        ids = [int(x) for x in re.findall(r"\d+", a.ids)]
+        print(f"{auteurs(ids)} auteurs distincts pour {len(ids)} messages")
     elif a.cmd == "generer":
         faits = generer_manquants(reg)
         print(f"scripts écrits : {', '.join(faits) or 'aucun'}")
