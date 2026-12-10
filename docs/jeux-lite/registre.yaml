@@ -1,0 +1,202 @@
+# Registre des jeux (jeux lite + jeux existants), lu par pipelines/jeux_lite.py et pipelines/build_userscripts.py.
+# niveau : complet (BasketVibe, Hockey Nation : hors de l'état lite) | existant (collecte déjà en place) | lite (niveau de base).
+# famille : football | basket | hockey | autres-sports-equipe | cricket | sport-individuel | equipe-courses (docs/jeux.md).
+# domaine_preuve : {url, titre lu, lu_le} ou « a_confirmer » (alors domaines vide, aucun script généré).
+# pages_regles : manuel, FAQ, guide relevés sur l'accueil (vide = non trouvés sans compte).
+# rythme : liste de {jour (lundi…dimanche ou tous), heure (HH:MM, Paris), quoi, source}.
+# Ajouter un jeu : python -I pipelines/jeux_lite.py nouveau <slug> --nom "…" --famille … --domaine d1 [--domaine d2]
+jeux:
+- slug: basketvibe
+  nom: BasketVibe
+  famille: basket
+  niveau: complet
+  domaines: [basketvibe.com]
+  domaine_preuve: {url: userscripts/jeux/basketvibe.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: hockeynation
+  nom: Hockey Nation
+  famille: hockey
+  niveau: complet
+  domaines: [hockey-nation.com]
+  domaine_preuve: {url: userscripts/jeux/hockeynation.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: hardwood
+  nom: Online College Basketball (Hardwood)
+  famille: basket
+  niveau: existant
+  domaines: [onlinecollegebasketball.org]
+  domaine_preuve: {url: userscripts/jeux/hardwood.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: derbymanager
+  nom: Derby Manager
+  famille: football
+  niveau: existant
+  domaines: [derbymanager.com]
+  domaine_preuve: {url: userscripts/jeux/derbymanager.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: teamsoccer
+  nom: Team Soccer
+  famille: football
+  niveau: existant
+  domaines: [teamsoccer.org]
+  domaine_preuve: {url: userscripts/jeux/teamsoccer.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: sixzeroleague
+  nom: SixZero League
+  famille: autres-sports-equipe
+  niveau: existant
+  domaines: [sixzeroleague.com]
+  domaine_preuve: {url: userscripts/jeux/sixzeroleague.js, titre: userscript en service (@match), lu_le: '2026-12-10'}
+  rythme: []
+- slug: hattrick
+  nom: Hattrick
+  famille: football
+  niveau: lite
+  domaines: [hattrick.org]
+  # l'accueil répond 403 (Cloudflare « Just a moment... ») ; preuve par recherche web
+  domaine_preuve: {url: 'https://www93.hattrick.org/Help', titre: 'About Hattrick (recherche web ; Wikipedia « Hattrick (video game) »)', lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://www.hattrick.org/en-us/Help/Rules/'
+- slug: sokker
+  nom: Sokker
+  famille: football
+  niveau: lite
+  domaines: [sokker.org]
+  domaine_preuve: {url: 'https://sokker.org/', titre: Online football manager - Sokker Manager, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://sokker.org/pages/rules'
+- slug: trophymanager
+  nom: TrophyManager
+  famille: football
+  niveau: lite
+  domaines: [trophymanager.com]
+  domaine_preuve: {url: 'https://trophymanager.com/', titre: 'Online Football Management Game (marque « Trophy Manager » dans la page)', lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
+- slug: dugout
+  nom: Dugout-Online
+  famille: football
+  niveau: lite
+  domaines: [dugout-online.com]
+  # dugoutsoccer.com : 403, aucune preuve, non retenu
+  domaine_preuve: {url: 'https://dugout-online.com/', titre: Dugout-Online | Free online football manager game | online since 2005, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://dugout-online.com/rules/none/Free-online-football-manager-game-rules'
+  - 'https://dugout-online.com/helpmain/none/Free-online-football-manager-help-FAQ'
+  - 'https://dugout-online.com/guide/'
+- slug: finalwhistle
+  nom: Final Whistle
+  famille: football
+  niveau: lite
+  domaines: [finalwhistle.org]
+  domaine_preuve: {url: 'https://www.finalwhistle.org/', titre: FinalWhistle | Free Online Football Manager Game | Tactical Strategy, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://www.finalwhistle.org/en/rules'
+- slug: fmp
+  nom: Football Manager Project
+  famille: football
+  niveau: lite
+  domaines: [footballmanagerproject.com]
+  domaine_preuve: {url: 'https://footballmanagerproject.com/', titre: Football Manager Project, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://footballmanagerproject.com/Community/Rules/Main'
+  - 'https://footballmanagerproject.com/Community/Guide/Main'
+- slug: rockingsoccer
+  nom: Rocking Soccer
+  famille: football
+  niveau: lite
+  domaines: [rockingsoccer.com]
+  domaine_preuve: {url: 'https://rockingsoccer.com/en/soccer', titre: Free Online Football Manager Game - Rocking Soccer Football Manager Game, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
+- slug: itsagoal
+  nom: It's a Goal
+  famille: football
+  niveau: lite
+  # itsagoal.net = fabricant de buts de football (ITSA Goal Posts), pas le jeu
+  domaines: [itsagoal.org]
+  domaine_preuve: {url: 'https://www.itsagoal.org/', titre: ITSAGOAL.org - Online Football Manager Game - Free Soccer Manager, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://www.itsagoal.org/site/rules.php'
+- slug: footballlegacy
+  nom: Football Legacy
+  famille: football
+  niveau: lite
+  # footballlegacy.com = domaine à vendre (hugedomains) ; site trouvé par recherche web
+  domaines: [football-legacy.app]
+  domaine_preuve: {url: 'https://www.football-legacy.app/', titre: Football Legacy – Fussball Browsergame kostenlos spielen, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://www.football-legacy.app/de/faq'
+  - 'https://www.football-legacy.app/de/regelwerk'
+- slug: teamhb
+  nom: TeamHB
+  famille: autres-sports-equipe
+  niveau: lite
+  # teamhb.net = page parking (/lander), teamhb.com = entreprise « Horizontal Boring »
+  domaines: [teamhb.org]
+  domaine_preuve: {url: 'https://teamhb.org/', titre: TeamHB - Online handball manager game, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://teamhb.org/index.php?page=home&subpage=rules'
+  - 'https://teamhb.org/index.php?page=home&subpage=help'
+- slug: vmmanager
+  nom: VM-Manager
+  famille: autres-sports-equipe
+  niveau: lite
+  # le site ne répond pas depuis ici (TLS) ; preuve par recherche web ; jeu peut-être fermé (onlinesportmanagers.com)
+  domaines: [vm-manager.org]
+  domaine_preuve: {url: 'http://vm-manager.org/match_live.php', titre: 'VM-Manager: VolleyBall Online Manager (recherche web)', lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
+- slug: worldaces
+  nom: World Aces
+  famille: autres-sports-equipe
+  niveau: lite
+  # worldaces.com ne répond pas ; site trouvé par recherche web (Google Play site.worldaces)
+  domaines: [worldaces.site]
+  domaine_preuve: {url: 'https://worldaces.site/', titre: 'World Aces (page qui parle de volleyball)', lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
+- slug: redzoneaction
+  nom: RedZone Action
+  famille: autres-sports-equipe
+  niveau: lite
+  # redzoneaction.com : page de connexion à la même marque (titre « .:www.redzoneaction.com:. »)
+  domaines: [redzoneaction.org, redzoneaction.com]
+  domaine_preuve: {url: 'https://redzoneaction.org/football/', titre: RedZoneAction.org - American Football Management Simulator Browsergame, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://redzoneaction.org/football/index.php?page=help&subpage=manual'
+  - 'https://redzoneaction.org/football/index.php?page=help&subpage=faq'
+- slug: fromthepavilion
+  nom: From the Pavilion
+  famille: cricket
+  niveau: lite
+  domaines: [fromthepavilion.org]
+  domaine_preuve: {url: 'https://fromthepavilion.org/', titre: From the Pavilion | Free Online Cricket Management Game, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles:
+  - 'https://fromthepavilion.org/rules.htm?rulespage=introduction'
+- slug: myracingcareer
+  nom: My Racing Career
+  famille: sport-individuel
+  niveau: lite
+  domaines: [myracingcareer.com]
+  domaine_preuve: {url: 'https://app.myracingcareer.com/en/', titre: My Racing Career, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
+- slug: cyclingsimulator
+  nom: Cycling Simulator
+  famille: equipe-courses
+  niveau: lite
+  domaines: [cyclingsimulator.com]
+  domaine_preuve: {url: 'https://cyclingsimulator.com/', titre: Cycling Simulator - Online Cycling Manager, lu_le: '2026-12-10'}
+  rythme: []
+  pages_regles: []
