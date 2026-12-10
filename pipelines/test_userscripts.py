@@ -74,7 +74,8 @@ def main() -> int:
         controle(s["nom"], s["ok"], s["detail"])
 
     # 4. taille de la file
-    r = lancer("node", "userscripts/test/mesure_file.js", json.dumps({j: P95_DOM[j] for j in JEUX}))
+    # 10/12 : jeux lite sans mesure en base = la plus grosse charge mesurée (derbymanager), contrôle prudent
+    r = lancer("node", "userscripts/test/mesure_file.js", json.dumps({j: P95_DOM.get(j, max(P95_DOM.values())) for j in JEUX}))
     if r.returncode != 0:
         controle("taille de la file", False, (r.stderr or r.stdout).strip()[:300])
     else:

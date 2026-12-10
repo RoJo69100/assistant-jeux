@@ -61,6 +61,93 @@ def cas():
     t = jl.tableau_etat(lignes, hors)
     yield "état : tableau Markdown avec la colonne prochaine action", "| prochaine action |" in t.splitlines()[0] and "hockey nation hq" in t
 
+    yield from cas_userscripts(reg)
+
+
+def cas_userscripts(reg):
+    import json
+    import subprocess
+    import tempfile
+    racine = jl.RACINE
+    lites = [j for j in reg["jeux"] if j["niveau"] == "lite" and jl.confirme(j)]
+    for j in lites:
+        s = j["slug"]
+        src, gen = racine / "userscripts" / "jeux" / f"{s}.js", racine / "userscripts" / f"{s}.user.js"
+        ok = src.is_file() and gen.is_file()
+        texte = gen.read_text(encoding="utf-8") if ok else ""
+        matchs = all(f"// @match        *://{d}/*" in texte and f"// @match        *://*.{d}/*" in texte for d in j["domaines"])
+        yield f"userscript {s} : fichier, @match, JEU.game", ok and matchs and f"game: '{s}'" in texte and "// @version      1.0.0" in texte
+    a_conf = [j["slug"] for j in reg["jeux"] if not jl.confirme(j)]
+    yield "userscripts : aucun script pour un domaine a_confirmer", \
+        not any((racine / "userscripts" / f"{s}.user.js").exists() for s in a_conf)
+    marques = [jl.marque(racine / "userscripts" / "jeux" / f"{j['slug']}.js") for j in lites]
+    yield "userscripts lite : short uniques", len({m[0] for m in marques}) == len(marques)
+    yield "userscripts lite : couleurs uniques", len({m[1] for m in marques}) == len(marques)
+    r = subprocess.run([sys.executable, "-I", "pipelines/build_userscripts.py", "--check"], cwd=racine, capture_output=True, text=True)
+    yield "build_userscripts --check vert", r.returncode == 0
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_userscripts", racine / "pipelines" / "build_userscripts.py")
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    attendus = [j["slug"] for j in reg["jeux"] if j["niveau"] in ("complet", "existant") or (j["niveau"] == "lite" and jl.confirme(j))]
+    yield "build : liste lue dans le registre (6 existants + lite confirmés)", b.jeux_migres() == attendus and "TOUS" not in vars(b)
+
+    # html gardé seulement pour les pages de règles, chemin et paramètres ; pageType générique
+    js = (racine / "userscripts" / "jeux" / "teamhb.js").read_text(encoding="utf-8")
+    sonde = """
+const corps = require('fs').readFileSync(process.argv[2], 'utf8').replace(/^\\/\\/ ==UserScript==[\\s\\S]*?\\/\\/ ==\\/UserScript==\\n/, '');
+const res = [];
+for (const [p, q] of [['/index.php', '?page=home&subpage=rules'], ['/club/12', ''], ['/r%C3%A8gles/', ''], ['/Help/Rules/', '']]) {
+  const location = { pathname: p, search: q };
+  const J = new Function('location', corps + '\\nreturn JEU;')(location);
+  res.push([J.dom.html instanceof RegExp && J.dom.html.test(p), J.pageType('https://x.org' + p + q, 'https://x.org')]);
+}
+console.log(JSON.stringify(res));
+"""
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "sonde.js"
+        f.write_text(sonde, encoding="utf-8")
+        r = subprocess.run(["node", str(f), str(racine / "userscripts" / "jeux" / "teamhb.js")], capture_output=True, text=True)
+    res = json.loads(r.stdout) if r.returncode == 0 else []
+    yield "gabarit : html des règles (paramètres ?page=…&subpage=rules)", bool(res) and res[0] == [True, "index_home_rules"]
+    yield "gabarit : pas de html hors règles, pageType avec id", bool(res) and res[1] == [False, "club_id"]
+    yield "gabarit : html des « règles » (chemin encodé) et Help/Rules", bool(res) and res[2][0] and res[3][0]
+    yield "gabarit : secretKeys et skipUrl génériques", "secretKeys:" in js and "skipUrl:" in js and "owner" not in js
+
+    # nouveau sur un registre temporaire
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "jeux").mkdir()
+        regt = d / "registre.yaml"
+        regt.write_text(jl.REGISTRE.read_text(encoding="utf-8"), encoding="utf-8")
+        for j in lites:
+            (d / "jeux" / f"{j['slug']}.js").write_text((racine / "userscripts" / "jeux" / f"{j['slug']}.js").read_text(encoding="utf-8"), encoding="utf-8")
+        entree = jl.nouveau("zebragame", "Zebra Game", "football", ["zebra-game.net", "zebra.io"], registre=regt, jeux_dir=d / "jeux")
+        reg2 = jl.charger(regt)
+        z = next((j for j in reg2["jeux"] if j["slug"] == "zebragame"), None)
+        yield "nouveau : entrée ajoutée, registre valide", z is not None and z["domaines"] == ["zebra-game.net", "zebra.io"] and jl.valider(reg2) == []
+        yield "nouveau : commentaires du registre gardés", regt.read_text(encoding="utf-8").startswith("# Registre des jeux")
+        zjs = (d / "jeux" / "zebragame.js").read_text(encoding="utf-8")
+        yield "nouveau : script avec ses @match et JEU.game", "// @match        *://zebra.io/*" in zjs and "// @match        *://*.zebra-game.net/*" in zjs \
+            and "game: 'zebragame'" in zjs
+        autres = {jl.marque(d / "jeux" / f"{j['slug']}.js") for j in lites}
+        m = jl.marque(d / "jeux" / "zebragame.js")
+        yield "nouveau : short et couleur uniques", m[0] not in {a[0] for a in autres} and m[1] not in {a[1] for a in autres} and entree["short"] == m[0]
+        refus = []
+        for args in (("zebragame", "Z", "football", ["autre.org"]), ("autre", "A", "football", ["zebra.io"]), ("autre", "A", "golf", ["autre.org"])):
+            try:
+                jl.nouveau(*args, registre=regt, jeux_dir=d / "jeux")
+                refus.append(False)
+            except ValueError:
+                refus.append(True)
+        yield "nouveau : refuse slug pris, domaine pris, famille inconnue", all(refus)
+
+    # installer.md : un lien par jeu au domaine confirmé
+    inst = (racine / "docs" / "jeux-lite" / "installer.md").read_text(encoding="utf-8")
+    yield "installer.md : un lien raw par jeu lite confirmé", all(
+        f"https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/{j['slug']}.user.js" in inst for j in lites)
+    yield "installer.md : à jour avec le registre", inst == jl.texte_installer(reg)
+
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

@@ -3,6 +3,7 @@
   python -I pipelines/jeux_lite.py etat                     une ligne par jeu (existant, lite) : captures, règles, Discord, fiche, rythme, prochaine action
   python -I pipelines/jeux_lite.py nouveau <slug> --nom "…" --famille … --domaine d1 [--domaine d2]
   python -I pipelines/jeux_lite.py installer                régénère docs/jeux-lite/installer.md depuis le registre
+  python -I pipelines/jeux_lite.py generer                  écrit le script des jeux lite au domaine prouvé qui n'en ont pas, build, installer
   python -I pipelines/jeux_lite.py semaine [--jeu slug] [--semaine AAAA-Wnn]
   python -I pipelines/jeux_lite.py verifier-fiches [--jeu slug]
 
@@ -157,6 +158,170 @@ def tableau_etat(lignes: list, hors: dict) -> str:
     return "\n".join(t)
 
 
+# ---------- userscripts ----------
+
+JEUX_JS = RACINE / "userscripts" / "jeux"
+INSTALLER = RACINE / "docs" / "jeux-lite" / "installer.md"
+RAW = "https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/{slug}.user.js"
+PALETTE = ["#1971c2", "#c2255c", "#5f3dc4", "#0c8599", "#e67700", "#862e9c", "#d6336c", "#1864ab", "#a61e4d", "#087f5b",
+           "#364fc7", "#9c36b5", "#c92a2a", "#0b7285", "#5c940d", "#495057", "#f08c00", "#3b5bdb", "#6741d9", "#2f9e44",
+           "#e03131", "#1098ad", "#74b816", "#f76707", "#ae3ec9", "#4263eb", "#37b24d", "#d9480f", "#1c7ed6", "#9775fa"]
+
+GABARIT = """// ==UserScript==
+// @name         {nom} → Supabase (export bronze)
+// @namespace    assistant-jeux
+// @version      1.0.0
+// @description  Capture passive de la page ouverte ({nom}) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers {domaine}.
+{matchs}// @run-at       document-start
+// @grant        unsafeWindow
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @grant        GM_listValues
+// @grant        GM_registerMenuCommand
+// @connect      supabase.co
+// ==/UserScript==
+
+// Jeu lite généré par pipelines/jeux_lite.py nouveau (gabarit tiré de sixzeroleague.js) : routes inconnues, tout est générique.
+const REGLES_JEU = /(manual|handbook|guide|faq|help|wiki|rules|regles|règles|tutorial)/i;
+const JEU = {{
+  game: '{slug}',
+  short: '{short}',
+  color: '{couleur}',
+  secretKeys: /^(access_?token|refresh_?token|provider_?token|provider_?refresh_?token|id_?token|token|jwt|password|passwd|pwd|api_?key|secret|client_?secret|e-?mail|session_?id|csrf.*)$/i,
+  skipUrl: /\\/auth\\/v1\\/|\\/auth\\/(refresh|token|login|logout|signin|signup)\\b|\\/login\\b|\\/logout\\b|\\/_next\\/|\\/__nextjs|analytics|sentry|posthog|vercel-insights|google|doubleclick|facebook|hotjar|cloudflare|cdn-cgi/i,
+  // Données = page affichée (texte, tables en lignes) ; le HTML n'est gardé que pour les pages de règles,
+  // reconnues dans le chemin ET les paramètres (?page=help&subpage=rules) : le noyau ne passe que le chemin à test().
+  dom: {{
+    auto: true,
+    tables: 'rows',
+    html: Object.assign(new RegExp(REGLES_JEU.source, 'i'), {{
+      test() {{
+        const u = (location.pathname || '') + (location.search || '');
+        try {{ return REGLES_JEU.test(decodeURIComponent(u)); }} catch (e) {{ return REGLES_JEU.test(u); }}
+      }},
+    }}),
+  }},
+  // Type générique tiré du chemin (identifiants remplacés par « id ») et des paramètres page, view, tab, subpage.
+  pageType(href, origin) {{
+    const u = new URL(href, origin);
+    const parts = u.pathname.split('/').filter(Boolean)
+      .map((x) => (/^\\d+$|^[0-9a-f-]{{8,}}$/i.test(x) ? 'id' : x.toLowerCase().replace(/\\.(php|aspx?|html?)$/, '')));
+    const base = parts.length ? parts.slice(0, 3).join('_') : 'home';
+    const q = ['page', 'view', 'tab', 'subpage'].map((k) => u.searchParams.get(k)).filter(Boolean).join('_');
+    return (q ? `${{base}}_${{q}}` : base).slice(0, 80);
+  }},
+}};
+"""
+
+
+def gabarit_js(slug: str, nom: str, domaines: list, short: str, couleur: str) -> str:
+    matchs = "".join(f"// @match        *://{d}/*\n// @match        *://*.{d}/*\n" for d in domaines)
+    return GABARIT.format(slug=slug, nom=nom, domaine=domaines[0], matchs=matchs, short=short, couleur=couleur)
+
+
+def marque(fichier: Path) -> tuple:
+    """(short, color) d'un userscripts/jeux/<jeu>.js."""
+    t = Path(fichier).read_text(encoding="utf-8")
+    s, c = re.search(r"short: '([^']*)'", t), re.search(r"color: '([^']*)'", t)
+    return (s.group(1) if s else None, c.group(1).lower() if c else None)
+
+
+def choisir_marque(slug: str, nom: str, pris: set) -> tuple:
+    shorts, couleurs = {s for s, _ in pris}, {c for _, c in pris}
+    mots = [m for m in re.findall(r"[A-Za-z0-9]+", nom) if m[0].isupper() or m[0].isdigit()]
+    candidats = ([(mots[0][0] + mots[1][0]).upper()] if len(mots) >= 2 else []) + [slug[:2].upper()] \
+        + [(slug[0] + c).upper() for c in slug[2:]] + [(slug[0] + c).upper() for c in "abcdefghijklmnopqrstuvwxyz0123456789"]
+    short = next(c for c in candidats if c not in shorts)
+    couleur = next((c for c in PALETTE if c not in couleurs), None)
+    if couleur is None:
+        raise ValueError("palette épuisée : ajouter des couleurs à PALETTE")
+    return short, couleur
+
+
+def nouveau(slug: str, nom: str, famille: str, domaines: list, registre: Path = REGISTRE, jeux_dir: Path = JEUX_JS,
+            preuve_url: str = None, preuve_titre: str = None) -> dict:
+    """Ajoute le jeu au registre (texte ajouté en fin de fichier : commentaires gardés) et écrit jeux_dir/<slug>.js."""
+    from datetime import date  # noqa: PLC0415
+    reg = charger(registre)
+    domaines = [d.lower().strip().removeprefix("https://").removeprefix("http://").removeprefix("www.").strip("/") for d in domaines]
+    if not SLUG.match(slug):
+        raise ValueError(f"slug invalide : {slug!r} (minuscules et chiffres)")
+    if slug in {j["slug"] for j in reg["jeux"]}:
+        raise ValueError(f"{slug} : déjà dans le registre")
+    if famille not in FAMILLES:
+        raise ValueError(f"famille inconnue {famille!r} : {sorted(FAMILLES)}")
+    pris_d = {d: j["slug"] for j in reg["jeux"] for d in j["domaines"]}
+    for d in domaines:
+        if not DOMAINE.match(d):
+            raise ValueError(f"domaine invalide : {d!r}")
+        if d in pris_d:
+            raise ValueError(f"domaine {d} déjà pris par {pris_d[d]}")
+    if not domaines:
+        raise ValueError("au moins un --domaine")
+    pris = {marque(f) for f in Path(jeux_dir).glob("*.js")}
+    short, couleur = choisir_marque(slug, nom, pris)
+    entree = {"slug": slug, "nom": nom, "famille": famille, "niveau": "lite", "domaines": domaines,
+              "domaine_preuve": {"url": preuve_url or f"https://{domaines[0]}/",
+                                 "titre": preuve_titre or "domaine donné par l'utilisateur (titre non lu)",
+                                 "lu_le": date.today().isoformat()},
+              "rythme": [], "pages_regles": []}
+    if valider({"jeux": reg["jeux"] + [entree]}):
+        raise ValueError("; ".join(valider({"jeux": reg["jeux"] + [entree]})))
+    texte = Path(registre).read_text(encoding="utf-8").rstrip("\n") + "\n"
+    texte += yaml.safe_dump([entree], allow_unicode=True, sort_keys=False, default_flow_style=None, width=200)
+    Path(registre).write_text(texte, encoding="utf-8")
+    (Path(jeux_dir) / f"{slug}.js").write_text(gabarit_js(slug, nom, domaines, short, couleur), encoding="utf-8")
+    return dict(entree, short=short, couleur=couleur)
+
+
+def generer_manquants(reg: dict, jeux_dir: Path = JEUX_JS) -> list:
+    """Écrit jeux_dir/<slug>.js pour chaque jeu lite au domaine prouvé qui n'en a pas (cas d'un domaine confirmé après coup)."""
+    faits = []
+    for j in reg["jeux"]:
+        f = Path(jeux_dir) / f"{j['slug']}.js"
+        if j["niveau"] != "lite" or not confirme(j) or f.exists():
+            continue
+        short, couleur = choisir_marque(j["slug"], j["nom"], {marque(x) for x in Path(jeux_dir).glob("*.js")})
+        f.write_text(gabarit_js(j["slug"], j["nom"], j["domaines"], short, couleur), encoding="utf-8")
+        faits.append(j["slug"])
+    return faits
+
+
+def texte_installer(reg: dict) -> str:
+    lites = [j for j in reg["jeux"] if j["niveau"] == "lite"]
+    t = ["# Installer le userscript d'un jeu lite",
+         "",
+         "Généré par `python -I pipelines/jeux_lite.py installer` depuis `docs/jeux-lite/registre.yaml` : ne pas modifier à la main.",
+         "",
+         "1. Clique sur le lien du jeu : Tampermonkey ouvre la page d'installation.",
+         "2. Clique « Installer ».",
+         "3. Sur une page du jeu, menu Tampermonkey → « Configurer Supabase » : les mêmes 3 valeurs que pour BasketVibe.",
+         "4. Ouvre 3 pages du jeu : le bouton du script (en bas de page) doit montrer la file qui grossit puis se vide à l'envoi.",
+         "",
+         "Puis, une fois, script actif : ouvre chaque page de règles listée (le HTML des pages manuel, FAQ, guide, aide, règles est gardé).",
+         "Vérifie avec `python -I pipelines/jeux_lite.py etat` (colonnes captures et pages de règles).",
+         "",
+         "| jeu | script | pages de règles à ouvrir une fois |",
+         "|---|---|---|"]
+    for j in lites:
+        if not confirme(j):
+            t.append(f"| {j['nom']} | adresse à confirmer : aucun script | — |")
+            continue
+        regles = " · ".join(f"<{u}>" for u in j.get("pages_regles") or []) or \
+            "non trouvées sur l'accueil : ouvre « Help », « Rules », « FAQ » ou « Manual » du menu du jeu"
+        t.append(f"| {j['nom']} | [{j['slug']}.user.js]({RAW.format(slug=j['slug'])}) | {regles} |")
+    return "\n".join(t) + "\n"
+
+
+def lancer_build() -> int:
+    import subprocess  # noqa: PLC0415
+    r = subprocess.run([sys.executable, "-I", str(RACINE / "pipelines" / "build_userscripts.py")], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
+    return r.returncode
+
+
 # ---------- ligne de commande ----------
 
 def main(argv=None) -> int:
@@ -164,6 +329,15 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sous = p.add_subparsers(dest="cmd", required=True)
     sous.add_parser("etat")
+    n = sous.add_parser("nouveau")
+    n.add_argument("slug")
+    n.add_argument("--nom", required=True)
+    n.add_argument("--famille", required=True, choices=sorted(FAMILLES))
+    n.add_argument("--domaine", action="append", required=True)
+    n.add_argument("--preuve-url")
+    n.add_argument("--preuve-titre")
+    sous.add_parser("installer")
+    sous.add_parser("generer")
     a = p.parse_args(argv)
     reg = charger()
     ecarts = valider(reg)
@@ -173,6 +347,33 @@ def main(argv=None) -> int:
     if a.cmd == "etat":
         captures, discord = lire_base()
         print(tableau_etat(*lignes_etat(reg, captures, discord)))
+    elif a.cmd == "nouveau":
+        try:
+            e = nouveau(a.slug, a.nom, a.famille, a.domaine, preuve_url=a.preuve_url, preuve_titre=a.preuve_titre)
+        except ValueError as err:
+            print(f"Refusé : {err}")
+            return 1
+        print(f"registre : {a.slug} ajouté ({', '.join(e['domaines'])}, short {e['short']}, couleur {e['couleur']})")
+        print(f"écrit userscripts/jeux/{a.slug}.js")
+        code = lancer_build()
+        INSTALLER.write_text(texte_installer(charger()), encoding="utf-8")
+        print("écrit docs/jeux-lite/installer.md")
+        print("Prochaines actions :")
+        print(f"  1. installe {RAW.format(slug=a.slug)} (docs/jeux-lite/installer.md), configure-le, ouvre 3 pages du jeu")
+        print("  2. ouvre le manuel, la FAQ, le guide du jeu, script actif")
+        print(f"  3. exporte le Discord en .txt dans data/discord/{a.slug}/ puis python pipelines/import_discord.py {a.slug}")
+        print("  4. python -I pipelines/jeux_lite.py etat")
+        return code
+    elif a.cmd == "installer":
+        INSTALLER.write_text(texte_installer(reg), encoding="utf-8")
+        print(f"écrit {INSTALLER.relative_to(RACINE)}")
+    elif a.cmd == "generer":
+        faits = generer_manquants(reg)
+        print(f"scripts écrits : {', '.join(faits) or 'aucun'}")
+        code = lancer_build()
+        INSTALLER.write_text(texte_installer(reg), encoding="utf-8")
+        print(f"écrit {INSTALLER.relative_to(RACINE)}")
+        return code
     return 0
 
 

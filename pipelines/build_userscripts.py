@@ -13,15 +13,24 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER = RACINE / "userscripts"
-TOUS = ["basketvibe", "sixzeroleague", "teamsoccer", "hockeynation", "derbymanager", "hardwood"]  # ordre de migration
+REGISTRE = RACINE / "docs" / "jeux-lite" / "registre.yaml"
 GRANTS = {"unsafeWindow", "GM_xmlhttpRequest", "GM_getValue", "GM_setValue", "GM_deleteValue", "GM_listValues", "GM_registerMenuCommand"}
 BANDEAU = "// GÉNÉRÉ par pipelines/build_userscripts.py depuis userscripts/core.js et userscripts/jeux/{jeu}.js : ne pas modifier ce fichier."
 BLOC = re.compile(r"\A(// ==UserScript==\n.*?// ==/UserScript==\n)(.*)\Z", re.S)
 
 
+def jeux_registre() -> list:
+    """Jeux du registre (docs/jeux-lite/registre.yaml, 10/12) : niveaux complet et existant (les 6 scripts faits à la main)
+    et jeux lite au domaine prouvé (domaine_preuve avec url et titre) ; jamais un domaine « a_confirmer »."""
+    import yaml  # noqa: PLC0415
+    jeux = yaml.safe_load(REGISTRE.read_text(encoding="utf-8"))["jeux"]
+    prouve = lambda j: isinstance(j.get("domaine_preuve"), dict) and bool(j.get("domaines"))  # noqa: E731
+    return [j["slug"] for j in jeux if j["niveau"] in ("complet", "existant") or (j["niveau"] == "lite" and prouve(j))]
+
+
 def jeux_migres() -> list:
-    """Les jeux qui ont leur userscripts/jeux/<jeu>.js (les autres gardent leur ancien script autonome)."""
-    return [j for j in TOUS if (DOSSIER / "jeux" / f"{j}.js").is_file()]
+    """Les jeux du registre qui ont leur userscripts/jeux/<jeu>.js."""
+    return [j for j in jeux_registre() if (DOSSIER / "jeux" / f"{j}.js").is_file()]
 
 
 def construire(jeu: str) -> str:
