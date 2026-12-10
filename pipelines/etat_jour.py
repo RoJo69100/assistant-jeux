@@ -1143,6 +1143,16 @@ def decisions_achat(donnees, capacite, S=None, maintenant=None, o=None) -> dict:
     return {"inconnu": of["inconnu"], "decisions": of.get("decisions", {})}
 
 
+VENTES_A_VALIDER = "vente remplaçable : règle non écrite — à valider par l'utilisateur, aucune ligne de vente (offres.vente_remplacable)"
+
+
+def ventes_a_valider(o=None) -> bool:
+    """10/12 (utilisateur) : garde unique des ventes « remplaçables » (aujourdhui.vendre_remplacable, ventes_du_jour, table « Qui
+    vendre »). Vrai tant que offres.vente_remplacable du yaml ne vaut pas « validee » : aucune ligne de vente nulle part."""
+    o = charger_offres() if o is None else o
+    return str(o.get("vente_remplacable", "a_valider")).strip().lower() != "validee"
+
+
 def ventes_du_jour(donnees, o, tolerance, police="", bilan=None) -> list:
     """Joueurs à vendre pour profit : hors rotation (moyenne ≤ minutes_hors_rotation sur les matchs_rotation derniers matchs de
     ligue), écart de force avec son remplaçant ≤ tolérance du bloc 4, prix attendu = médiane de sa case (case ≥ case_min_ventes
@@ -1343,7 +1353,7 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
     o = o or charger_offres()
     of = offres_du_jour(donnees, o, capacite, maintenant, exclus, refus)
     bilan = {}
-    ventes = ventes_du_jour(donnees, o, tolerance, f"{police}\n{refus}", bilan)[:int(o["max_ventes"])]
+    ventes = [] if ventes_a_valider(o) else ventes_du_jour(donnees, o, tolerance, f"{police}\n{refus}", bilan)[:int(o["max_ventes"])]
     choix = of["offres"][:int(o["max_offres"])] + ventes
     ligne = lambda i, prochain, consigne: {"id": i, "type": "transfert", "evenement": "transferts", "etat": None, "prochain": prochain,
                                            "rates": [], "echeance": None, "consigne": consigne, "age_h": None, "priorite": 2,
@@ -1370,8 +1380,8 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
     if not ventes:  # 18/11 : jamais de silence sur les ventes ; 30/11 : avec le brief Transferts du jour qui en donne les raisons
         jour = (maintenant or dt.datetime.now()).date()
         lien = lien_brief_transferts(jour)
-        res.append(dict(ligne("ventes-aucune", "vente", texte_aucune_vente(bilan) + (f" — raisons : {lien}" if lien else "")),
-                        action=False, priorite=3))
+        texte = VENTES_A_VALIDER if ventes_a_valider(o) else texte_aucune_vente(bilan) + (f" — raisons : {lien}" if lien else "")
+        res.append(dict(ligne("ventes-a-valider" if ventes_a_valider(o) else "ventes-aucune", "vente", texte), action=False, priorite=3))
     return res + [ligne(f"{x['type']}-{x['nom']}", x["type"] if x["type"] == "vente" else "offre", texte_transfert(x, o))
                   for x in sorted(choix, key=lambda x: -x["gain"])] \
         + [ligne(f"tester-{x['nom']}", "offre", texte_test_marche(x, o)) for x in of.get("tests", [])]

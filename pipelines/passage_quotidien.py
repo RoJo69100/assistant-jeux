@@ -292,6 +292,8 @@ def candidats_plan(donnees, S, maintenant, seuil=SEUIL, horizon_h=HORIZON_POLICE
     import que_faire_blocs as qfb
     o = ej.charger_offres()
     refus, deja = S.get("refus_police", ""), str(S.get("police", "")).lower()
+    if ej.ventes_a_valider(o):  # 10/12 (utilisateur) : vente remplaçable à valider, aucune vente candidate à la police
+        return []
     ventes = ej.ventes_du_jour(donnees, o, qfb._tolerance(donnees), f"{S.get('police', '')}\n{refus}")[:int(o["max_ventes"])]
     res = [{"nom": x["nom"], "max": float(x["prix"]), "fin": None, "type": "vente"} for x in ventes if float(x["prix"]) > seuil]
     return [c for c in res if c["nom"].lower() not in deja]

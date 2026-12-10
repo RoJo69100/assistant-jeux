@@ -621,6 +621,8 @@ def _table_vente(donnees, tolerance, police="") -> list:
     for c in auj.lignes_de(donnees, "vendre"):
         r = dict(c, **{k: v for k, v in rempl.get(str(c["player_id"]), {}).items() if k not in c})  # remplaçant, écart, disponibles
         verdict = _verdict_vente(r, tolerance)
+        if verdict == "vendable" and auj.etat_jour.ventes_a_valider():
+            verdict = "règle à valider (aucune vente proposée)"  # 10/12 (utilisateur) : règle non écrite, aucune vente proposée
         if verdict == "vendable":  # 17/11, règle 6 : la police du jour décide des ventes de gros montant
             if f"ne pas vendre {str(r['name']).lower()}" in police.lower():
                 verdict = "ne pas vendre (police du jour)"

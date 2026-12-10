@@ -7,6 +7,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import etat_jour as ej  # noqa: E402
+from test_ventes_a_valider import regle_validee  # noqa: E402
 
 J = dt.date(2026, 11, 18)
 MAINT = dt.datetime(2026, 11, 17, 10, 0)
@@ -946,6 +947,7 @@ def cas_niveau_e1():
           "titre": "Amical contre FuzzyTeam (20/11)", "id": "m"}], base=ej.RACINE / "outputs" / "inexistant", jour=dt.date(2026, 11, 18)))
 
 
+@regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
 def cas_affichage_transferts():
     import que_faire_blocs as qfb
     rot = [["p1", "Jean Moyen", "SF", 48, 30, 4], ["p2", "Paul Banc", "SF", 51, 2, 1], ["p3", "Luc Absent", "SF", 50, 0, 0]]

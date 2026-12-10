@@ -18,6 +18,7 @@ auj = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(auj)
 src = auj.src
 import que_faire_blocs as qfb  # noqa: E402  (tableau « Qui vendre » du bloc 4)
+from test_ventes_a_valider import regle_validee  # noqa: E402
 
 JOUR = dt.date(2026, 11, 6)
 SOIR = dt.datetime(2026, 11, 6, 19, 0)
@@ -1087,6 +1088,7 @@ def cas_vente():
     yield from cas_regle6_generale()
 
 
+@regle_validee  # 10/12 : la règle de vente est suspendue (test_ventes_a_valider) ; ce cas teste son comportement une fois validée
 def cas_regle6_generale():
     """17/11, règle 6 générale : une ligne « Vendre » ou « Enchère » dont le prix attendu dépasse SEUIL_GROS_MONTANT (250 000)
     n'apparaît que si police-<jour>.md couvre le joueur ; sinon « police d'abord » et aucune action."""

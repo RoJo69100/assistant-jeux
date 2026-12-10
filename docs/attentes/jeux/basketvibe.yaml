@@ -145,6 +145,9 @@ offres:
     arret_dernieres: 5          # arrêt si la marge nette cumulée des 5 dernières reventes < 0 (resale_net_margin, salaire non déduit)
   taxe_vente: 0.05                    # le vendeur reçoit 95 % (basketvibe-transferts, 01-vendre)
   revente_semaines: 1                 # semaines de salaire payées avant la revente (hypothèse, à valider)
+  # 10/12 (utilisateur) : vente « remplaçable » / vendre pour profit = règle non écrite — à valider. Tant que la valeur n'est pas
+  # « validee », aucune ligne de vente (plan court, Décisions, routine, détail) ; garde unique etat_jour.ventes_a_valider.
+  vente_remplacable: a_valider
   minutes_hors_rotation: 6
   max_offres: 3
   max_ventes: 2

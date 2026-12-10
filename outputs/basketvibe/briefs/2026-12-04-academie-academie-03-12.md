@@ -41,3 +41,9 @@ Export lu : rapport du 03/12 08:00 UTC (`gold.bv_academy_prospects`, 3 prospects
 | Jauge | Investissement/sem. | Projection | Décision |
 |---|---|---|---|
 | 61 (30/11) | 100 000 | sans signature 71,5 → 98,5 en 6 semaines ; après signature 46,3 → 92,1 | GARDER 100 000, à sauvegarder avant jeudi 10/12 09:00 (déjà en vigueur) |
+
+## Correctif du 10/12 — jauge après signature (une seule mesure)
+- Le jeu affiche 61 % → 24 % pour la signature de Malik Masson (capture de l'utilisateur du 09/12) : facteur × 24/61 (0,39), pas ÷ 2 [M§4.2]. Une seule mesure, à confirmer à la prochaine signature.
+- `gold.bv_academy_gauge_projection` corrigée (sql/gold/095_bv_academy_signature_observee.sql, test pipelines/test_academie_signature.py).
+- Les lignes « jauge ÷ 2 ≈ 30 ; 46,3 / 59,4 / 70,2 / 78,9 / 86,3 / 92,1 » ci-dessus sont fausses. Depuis 24 à 100 000/sem. : 40,5 / 54,8 / 66,4 / 75,9 / 83,6 / 90,2 / 94,7 / 97,5 en 8 semaines (même courbe, requête du 10/12) : 90 % atteint la 6e semaine dans les deux calculs, 4 à 6 points plus bas avant.
+- Base au 10/12 08:18 UTC : jauge 72 (`silver.bv_academy_weekly`, semaine du 07/12), pas 24 ; Masson absent de `gold.bv_roster_now`. La signature n'apparaît pas en base : inconnu si elle a été confirmée. Après une signature depuis 72 : 28,3 puis 44,3 / 57,9 / 68,9 / 77,9 / 85,4 / 91,4 (vue corrigée).

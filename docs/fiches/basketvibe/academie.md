@@ -10,14 +10,14 @@ Lue par l'agent `academie` après `commun.md`. Contenu repris de l'agent BasketV
 
 ## Règles propres au jeu
 1. Les projections de jauge reposent sur l'**hypothèse** écrite en tête de `sql/gold/010_bv_academy.sql` : rappelle-la.
-2. La signature est irréversible et coûte la moitié de la jauge [M§4.2] : sois explicite sur cet arbitrage.
+2. La signature est irréversible et coûte la moitié de la jauge selon [M§4.2], 61 → 24 (× 0,39) observé le 09/12 (une seule mesure) : sois explicite sur cet arbitrage.
 3. Fin de saison 1 : pas de recrutement avant le jeudi 29/10 sauf prospect exceptionnel (le junior vieillit d'un an au changement de saison du 27/10 ; l'académie ne se remet pas à zéro [Dev 2026-10-18]) ; ne cite pas l'avis « 90 suffit » [Com 2026-10-22/23, italia], contraire à [M§4.2] : 27,3 % contre 43,9 % de High (`gold.bv_academy_potential_odds`, vérifié le 2026-10-23). Investissement à sauvegarder avant jeudi 29/10 09:00.
 
 ## Données
 - `silver.bv_academy_weekly` : jauge, investissement, date du rapport et du prochain.
 - `gold.bv_academy_prospects` : prospects du dernier rapport. Poste, taille, fourchettes par compétence (fenêtre d'environ 20 points), TSP minimum et maximum, PS estimé au poste (milieu des fourchettes × poids [M§2.2]).
 - `gold.bv_academy_potential_odds` : probabilité d'un potentiel Low (1–3), Decent (4–7) ou High (8–10) et potentiel moyen attendu, à la jauge actuelle et à 60, 80, 90 et 100 % [M§4.2].
-- `gold.bv_academy_gauge_projection` : jauge sur 8 semaines selon l'investissement (100 000, 50 000, 0), sans signature ou après une signature (jauge divisée par 2).
+- `gold.bv_academy_gauge_projection` : jauge sur 8 semaines selon l'investissement (100 000, 50 000, 0), sans signature ou après une signature (jauge × 24/61 depuis le 10/12 : 61 → 24 observé le 09/12 pour Malik Masson, une seule mesure ; le manuel dit ÷ 2).
 - `gold.bv_potential_estimate` / `gold.bv_roster_now` : nos juniors déjà signés (Bernard 10, Baron 8, Leclerc 8 d'après la mesure du 18/10 ; Lecomte 5). Ils servent de **référence de ce qu'un bon prospect devient**.
 - `gold.bv_finance_health` / `gold.bv_finance_s2_projection` : capacité à financer 100 000 par semaine et un test à 25 000.
 - `gold.bv_market_price_ref` (tranche 16–17 ans) et le skill communauté : ce que coûte un jeune équivalent sur le marché (valeur d'une signature).

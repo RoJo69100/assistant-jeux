@@ -1314,13 +1314,14 @@ conseils:
     changer sa principale seulement si rebond ≥ 75 au relevé du 29/11 ou après [M§8.4] — agent Entraînement, brief `2026-11-25-entrainement.md`
     (remplace la confiance de C-128 : gains du 15/11 et 22/11 mesurés, écart 0)'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-10'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` (jour ≥ 2026-11-29) : `training_primary`/`secondary` identiques pour les 12 ; `gold.bv_training_gains_exact`
     semaine 2026-11-29 : Bernard +2,20 (rebond 72,0 → 74,2), Baron et Leclerc +1,60 (écart > 0,15 = facteur d''âge faux)'
   non_mesurable: aucun type de critère ne lit training_primary/secondary (silver.bv_player_weekly) ; le gain (type g) ne prouve pas le réglage
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-132
   date: '2026-11-23'
   match:
@@ -3210,9 +3211,11 @@ conseils:
     joueur: Desmet
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-10'
+  detail:
+  - 'focus saisi sur Desmet = intense (attendu = intense) : oui'
+  - 'Desmet : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = −7,7 (attendu < 0) : oui'
   source: fiche_ligue
 - id: C-193
   date: '2026-12-09'
@@ -3242,9 +3245,12 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-10'
+  detail:
+  - 'marge Q2 = 11 (attendu ≥ −3) : oui'
+  - 'Bernard min saisies et jouées = 36 (attendu = 36) : oui'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-194
   date: '2026-12-09'
@@ -3266,9 +3272,11 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-10'
+  detail:
+  - 'marge Q3 = 8 (attendu ≥ −3) : oui'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-195
   date: '2026-12-09'

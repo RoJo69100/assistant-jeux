@@ -1555,7 +1555,10 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
                    "31 ans ou plus", "gold.bv_roster_now")
         else:
             garder.append("effectif, vendre : rien de vendable (aucun joueur de 31 ans ou plus, âge du déclin)")
-        vendre_remplacable(donnees, ajoute, (S or {}).get("police", "") + "\n" + (S or {}).get("refus_police", ""))
+        if etat_jour.ventes_a_valider():  # 10/12 (utilisateur) : aucune ligne « Vendre » avant validation de la règle
+            garder.append(f"effectif, {etat_jour.VENTES_A_VALIDER}")
+        else:
+            vendre_remplacable(donnees, ajoute, (S or {}).get("police", "") + "\n" + (S or {}).get("refus_police", ""))
         garder.append("effectif, vendre pour profit : règle non écrite — à valider (seuil de déclenchement non validé)")
         if "objectifs" not in donnees:  # A3 : sans gold.match_objective (anciens jeux de données), l'ancienne demi-ligne
             garder.append("effectif, jeunes : règle non écrite — à valider (le script ne sait pas dire si un match de ligue est gagné d'avance)")

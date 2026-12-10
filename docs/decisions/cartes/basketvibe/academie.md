@@ -36,7 +36,7 @@ Après un nouvel export Discord : `python pipelines/import_discord.py basketvibe
 | 6 | Argent du test | `gold.bv_finance_health.balance` | Solde positif après 25 000 | [M§4.2] | |
 | 7 | Besoin par poste | `select position, depth, ps_avg, best, weakest, age_avg from gold.bv_position_summary` | Poste à faible profondeur = priorité | — | |
 | 8 | Taille pour le poste | `height_cm` ; croissance jusqu'à 22 ans (+0 à +4 cm par saison) | Taille cible du poste adulte | [M§5.2] | |
-| 9 | Signer = jauge divisée par 2 | `gold.bv_academy_gauge_projection` | Remonter de 50 à 100 % : 5-6 semaines à 100 000 | [M§4.2] | |
+| 9 | Signer = jauge × 24/61 (61 → 24 observé le 09/12, une seule mesure ; manuel : ÷ 2) | `gold.bv_academy_gauge_projection` | Remonter de 50 à 100 % : 5-6 semaines à 100 000 | [M§4.2] | |
 | 10 | Revente possible | `gold.bv_market_price_ref` (16-17 ans) | Juniors de l'académie revendables sans délai d'une semaine | [M§11.1] | |
 | 11 | Comparaison aux autres clubs | `gold.bv_academy_chat` (jauges et juniors cités par les autres managers) + `gold.bv_market_candidates` (16-17 ans) | Il manque une jauge officielle des autres clubs — cherché dans : bronze, silver, connaissance, Discord/chat (lu en entier le 2026-10-31) — elle n'est pas affichée par le jeu ; on la réunit avec les messages du chat et les juniors vus sur le marché | A-8 | |
 | 12 | Avis des amis | `gold.bv_academy_chat` + connaissance § Académie (29/10 : avis opposés sur un junior à 100 %) | Avis seulement ; la décision suit le skill | connaissance | |
