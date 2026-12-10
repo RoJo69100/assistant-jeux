@@ -1,5 +1,5 @@
 """Texte vers code (04/12/2026) : règles de CLAUDE.md remplacées par un test exécutable.
-Règle 1 (collecte passive)   → test_collecte_passive ci-dessous (les six userscripts générés).
+Règle 1 (collecte passive)   → test_collecte_passive ci-dessous (tous les userscripts générés du registre).
 Règle 6 (gros transferts)    → pipelines/test_police.py (hooks H1/H2 limités aux gros transferts, SEUIL_GROS_MONTANT).
 Règle 8 (pas de heredoc)     → pipelines/test_garde_heredoc.py (le hook refuse l'écriture de fichier par heredoc).
 Règle 10 (secrets, Discord)  → test_secrets_et_exports_ignores ci-dessous.
@@ -13,10 +13,20 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 
 
+def build_userscripts():
+    import importlib.util  # noqa: PLC0415
+    spec = importlib.util.spec_from_file_location("build_userscripts", RACINE / "pipelines" / "build_userscripts.py")
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    return b
+
+
 def test_collecte_passive():
     """Inviolable 1 : seule requête sortante = GM_xmlhttpRequest vers supabase.co ; aucun clic, minuteur, fetch ni XHR créé par le script."""
     scripts = sorted((RACINE / "userscripts").glob("*.user.js"))
-    assert len(scripts) == 6, scripts
+    # 10/12 : un script par jeu du registre (docs/jeux-lite/registre.yaml : 6 existants + jeux lite au domaine prouvé)
+    attendus = sorted(RACINE / "userscripts" / f"{j}.user.js" for j in build_userscripts().jeux_migres())
+    assert len(scripts) >= 6 and scripts == attendus, (scripts, attendus)
     for f in scripts:
         t = f.read_text(encoding="utf-8")
         connect = re.findall(r"@connect\s+(\S+)", t)
