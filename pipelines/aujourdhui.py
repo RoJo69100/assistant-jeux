@@ -1258,6 +1258,10 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
         verdict, bas, haut, test = verdict_prospect(p, postes.get(pos))
         raison = {"tester": "taille correcte, test non lu", "signer": "test High, taille correcte", "à juger": "Solid : signer si compétences très bonnes"}.get(
             verdict, "taille hors plage" if not test else f"test {test.capitalize()}, ne pas signer")
+        if verdict == "tester":  # 10/12 (utilisateur) : test de 25 000 perdu s'il ne vaut pas le coup (etat_jour.test_academie_rentable)
+            ok, pas_rentable = etat_jour.test_academie_rentable(p, donnees)
+            if not ok:
+                verdict, raison = "ignorer", pas_rentable
         jd.ETAT["academie"].append({"nom": p["name"], "poste": pos, "age": age, "verdict": verdict, "raison": raison,
                                     "tsp_max": float(p.get("tsp_max") or 0), "besoin": 100 - postes[pos][0] if pos in postes else 0.0})
         ps =f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"

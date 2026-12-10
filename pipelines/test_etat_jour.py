@@ -8,6 +8,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import etat_jour as ej  # noqa: E402
 from test_ventes_a_valider import regle_validee  # noqa: E402
+from test_test_rentable import rentable_suppose  # noqa: E402
 
 J = dt.date(2026, 11, 18)
 MAINT = dt.datetime(2026, 11, 17, 10, 0)
@@ -539,6 +540,7 @@ def cas_exports_periodiques():
     yield "périodiques : Marché 23 h périmé (seuil 6 h depuis le 01/12)", [l["ecran"] for l in d23] == ["Marché (enchères)"]
 
 
+@rentable_suppose  # 10/12 : test supposé rentable (test_test_rentable)
 def cas_academie_decision():
     """17/11 : rapport du 12/11 non décidé, 5 jours après : une ligne « décision attendue : tester N prospects (N × 25 000) »."""
     cols = ["rapport_paris", "slot", "name", "position", "age", "tsp_min", "tsp_max", "ps_mid", "height_cm"]

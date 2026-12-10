@@ -83,12 +83,14 @@ def test_pas_d_aucune_au_dessus_d_un_jeune_a_tester():
 
 def test_memes_tester_et_signer_partout_limite_du_jour():
     """3 prospects d'académie à tester + Estrada : limite de 3 tests par jour (marché et académie). Même liste partout."""
-    lu = auj.tests_declares_depuis
+    import etat_jour as ej
+    lu, rentable = auj.tests_declares_depuis, ej.test_academie_rentable
     auj.tests_declares_depuis = lambda *a, **k: {}  # registres fait-*.md : « test académie : malik masson = high » ignoré ici
+    ej.test_academie_rentable = lambda *a, **k: (True, None)  # 10/12 : test supposé rentable (règle testée dans test_test_rentable)
     try:
         court, detail, routine = sorties(sans_tests_academie(TA.charger()))
     finally:
-        auj.tests_declares_depuis = lu
+        auj.tests_declares_depuis, ej.test_academie_rentable = lu, rentable
     c, d, r = decisions(court), decisions(detail), decisions(routine)
     assert sum(v == "tester" for v in r.values()) >= 3, f"jeu de données : 3 prospects à tester attendus, routine {r}"
     assert c == r, f"plan court {c} ; routine {r}"

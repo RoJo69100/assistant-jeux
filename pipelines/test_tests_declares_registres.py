@@ -29,6 +29,7 @@ def test_vrais_registres_aubert():
     assert t.get("édouard aubert") == "decent", t
 
 
+@__import__("test_test_rentable").rentable_suppose  # 10/12 : test supposé rentable (règle testée dans test_test_rentable)
 def test_etat_compte_les_tests_declares():
     # état du détail (etat_jour._tests_academie) : 3 prospects « tester », Aubert déclaré Decent → 2 tests restants, Aubert ignoré
     import etat_jour as ej

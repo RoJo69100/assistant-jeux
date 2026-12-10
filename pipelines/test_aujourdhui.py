@@ -19,6 +19,7 @@ spec.loader.exec_module(auj)
 src = auj.src
 import que_faire_blocs as qfb  # noqa: E402  (tableau « Qui vendre » du bloc 4)
 from test_ventes_a_valider import regle_validee  # noqa: E402
+from test_test_rentable import rentable_suppose  # noqa: E402
 
 JOUR = dt.date(2026, 11, 6)
 SOIR = dt.datetime(2026, 11, 6, 19, 0)
@@ -976,6 +977,7 @@ def cas_academie():
         jeudi({"prospects": PROS}, [dict(cle, jour=dt.date(2026, 11, 12))]) == []
 
 
+@rentable_suppose  # 10/12 : test supposé rentable (test_test_rentable) ; ce cas teste la règle de taille
 def cas_academie_verdict():
     """17/11 (règle révisée à 10:11) : ignorer = taille hors plage du poste seulement (skill basketvibe-academie 07) ;
     tester = taille correcte, test non lu ; signer = test lu High (8-10) et taille correcte. PS estimé, plus faible et meilleur
