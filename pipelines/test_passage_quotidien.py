@@ -12,6 +12,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import passage_quotidien as pq  # noqa: E402
 import etat_jour as ej  # noqa: E402
+from test_ventes_a_valider import regle_validee  # noqa: E402
 
 RACINE = ICI.parent
 
@@ -261,6 +262,7 @@ def cas_police():
     yield "seuil inchangé : 250 000", pq.SEUIL == 250_000
 
 
+@regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
 def cas_police_plan():
     """19/11 : la police automatique couvre aussi les lignes d'offres et de vente du plan au-dessus de 250 000 (dossier puis police),
     plafond de 3 polices par passage inchangé."""

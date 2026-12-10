@@ -15,6 +15,7 @@ DOSSIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOSSIER))
 import forme  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
+from test_ventes_a_valider import regle_validee  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("aujourdhui", DOSSIER / "aujourdhui.py")
 auj = importlib.util.module_from_spec(spec)
@@ -618,6 +619,7 @@ def ligne_de(lignes, nom):
     return next((l for l in lignes if l.startswith("|") and nom in l), "")
 
 
+@regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
 def cas_bloc_4():
     t = "\n".join(qfb.bloc_4(donnees_4(), {}, 300000, 1.0, (), "maël bernard"))  # 17/11 : vente de gros montant couverte par la police
     # table des prix : une ligne par case
