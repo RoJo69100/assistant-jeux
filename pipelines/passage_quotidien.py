@@ -695,15 +695,12 @@ def plan_court_du_passage(ctx, jour, maintenant, S, plan=None, construire=None) 
     """09/12 (utilisateur) : le que-faire de la routine porte le PLAN COURT (plan_court.construire, comme `aujourdhui.py basketvibe`),
     plus le plan long. Le détail reste l'instantané aujourdhui-<jour>.md, déjà écrit et poussé par la routine (aucun nouveau fichier)."""
     import aujourdhui as auj
-    import etat_jour as ej
-    import jeunes_d_abord
     import plan_court
     donnees, erreurs, n, fait = ctx
     res = (plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S)
     detail = (BASE / f"aujourdhui-{jour.isoformat()}.md")
     detail = detail.relative_to(RACINE).as_posix() if detail.is_relative_to(RACINE) else None
-    return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail,
-                                                 jeunes_d_abord.lignes_du_jour(ej.charger_offres(), res.get("capacite")))
+    return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail)  # 10/12 : jeunes lus dans res["jeunes"]
 
 
 def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, plan_cands=None):

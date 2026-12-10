@@ -78,8 +78,16 @@ def limiter_tests(candidats, o, capacite):
     return res
 
 
-def choisir_tests(a_tester, o, capacite, maintenant):
-    """(tests retenus, lignes de jeunes ignorés) : fenêtre des 3 h / 70 % puis limite commune."""
+def candidats_academie(academie=None):
+    """Prospects d'académie au verdict « tester » (aujourdhui.academie → ETAT["academie"]), au format de limiter_tests."""
+    academie = ETAT["academie"] if academie is None else academie
+    return [dict(p, source="académie", cout=COUT_TEST_ACADEMIE, prix=0.0) for p in academie if p["verdict"] == "tester"]
+
+
+def choisir_tests(a_tester, o, capacite, maintenant, academie=()):
+    """(tests retenus, lignes de jeunes ignorés) : fenêtre des 3 h / 70 % puis limite commune.
+    10/12 (utilisateur, « une seule liste ») : la limite du jour compte aussi les prospects d'académie à tester (`academie`), comme
+    lignes_du_jour ; un jeune du marché écarté par la limite est ignoré ici, donc partout (détail, plan court, routine)."""
     ok, ignores = [], []
     for t in a_tester:
         verdict, raison = fenetre_jeune(o, t.get("fin"), t.get("prix"), t.get("plafond"), maintenant) if maintenant is not None else ("tester", "")
@@ -88,7 +96,13 @@ def choisir_tests(a_tester, o, capacite, maintenant):
         else:
             ignores.append({"nom": t["nom"], "age": t["age"], "verdict": "ignorer", "raison": raison, "plafond": t.get("plafond"),
                             "source_plafond": t.get("source_plafond")})
-    return limiter_tests(ok, o, capacite), ignores
+    retenus = limiter_tests([dict(t, source="marché") for t in ok] + candidats_academie(academie), o, capacite)
+    pris = {t["nom"] for t in retenus if t["source"] == "marché"}
+    for t in ok:
+        if t["nom"] not in pris:
+            ignores.append({"nom": t["nom"], "age": t["age"], "verdict": "ignorer", "raison": f"{len(retenus)} tests du jour déjà pris",
+                            "plafond": t.get("plafond"), "source_plafond": t.get("source_plafond")})
+    return [t for t in ok if t["nom"] in pris], ignores
 
 
 def trier_offres(offres, o, capacite):
@@ -105,17 +119,8 @@ def trier_offres(offres, o, capacite):
     return reste
 
 
-def lignes_jeunes(offres, tests, ignores, academie=()):
-    """Une ligne par jeune de 16 à 18 ans : « Nom (âge) : tester / signer / ignorer — raison » (10 mots au plus)."""
-    lignes = []
-    for x in offres:
-        if x["type"] == "jeune":
-            lignes.append(f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}, {_plaf(x, 'max')}, enchère après {x['fin'] - dt.timedelta(minutes=10):%H:%M}"
-                          if x.get("fin") else f"{x['nom']} ({x['age']} ans) : signer — test {x.get('potentiel', 'high')}")
-    lignes += [f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond, {_plaf(t)}" for t in tests]
-    lignes += [f"{i['nom']} ({i['age']} ans) : ignorer — {i['raison']}, {_plaf(i)}" for i in ignores]
-    lignes += [f"{p['nom']} (académie) : {p['verdict']} — {p.get('raison', 'potentiel ' + str(p.get('potentiel', '')))}" for p in academie]
-    return lignes
+# 10/12 (utilisateur, « une seule liste ») : lignes_jeunes (liste parallèle, lue par personne) supprimée ; la liste des jeunes du
+# jour est lignes_du_jour, calculée une fois par aujourdhui.plan (res["jeunes"]).
 
 
 # 04/12 : état du jour rempli par etat_jour.offres_du_jour (marché) et aujourdhui.academie (prospects), lu par plan_court.
@@ -138,7 +143,7 @@ def lignes_du_jour(o, capacite):
     Tests du marché et de l'académie dans la même limite (limiter_tests) : TSP max décroissant, puis besoin de poste.
     TSP max inconnu sur le marché (gold.bv_market_candidates n'en porte pas) : repli sur la note, donc après l'académie."""
     E = ETAT
-    a_tester = [dict(p, source="académie", cout=COUT_TEST_ACADEMIE, prix=0.0) for p in E["academie"] if p["verdict"] == "tester"]
+    a_tester = candidats_academie(E["academie"])
     cands = [dict(t, source="marché") for t in E["tests"]] + a_tester
     retenus = limiter_tests(cands, o, capacite if capacite is not None else 0)
     pris = {(t["source"], t["nom"]) for t in retenus}

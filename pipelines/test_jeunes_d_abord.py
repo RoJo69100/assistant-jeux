@@ -68,9 +68,15 @@ def test_choisir_tests_filtre_la_fenetre():
     assert len(r) == 1 and ign == []
 
 
-def test_une_ligne_par_jeune():
-    L = jd.lignes_jeunes([{"type": "jeune", "nom": "Cousin", "age": 17, "fin": FIN}], [], [{"nom": "Meyer", "age": 17, "raison": "trop tôt"}])
-    assert len(L) == 2 and L[0].startswith("Cousin (17 ans) : signer") and L[1].startswith("Meyer (17 ans) : ignorer")
+def test_une_ligne_par_jeune():  # 10/12 : lignes_jeunes supprimée ; la ligne par jeune est lignes_du_jour (test_coherence_jeunes)
+    garde = dict(jd.ETAT)
+    jd.ETAT.update(offres=[{"type": "jeune", "nom": "Cousin", "age": 17, "fin": FIN, "max": 100000}], tests=[],
+                   ignores=[{"nom": "Meyer", "age": 17, "raison": "trop tôt"}], academie=[])
+    try:
+        L = jd.lignes_du_jour(O, CAP)
+    finally:
+        jd.ETAT.update(garde)
+    assert len(L) == 2 and L[0].startswith("Cousin (17 ans) : signer") and L[1].startswith("Meyer (17 ans) : ignorer"), L
 
 
 def test_plan_court_sans_texte_perime():

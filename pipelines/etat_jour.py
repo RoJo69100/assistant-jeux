@@ -1077,7 +1077,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         else:
             res.append(dict(base, type="jeune", potentiel=pot, max=x, aid=r["auction_id"], gain_fit=g))
     import jeunes_d_abord as jd  # 04/12 : jeunes d'abord (fenêtre 3 h / 70 %, TSP max puis besoin de poste)
-    tests, ignores = jd.choisir_tests(a_tester, o, capacite, maintenant)
+    tests, ignores = jd.choisir_tests(a_tester, o, capacite, maintenant, jd.ETAT["academie"])
     rv = choisir_revente(reventes, o, capacite, res, donnees, maintenant, cinq) if reventes else {"offres": [], "bloque": None}
     # 09/12 : max_offres appliqué ici (avant : par chaque lecteur), pour que toutes les sorties lisent la même liste
     offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)[:int(o.get("max_offres", 99))]
@@ -1109,7 +1109,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         aid = next((k for k, v in dec.items() if v["nom"] == i["nom"] and v["decision"] == "ignorer"), None)
         if aid is not None and i.get("raison"):
             dec[aid]["raison"] = i["raison"]
-    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"], "jeunes": jd.lignes_jeunes(offres, tests, ignores),
+    return {"inconnu": None, "offres": offres, "tests": tests, "revente_bloquee": rv["bloque"],
             "decisions": dec}
 
 

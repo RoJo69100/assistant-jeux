@@ -1604,8 +1604,12 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
                       if l["action"] and str(l["id"]).startswith(("amélioration-", "revente-", "offres-priorite"))]
     except Exception as e:  # noqa: BLE001 - jamais de silence : la lecture en échec est dite
         infos.append(f"Transferts du jour illisibles ({type(e).__name__} : {str(e)[:120]})")
+    # 10/12 (utilisateur, « une seule liste ») : les jeunes du jour (marché et académie, tester / signer / ignorer) sont calculés
+    # ici, une fois, après academie() et decisions_achat() ; plan court et routine lisent res["jeunes"].
+    import jeunes_d_abord
+    jeunes = jeunes_d_abord.lignes_du_jour(etat_jour.charger_offres(), reste_cap)
     return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts,
-            "achats": achats}
+            "achats": achats, "jeunes": jeunes}
 
 
 def rendre(res, jour, erreurs=None):
@@ -1703,13 +1707,13 @@ def main() -> int:
     res = plan(donnees, erreurs, jour, maintenant, fait, S)
     affichage, rendu = rendre_jour(res, donnees, erreurs, jour, maintenant, S, fait=fait)
     import liens  # 25/11 : la réponse cite les fichiers en liens complets sur main
-    import plan_court, jeunes_d_abord  # 04/12 : plan court par défaut ; détail et session en fichiers
+    import plan_court  # 04/12 : plan court par défaut ; détail et session en fichiers
     session = affichage.split(SEPARATEUR, 1)[1].strip() + "\n" if SEPARATEUR in affichage else ""
     if a.detail:
         print(liens.lier(affichage))
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
-        print(plan_court.construire(res, donnees, jour, maintenant, detail, jeunes_d_abord.lignes_du_jour(__import__("etat_jour").charger_offres(), res.get("capacite"))), end="")
+        print(plan_court.construire(res, donnees, jour, maintenant, detail), end="")  # 10/12 : jeunes lus dans res["jeunes"]
     code = 2 if echec_massif(erreurs, n) else 0
     if not a.jour and not a.maintenant:  # instantané quotidien (écrasé si relancé le même jour) : ni rejeu ni simulation d'heure
         code = ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md",

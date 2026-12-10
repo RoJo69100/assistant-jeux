@@ -215,6 +215,8 @@ def alerte_police(decisions, police: str, achats=None):
 
 JEUNES_MAX = 8
 TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
+JEUNE_DECIDE = re.compile(r" : (?:tester|signer)\b")  # 10/12 : ligne de jeune qui est une décision (pas « ignorer »)
+
 
 
 def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
@@ -241,8 +243,10 @@ def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
     return [f"- {t}" for t in garder + seuls] + [f"- Autres jeunes ignorés ({len(reste)}) : " + " ; ".join(courts)]
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), police=None, fiches=None) -> str:
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None) -> str:
     import liens
+    if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
+        lignes_jeunes = res.get("jeunes") or []
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
     if police is None:
         import aujourdhui_sources as src
@@ -272,10 +276,12 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=(), po
         # 09/12 : une échéance d'un autre jour est datée (Gentile « 12:51 » finissait le 10/12)
         quand = (f"{limite:%H:%M}" if limite.date() == jour else f"{limite:%d/%m %H:%M}") if limite else None
         L.append(f"- {quand} {action}" if quand else f"- {action}")
-    if not decisions:
-        L.append("- aucune")
     textes = " ".join(a[2] for a in decisions)
-    L += lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
+    jeunes = lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
+    # 10/12 (utilisateur) : un jeune à tester ou à signer est une décision ; « aucune » seulement s'il n'y a ni décision ni jeune
+    if not decisions and not any(JEUNE_DECIDE.search(t) for t in jeunes):
+        L.append("- aucune")
+    L += jeunes
     L.append("")
     try:
         import que_faire_blocs as qfb
