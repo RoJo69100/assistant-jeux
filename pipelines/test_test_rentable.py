@@ -13,7 +13,7 @@ Inventaire du 10/12 (grep de tout « tester » d'un jeune, hors tests) :
   etat_jour.py   lignes_transferts : « tester-<nom> » → détail, « Offres et ventes du jour » ; texte de police (tester le potentiel)
   jeunes_d_abord.py  lignes_du_jour → plan court (aujourdhui.py, res["jeunes"]) et routine (passage_quotidien.plan_court_du_passage)
   plan_court.py  JEUNE_DECIDE : lit les lignes de lignes_du_jour, ne décide rien
-  aujourdhui.py  verdict_prospect / academie : prospects d'ACADÉMIE (hors de cette règle, qui vise le marché)
+  aujourdhui.py  verdict_prospect / academie et etat_jour._tests_academie : prospects d'académie, même règle (etat_jour.test_academie_rentable, prix 0)
 
 Données figées du 09/12 15:20 : Estrada (PG 16, prix 2 750, plafond 14 625) : 14 625 − 2 750 = 11 875 < 125 000 → ignorer.
 
@@ -76,6 +76,72 @@ def test_coherence_plan_court_detail_routine():
     assert "Fernando Estrada" not in c, c
     ligne = next((l for l in court.splitlines() if "Estrada" in l), "")
     assert "ignorer" in ligne and "125 000" in ligne, ligne
+
+
+def rentable_suppose(cas):
+    """Décorateur des anciens cas (fonctions ou générateurs) qui testent le verdict « tester » d'un prospect d'académie avant la
+    règle du 10/12 : le test est supposé rentable le temps du cas (etat_jour.test_academie_rentable)."""
+    import inspect
+
+    def lever():
+        garde = ej.test_academie_rentable
+        ej.test_academie_rentable = lambda *a, **k: (True, None)
+        return garde
+
+    if inspect.isgeneratorfunction(cas):
+        def enveloppe(*a, **k):
+            garde = lever()
+            try:
+                yield from cas(*a, **k)
+            finally:
+                ej.test_academie_rentable = garde
+    else:
+        def enveloppe(*a, **k):
+            garde = lever()
+            try:
+                return cas(*a, **k)
+            finally:
+                ej.test_academie_rentable = garde
+    enveloppe.__name__ = cas.__name__
+    return enveloppe
+
+
+def _sans_registres(f):
+    """Registres fait-*.md ignorés (« test académie : malik masson = high ») : les 3 prospects figés sont sans test."""
+    import aujourdhui as auj
+
+    def g(*a, **k):
+        lu = auj.tests_declares_depuis
+        auj.tests_declares_depuis = lambda *a, **k: {}
+        try:
+            return f(*a, **k)
+        finally:
+            auj.tests_declares_depuis = lu
+    g.__name__ = f.__name__
+    return g
+
+
+@_sans_registres
+def test_academie_test_non_rentable_ignore():
+    """10/12 (utilisateur, « oui » à l'extension) : même règle pour un prospect d'académie, prix 0, plafond = celui d'un jeune du
+    marché de même poste, âge et note estimée (ps_mid). Figé : Leroy 26 375, Aubert 14 625, Masson inconnu → aucun « tester »."""
+    import aujourdhui as auj
+    import jeunes_d_abord as jd
+    d = TJ.sans_tests_academie(TA.charger())
+    auj.plan(d, {}, TA.JOUR, TA.MAINTENANT, "", TA.S)
+    acad = {p["nom"]: p for p in jd.ETAT["academie"]}
+    assert acad and all(p["verdict"] == "ignorer" for p in acad.values()), acad
+    assert "26 375 − prix 0 = 26 375 < 125 000" in acad["Raphaël Leroy"]["raison"], acad["Raphaël Leroy"]
+    assert "plafond inconnu" in acad["Malik Masson"]["raison"], acad["Malik Masson"]
+    assert ej._tests_academie(d)[0] == 0  # état de l'événement : plus de « décision attendue : tester 3 prospects »
+
+
+@_sans_registres
+def test_academie_coherence_plan_court_detail_routine():
+    court, detail, routine = TJ.sorties(TJ.sans_tests_academie(TA.charger()))
+    c, d, r = TJ.decisions(court), TJ.decisions(detail), TJ.decisions(routine)
+    assert c == r == d, f"plan court {c} ; détail {d} ; routine {r}"
+    assert "tester" not in c.values(), c
 
 
 if __name__ == "__main__":

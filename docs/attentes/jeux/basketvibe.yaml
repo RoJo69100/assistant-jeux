@@ -120,7 +120,8 @@ offres:
     enchere_min_avant_fin: 10       # aucune enchère avant fin − 10 min
     # 10/12 (utilisateur) : « chaque test coûte 25 000 et cet argent est perdu ; tester seulement si le jeune vaut le coup ». Un jeune
     # du marché n'est « tester » que si (plafond − prix) ≥ test_gain_multiple × cout_test ET taille dans la plage du poste (règle de
-    # signature du 17/11), sinon « ignorer » avec la raison (etat_jour.test_rentable). Mesure du 10/12 (bronze.raw_pages, pages joueur
+    # signature du 17/11), sinon « ignorer » avec la raison (etat_jour.test_rentable). Académie (10/12, « oui ») : prix 0, plafond d'un
+    # jeune du marché de même poste, âge et note estimée (etat_jour.test_academie_rentable). Mesure du 10/12 (bronze.raw_pages, pages joueur
     # et Académie) : 17 tests (13 académie, 4 marché), Solid ou High 8 sûrs (47 %), jusqu'à 13 (76 %) avec 5 « decent » sans étoiles ;
     # mesure jugée pas assez solide (marché : 4 tests ; 5 résultats ambigus) : multiple 5 gardé, supposé.
     test_gain_multiple: 5
