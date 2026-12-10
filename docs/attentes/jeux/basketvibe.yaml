@@ -118,6 +118,13 @@ offres:
     marche_heures: 3             # test d'un jeune du marché seulement dans les 3 dernières heures avant la fin…
     marche_part_plafond: 0.7        # …ET si prix courant ≤ 70 % du plafond d'enchère
     enchere_min_avant_fin: 10       # aucune enchère avant fin − 10 min
+    # 10/12 (utilisateur) : « chaque test coûte 25 000 et cet argent est perdu ; tester seulement si le jeune vaut le coup ». Un jeune
+    # du marché n'est « tester » que si (plafond − prix) ≥ test_gain_multiple × cout_test ET taille dans la plage du poste (règle de
+    # signature du 17/11), sinon « ignorer » avec la raison (etat_jour.test_rentable). Mesure du 10/12 (bronze.raw_pages, pages joueur
+    # et Académie) : 17 tests (13 académie, 4 marché), Solid ou High 8 sûrs (47 %), jusqu'à 13 (76 %) avec 5 « decent » sans étoiles ;
+    # mesure jugée pas assez solide (marché : 4 tests ; 5 résultats ambigus) : multiple 5 gardé, supposé.
+    test_gain_multiple: 5
+    test_gain_statut: "supposé (mesure du 10/12 pas assez solide pour le remplacer)"
   # 04/12 (utilisateur) : plafond d'enchère d'un jeune de jeune_age_min à jeune_age_max ans (inclus) du marché = p75 des ventes comparables
   # clôturées sur revente.jours jours (même poste, même tranche d'âge, note ± revente.ps_fenetre, comme la revente), plafonné à
   # part_capacite × capacité (jeunes_d_abord.plafond_jeune). Un jeune finissant dans moins de 24 h a UNE ligne avec ce plafond.

@@ -871,6 +871,21 @@ def _plafond_test(cases, r, capacite, sal, o):
 
 
 SOURCE_P75 = "p75 des ventes"
+
+
+def test_rentable(o, plafond, prix):
+    """10/12 (utilisateur : « chaque test coûte 25 000 et cet argent est perdu ; tester seulement si le jeune vaut le coup ») :
+    (vrai, None) si plafond − prix ≥ offres.jeunes.test_gain_multiple × cout_test ; sinon (faux, raison de l'« ignorer »).
+    Multiple supposé (offres.jeunes.test_gain_statut). Appelé par offres_du_jour seul (moteur unique de decisions_achat)."""
+    k = float(o["jeunes"]["test_gain_multiple"])
+    seuil = k * float(o["cout_test"])
+    if plafond is None or prix is None:
+        return False, f"test non rentable : plafond inconnu, gain du test non calculable (seuil {_m(seuil)})"
+    gain = float(plafond) - float(prix)
+    if gain >= seuil:
+        return True, None
+    return False, (f"test non rentable : plafond {_m(float(plafond))} − prix {_m(float(prix))} = {_m(gain)} < {_m(seuil)} "
+                   f"({k:g} × {_m(float(o['cout_test']))}, multiple supposé)")
 SOURCE_MEDIANE = "médiane de référence"
 
 
@@ -1021,8 +1036,14 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             note(r, "ignorer", pas_cinq + " ; pas une revente", gain=g)
             continue  # remplaçant adulte : jamais d'enchère hors revente (règles du 18/11 et du 25/11)
         if not titulaire and pot is None:
-            if prix <= float(capacite) - (sal or 0) and r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
-                    {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester":
+            profil_ok = r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
+                {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester"
+            rentable, pas_rentable = test_rentable(o, PJ[0], prix) if jeune(age) else (True, None)
+            if prix <= float(capacite) - (sal or 0) and profil_ok and not rentable:  # 10/12 (utilisateur) : test perdu s'il ne vaut pas le coup
+                if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
+                    hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1], "raison": pas_rentable})
+                note(r, "ignorer", pas_rentable, PJ[0], "jeune", g)
+            elif prix <= float(capacite) - (sal or 0) and profil_ok:
                 a_tester.append({"type": "tester", "nom": r["name"], "poste": r["position"], "age": age, "note": float(r["ps"]),
                                  "taille": int(float(r["height_cm"])), "prix": prix, "fin": _dt(r.get("ends_paris")),
                                  "cout": float(o["cout_test"]), "age_export_h": age_export,

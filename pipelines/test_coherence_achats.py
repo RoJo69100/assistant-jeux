@@ -115,8 +115,10 @@ def test_saxena_daukantas_ignores_estrada_teste_babii_trop_tot():
     court, detail, police = sorties(d)
     assert du_court(court, "Mohit Saxena")[0] == "ignorer" and du_detail(detail, "Mohit Saxena")[0] == "ignorer"
     assert du_court(court, "Ernestas Daukantas")[0] == "ignorer" and "Ernestas Daukantas" not in police
-    assert du_court(court, "Fernando Estrada")[0] == "tester"
-    assert "Volodymyr Babii (17 ans) : ignorer — trop tôt" in court
+    # 10/12 (utilisateur, test perdu s'il ne vaut pas le coup) : plafond 14 625 − prix 2 750 < 125 000 → ignorer
+    assert du_court(court, "Fernando Estrada")[0] == "ignorer"
+    # 10/12 : 26 375 − 150 000 < 125 000 → test non rentable, jugé avant la fenêtre ; fin dans plus de 24 h → aucune ligne (règle du 04/12)
+    assert du_court(court, "Volodymyr Babii")[0] == "ignorer" and "Volodymyr Babii" not in court
 
 
 def test_refus_de_la_police_partout_dans_le_detail():

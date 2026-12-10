@@ -194,7 +194,8 @@ def test_repli_mediane_de_reference_sans_ventes_comparables():
     assert jd.enchere_des(O, FIN) == dt.datetime(2026, 12, 4, 22, 17)
     ej.offres_du_jour(_marche_meyer(), O, CAP_M, dt.datetime(2026, 12, 4, 11, 32))
     L = [l for l in jd.lignes_du_jour(O, CAP_M) if l.startswith("Meyer")]
-    assert len(L) == 1 and "plafond 345 000 (médiane de référence)" in L[0] and "19:27" in L[0], L
+    # 10/12 (utilisateur) : 345 000 − 300 000 = 45 000 < 125 000 (5 × coût du test) → ignorer, avant même la fenêtre de 19:27
+    assert len(L) == 1 and "plafond 345 000 (médiane de référence)" in L[0] and "test non rentable" in L[0], L
 
 
 def test_heure_d_ouverture_datee_si_autre_jour():
