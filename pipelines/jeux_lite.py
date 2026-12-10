@@ -5,6 +5,7 @@
   python -I pipelines/jeux_lite.py installer                régénère docs/jeux-lite/installer.md depuis le registre
   python -I pipelines/jeux_lite.py generer                  écrit le script des jeux lite au domaine prouvé qui n'en ont pas, build, installer
   python -I pipelines/jeux_lite.py semaine [--jeu slug] [--semaine AAAA-Wnn]
+  python -I pipelines/jeux_lite.py ajouter <slug> --jour mardi --heure 20:00 --quoi "…"   (ligne de data/manual/semaine/AAAA-Wnn.yaml)
   python -I pipelines/jeux_lite.py verifier-fiches [--jeu slug]
 
 Registre : docs/jeux-lite/registre.yaml. L'avancement d'un jeu se mesure par requête (bronze.raw_pages,
@@ -322,6 +323,87 @@ def lancer_build() -> int:
     return r.returncode
 
 
+# ---------- calendrier de la semaine ----------
+
+SEMAINES = RACINE / "data" / "manual" / "semaine"
+
+
+def semaine_de(d) -> str:
+    a, s, _ = d.isocalendar()
+    return f"{a}-W{s:02d}"
+
+
+def lundi_de(semaine: str):
+    from datetime import date  # noqa: PLC0415
+    m = re.fullmatch(r"(\d{4})-W(\d{2})", semaine)
+    if not m:
+        raise ValueError(f"semaine invalide : {semaine!r} (AAAA-Wnn)")
+    return date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
+
+
+def lire_semaine(fichier: Path) -> list:
+    """Lignes {jeu, jour, heure, quoi, fait} de data/manual/semaine/AAAA-Wnn.yaml (liste vide si absent)."""
+    f = Path(fichier)
+    if not f.is_file():
+        return []
+    d = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+    return d.get("lignes", []) if isinstance(d, dict) else d
+
+
+def ajouter_tache(fichier: Path, jeu: str, jour: str, heure: str, quoi: str, fait: bool = False) -> None:
+    """Ajoute une ligne au fichier de la semaine (jour = lundi…dimanche ou AAAA-MM-JJ, heure HH:MM de Paris)."""
+    if jour not in JOURS and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", jour):
+        raise ValueError(f"jour invalide : {jour!r} (lundi…dimanche ou AAAA-MM-JJ)")
+    if not re.fullmatch(r"\d{2}:\d{2}", heure):
+        raise ValueError(f"heure invalide : {heure!r} (HH:MM)")
+    lignes = lire_semaine(fichier) + [{"jeu": jeu, "jour": jour, "heure": heure, "quoi": quoi, "fait": fait}]
+    Path(fichier).parent.mkdir(parents=True, exist_ok=True)
+    Path(fichier).write_text(yaml.safe_dump(lignes, allow_unicode=True, sort_keys=False, width=200), encoding="utf-8")
+
+
+def calendrier(reg: dict, manuelles: list, lundi, jeu: str = None, aujourdhui=None) -> str:
+    """Lundi → dimanche en heure de Paris : rythme du registre (jour nommé ou « tous ») + lignes manuelles de la semaine."""
+    from datetime import date, timedelta  # noqa: PLC0415
+    jours = [lundi + timedelta(days=i) for i in range(7)]
+    par_jour = {d: [] for d in jours}
+    connus = {j["slug"]: j for j in reg["jeux"]}
+    inconnus = set()
+    for j in reg["jeux"]:
+        if jeu and j["slug"] != jeu:
+            continue
+        for t in j.get("rythme") or []:
+            for d in jours:
+                if t["jour"] == "tous" or t["jour"] == JOURS[d.weekday()]:
+                    src = f" (rythme : {t['source']})" if t.get("source") else " (rythme)"
+                    par_jour[d].append((str(t["heure"]), f"{j['slug']}  {t['quoi']}{src}"))
+    for l in manuelles:
+        if jeu and l.get("jeu") != jeu:
+            continue
+        if l.get("jeu") not in connus:
+            inconnus.add(str(l.get("jeu")))
+        j = str(l.get("jour", ""))
+        if j in JOURS:
+            d = jours[JOURS.index(j)]
+        else:
+            try:
+                d = date.fromisoformat(j)
+            except ValueError:
+                inconnus.add(f"{l.get('jeu')} (jour {j!r})")
+                continue
+            if d not in par_jour:
+                continue
+        par_jour[d].append((str(l.get("heure", "--:--")), f"{l.get('jeu')}  {l.get('quoi')}  {'✓ fait' if l.get('fait') else '☐'}"))
+    t = [f"Semaine {semaine_de(lundi)} (lundi {jours[0]:%d/%m} → dimanche {jours[-1]:%d/%m}), heure de Paris"
+         + (f", jeu {jeu}" if jeu else "")]
+    for d in jours:
+        t.append(f"{JOURS[d.weekday()]} {d:%d/%m}" + ("  ← aujourd'hui" if d == aujourdhui else ""))
+        lignes = sorted(par_jour[d])
+        t += [f"  {h}  {txt}" for h, txt in lignes] or ["  — rien"]
+    if inconnus:
+        t.append("jeu absent du registre : " + ", ".join(sorted(inconnus)))
+    return "\n".join(t)
+
+
 # ---------- ligne de commande ----------
 
 def main(argv=None) -> int:
@@ -338,6 +420,15 @@ def main(argv=None) -> int:
     n.add_argument("--preuve-titre")
     sous.add_parser("installer")
     sous.add_parser("generer")
+    s = sous.add_parser("semaine")
+    s.add_argument("--jeu")
+    s.add_argument("--semaine", help="AAAA-Wnn (défaut : semaine en cours, heure de Paris)")
+    t = sous.add_parser("ajouter", help="ajoute une ligne à data/manual/semaine/AAAA-Wnn.yaml")
+    t.add_argument("jeu")
+    t.add_argument("--jour", required=True, help="lundi…dimanche ou AAAA-MM-JJ")
+    t.add_argument("--heure", required=True, help="HH:MM, heure de Paris")
+    t.add_argument("--quoi", required=True)
+    t.add_argument("--semaine", help="AAAA-Wnn (défaut : semaine de la date, sinon semaine en cours)")
     a = p.parse_args(argv)
     reg = charger()
     ecarts = valider(reg)
@@ -367,6 +458,25 @@ def main(argv=None) -> int:
     elif a.cmd == "installer":
         INSTALLER.write_text(texte_installer(reg), encoding="utf-8")
         print(f"écrit {INSTALLER.relative_to(RACINE)}")
+    elif a.cmd in ("semaine", "ajouter"):
+        from datetime import date  # noqa: PLC0415
+        import heure_paris  # noqa: PLC0415
+        auj = heure_paris.paris().date()
+        if a.cmd == "ajouter":
+            if a.jeu not in {j["slug"] for j in reg["jeux"]}:
+                print(f"Refusé : {a.jeu} absent du registre")
+                return 1
+            sem = a.semaine or (semaine_de(date.fromisoformat(a.jour)) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.jour) else semaine_de(auj))
+            try:
+                ajouter_tache(SEMAINES / f"{sem}.yaml", a.jeu, a.jour, a.heure, a.quoi)
+            except ValueError as err:
+                print(f"Refusé : {err}")
+                return 1
+            print(f"ajouté à data/manual/semaine/{sem}.yaml")
+        else:
+            sem = a.semaine or semaine_de(auj)
+        print(calendrier(reg, lire_semaine(SEMAINES / f"{sem}.yaml"), lundi_de(sem), jeu=getattr(a, "jeu", None) if a.cmd == "semaine" else None,
+                         aujourdhui=auj))
     elif a.cmd == "generer":
         faits = generer_manquants(reg)
         print(f"scripts écrits : {', '.join(faits) or 'aucun'}")
