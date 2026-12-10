@@ -11,6 +11,8 @@ Lancer : python -I pipelines/test_parite_moteur.py   (code 1 si une sortie diff�
 docs/regles-utilisateur.md, 2026-12-09) : seules les lignes de transferts changent (la ligne « Enchère maximale 120 000 sur
 Martin » de gold.bv_market_bargains disparaît, la demi-ligne Garder « transferts » dit la décision du moteur unique) ; les
 autres sorties restent celles du 03/12.
+10/12 : les deux mêmes refigées (règle « vente remplaçable à valider », docs/regles-utilisateur.md, 2026-12-10) : seule la ligne
+Garder change (« effectif, vente remplaçable : règle non écrite — à valider … » ajoutée) ; les 7 autres sorties identiques.
 """
 import datetime as dt
 import importlib.util
