@@ -140,6 +140,13 @@ Non coupés : basketvibe dom `match`, `friendly`, `cup` (lus par `gold.bv_captur
 - https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/sixzeroleague.user.js
 - https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/teamsoccer.user.js
 
+## Phase 3 : Discord Hockey Nation (11/12, 15:06-15:17 Paris)
+
+Portes : G1 passage 47856348573 réussi (07/12 15:37 UTC) > `max(inserted_at)` des lignes visées (08/11 14:35 UTC) ; G2 `import_discord.py --depuis` et `discord_garder_jours: 35` (`test_import_discord.py` 8/8) ; G3 comptes avant = après (`silver.hn_trade_chat` 0, `silver.bv_discord_messages` 24 544, `gold.bv_academy_chat` 2 233, `gold.bv_veille_feed` 20 775) ; G4 verrou 7140001 libre, 15:06 hors créneaux, `select 1` en 0,026 s.
+Limite fixée une fois : `posted_at < 2026-11-06 14:06:55+00` et `lower(game) = 'hockeynation'`. Visées : 155 938 lignes (54,2 Mo de lignes), postées du 17/02/2022 au 06/11/2026, ids 8825-329618 (le jeu `HockeyNation` en majuscules n'avait aucune ligne visée).
+Suppression par lots de 5 000, déclencheur d'immutabilité contourné par `set local session_replication_role = replica` (transaction seule, aucun `alter table`) : 11 lots d'une transaction chacun, puis le reste (100 938) en lots de 5 000 dans une seule transaction (chaque appel du connecteur demandait l'accord de l'utilisateur). Supprimées = visées (186 839 → 30 901). Après : `session_replication_role` = origin, `discord_messages_immutable` actif (O).
+`VACUUM FULL bronze.discord_messages` puis `ANALYZE` : table 91,63 → 17,35 Mo (index 3,38 Mo) ; **base 343,96 → 269,69 Mo (−74,27 Mo, 53,9 % de 500 Mo)**.
+
 ## Requête de suivi (à relancer demain pour voir l'après)
 
 ```sql
