@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RedZone Action → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive de la page ouverte (RedZone Action) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers redzoneaction.org.
 // @match        *://redzoneaction.org/*
 // @match        *://*.redzoneaction.org/*

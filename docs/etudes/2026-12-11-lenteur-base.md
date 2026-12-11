@@ -131,6 +131,15 @@ Vérifié après application : jobs 1 et 2 actifs, commandes à 15 min ; `core.r
 
 Non coupés : basketvibe dom `match`, `friendly`, `cup` (lus par `gold.bv_captures_manquantes`) ; hockeynation `club_lineups`, `club_overview` (sans lecteur, mais 0,001 Mo/jour chacun : pas parmi les plus lourds) ; autres page_types basketvibe dom (absence de lecteur non prouvée). Aucune capture api touchée.
 
+2.3 Mise à jour automatique : `pipelines/build_userscripts.py` ajoute `@updateURL` et `@downloadURL` (lien raw de `main`) à chaque script généré ; `userscripts/empreintes.json` garde version et empreinte de chaque script, et le build refuse un script changé sans `@version` plus haute. Les 22 scripts passent à la version mineure suivante (basketvibe 1.2.0, sixzeroleague 1.1.0, les autres 1.1.0). `@name` et `@namespace` inchangés.
+À réinstaller UNE dernière fois à la main (scripts déjà installés, sans lien de mise à jour) :
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/basketvibe.user.js
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/hockeynation.user.js
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/derbymanager.user.js
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/hardwood.user.js
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/sixzeroleague.user.js
+- https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/teamsoccer.user.js
+
 ## Requête de suivi (à relancer demain pour voir l'après)
 
 ```sql

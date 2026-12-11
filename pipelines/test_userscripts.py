@@ -49,6 +49,16 @@ def main() -> int:
         manque = [g for g in GRANTS if f"// @grant        {g}" not in t]
         controle(f"{jeu} : en-tête", "@require" not in t and not manque and "__VERSION__" not in t and "__TEST_EXPORT__" in t,
                  f"@grant manquants {manque}" if manque else f"sans @require, {len(t.splitlines())} lignes")
+        # 11/12 : mise à jour automatique depuis le lien raw du dépôt ; @namespace inchangé (configuration Supabase par script)
+        raw = build.RAW.format(jeu=jeu)
+        controle(f"{jeu} : mise à jour automatique", f"// @updateURL    {raw}\n" in t and f"// @downloadURL  {raw}\n" in t
+                 and "// @namespace    assistant-jeux\n" in t and t.index("@downloadURL") < t.index("// ==/UserScript=="), raw)
+    # 11/12 : garde de version (un script changé sans @version plus haute est refusé par le build)
+    connues = {"x": {"version": "1.1.0", "sha256": "a"}}
+    controle("garde de version", build.versions_a_monter(connues, {"x": ("1.1.0", "b")}) != []
+             and build.versions_a_monter(connues, {"x": ("1.2.0", "b")}) == [] and build.versions_a_monter(connues, {"x": ("1.1.0", "a")}) == []
+             and build.versions_a_monter(connues, {"y": ("1.0.0", "c")}) == [] and build.versions_a_monter(connues, {"x": ("1.0.9", "b")}) != [],
+             "même version et contenu changé : refus ; version plus haute, contenu identique ou nouveau jeu : accepté")
 
     # 2. page_type avant / après
     r = lancer("node", "userscripts/test/comparer_pagetypes.js")

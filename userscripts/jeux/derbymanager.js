@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Derby Manager → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Derby Manager (derbymanager.com) : chaque page que tu ouvres est copiée (texte, tableaux, réglages, HTML, réponses JSON) dans une file gardée entre les pages, marquée du club (Queen of the South 547 / Marmandes 307), et envoyée automatiquement dans bronze.raw_pages. Aucune requête supplémentaire vers le site du jeu.
 // @match        *://derbymanager.com/*
 // @match        *://*.derbymanager.com/*

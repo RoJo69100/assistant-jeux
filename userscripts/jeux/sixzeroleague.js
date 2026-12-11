@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SixZero League → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.1
+// @version      1.1.0
 // @description  Capture passive des données chargées par la page ouverte et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers sixzeroleague.com.
 // @match        https://sixzeroleague.com/*
 // @match        https://www.sixzeroleague.com/*

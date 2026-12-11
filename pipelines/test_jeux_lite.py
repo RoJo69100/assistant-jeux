@@ -2,6 +2,7 @@
 
 Lancer : python -I pipelines/test_jeux_lite.py   (code 1 si un cas se trompe ; aucune requête en base)
 """
+import re
 import sys
 from pathlib import Path
 
@@ -76,7 +77,7 @@ def cas_userscripts(reg):
         ok = src.is_file() and gen.is_file()
         texte = gen.read_text(encoding="utf-8") if ok else ""
         matchs = all(f"// @match        *://{d}/*" in texte and f"// @match        *://*.{d}/*" in texte for d in j["domaines"])
-        yield f"userscript {s} : fichier, @match, JEU.game", ok and matchs and f"game: '{s}'" in texte and "// @version      1.0.0" in texte
+        yield f"userscript {s} : fichier, @match, JEU.game", ok and matchs and f"game: '{s}'" in texte and bool(re.search(r"^// @version\s+\d+\.\d+\.\d+$", texte, re.M))  # 11/12 : version montée à chaque changement (build_userscripts)
     a_conf = [j["slug"] for j in reg["jeux"] if not jl.confirme(j)]
     yield "userscripts : aucun script pour un domaine a_confirmer", \
         not any((racine / "userscripts" / f"{s}.user.js").exists() for s in a_conf)

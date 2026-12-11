@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hockey Nation → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive des données chargées par la page ouverte et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers hockey-nation.com.
 // @match        https://hockey-nation.com/*
 // @match        https://www.hockey-nation.com/*

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rocking Soccer → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive de la page ouverte (Rocking Soccer) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers rockingsoccer.com.
 // @match        *://rockingsoccer.com/*
 // @match        *://*.rockingsoccer.com/*

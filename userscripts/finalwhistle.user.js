@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Final Whistle → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive de la page ouverte (Final Whistle) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers finalwhistle.org.
 // @match        *://finalwhistle.org/*
 // @match        *://*.finalwhistle.org/*
@@ -14,6 +14,8 @@
 // @grant        GM_listValues
 // @grant        GM_registerMenuCommand
 // @connect      supabase.co
+// @updateURL    https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/finalwhistle.user.js
+// @downloadURL  https://raw.githubusercontent.com/RoJo69100/assistant-jeux/main/userscripts/finalwhistle.user.js
 // ==/UserScript==
 // GÉNÉRÉ par pipelines/build_userscripts.py depuis userscripts/core.js et userscripts/jeux/finalwhistle.js : ne pas modifier ce fichier.
 
@@ -67,7 +69,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.0.0';
+const CLIENT = GAME + '.user.js@1.1.0';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture

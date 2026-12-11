@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         From the Pavilion → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive de la page ouverte (From the Pavilion) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers fromthepavilion.org.
 // @match        *://fromthepavilion.org/*
 // @match        *://*.fromthepavilion.org/*

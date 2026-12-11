@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hardwood → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Hardwood (onlinecollegebasketball.org) : chaque page que tu ouvres est copiée (texte, tableaux, réglages, HTML) dans une file gardée entre les pages et envoyée automatiquement dans bronze.raw_pages. Aucune requête supplémentaire vers le site du jeu.
 // @match        *://onlinecollegebasketball.org/*
 // @match        *://*.onlinecollegebasketball.org/*

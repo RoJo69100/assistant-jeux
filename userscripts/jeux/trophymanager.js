@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrophyManager → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.1.0
 // @description  Capture passive de la page ouverte (TrophyManager) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers trophymanager.com.
 // @match        *://trophymanager.com/*
 // @match        *://*.trophymanager.com/*
