@@ -3336,3 +3336,13 @@ conseils:
   verdict: null
   detail: []
   source: fiche_amical
+- id: C-197
+  date: '2026-12-11'
+  match: null
+  reglage: 'Académie 10/12 : ignorer Kevin Laurent (PG, Decent, clés ≤ 50) ; investissement 100 000 maintenu'
+  critere: à écrire
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: agent academie
+  motif_critere: ignorer = absence de nouveau junior dans gold.bv_roster_now ; jauge silver.bv_academy_weekly à suivre vers 90 %
