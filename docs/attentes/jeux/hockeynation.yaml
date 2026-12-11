@@ -47,6 +47,10 @@ sources:
   connaissance: outputs/hockeynation/veille/connaissance.md   # à faire : veille intégrale
   contexte_utilisateur: data/contexte/HN_contexte.txt
 
+# 11/12 : jours d'historique Discord gardés en base (purge du 11/12, accord écrit de l'utilisateur) ; pipelines/import_discord.py
+# n'envoie aucun message plus ancien (même règle que la purge) ; les messages purgés ne sont plus que dans la sauvegarde du bronze.
+discord_garder_jours: 35
+
 exports_texte:
   - { type: discord, canal: "export manuel", frequence: hebdomadaire, destination: bronze.discord_messages, declenche: [veille] }
 

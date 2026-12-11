@@ -2,7 +2,9 @@
 
 Usage : python pipelines/import_discord.py basketvibe [--tz Europe/Paris] [--dry-run]
 
-Lit tous les .txt de data/discord/<jeu>/. Réimporter un fichier est sans effet :
+Lit tous les .txt de data/discord/<jeu>/. 11/12 : seuls partent les messages postés depuis --depuis AAAA-MM-JJ, sinon depuis
+maintenant − discord_garder_jours (docs/attentes/jeux/<jeu>.yaml ; clé absente = tout) : une purge n'est jamais défaite.
+Réimporter un fichier est sans effet :
 la base ignore les messages déjà présents (même salon, auteur, minute et texte).
 """
 
@@ -13,7 +15,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -150,12 +152,56 @@ def send(items: list[dict]) -> int:
         sys.exit(f"Erreur Supabase {e.code} : {e.read().decode(errors='replace')}")
 
 
+def garder_jours(game: str) -> int | None:
+    """11/12 : `discord_garder_jours` de docs/attentes/jeux/<jeu>.yaml (jours d'historique gardés en base) ; absent = tout garder.
+    hockeynation : 35 (messages plus anciens purgés le 11/12, conservés dans la sauvegarde du bronze)."""
+    import yaml  # noqa: PLC0415
+    f = ROOT / "docs" / "attentes" / "jeux" / f"{game.lower()}.yaml"
+    if not f.is_file():
+        return None
+    n = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("discord_garder_jours")
+    return int(n) if n is not None else None
+
+
+def date_limite(game: str, depuis: str | None, maintenant: datetime, tz: ZoneInfo | None = None) -> datetime | None:
+    """Premier instant importé : --depuis AAAA-MM-JJ (00:00, fuseau de l'export) s'il est donné, sinon maintenant − garder_jours
+    (même règle que la purge : un message purgé n'est jamais renvoyé), sinon None (tout importer)."""
+    if depuis:
+        return datetime.fromisoformat(depuis).replace(tzinfo=tz or maintenant.tzinfo)
+    n = garder_jours(game)
+    return maintenant - timedelta(days=n) if n is not None else None
+
+
+def importer(game: str, files: list, tz: ZoneInfo, limite: datetime | None, dry_run: bool, envoyer=None) -> None:
+    """Lit les fichiers et envoie les messages postés à partir de `limite` (tous si None). `envoyer(lot)` : par défaut send."""
+    carry = None
+    for f in files:
+        items = parse(f, game, tz, carry)
+        if items:
+            carry = items[-1]["channel"]
+        lus = len(items)
+        if limite is not None:
+            items = [i for i in items if datetime.fromisoformat(i["posted_at"]) >= limite]
+        channels = {i["channel"] for i in items}
+        ecartes = f", {lus - len(items)} avant le {limite:%d/%m/%Y %H:%M} écartés" if limite is not None else ""
+        if dry_run:
+            print(f"{f.name} : {len(items)} messages, {len(channels)} salons{ecartes} (non envoyé)")
+            continue
+        if envoyer is None:
+            inserted = sum(send(items[i:i + BATCH]) for i in range(0, len(items), BATCH))
+            print(f"{f.name} : {lus} messages lus{ecartes}, {inserted} nouveaux en bronze, {len(channels)} salons")
+        else:
+            for i in range(0, len(items), BATCH):
+                envoyer(items[i:i + BATCH])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game")
     ap.add_argument("--tz", default="Europe/Paris", help="fuseau horaire du PC qui a fait l'export")
     ap.add_argument("--dry-run", action="store_true", help="analyser sans envoyer")
     ap.add_argument("--only", help="ne traiter que ce fichier du dossier (nom exact)")
+    ap.add_argument("--depuis", help="AAAA-MM-JJ : n'importer que les messages postés depuis ce jour (sinon discord_garder_jours du yaml du jeu)")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # console Windows en cp1252
 
@@ -168,17 +214,7 @@ def main():
         sys.exit(f"Aucun fichier .txt dans {folder}")
 
     tz = ZoneInfo(args.tz)
-    carry = None
-    for f in files:
-        items = parse(f, args.game, tz, carry)
-        if items:
-            carry = items[-1]["channel"]
-        channels = {i["channel"] for i in items}
-        if args.dry_run:
-            print(f"{f.name} : {len(items)} messages, {len(channels)} salons (non envoyé)")
-            continue
-        inserted = sum(send(items[i:i + BATCH]) for i in range(0, len(items), BATCH))
-        print(f"{f.name} : {len(items)} messages lus, {inserted} nouveaux en bronze, {len(channels)} salons")
+    importer(args.game, files, tz, date_limite(args.game, args.depuis, datetime.now(tz), tz), args.dry_run)
 
 
 if __name__ == "__main__":
