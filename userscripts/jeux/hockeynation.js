@@ -31,7 +31,10 @@ const JEU = {
   secretKeys: /^(access_?token|refresh_?token|provider_?token|provider_?refresh_?token|id_?token|token|jwt|password|api_?key|secret|client_?secret|e-?mail|owner_?username)$/i,
   skipUrl: /\/auth\/v1\/|\/auth\/(refresh|token|login|logout|signin|signup)\b|\/_next\/|\/__nextjs|analytics|sentry|posthog|vercel-insights|google/i,
   // Données = réponses JSON ; le HTML n'est gardé que pour le wiki, l'aide, les prix et l'historique des versions.
-  dom: { auto: true, tables: 'rows', html: /wiki|help|rules|faq|guide|version-history|awards/i },
+  // 11/12 : plus de copie automatique de la page d'un match (/game/<id>) : aucun lecteur en base (silver.hn_api ne lit que les
+  // captures api, aucune ligne hockeynation « dom: » dans core.page_reader) ; 355 copies, 0,65 Mo sur 30 jours
+  // (docs/etudes/2026-12-11-lenteur-base.md, 0.6). Les réponses api du match restent capturées ; le bouton copie toujours la page.
+  dom: { auto: /^(?!\/game\/[^/]+\/?$)/, tables: 'rows', html: /wiki|help|rules|faq|guide|version-history|awards/i },
   // Routes du site encore inconnues : type générique tiré du chemin (identifiants remplacés par « id »).
   pageType(href, origin) {
     const u = new URL(href, origin);

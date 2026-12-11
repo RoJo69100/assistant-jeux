@@ -119,6 +119,18 @@ H1a prouvée, H1b réfutée : le filtre se fait par jeu (les 16 jeux lite ne dé
 Inventaire des copies (règle N51) : `core.rafraichir_vues` (041), `core.rafraichir_bloque` (034, inchangée), `core.rafraichir_si_demande` (inchangée, force), `public.rafraichir_avant_aujourdhui` (019/020, inchangée : « à jour » si `last_page_id` = max(id), que 041 fait avancer pour les pages hors des vues), commandes des jobs (041, 15 min), `passage_quotidien.py` (`CRENEAUX_BLOQUES`, `COUPURE_MIN` 15, `DUREE_ALERTE_MIN` 10, `PEREMPTION_H` 3, nouveau `INTERVALLE_AUTO_MIN` 60), `pipelines/rafraichir_avant_aujourdhui.py` (attente 330 s par défaut, écrite pour « ~3 min » : **plus courte qu'un rafraîchissement actuel de ≈ 9 min**, non changée ici ; `conseils_basketvibe.py` passe déjà 720 s). Contrôle unique : `pipelines/test_sql_rafraichir.py` (`cas_coherence`).
 Vérifié après application : jobs 1 et 2 actifs, commandes à 15 min ; `core.rafraichir_vues(false)` → « (aucune page nouvelle) » ; essai annulé (`debut_a` à −20 min, une page nouvelle) → « (bloqué : dernier rafraîchissement lancé à 14:41, automatique au plus une fois par heure : pas avant 15:41) ».
 
+## Phase 2 : userscripts
+
+2.1 Réessais (H2) : `userscripts/core.js` — sur 5xx, 408, 429, délai dépassé ou coupure réseau, le paquet suivant est coupé en deux (captures et caractères) et l'attente suit 30 s, 60 s, 120 s, 300 s avec une gigue de −20 % ; bail de 90 s dans le stockage GM (`bail`), renouvelé à chaque paquet, rendu à la fin : un seul onglet du jeu envoie à la fois. Inchangés : file persistante, retrait après 2xx seulement, collecte passive. Scénarios 13-16 de `userscripts/test/scenarios.js`. `ingest_raw_pages` inchangée (0.5 : aucun échec d'ingestion par délai).
+
+2.2 Captures DOM (H3) :
+
+| Coupure | Preuve de l'absence de lecteur | Mo/jour économisés |
+|---|---|---|
+| hockeynation, copie automatique de `/game/<id>` (page_type `game_id`, source dom) | `silver.hn_api` filtre `source = 'api'` ; aucune ligne hockeynation `dom:` dans `core.page_reader` ; aucune vue silver/gold/core ne lit `game = 'hockeynation'` avec `source = 'dom'` ; aucun `pipelines/*.py` ne lit de capture dom hockeynation | 0,022 (0,648 Mo / 30 j) |
+
+Non coupés : basketvibe dom `match`, `friendly`, `cup` (lus par `gold.bv_captures_manquantes`) ; hockeynation `club_lineups`, `club_overview` (sans lecteur, mais 0,001 Mo/jour chacun : pas parmi les plus lourds) ; autres page_types basketvibe dom (absence de lecteur non prouvée). Aucune capture api touchée.
+
 ## Requête de suivi (à relancer demain pour voir l'après)
 
 ```sql

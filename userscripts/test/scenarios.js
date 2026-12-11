@@ -194,6 +194,18 @@ async function main() {
       `${envoyees.length} envoyées (${new Set(envoyees).size} distinctes), bail ${store.get('bail') === undefined ? 'rendu' : 'gardé'}`);
   }
 
+  // 17. Hockey Nation (11/12) : pas de copie automatique de la page d'un match ; les autres pages et le bouton restent copiés
+  {
+    const copies = async (adresse, force) => {
+      const e = creerEnv({ jeu: 'hockeynation', url: adresse, respond: () => ({ status: 500, text: 'x' }) });
+      e.core.autoSnapshot(force);
+      return e.core.listKeys().length;
+    };
+    const match = 'https://hockey-nation.com/game/0b6c3f1e-2a4d-4c5e-9f00-123456789abc';
+    const r = [await copies(match, false), await copies(match, true), await copies('https://hockey-nation.com/game-center', false), await copies('https://hockey-nation.com/club/roster', false)];
+    controle('hockeynation : page de match non copiée automatiquement', r.join() === '0,1,1,1', `match auto ${r[0]}, match bouton ${r[1]}, game-center ${r[2]}, roster ${r[3]}`);
+  }
+
   for (const s of sorties) console.log(JSON.stringify(s));
 }
 
