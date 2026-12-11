@@ -137,6 +137,63 @@ async function main() {
     controle('capture refusée 5 fois : écartée et comptée', e.core.listKeys().length === 0 && e.store.get('rejected') === 1, `${e.core.listKeys().length} en attente, rejetées ${e.store.get('rejected')}`);
   }
 
+  // 13. erreur 500 (11/12) : le paquet suivant est coupé en deux, attente avec gigue, rien de perdu
+  {
+    let n = 0;
+    const e = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store: new Map([['auto', false]]), respond: () => (++n === 1 ? { status: 500, text: 'panne' } : { status: 200, text: '1' }) });
+    e.core.options.autoCount = 1000;
+    for (let i = 0; i < 10; i++) api(e, i);
+    await e.core.flush('test'); await e.settle();
+    const garde = e.core.listKeys().length;
+    await e.advance(31000);
+    const tailles = e.calls.map((c) => JSON.parse(c.data).p_items.length);
+    controle('500 : paquet réduit au nouvel essai', tailles[0] === 10 && tailles[1] === 5 && garde === 10 && e.core.listKeys().length === 0, `paquets ${tailles.join(', ')}, ${garde} gardées après l'échec`);
+  }
+
+  // 14. délai dépassé et coupure réseau (11/12) : file conservée, paquet réduit
+  for (const panne of [{ delai: true }, { erreur: true }]) {
+    const e = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store: new Map([['auto', false]]), respond: () => panne });
+    e.core.options.autoCount = 1000;
+    for (let i = 0; i < 6; i++) api(e, i);
+    await e.core.flush('test'); await e.settle();
+    const apres = e.core.listKeys().length;
+    await e.advance(31000);
+    const tailles = e.calls.map((c) => JSON.parse(c.data).p_items.length);
+    controle(`${panne.delai ? 'délai dépassé' : 'coupure réseau'} : file conservée, paquet réduit`, apres === 6 && e.core.listKeys().length === 6 && tailles[0] === 6 && tailles[1] === 3, `${apres} gardées, paquets ${tailles.join(', ')}`);
+  }
+
+  // 15. bail inter-onglets (11/12) : un seul onglet envoie à la fois ; l'autre attend la fin du bail (90 s)
+  {
+    const store = new Map([['auto', false]]);
+    const a = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store, respond: () => ({ attente: true }) });
+    const b = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store, respond: () => ({ status: 200, text: '1' }) });
+    a.core.options.autoCount = 1000; b.core.options.autoCount = 1000;
+    for (let i = 0; i < 4; i++) api(a, i);
+    a.core.flush('test'); await a.settle();
+    const rb = await b.core.flush('test'); await b.settle();
+    const pendant = b.calls.length;
+    await b.advance(80000);
+    const a80 = b.calls.length;
+    await b.advance(15000);
+    controle('bail : le second onglet n\'envoie pas pendant le bail', a.calls.length === 1 && pendant === 0 && rb.bail === true && a80 === 0, `onglet A ${a.calls.length} appel, onglet B ${pendant} pendant le bail, ${a80} à 80 s`);
+    controle('bail : expiré (90 s), le second onglet reprend la file', b.calls.length >= 1 && b.core.listKeys().length === 0, `onglet B ${b.calls.length} appel(s) après 95 s, ${b.core.listKeys().length} restantes`);
+  }
+
+  // 16. deux onglets qui envoient en même temps (11/12) : aucune capture envoyée deux fois
+  {
+    const store = new Map([['auto', false]]);
+    const a = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store });
+    const b = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store });
+    a.core.options.autoCount = 1000; b.core.options.autoCount = 1000;
+    a.core.options.chunkItems = 2; b.core.options.chunkItems = 2;
+    for (let i = 0; i < 6; i++) api(i % 2 ? a : b, i);
+    await Promise.all([a.core.flush('test'), b.core.flush('test')]); await a.settle();
+    await b.advance(100000); await a.advance(100000);
+    const envoyees = [...a.calls, ...b.calls].flatMap((c) => JSON.parse(c.data).p_items.map((x) => x.payload.body.i));
+    controle('deux onglets : aucune capture envoyée deux fois', envoyees.length === 6 && new Set(envoyees).size === 6 && store.get('bail') === undefined && a.core.listKeys().length === 0,
+      `${envoyees.length} envoyées (${new Set(envoyees).size} distinctes), bail ${store.get('bail') === undefined ? 'rendu' : 'gardé'}`);
+  }
+
   for (const s of sorties) console.log(JSON.stringify(s));
 }
 

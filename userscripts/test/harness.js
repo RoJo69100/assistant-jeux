@@ -46,7 +46,14 @@ function creerEnv(opts) {
   const windowFaux = { top: null, self: null };
   windowFaux.top = windowFaux; windowFaux.self = windowFaux;
 
+  // 11/12 : horloge factice aussi pour Date (bail inter-onglets du noyau) ; départ commun à tous les environnements
+  const DEBUT = Date.UTC(2026, 11, 11, 12, 0, 0);
+  class FauxDate extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(DEBUT + now); }
+    static now() { return DEBUT + now; }
+  }
   const sandbox = {
+    Date: FauxDate,
     unsafeWindow, window: windowFaux, document, location, URL, console, prompt: () => null, alert() {},
     MutationObserver: class { observe() {} },
     setTimeout: (fn, ms) => { const id = nextId++; timers.push({ id, at: now + (ms || 0), fn }); return id; },
@@ -59,8 +66,9 @@ function creerEnv(opts) {
     GM_xmlhttpRequest: (d) => {
       calls.push(d);
       const r = (opts.respond || (() => ({ status: 200, text: '1' })))(d);
-      Promise.resolve().then(() => {
-        if (r.erreur) d.onerror(); else d.onload({ status: r.status, responseText: r.text });
+      Promise.resolve().then(() => {   // 11/12 : r.delai → délai dépassé ; r.attente → aucune réponse (appel en cours)
+        if (r.attente) return;
+        if (r.erreur) d.onerror(); else if (r.delai) d.ontimeout(); else d.onload({ status: r.status, responseText: r.text });
       });
     },
     __TEST_EXPORT__: {},

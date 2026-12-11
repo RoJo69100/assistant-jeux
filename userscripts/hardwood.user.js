@@ -54,6 +54,8 @@ const JEU = {
 //
 // File persistante : une clé GM_setValue par capture (« cap:<date><n><hasard>:<taille> »). Une capture n'est
 // supprimée qu'après la réponse 2xx de ingest_raw_pages ; tout échec la laisse en place et déclenche un nouvel essai.
+// 11/12 : sur panne passagère (5xx, délai, réseau) le paquet suivant est coupé en deux et l'attente croît (30 s → 5 min, gigue) ;
+// un bail de 90 s dans le stockage GM fait qu'un seul onglet du jeu envoie à la fois.
 // Les renvois sont sans risque : ingest_raw_pages ignore les doublons (on conflict do nothing).
 
 if (window.top !== window.self) return;   // pas dans les iframes
@@ -372,10 +374,31 @@ let again = false;
 let lastError = null;
 let fails = 0;
 let chunkLimit = O.chunkItems;
+let charLimit = O.chunkChars;
 let retryTimer = 0;
 const rejects = {};
 
 const isAuthError = (e) => e.status === 401 || e.status === 403 || /jeton|28000/i.test(e.message || '');
+// 11/12 : panne passagère (5xx, 408, 429, délai dépassé, coupure réseau) : paquet coupé en deux et attente, jamais d'écart de capture
+const isTransient = (e) => !e.status || e.status >= 500 || e.status === 408 || e.status === 429;
+const jitter = (ms) => Math.round(ms * (0.8 + 0.2 * Math.random()));   // gigue vers le bas : jamais plus que retryMs
+
+// Bail inter-onglets (11/12) : un seul onglet du jeu envoie à la fois (stockage GM commun aux onglets du même script).
+// Au mieux : deux onglets peuvent se croiser à l'écriture ; les renvois restent sans risque (doublons ignorés par la RPC).
+const TAB = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const LEASE_MS = 90000;
+function takeLease() {   // null si le bail est pris par cet onglet ; sinon le bail de l'autre onglet
+  const b = GM_getValue('bail', null);
+  if (b && b.id !== TAB && b.until > Date.now()) return b;
+  GM_setValue('bail', { id: TAB, until: Date.now() + LEASE_MS });
+  const c = GM_getValue('bail', null);
+  return c && c.id === TAB ? null : c;
+}
+const renewLease = () => GM_setValue('bail', { id: TAB, until: Date.now() + LEASE_MS });
+function releaseLease() {
+  const b = GM_getValue('bail', null);
+  if (b && b.id === TAB) GM_deleteValue('bail');
+}
 
 function nextChunk(keys) {
   const out = [];
@@ -384,7 +407,7 @@ function nextChunk(keys) {
     if (out.length >= chunkLimit) break;
     const raw = GM_getValue(k, null);
     if (typeof raw !== 'string') { GM_deleteValue(k); continue; }
-    if (out.length && chars + raw.length > O.chunkChars) break;
+    if (out.length && chars + raw.length > charLimit) break;
     out.push({ key: k, raw });
     chars += raw.length;
   }
@@ -400,6 +423,13 @@ async function flush(reason) {
     refresh();
     return { sent: 0, inserted: 0, error: lastError };
   }
+  if (!listKeys().length) return { sent: 0, inserted: 0, error: null };
+  const other = takeLease();
+  if (other) {   // un autre onglet envoie : nouvel essai à la fin de son bail (la file est commune)
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => flush('bail libéré'), Math.max(1000, other.until - Date.now()) + jitter(5000));
+    return { sent: 0, inserted: 0, error: null, busy: true, bail: true };
+  }
   busy = true;
   clearTimeout(retryTimer);
   let sent = 0;
@@ -412,10 +442,15 @@ async function flush(reason) {
       try {
         inserted += await post(body);
       } catch (e) {
-        const refus = e.status >= 400 && e.status < 500 && !isAuthError(e);
+        const transient = isTransient(e);
+        const refus = !transient && e.status >= 400 && e.status < 500 && !isAuthError(e);
         if (refus && chunk.length > 1) {   // paquet refusé (trop gros, une capture invalide…) : coupé en deux, réessayé tout de suite
           chunkLimit = Math.max(1, Math.floor(chunk.length / 2));
           continue;
+        }
+        if (transient) {   // 11/12 : base lente ou réseau coupé : le paquet suivant est deux fois plus petit, après attente
+          chunkLimit = Math.max(1, Math.floor(chunk.length / 2));
+          charLimit = Math.max(1, Math.floor(Math.min(charLimit, chunk.reduce((t, x) => t + x.raw.length, 0)) / 2));
         }
         lastError = e.message;
         fails++;
@@ -424,20 +459,23 @@ async function flush(reason) {
           rejects[k] = (rejects[k] || 0) + 1;
           if (rejects[k] >= 5) { GM_deleteValue(k); GM_setValue('rejected', num('rejected') + 1); }
         }
-        const wait = O.retryMs[Math.min(fails - 1, O.retryMs.length - 1)];
+        const wait = jitter(O.retryMs[Math.min(fails - 1, O.retryMs.length - 1)]);
         retryTimer = setTimeout(() => flush('nouvel essai'), wait);
         return { sent, inserted, error: lastError };
       }
       for (const x of chunk) GM_deleteValue(x.key);
+      renewLease();
       sent += chunk.length;
       lastError = null;
       fails = 0;
       GM_setValue('lastSend', new Date().toISOString());
     }
     chunkLimit = O.chunkItems;   // file vidée : taille de paquet normale au prochain envoi
+    charLimit = O.chunkChars;
     return { sent, inserted, error: null };
   } finally {
     busy = false;
+    releaseLease();
     refresh();
     if (again) { again = false; setTimeout(() => flush('suite'), 0); }
   }
@@ -448,6 +486,7 @@ async function exportNow() {
   const r = await flush('manuel');
   const holes = JEU.pagedStatus ? JEU.pagedStatus().filter((s) => s.missing.length).length > 0 : false;
   if (r.error) toast(`Échec : ${r.error} (${listKeys().length} en attente, nouvel essai automatique)`, true);
+  else if (r.bail) toast(`Envoi en cours dans un autre onglet (${listKeys().length} en attente) : nouvel essai ici dans 90 s au plus`);
   else {
     const st = JEU.pagedStatus ? JEU.pagedStatus() : [];
     toast(`Exporté : ${r.sent} captures (${r.inserted} nouvelles)` + (st.length ? ' — ' + st.map((s) => s.text).join(' ; ') : ''), holes);
