@@ -1,0 +1,125 @@
+# Lenteur et plantage de la base — 11/12/2026
+
+Demande de l'utilisateur (11/12) : « je navigue sur Hockey Nation et boum la base plante ». Projet Supabase `smkariminvfityondmmc`, plan Free (500 Mo).
+Mesures de la phase 0 : 11/12 entre 14:52 et 15:20 (heure de Paris), connecteur Supabase, une requête à la fois, `pg_sleep(2)` entre deux mesures, plafond 55 s.
+**Seule écriture de la phase 0 : job `rafraichir-vues` (jobid 1) désactivé le 11/12 à 14:53:16 (Paris)**, condition d'urgence remplie (voir 0.2-0.3).
+
+## Verdicts
+
+| Hypothèse | Requête | Chiffre | Verdict |
+|---|---|---|---|
+| H1a : toute page nouvelle, quel que soit le jeu, lance un rafraîchissement complet | `cron.job_run_details` (jobs 1, 2, > 60 s) × pages `raw_pages.inserted_at` entre deux lancements | 52 lancements de plus de 60 s en 72 h (50 de 486 à 904 s, 2 échecs de démarrage de 63 et 84 s) ; 25 lancés après des pages **de Hockey Nation seules** (dont l'échec de 84 s) (ex. 09/12 10:00, 1 page HN → 534 s ; 11/12 13:00, 12 pages HN → 547 s) | **prouvée** |
+| H1b : Hockey Nation n'alimente pas ces vues | dépendances récursives des 8 vues matérialisées jusqu'à `bronze.raw_pages` | `silver.hn_api` (captures **api** de hockeynation) alimente `core.standing`, `core.player_daily`, `gold.match_objective`, `gold.daily_alerts`, `gold.bv_matchs_autres` | **réfutée** : HN alimente 5 vues sur 8 ; ses captures **dom** n'en alimentent aucune |
+| H1c : les lenteurs et plantages coïncident avec ces rafraîchissements | idem + journaux | 09/12 : 30 rafraîchissements, 271 min de calcul (45 % de 09:20-21:20) ; 10/12 10:40:23 « server restarted » à la fin d'un rafraîchissement de 623 s lancé à 10:30, puis 37 échecs (« job startup timeout », 2 coupures à 15 min) jusqu'à 13:55 | **coïncidence prouvée ; causalité non prouvée** (aucun journal de mémoire conservé : les journaux Free ne remontent qu'à ≈ 24 h) |
+| H2 : après 5xx / délai / coupure, les userscripts renvoient le même gros paquet depuis chaque onglet | lecture de `userscripts/core.js` (`flush`, `busy`) ; journaux edge 24 h | code : le paquet n'est divisé que sur 4xx (hors 401/403), `busy` est propre à l'onglet. Journaux : 24 appels `ingest_raw_pages`, **tous 200**, 896 Ko et 3,18 s au plus | **prouvée dans le code ; effet non observé** sur les 24 h de journaux disponibles (le 10/12 10:40 est hors de la fenêtre) |
+| H3 : des captures DOM n'ont aucun lecteur | `core.page_reader`, `pg_get_viewdef` des vues qui lisent `raw_pages`, grep `pipelines/` | hockeynation dom : aucun lecteur (`silver.hn_api` filtre `source = 'api'`, aucune ligne hockeynation `dom:` dans `core.page_reader`) ; 0,65 Mo sur 30 j pour `game_id`, < 0,04 Mo pour les autres | **prouvée pour hockeynation**, gain ≈ 0,025 Mo/jour |
+| H4a : la base approche de la limite (+5,4 Mo/jour) | `pg_database_size`, `gold.base_taille_jour` | 343,96 Mo (68,8 % de 500) ; 364,3 le 04/12 → 338,3 le 05/12 (remplacement de l'index Discord, `sql/bronze/007`, `008`) → 343,8 le 11/12 : **+0,9 Mo/jour** sur 6 jours | **réfutée** au rythme actuel (≈ 173 jours de marge) |
+| H4b : l'historique Discord HN n'est lu par aucune vue au-delà de 30 jours | lecteurs de `bronze.discord_messages` (pg_depend + définitions) | `silver.hn_trade_chat` : `game = 'hockeynation'`, `#trade`, 30 jours ; `silver.bv_discord_messages` : `basketvibe` seul ; `gold.base_taille` : comptes. 155 938 messages HN de plus de 35 jours, 54,2 Mo de lignes | **prouvée** |
+
+## 0.1 Taille
+
+`pg_database_size` = **343,96 Mo** (68,8 % de 500 Mo). Relevé quotidien `gold.base_taille_jour` : 01/12 346,5 · 02/12 357,2 · 03/12 361,0 · 04/12 364,3 · 05/12 338,3 · 06-09/12 338,4 · 10/12 342,4 · 11/12 343,8.
+
+| Relation | Total Mo | Table | Index | TOAST |
+|---|---|---|---|---|
+| bronze.raw_pages | 183,92 | 14,88 | 9,10 | 159,91 |
+| bronze.discord_messages | 91,63 | 69,73 | 21,82 | 0,02 |
+| public.dugout_matches | 24,35 | 23,59 | 0,72 | 0,01 |
+| core.page_meta | 7,21 | 6,24 | 0,68 | 0,26 |
+| kb.claim | 5,72 | 3,06 | 2,60 | 0,02 |
+| pg_catalog.pg_rewrite | 3,84 | 0,23 | 0,07 | 3,51 |
+| pg_catalog.pg_attribute | 3,39 | 2,01 | 1,35 | 0,00 |
+| core.player_daily | 2,94 | 2,55 | 0,35 | 0,01 |
+
+Index de `discord_messages` : `discord_messages_cle_md5` 10,55 Mo, `discord_messages_game_time` 7,25, `discord_messages_pkey` 4,02 (l'index unique de 37,7 Mo du 04/12 n'existe plus).
+
+## 0.2 Jobs et rafraîchissements (72 h, heure de Paris)
+
+`cron.job` : 1 `rafraichir-vues` `*/10 * * * *` (`set statement_timeout = '15min'; select * from core.rafraichir_vues(false)`) ; 2 `rafraichir-demande` `* * * * *` (`… core.rafraichir_si_demande()`) ; 3 `purge-cron` 03:17 ; 9 `releve-taille-base` 02:07.
+`core.rafraichi_etat` : last_page_id 103190, debut_a 11/12 13:20:00, rafraichi_a 13:28:52, durée 532,5 s, demande_a 09/12 18:37.
+
+| Jour | Lancements > 60 s | Durée moyenne | Minutes de calcul | Échecs (tous) |
+|---|---|---|---|---|
+| 09/12 | 30 | 542 s | 271 | 0 |
+| 10/12 | 20 | 528 s | 176 | 37 |
+| 11/12 (jusqu'à 14:53) | 2 | 540 s | 18 | 0 |
+
+Le 10/12 compte dans ses 20 lancements deux « job startup timeout » de 63 et 84 s. Échecs du 10/12 : 10:40:23 « server restarted » ; 12:00 et 13:40 coupure à 15 min (« canceling statement due to statement timeout ») ; 34 « job startup timeout » entre 10:45 et 13:55. Les durées réussies (486-652 s) dépassent les 457 s du 03/12.
+
+## 0.3 Pages et rafraîchissements heure par heure (72 h)
+
+Jeux des pages insérées entre le lancement précédent et chaque lancement de plus de 60 s :
+
+| Lancement | Durée | Pages arrivées avant |
+|---|---|---|
+| 09/12 10:00 | 534 s | hockeynation 1 |
+| 09/12 10:10 | 563 s | hockeynation 1 |
+| 09/12 11:00 / 12:00 / 12:10 / 13:00 / 13:10 / 14:00 / 15:00 / 16:00 | 510-652 s | hockeynation 1 chacun |
+| 09/12 14:10 / 15:10 | 600 / 579 s | hockeynation 2 |
+| 09/12 21:10 | 542 s | hockeynation 2 |
+| 10/12 10:30 | 623 s | hockeynation 1 (fin à 10:40:23 = « server restarted ») |
+| 10/12 13:20 / 13:30 / 13:40 | 522 / 505 / 904 s (coupé) | hockeynation 1, 1, 2 |
+| 10/12 15:00 / 16:30 / 19:10 / 19:50 | 518-553 s | hockeynation 3, 1, 6, 2 |
+| 10/12 23:30 / 23:50 | 513 s | hockeynation 11, 2 |
+| 11/12 13:00 | 547 s | hockeynation 12 |
+| autres | 486-623 s | basketvibe seul ou les deux |
+
+Pages par heure (extrait) : 09/12 18h basketvibe 33, hockeynation 166 ; 09/12 13h-15h hockeynation 2-3 par heure et 2 rafraîchissements par heure (≈ 18 min de calcul par heure). Liste complète : requête de la section « Requête de suivi ».
+
+## 0.4 Charge d'ingestion (7 jours)
+
+| Jeu | Source | Lignes | Mo (payload) |
+|---|---|---|---|
+| basketvibe | api | 396 | 1,94 |
+| basketvibe | dom | 101 | 0,42 |
+| hockeynation | api | 269 | 1,44 |
+| hockeynation | dom | 122 | 0,20 |
+| total | | 888 | 4,00 |
+
+Premiers page_types : hockeynation api game_id 41 lignes 0,95 Mo · basketvibe api match 66 / 0,46 · friendly 60 / 0,40 · standings 89 / 0,32 · basketvibe dom match 25 / 0,16 · hockeynation dom game_id 37 / 0,07.
+Hockey Nation, 5 fenêtres de 10 min les plus chargées : 09/12 18:40 146 lignes 1,216 Mo (65 instants d'insertion distincts) · 09/12 09:00 81 / 0,161 · 09/12 20:20 54 / 0,074 · 09/12 18:30 20 / 0,028 · 10/12 09:50 15 / 0,047.
+Contenu volatil : sur 644 clés (jeu, page_type, source_url, jour), 92 recapturées dans la journée, toutes avec un `payload_sha256` différent (331 lignes, 1,05 Mo) ; aucune recapture identique.
+**Le volume d'ingestion est faible (≈ 0,57 Mo/jour) : ce n'est pas lui qui charge la base, c'est le recalcul complet qu'il déclenche.**
+
+## 0.5 Rôles et journaux
+
+`rolconfig` : anon `statement_timeout=3s` ; authenticated 8s ; authenticator `statement_timeout=8s`, `lock_timeout=8s` ; postgres : search_path seul. `public.ingest_raw_pages` : aucun `statement_timeout` propre (`export_bronze` : 25s).
+Journaux (fenêtre 10/12 15:00 → 11/12 14:00, les seuls conservés) : `ingest_raw_pages` 24 appels, 24 × 200 ; aucun « out of memory », « terminating » ni « restart » ; 21 « canceling statement due to statement timeout », **tous sur `/rest/v1/rpc/sql_ro`** (lectures de l'assistant, 10/12 16:04-16:05, 18:08-19:13, 11/12 10:41-10:44 Paris). Aucun échec d'ingestion par délai : `ingest_raw_pages` n'est pas modifiée.
+
+## 0.6 Lecteurs des captures DOM
+
+Lecteurs déclarés (`core.page_reader`, motif `dom:`) : basketvibe `personnel`, `roster_tiles` ; derbymanager `competitions_id`, `home`, `market`, `market_regions-tab`, `teams_id_*`, `transfers`, `players_id` ; hardwood `coach_results`, `depth_chart_id`, `development_id`, `game_id`, `game_tactics_id`, `player_id`, `recruiting_id`, `roster_id`, `statistics_id`, `team`, `team_id`, `schedule_id` ; teamsoccer `dashboard_match-viewer_id`. **hockeynation et sixzeroleague : aucun.**
+Vues qui lisent `source = 'dom'` : `gold.bv_captures_manquantes` (basketvibe match/friendly/cup), `gold.bv_exports_state`, `gold.exports_state` (titre), `silver.bv_personnel_weekly`, `silver.bv_player_salary_weekly`, `silver.dm_pages`, `silver.dm_team_src`, `silver.hw_coach_market`, `silver.hw_pages`. `silver.hn_api`, `sz_api`, `ts_api`, `bv_api` filtrent `source = 'api'`. Les vues de surveillance sans filtre (`couverture_*`, `sante_collecte`, `derniere_capture`, `exports_nouvelles_cles`, `base_taille`) comptent les captures, n'en lisent pas le contenu métier.
+
+| Jeu / page_type DOM (30 j) | Lignes | Mo | Mo/jour | Lecteur |
+|---|---|---|---|---|
+| basketvibe / match | 718 | 3,744 | 0,125 | `gold.bv_captures_manquantes` (box), `pipelines/aujourdhui.py` (1re capture) |
+| hockeynation / game_id | 355 | 0,648 | 0,022 | aucun lecteur prouvé |
+| basketvibe / friendly | 61 | 0,470 | 0,016 | `gold.bv_captures_manquantes` |
+| basketvibe / cup | 35 | 0,327 | 0,011 | `gold.bv_captures_manquantes` |
+| basketvibe / standings_schedule, standings, transfers, unknown… | ≤ 95 | ≤ 0,31 | ≤ 0,011 | non prouvé (aucune coupure) |
+| hockeynation / club_lineups | 23 | 0,037 | 0,001 | aucun lecteur prouvé |
+| hockeynation / club_overview | 24 | 0,033 | 0,001 | aucun lecteur prouvé |
+
+## 0.7 Sauvegarde (API publique GitHub)
+
+| Passage | Début (UTC) | Événement | Conclusion |
+|---|---|---|---|
+| 47856348573 | 07/12 15:37 | schedule | success |
+| 46863987869 | 02/12 10:52 | workflow_dispatch | success |
+| 46452776844 | 30/11 15:39 | schedule | failure |
+| 45198542982 | 23/11 14:50 | schedule | success |
+| 44305076551 | 18/11 12:33 | workflow_dispatch | success |
+
+Dernier passage réussi : **07/12/2026 15:37 UTC**. Dernière insertion de messages Discord hockeynation : 08/11 (`max(inserted_at)`), antérieure.
+
+## Requête de suivi (à relancer demain pour voir l'après)
+
+```sql
+select (start_time at time zone 'Europe/Paris')::date as jour,
+       count(*) filter (where end_time - start_time > interval '60 seconds') as rafraichissements,
+       round(avg(extract(epoch from end_time - start_time)) filter (where end_time - start_time > interval '60 seconds')) as duree_moy_s,
+       round(sum(extract(epoch from end_time - start_time)) filter (where end_time - start_time > interval '60 seconds') / 60) as minutes,
+       count(*) filter (where status = 'failed') as echecs
+from cron.job_run_details where jobid in (1, 2) and start_time > now() - interval '72 hours' group by 1 order by 1;
+```
