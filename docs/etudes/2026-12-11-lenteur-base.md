@@ -147,6 +147,24 @@ Limite fixée une fois : `posted_at < 2026-11-06 14:06:55+00` et `lower(game) = 
 Suppression par lots de 5 000, déclencheur d'immutabilité contourné par `set local session_replication_role = replica` (transaction seule, aucun `alter table`) : 11 lots d'une transaction chacun, puis le reste (100 938) en lots de 5 000 dans une seule transaction (chaque appel du connecteur demandait l'accord de l'utilisateur). Supprimées = visées (186 839 → 30 901). Après : `session_replication_role` = origin, `discord_messages_immutable` actif (O).
 `VACUUM FULL bronze.discord_messages` puis `ANALYZE` : table 91,63 → 17,35 Mo (index 3,38 Mo) ; **base 343,96 → 269,69 Mo (−74,27 Mo, 53,9 % de 500 Mo)**.
 
+## Rapport final
+
+| Hypothèse | Verdict | Chiffre |
+|---|---|---|
+| H1 | toute page déclenche un recalcul complet : prouvée ; HN n'alimente pas les vues : réfutée ; plantage causé : non prouvée | 52 lancements > 60 s en 72 h, ≈ 9 min chacun, 25 après des pages HN seules ; restart 10/12 10:40 en fin de rafraîchissement |
+| H2 | prouvée dans le code, non observée | 24/24 appels d'ingestion en 200 sur les 24 h de journaux |
+| H3 | prouvée pour hockeynation dom | 0,022 Mo/jour coupés (`/game/<id>`) |
+| H4 | limite proche : réfutée ; Discord HN non lu au-delà de 30 j : prouvée | +0,9 Mo/jour ; 155 938 messages purgés, −74,27 Mo |
+
+Avant (72 h) : 09/12 30 rafraîchissements, 542 s en moyenne, 271 min ; 10/12 20, 528 s, 176 min, 37 échecs ; 11/12 (jusqu'à 14:53) 2, 540 s. Après : au plus 1 automatique par heure, plus les demandes explicites des passages.
+
+Non fait et pourquoi :
+- purge de `bronze.raw_pages` : interdite ici, et silver n'a aucune copie en table (les séries hebdomadaires n'existent que là) ;
+- matérialisations n° 1, 6, 7… de l'étude du 03/12 : hors du périmètre de cet accord ; elles seules réduiraient les ≈ 9 min d'un rafraîchissement ;
+- `rafraichir_avant_aujourdhui.py` attend 330 s par défaut, moins qu'un rafraîchissement actuel (≈ 9 min) : non changé (hors périmètre C) ;
+- `silver.hn_trade_chat` filtre `game = 'hockeynation'` et ignore les 282 messages `HockeyNation` : non corrigé (hors périmètre) ;
+- décision Pro avant le 18/12 : à 269,7 Mo et +0,9 Mo/jour, la limite de 500 Mo n'est plus proche ; la lenteur vient du calcul, pas de la taille. Décision à l'utilisateur.
+
 ## Requête de suivi (à relancer demain pour voir l'après)
 
 ```sql
