@@ -617,6 +617,9 @@ def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
 # cron.job_run_details : une coupure se voit à une demande (demande_a) restée sans exécution réussie au-delà de la coupure + 1 min
 # de démarrage, hors créneaux bloqués du passage (core.rafraichir_bloque : 08:25-09:15, 18:15-19:05, Paris).
 COUPURE_MIN = 15
+# 11/12 (sql/core/041) : sans demande explicite, au plus un rafraîchissement par INTERVALLE_AUTO_MIN minutes (core.rafraichi_etat.debut_a),
+# et seulement pour une page d'un jeu de core.rafraichir_jeux() ; PEREMPTION_H × 60 doit rester ≥ intervalle + coupure (test_sql_rafraichir).
+INTERVALLE_AUTO_MIN = 60
 DUREE_ALERTE_MIN = 10
 CRENEAUX_BLOQUES = ((dt.time(8, 25), dt.time(9, 15)), (dt.time(18, 15), dt.time(19, 5)))
 SQL_RAFRAICHI = ("select debut_a, rafraichi_a, duree_ms, demande_a, now() as maintenant from core.rafraichi_etat where id = 1")

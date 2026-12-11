@@ -113,6 +113,12 @@ Vues qui lisent `source = 'dom'` : `gold.bv_captures_manquantes` (basketvibe mat
 
 Dernier passage réussi : **07/12/2026 15:37 UTC**. Dernière insertion de messages Discord hockeynation : 08/11 (`max(inserted_at)`), antérieure.
 
+## Phase 1 : rafraîchissement par jeu (`sql/core/041_rafraichir_par_jeu.sql`, appliquée le 11/12 vers 15:01)
+
+H1a prouvée, H1b réfutée : le filtre se fait par jeu (les 16 jeux lite ne déclenchent plus rien ; Hockey Nation, qui alimente 5 vues, déclenche encore) et le rafraîchissement automatique démarre au plus une fois par 60 min (`debut_a`). La migration refait la déduction des jeux sur la base et s'annule si elle diffère.
+Inventaire des copies (règle N51) : `core.rafraichir_vues` (041), `core.rafraichir_bloque` (034, inchangée), `core.rafraichir_si_demande` (inchangée, force), `public.rafraichir_avant_aujourdhui` (019/020, inchangée : « à jour » si `last_page_id` = max(id), que 041 fait avancer pour les pages hors des vues), commandes des jobs (041, 15 min), `passage_quotidien.py` (`CRENEAUX_BLOQUES`, `COUPURE_MIN` 15, `DUREE_ALERTE_MIN` 10, `PEREMPTION_H` 3, nouveau `INTERVALLE_AUTO_MIN` 60), `pipelines/rafraichir_avant_aujourdhui.py` (attente 330 s par défaut, écrite pour « ~3 min » : **plus courte qu'un rafraîchissement actuel de ≈ 9 min**, non changée ici ; `conseils_basketvibe.py` passe déjà 720 s). Contrôle unique : `pipelines/test_sql_rafraichir.py` (`cas_coherence`).
+Vérifié après application : jobs 1 et 2 actifs, commandes à 15 min ; `core.rafraichir_vues(false)` → « (aucune page nouvelle) » ; essai annulé (`debut_a` à −20 min, une page nouvelle) → « (bloqué : dernier rafraîchissement lancé à 14:41, automatique au plus une fois par heure : pas avant 15:41) ».
+
 ## Requête de suivi (à relancer demain pour voir l'après)
 
 ```sql
