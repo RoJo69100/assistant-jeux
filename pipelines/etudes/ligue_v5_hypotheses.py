@@ -351,6 +351,7 @@ def h1(d, nb, graine):
         print(f"\nAutres équipes qui défendent : {len(autres)} joueurs-matchs, {autres.fixture_id.nunique()} matchs, "
               f"{autres.adv_id.nunique()} équipes ; écart-type de Δpart = {autres.d_part.std():.2f} (Normal chez nous : "
               f"{neg.d_part.std():.2f})")
+        _h1_symetrie(rng, nb, autres, neg, cls, pos)
         if best is None or npos_m < 8:
             print(f"Calibration : {npos_m} matchs avec Intense/Lock (< 8) : indéterminé : n trop petit ; aucun taux corrigé.")
             print("Taux d'alerte brut des autres équipes par seuil (sans calibration) : "
@@ -363,7 +364,6 @@ def h1(d, nb, graine):
         s = best[0]
         print(f"Seuil retenu (Youden maximal) : s = {s}")
         _h1_prevalence(rng, nb, s, pos, neg, autres)
-        _h1_equipes(s, pos, neg, autres, cls)
         _h1_niveau(lab, autres, s)
         _h1_cible(rng, nb, s, neg, autres)
         _h1_redistribution(rng, nb, s, x, autres)
@@ -373,20 +373,84 @@ def _taux(a, s):
     return float((a.d_part <= -s).mean()) if len(a) else float("nan")
 
 
+def symetrie(v, s):
+    """Alertes basses et hautes autour de la médiane : (n bas, n haut) avec bas = Δ − méd <= −s, haut = Δ − méd >= s."""
+    v = np.asarray(v, float)
+    m = np.median(v)
+    return int((v - m <= -s).sum()), int((v - m >= s).sum())
+
+
+def _h1_symetrie(rng, nb, autres, neg, cls, pos):
+    """Contrôle sans calibration : un focus Intense/Lock creuse la queue BASSE de Δpart ; sans focus, le bruit est à peu près
+    symétrique autour de la médiane du rang (la régression vers la moyenne déplace la médiane, pas la forme). Light et la
+    redistribution gonflent la queue HAUTE : l'excès bas − haut sous-estime les focus (prudent)."""
+    print("\nContrôle par symétrie (sans calibration) : part des joueurs-matchs avec Δpart − médiane du rang <= −s (bas) et >= +s "
+          "(haut) ; excès = bas − haut ; IC bootstrap par grappes de matchs :")
+    print("| rang | s | n j-m | n matchs | médiane Δpart | bas | haut | excès (pts de %) | IC 95 % | verdict |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for nom, a in (("1", autres[autres.rang == 1]), ("2", autres[autres.rang == 2]), ("3+", autres[autres.rang >= 3]),
+                   ("nos Normal (tous rangs)", neg)):
+        v = a.d_part.to_numpy(float)
+        med = float(np.median(v)) if len(v) else float("nan")
+        nm = a.fixture_id.nunique()
+        for s in (4, 6, 8):
+            lo, hi = symetrie(v, s)
+            e = (lo - hi) / max(len(v), 1)
+            bts = []
+            for _ in range(nb):
+                w = poids_grappes(rng, a.fixture_id)
+                mw = float(np.median(np.repeat(v, w.astype(int)))) if w.sum() else med
+                bts.append(((w * (v - mw <= -s)).sum() - (w * (v - mw >= s)).sum()) / w.sum())
+            iv = ic(bts)
+            print(f"| {nom} | {s} | {len(v)} | {nm} | {f(med)} | {100 * lo / max(len(v), 1):.1f} % | {100 * hi / max(len(v), 1):.1f} % | "
+                  f"{100 * e:+.1f} | {fi(tuple(100 * np.array(iv)), 1)} | {verdict(e, iv, nm)} |")
+    s = 6
+    t = autres[autres.rang <= 2].copy()
+    t["med"] = t.groupby("rang").d_part.transform("median")
+    t["bas"], t["haut"] = (t.d_part - t.med <= -s), (t.d_part - t.med >= s)
+    e = t.groupby("adv_id").agg(n=("player_id", "size"), matchs=("fixture_id", "nunique"), bas=("bas", "sum"), haut=("haut", "sum"))
+    e["p"] = [binom_sf(int(b), int(b + h), 0.5) if b + h else 1.0 for b, h in zip(e.bas, e.haut)]
+    e = e.merge(cls, left_on="adv_id", right_on="team_id", how="left")
+    sig = e[e.p < 0.05]
+    print(f"Par équipe qui défend (2 meilleurs tireurs adverses, s = {s}, test du signe bas contre haut, unilatéral) : "
+          f"{len(sig)} équipes sur {len(e)} avec p < 0,05 (attendu par hasard <= {0.05 * len(e):.1f}) ; matchs par équipe : "
+          f"médiane {e.matchs.median():.0f} ; humaines (classement) : {int((e.is_human == True).sum())}/{len(e)}")  # noqa: E712
+    for r in sig.sort_values("p").itertuples():
+        al = t[(t.adv_id == r.team_id) & t.bas]
+        print(f"  {r.equipe_def} : {r.bas} bas contre {r.haut} hauts sur {r.n} joueurs-matchs ({r.matchs} matchs), p = {r.p:.3f} "
+              f"(Bonferroni sur {len(e)} équipes : {'oui' if r.p < 0.05 / len(e) else 'non'}) ; alertes basses : rang 1 = "
+              f"{int((al.rang == 1).sum())}, rang 2 = {int((al.rang == 2).sum())} ; postes {al.position.value_counts().to_dict()} ; "
+              f"Δpts/36 moyen {al.d_pts36.mean():+.1f}, Δréussite {al.d_fg.mean():+.1f}")
+    if len(pos):
+        m0 = float(np.median(neg.d_part)) if len(neg) else 0.0
+        lo, hi = int((pos.d_part - m0 <= -s).sum()), int((pos.d_part - m0 >= s).sum())
+        print(f"  calibration (nos Intense/Lock, même s, autour de la médiane de nos Normal) : bas {lo}/{len(pos)}, hauts {hi}/{len(pos)} "
+              f"→ excès par joueur visé ≈ {(lo - hi) / len(pos):+.2f} (contre {(symetrie(neg.d_part, s)[0] - symetrie(neg.d_part, s)[1]) / max(len(neg), 1):+.2f} "
+              "pour nos Normal) : borne haute de prévalence = borne haute de l'IC de l'excès ÷ (excès par joueur visé − excès des Normal)")
+    g = t.groupby(["fixture_id", "adv_id"])
+    tot_b, tot_h = int(e.bas.sum()), int(e.haut.sum())
+    print(f"  toutes équipes : {tot_b} alertes basses contre {tot_h} hautes sur {int(e.n.sum())} joueurs-matchs (rangs 1-2) ; "
+          f"excès {tot_b - tot_h} = {100 * (tot_b - tot_h) / max(int(e.n.sum()), 1):.1f} % des joueurs-matchs ; "
+          f"matchs-équipes (défense) avec au moins une alerte basse : {int(g.bas.any().sum())} / {g.ngroups}, "
+          f"avec au moins une haute : {int(g.haut.any().sum())}")
+
+
 def _h1_prevalence(rng, nb, s, pos, neg, autres):
     print("\nPrévalence d'un focus Intense/Lock (correction de Rogan-Gladen : (alertes − FA) / (sensibilité − FA)) ; IC bootstrap "
           "par grappes (matchs étiquetés et matchs des autres rééchantillonnés séparément) :")
     print("| sous-ensemble | n j-m | n matchs | alertes | prévalence | IC 95 % |")
     print("|---|---|---|---|---|---|")
-    for nom, a in (("tous les joueurs", autres), ("meilleur tireur de l'équipe (rang 1)", autres[autres.rang == 1]),
-                   ("rangs 1-2", autres[autres.rang <= 2]), ("rangs 3 et plus", autres[autres.rang >= 3])):
-        r, se, fa = _taux(a, s), _taux(pos, s), _taux(neg, s)
+    for nom, sel in (("tous les joueurs", lambda z: z), ("meilleur tireur de l'équipe (rang 1)", lambda z: z[z.rang == 1]),
+                     ("rangs 1-2", lambda z: z[z.rang <= 2]), ("rangs 3 et plus", lambda z: z[z.rang >= 3])):
+        a, nn = sel(autres), sel(neg)
+        r, se, fa = _taux(a, s), _taux(pos, s), _taux(nn, s)
+        print(f"  ({nom} : FA mesurée sur nos Normal du même rang = {int((nn.d_part <= -s).sum())}/{len(nn)})")
         est = rogan_gladen(r, se, fa)
         bts = []
         for _ in range(nb):
-            wa, wp, wn = poids_grappes(rng, a.fixture_id), poids_grappes(rng, pos.fixture_id), poids_grappes(rng, neg.fixture_id)
+            wa, wp, wn = poids_grappes(rng, a.fixture_id), poids_grappes(rng, pos.fixture_id), poids_grappes(rng, nn.fixture_id)
             fr = lambda df, w: float((w * (df.d_part <= -s)).sum() / w.sum()) if w.sum() else float("nan")  # noqa: E731
-            bts.append(rogan_gladen(fr(a, wa), fr(pos, wp), fr(neg, wn)))
+            bts.append(rogan_gladen(fr(a, wa), fr(pos, wp), fr(nn, wn)))
         print(f"| {nom} | {len(a)} | {a.fixture_id.nunique()} | {100 * r:.1f} % | {100 * est:.1f} % | {pc(ic(bts))} |")
 
 
