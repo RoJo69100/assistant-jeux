@@ -72,6 +72,37 @@ SIG_VUES = "create or replace function core.rafraichir_vues"
 SIG_DEMANDE = "create or replace function core.rafraichir_si_demande"
 
 
+LIMITE_HEURE_ETE = dt.date(2027, 3, 14)
+DECISIONS_HEURE_ETE = ("decaler-tache", "changer-heure")
+
+
+def cas_heure_ete(conf: dict, jour: dt.date | None = None):
+    """15/12 (demande de l'utilisateur) : la tâche planifiée du passage est en UTC (40 9 * * *), soit 11:40 Paris après le
+    28/03/2027. À partir du 14/03/2027, échec tant que passages.yaml (heure_ete.decision) ne porte pas la décision."""
+    if jour is None:
+        from zoneinfo import ZoneInfo
+        jour = dt.datetime.now(ZoneInfo("Europe/Paris")).date()
+    decision = ((conf or {}).get("heure_ete") or {}).get("decision")
+    ok = jour < LIMITE_HEURE_ETE or decision in DECISIONS_HEURE_ETE
+    yield ("heure d'été : décision écrite dans docs/attentes/passages.yaml (heure_ete.decision) avant le 14/03/2027 — la tâche "
+           "planifiée est en UTC, le passage passe à 11:40 Paris après le 28/03/2027 ; deux options : décaler la tâche "
+           "(decaler-tache : 40 8 * * * UTC) ou changer l'heure dans passages.yaml et la migration qui en dérive (changer-heure)"
+           + ("" if ok else f" — aujourd'hui {jour:%d/%m/%Y}, décision : {decision or 'aucune'}")), ok
+
+
+def cas_heure_ete_simules():
+    """Le cas daté lui-même : avant la limite il passe, après il échoue sans décision et passe avec l'une des deux."""
+    sans = {"heure_ete": {"decision": None}}
+    avant, apres = dt.date(2027, 3, 13), dt.date(2027, 3, 14)
+    yield "heure d'été (simulé) : le 13/03/2027 sans décision → vert", all(ok for _, ok in cas_heure_ete(sans, avant))
+    yield "heure d'été (simulé) : le 14/03/2027 sans décision → rouge, le message nomme les deux options", \
+        all(not ok and "décaler la tâche" in nom and "changer l'heure dans passages.yaml" in nom for nom, ok in cas_heure_ete(sans, apres))
+    yield "heure d'été (simulé) : le 14/03/2027 avec decaler-tache ou changer-heure → vert", all(
+        ok for d in DECISIONS_HEURE_ETE for _, ok in cas_heure_ete({"heure_ete": {"decision": d}}, apres))
+    yield "heure d'été (simulé) : une décision inconnue ne passe pas", \
+        not any(ok for _, ok in cas_heure_ete({"heure_ete": {"decision": "inconnue"}}, apres))
+
+
 def cas_coherence():
     """15/12 (042, point D) : un seul contrôle de toutes les copies du déclenchement et des délais du rafraîchissement.
     Source unique des créneaux : docs/attentes/passages.yaml (de passage − 15 min à passage + 35 min, passages actifs).
@@ -90,6 +121,7 @@ def cas_coherence():
     yield "passages : créneau de 15 min avant à 35 min après ; demande 30 min avant", \
         (conf.get("avant_min"), conf.get("apres_min"), conf.get("demande_avant_min")) == (15, 35, 30)
     yield "passages : passage quotidien BasketVibe 10:40 actif", any(p["heure"] == "10:40" and p["actif"] for p in passages)
+    yield from cas_heure_ete(conf)
     actifs = [p for p in passages if p.get("actif")]
     attendus = tuple(sorted((_decale(p["heure"], -15), _decale(p["heure"], 35)) for p in actifs))
 
@@ -161,7 +193,7 @@ def cas_coherence():
         yield f"skill {skill} : si la réponse n'est pas « à jour », relancer la même commande", "relance la même commande" in texte
 
 
-JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence())
+JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules())
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

@@ -56,4 +56,26 @@ Le 14/12 avec cette règle : pages à 10:27, refus jusqu'à 10:47 — et de tout
 
 ## Application
 
-Migration `sql/core/042_rafraichir_passages.sql`. État au 15/12 08:47 : **non appliquée** — l'appel du connecteur attendait l'accord de l'utilisateur et a expiré. Vérifications prévues après application : jobs 1 et 2 actifs et inchangés ; `core.rafraichir_vues(false)` répond sans calcul ; les 6 cas ci-dessus.
+Migration `sql/core/042_rafraichir_passages.sql` : l'appel du connecteur (08:47) a expiré sans accord ; l'utilisateur l'a collée dans l'éditeur SQL de Supabase avant 09:06 (heure exacte non donnée). Relu sur la base le 15/12 à 09:06-09:08 (Paris) :
+
+| Contrôle | Résultat |
+|---|---|
+| Objets de 042 présents | `core.rafraichi_journal` existe ; 2 fonctions `core.rafraichir_bloque` ; créneau 10:25 dans la version à 1 argument ; 10:10 dans `core.rafraichir_si_demande` ; journal écrit par `core.rafraichir_vues` |
+| Jobs 1 et 2 | actifs, inchangés : 1 `*/10 * * * *` `set statement_timeout = '15min'; select * from core.rafraichir_vues(false)` ; 2 `* * * * *` `set statement_timeout = '15min'; select core.rafraichir_si_demande()` |
+| Pages en attente avant l'appel | 0 (décision pure : « aucune page nouvelle des jeux des vues ») |
+| `core.rafraichir_vues(false)` (coupure de sécurité à 5 s) | « (aucune page nouvelle) », 0 ms : aucun calcul |
+| Créneaux (`core.rafraichir_bloque(t)`, 15/12) | 10:24 null · 10:25 bloqué · 10:40 bloqué · 11:14 bloqué · 11:15 null · 08:40 null · 18:30 null |
+
+Les 6 cas simulés (lecture seule) :
+
+| Cas | Résultat | Attendu |
+|---|---|---|
+| force | null (passe) | oui |
+| aucune page | « aucune page nouvelle des jeux des vues » | oui |
+| page récente | « page reçue à 09:50, 20 min de silence attendues (plus ancienne page en attente : 09:30, plafond 120 min) : pas avant 10:10 » | oui |
+| intervalle 60 | « dernier rafraîchissement lancé à 09:30, automatique au plus une fois par heure : pas avant 10:30 » | oui |
+| silence atteint | null (passe) | oui |
+| plafond atteint | null (passe) | oui |
+
+Heure d'été : `passages.yaml` porte `heure_ete.decision` (vide) ; à partir du 14/03/2027, `test_sql_rafraichir.py` échoue tant qu'elle ne vaut pas `decaler-tache` ou `changer-heure`.
+Non vérifié en réel : la demande de 10:10 (aucune page en attente à 09:06 ; elle ne partira que si des pages arrivent avant 10:10) et le premier journal (au prochain rafraîchissement réussi).

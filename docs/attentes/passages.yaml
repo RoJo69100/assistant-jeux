@@ -9,6 +9,12 @@
 avant_min: 15
 apres_min: 35
 demande_avant_min: 30
+# Heure d'été (28/03/2027) : la tâche planifiée est en UTC (40 9 * * *) ; le passage passera à 11:40 Paris, hors du créneau
+# 10:25-11:15. Décision à écrire ici avant le 14/03/2027 (test_sql_rafraichir.py, cas daté) : « decaler-tache » (la tâche passe
+# à 40 8 * * * UTC le 28/03) ou « changer-heure » (heure 11:40 ci-dessous et nouvelle migration qui recrée core.rafraichir_bloque
+# et core.rafraichir_si_demande).
+heure_ete:
+  decision:
 passages:
   - nom: passage-quotidien-basketvibe
     heure: "10:40"
