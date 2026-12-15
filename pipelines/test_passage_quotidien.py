@@ -176,9 +176,9 @@ def cas_etiquettes():
     ordre = []
     # 02/12 : main() sondait la vraie base ; vues périmées → base-indisponible-*.md écrit dans outputs/ et test rouge.
     # Sondes neutralisées et BASE dans un dossier temporaire : le test n'écrit plus rien dans outputs/.
-    sauve = (pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_perimees, pq.BASE)
+    sauve = (pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_en_attente, pq.BASE)
     pq.etiqueter_experiences = lambda: ordre.append("etiquettes") or "ok"
-    pq.sonde_base, pq.vues_perimees = (lambda *a, **k: None), (lambda *a, **k: None)
+    pq.sonde_base, pq.vues_en_attente = (lambda *a, **k: None), (lambda *a, **k: None)
 
     def rejouer():
         ordre.append("plan")
@@ -191,7 +191,7 @@ def cas_etiquettes():
         except RuntimeError:
             pass
         finally:
-            pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_perimees, pq.BASE = sauve
+            pq.etiqueter_experiences, pq.rejouer, sys.argv, pq.sonde_base, pq.vues_en_attente, pq.BASE = sauve
         ecrit = list(Path(tmp).glob("base-indisponible-*.md"))
     yield "étiquettes : écrites avant le plan dans main()", ordre == ["etiquettes", "plan"]
     yield "étiquettes : main() en test n'écrit aucun base-indisponible-*.md", ecrit == []
@@ -506,36 +506,88 @@ def cas_alerte_rafraichissement():
 
 
 def cas_vues_perimees():
-    """25/11 : une vue matérialisée de plus de 3 h, avec des pages arrivées depuis → 🟥 « vues périmées », rien d'écrasé."""
+    """25/11 : vues_perimees(executer, seuil_h) — depuis le 15/12 utilisée par conseils_basketvibe.py seul (seuil_h=0) ; le passage
+    lit vues_en_attente (cas_passage_fiable). Cas génériques avec un seuil de 3 h."""
     def vues(raf, last, maxp, maint="2026-11-17T17:30:00+00:00"):
         def run(sql):
             if sql == pq.SQL_FRAICHEUR:
                 return (["rafraichi_a", "last_page_id", "max_page", "maintenant"], [(raf, last, maxp, maint)])
             return (["ok"], [(1,)])
         return run
-    m = pq.vues_perimees(vues("2026-11-17T12:30:00+00:00", 100, 105)) or ""
+    m = pq.vues_perimees(vues("2026-11-17T12:30:00+00:00", 100, 105), 3) or ""
     yield "vues : 5 h et des pages arrivées depuis → périmées", m.startswith("vues périmées")
     yield "vues : l'âge de chaque vue (8 vues, 5.0 h)", all(f"{v} 5.0 h" in m for v in pq.VUES_MAT) and len(pq.VUES_MAT) == 8
     yield "vues : heure de Paris du dernier rafraîchissement", "17/11 à 13:30" in m
-    yield "vues : 2 h seulement → pas périmées", pq.vues_perimees(vues("2026-11-17T15:30:00+00:00", 100, 105)) is None
-    yield "vues : 11 h mais aucune page depuis → pas périmées", pq.vues_perimees(vues("2026-11-17T06:30:00+00:00", 105, 105)) is None
-    yield "vues : 3 h tout juste → pas périmées", pq.vues_perimees(vues("2026-11-17T14:30:00+00:00", 100, 105)) is None
-    yield "vues : jamais rafraîchies → périmées, âge inconnu", "âge inconnu" in (pq.vues_perimees(vues(None, None, 105)) or "")
+    yield "vues : 2 h seulement → pas périmées", pq.vues_perimees(vues("2026-11-17T15:30:00+00:00", 100, 105), 3) is None
+    yield "vues : 11 h mais aucune page depuis → pas périmées", pq.vues_perimees(vues("2026-11-17T06:30:00+00:00", 105, 105), 3) is None
+    yield "vues : 3 h tout juste → pas périmées", pq.vues_perimees(vues("2026-11-17T14:30:00+00:00", 100, 105), 3) is None
+    yield "vues : jamais rafraîchies → périmées, âge inconnu", "âge inconnu" in (pq.vues_perimees(vues(None, None, 105), 3) or "")
 
     def casse(sql):
         raise SystemExit("erreur SQL")
-    yield "vues : lecture impossible → pas de blocage ici (la sonde couvre la panne)", pq.vues_perimees(casse) is None
+    yield "vues : lecture impossible → pas de blocage ici (la sonde couvre la panne)", pq.vues_perimees(casse, 3) is None
+
+
+def cas_passage_fiable():
+    """15/12 (correctif, points 1, 3, 4) : pour le passage, les vues sont périmées dès qu'une page d'un jeu de core.rafraichir_jeux()
+    est en attente (id > last_page_id), quel que soit l'âge du dernier rafraîchissement ; le passage ne rafraîchit pas lui-même.
+    (a) après la demande de l'étape 0 (pages de 10:22 servies à 10:50) → plan non refusé ; (d) rafraîchissement demandé à 10:40,
+    échoué (pages encore en attente) → base-indisponible « rafraîchissement demandé à 10:40, non terminé » ; (e) aucune page en
+    attente → rien, même 20 h après le dernier rafraîchissement."""
+    sql = getattr(pq, "SQL_ATTENTE", None)
+
+    def etat(n, raf, dem, debut, ancienne="2026-12-15T09:22:00+00:00", maint="2026-12-15T09:51:00+00:00", appels=None):
+        def run(q):
+            if appels is not None:
+                appels.append(q)
+            if q == sql:
+                return (["rafraichi_a", "demande_passage_a", "debut_a", "maintenant", "en_attente", "plus_ancienne"],
+                        [(raf, dem, debut, maint, n, ancienne if n else None)])
+            return (["ok"], [(1,)])
+        return run
+    f = getattr(pq, "vues_en_attente", None)
+    yield "passage : vues_en_attente existe, lit les pages en attente des jeux des vues (id > last_page_id)", \
+        f is not None and sql is not None and "core.rafraichir_jeux()" in sql and "p.id > coalesce(e.last_page_id, 0)" in sql \
+        and "demande_passage_a" in sql
+    if f is None or sql is None:
+        return
+    veille = "2026-12-14T13:40:00+00:00"  # 14:40 Paris la veille : 20 h avant 10:40
+    yield "(a) pages de 10:22 servies par le rafraîchissement demandé à 10:40 (fini à 10:50) → plan non refusé", \
+        f(etat(0, "2026-12-15T09:50:00+00:00", "2026-12-15T09:40:00+00:00", "2026-12-15T09:41:00+00:00")) is None
+    m = f(etat(30, veille, "2026-12-15T09:40:00+00:00", "2026-12-14T13:31:00+00:00")) or ""
+    yield f"(d) demandé à 10:40, non terminé → raison exacte ({m[:80]}…)", \
+        m.startswith("vues périmées : rafraîchissement demandé à 10:40, non terminé") and "30 page" in m and "10:22" in m \
+        and "14/12 à 14:40" in m
+    yield "(e) aucune page en attente, dernier rafraîchissement de 20 h → rien (aucun seuil d'âge)", \
+        f(etat(0, veille, None, "2026-12-14T13:31:00+00:00")) is None
+    m = f(etat(3, "2026-12-15T09:10:00+00:00", None, "2026-12-15T09:01:00+00:00")) or ""
+    yield "critère : 3 pages en attente, rafraîchi il y a 41 min, aucune demande → périmées, l'étape 0 est nommée", \
+        m.startswith("vues périmées : aucun rafraîchissement demandé par ce passage") and "--passage --attendre" in m
+    m = f(etat(2, "2026-12-15T09:50:00+00:00", "2026-12-15T09:40:00+00:00", "2026-12-15T09:41:00+00:00",
+               ancienne="2026-12-15T09:49:00+00:00")) or ""
+    yield "critère : demande servie (fin 10:50), pages arrivées pendant le rafraîchissement → périmées, la raison le dit", \
+        m.startswith("vues périmées : rafraîchissement demandé à 10:40, terminé à 10:50") and "10:49" in m
+    appels = []
+    f(etat(30, veille, "2026-12-15T09:40:00+00:00", None, appels=appels))
+    yield "(d) le passage ne rafraîchit pas lui-même : une seule lecture, aucune demande", \
+        appels == [sql] and not any("rafraichir_vues" in q or "rafraichir_pour_passage" in q for q in appels)
+
+    def casse(q):
+        raise SystemExit("erreur SQL")
+    yield "lecture impossible → pas de blocage ici (la sonde couvre la panne)", f(casse) is None
+    yield "PEREMPTION_H retiré (le seuil de 3 h ne sert plus au passage)", not hasattr(pq, "PEREMPTION_H")
 
     import aujourdhui as auj
     with tempfile.TemporaryDirectory() as t:
         base = Path(t)
-        qf = base / f"que-faire-{JOUR.isoformat()}.md"
-        qf.write_text("plan du matin\n", encoding="utf-8")
+        qf = base / f"que-faire-{dt.date(2026, 12, 15).isoformat()}.md"
+        qf.write_text("plan de la veille\n", encoding="utf-8")
         engages = []
         anciens = (pq.BASE, auj.charger_sql, auj.heure_paris_naive, sys.argv, pq.etiqueter_experiences, pq.rejouer)
         pq.BASE = base
-        auj.charger_sql = lambda: types.SimpleNamespace(executer=vues("2026-11-17T12:30:00+00:00", 100, 105))
-        auj.heure_paris_naive = lambda: dt.datetime(2026, 11, 17, 18, 30)
+        auj.charger_sql = lambda: types.SimpleNamespace(
+            executer=etat(30, veille, "2026-12-15T09:40:00+00:00", "2026-12-14T13:31:00+00:00"))
+        auj.heure_paris_naive = lambda: dt.datetime(2026, 12, 15, 10, 51)
         sys.argv = ["passage_quotidien.py", "--sans-git"]
         pq.etiqueter_experiences = lambda *a, **k: engages.append("etiquettes") or ""
         pq.rejouer = lambda: engages.append("rejouer")
@@ -543,12 +595,12 @@ def cas_vues_perimees():
             code = pq.main()
         finally:
             pq.BASE, auj.charger_sql, auj.heure_paris_naive, sys.argv, pq.etiqueter_experiences, pq.rejouer = anciens
-        f = pq.fichier_indisponible(base, JOUR)
-        tete = f.read_text(encoding="utf-8").splitlines()[0] if f.is_file() else ""
-        yield "vues : passage → code 2, ligne 🟥 « vues périmées » en tête", code == 2 and tete.startswith("🟥 vues périmées : core.standing 5.0 h")
-        yield "vues : que-faire inchangé, aucun autre fichier", qf.read_text(encoding="utf-8") == "plan du matin\n" \
-            and sorted(p.name for p in base.iterdir()) == sorted([qf.name, f.name])
-        yield "vues : ni étiquettes, ni plan, ni agents", engages == []
+        fi = pq.fichier_indisponible(base, dt.date(2026, 12, 15))
+        tete = fi.read_text(encoding="utf-8").splitlines()[0] if fi.is_file() else ""
+        yield f"(d) passage → code 2, base-indisponible « rafraîchissement demandé à 10:40, non terminé » ({tete[:70]}…)", \
+            code == 2 and tete.startswith("🟥 vues périmées : rafraîchissement demandé à 10:40, non terminé")
+        yield "(d) que-faire inchangé, aucun autre fichier, ni étiquettes ni plan", engages == [] \
+            and qf.read_text(encoding="utf-8") == "plan de la veille\n" and sorted(p.name for p in base.iterdir()) == sorted([qf.name, fi.name])
 
 
 def cas_validation_fiche():
@@ -701,7 +753,7 @@ def cas_ligne_en_double_13_12():
         pq.non_lances(res[:1]) == [f"agent tactique non lancé : {raison}"]
 
 
-CAS = [cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_passage_fiable, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
