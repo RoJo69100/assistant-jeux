@@ -80,7 +80,8 @@ def cas():
     yield "passage sans agents : jamais lancé", vu == [(False, "passage sans agents")]
     yield "fiche réelle : section « Acquis du Match Engine » présente dans resume.md", "## Acquis du Match Engine" in m.RESUME.read_text(encoding="utf-8")
     yield "étude réelle du 02/12 : 5 acquis, 3 nouveaux, 5 exports", \
-        [len(f(m.derniere_etude()[1].read_text(encoding="utf-8"))) for f in (m.acquis, m.nouveaux, m.exports)] == [5, 3, 5]
+        [len(f((m.ETUDES / "2026-12-02-match-engine.md").read_text(encoding="utf-8"))) for f in (m.acquis, m.nouveaux, m.exports)] \
+        == [5, 3, 5]  # 15/12 : fichier nommé ; derniere_etude() rend le 09/12 depuis le 09/12 (relance sans section « Acquis confirmés »)
 
 
 if __name__ == "__main__":

@@ -76,7 +76,9 @@ def fichiers():
                             "ligne": ("PRO", "match n° 9 du 2026-11-08 contre Essai", "Victoire", "mérité, sur 39 matchs", "aucune règle concernée")}}
         e = rmh.ecrire(x, Path(t), base={"serie": FIX["serie"], "releves": FIX["releves"]}, fichier_conseils=f, date="2026-11-08")
         texte = e[0].read_text(encoding="utf-8") if e else ""
-        yield "match PRO du 08/11 : C-064 jugé conforme dans le rapport, C-063 reste ouvert (6/10)", "- C-064 : conforme" in texte \
+        # 15/12 : règle du 03/12 (conseils.py) — « conforme » exige le réglage prouvé sur tous les matchs ; C-064 l'est sur 2 des 5
+        yield "match PRO du 08/11 : C-064 jugé non testé (réglage prouvé sur 2 des 5 matchs), C-063 reste ouvert (6/10)", \
+            "- C-064 : non testé" in texte \
             and "C-063" not in texte and co.charger(f)[0]["statut"] == "ouvert"
 
 

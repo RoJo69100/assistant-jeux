@@ -183,8 +183,10 @@ def cas_ouverts_mesurables():
     """04/12 : tout conseil ouvert a un critère machine valide, ou une raison « non mesurable » ; jugement sur les réglages réels."""
     tous = cs.charger()
     ouv = [c for c in tous if c["statut"] == "ouvert"]
-    yield "ouverts : critère machine ou non_mesurable motivé", all(
-        isinstance(c["critere"], list) or len((c.get("non_mesurable") or "").strip()) >= cs.MOTIF_MIN for c in ouv)
+    # 15/12 : le motif écrit par `ajouter --critere-a-ecrire` est dans motif_critere (C-197 du 11/12), non_mesurable vient des reprises
+    yield "ouverts : critère machine ou non_mesurable / motif_critere motivé", all(
+        isinstance(c["critere"], list) or len((c.get("non_mesurable") or c.get("motif_critere") or "").strip()) >= cs.MOTIF_MIN
+        for c in ouv)
     yield "ouverts avec critère : match visé et types valides", all(
         c.get("match") and all(k["type"] in cs.TYPES for k in c["critere"]) for c in ouv if isinstance(c["critere"], list))
     c130 = next(c for c in tous if c["id"] == "C-130")  # conseil cran 4 / Perimeter ; joué : cran 2, zone Middle (bv_amical_reglage 22/11)
