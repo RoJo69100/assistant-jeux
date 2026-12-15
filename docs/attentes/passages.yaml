@@ -1,0 +1,56 @@
+# Passages qui lisent la base (point D2, 15/12/2026) — source unique.
+# Créneau bloqué de chaque passage actif : de heure − avant_min à heure + apres_min (heure de Paris) ; aucun rafraîchissement
+# des vues n'y démarre, demande explicite comprise. Copies dérivées : core.rafraichir_bloque (sql/core/042, SQL) et
+# passage_quotidien.CRENEAUX_BLOQUES (Python, relu ici par creneaux_bloques()).
+# Demande avant passage : à heure − demande_avant_min, si des pages des jeux des vues sont en attente, core.rafraichir_si_demande
+# (job de chaque minute) pose une demande explicite, pour que les vues soient fraîches avant le passage.
+# Contrôle : python -I pipelines/test_sql_rafraichir.py (cas_coherence) échoue si une copie diverge de ce fichier.
+# Changer une heure ici = nouvelle migration qui recrée core.rafraichir_bloque et core.rafraichir_si_demande.
+avant_min: 15
+apres_min: 35
+demande_avant_min: 30
+passages:
+  - nom: passage-quotidien-basketvibe
+    heure: "10:40"
+    jours: tous
+    source: >-
+      Tâche planifiée « BasketVibe passage quotidien » (seule tâche planifiée du compte le 15/12, cron 40 9 * * * en UTC,
+      soit 10:40 à Paris en heure d'hiver et 11:40 en heure d'été) ; docs/routine-quotidienne.md ; commits « Passage quotidien
+      BasketVibe » de 10:41 à 10:45 (Paris) du 10/12 au 14/12.
+    actif: true
+  - nom: second-passage-16h30
+    heure: "16:30"
+    jours: tous
+    source: commentaire « Second passage du jour » de pipelines/passage_quotidien.py (--relance, 22/11)
+    actif: false
+    raison: >-
+      Aucune preuve récente : dernier commit « Passage quotidien BasketVibe » entre 15:00 et 18:00 le 27/11 (15:58) ; aucun
+      depuis ; une seule tâche planifiée sur le compte le 15/12 (celle de 10:40).
+  - nom: passage-08h40
+    heure: "08:40"
+    jours: tous
+    source: sql/core/034_rafraichir_garde.sql (« passages de 08:40 et 18:30 »)
+    actif: false
+    raison: >-
+      Aucune preuve : un seul commit « Passage quotidien BasketVibe » le matin avant 10:00 (24/11 08:51) depuis le 19/11 ;
+      aucune tâche planifiée à cette heure le 15/12.
+  - nom: passage-18h30
+    heure: "18:30"
+    jours: tous
+    source: sql/core/034_rafraichir_garde.sql (« passages de 08:40 et 18:30 »)
+    actif: false
+    raison: >-
+      Aucune preuve : aucun commit « Passage quotidien BasketVibe » entre 18:00 et 19:00 depuis le 19/11 ; aucune tâche
+      planifiée à cette heure le 15/12.
+  - nom: rapport-academie-jeudi
+    heure: "09:00"
+    jours: [jeudi]
+    source: docs/routine-quotidienne.md (rapport d'académie du jeudi 09:00)
+    actif: false
+    raison: Événement du jeu (le rapport paraît dans BasketVibe), pas une session de l'assistant ; aucune requête sur la base.
+  - nom: traitement-dimanche
+    heure: "04:00"
+    jours: [dimanche]
+    source: docs/routine-quotidienne.md (traitement du dimanche 04:00)
+    actif: false
+    raison: Événement du jeu (traitement hebdomadaire de BasketVibe), pas une session de l'assistant ; aucune requête sur la base.

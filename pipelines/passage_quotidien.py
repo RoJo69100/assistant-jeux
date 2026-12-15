@@ -615,13 +615,34 @@ def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
 # Les jobs pg_cron coupent core.rafraichir_vues à 15 min (statement_timeout, 8 min jusqu'au 03/12, sql/core/037). Une coupure
 # annule la transaction : core.rafraichi_etat n'est pas mis à jour et les 8 vues restent périmées. assistant_ro ne lit pas
 # cron.job_run_details : une coupure se voit à une demande (demande_a) restée sans exécution réussie au-delà de la coupure + 1 min
-# de démarrage, hors créneaux bloqués du passage (core.rafraichir_bloque : 08:25-09:15, 18:15-19:05, Paris).
+# de démarrage, hors créneaux bloqués des passages (core.rafraichir_bloque, tirés de docs/attentes/passages.yaml, Paris).
 COUPURE_MIN = 15
 # 11/12 (sql/core/041) : sans demande explicite, au plus un rafraîchissement par INTERVALLE_AUTO_MIN minutes (core.rafraichi_etat.debut_a),
 # et seulement pour une page d'un jeu de core.rafraichir_jeux() ; PEREMPTION_H × 60 doit rester ≥ intervalle + coupure (test_sql_rafraichir).
 INTERVALLE_AUTO_MIN = 60
-DUREE_ALERTE_MIN = 10
-CRENEAUX_BLOQUES = ((dt.time(8, 25), dt.time(9, 15)), (dt.time(18, 15), dt.time(19, 5)))
+# 15/12 (sql/core/042, point D3) : un rafraîchissement automatique attend SILENCE_AUTO_MIN minutes sans page des jeux des vues,
+# sauf si la plus ancienne page en attente a ATTENTE_MAX_AUTO_MIN minutes (plafond de retard). Copies SQL : test_sql_rafraichir.
+SILENCE_AUTO_MIN = 20
+ATTENTE_MAX_AUTO_MIN = 120
+# 15/12 (D6) : 13 min, au-dessus des durées réussies du 09/12 au 14/12 (486 à 652 s) ; 10 min les signalait à tort.
+DUREE_ALERTE_MIN = 13
+PASSAGES = RACINE / "docs" / "attentes" / "passages.yaml"
+
+
+def creneaux_bloques(chemin=PASSAGES) -> tuple:
+    """((début, fin), …) des passages actifs de docs/attentes/passages.yaml : heure − avant_min à heure + apres_min (Paris).
+    Les jours ne sont pas lus : un créneau sert ici à taire une alerte de demande bloquée, jamais à en lancer une."""
+    import yaml
+    conf = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
+    res = []
+    for p in conf.get("passages") or []:
+        if p.get("actif"):
+            h = dt.datetime.combine(dt.date(2026, 1, 1), dt.time.fromisoformat(str(p["heure"])))
+            res.append(((h - dt.timedelta(minutes=conf["avant_min"])).time(), (h + dt.timedelta(minutes=conf["apres_min"])).time()))
+    return tuple(sorted(res))
+
+
+CRENEAUX_BLOQUES = creneaux_bloques()
 SQL_RAFRAICHI = ("select debut_a, rafraichi_a, duree_ms, demande_a, now() as maintenant from core.rafraichi_etat where id = 1")
 
 

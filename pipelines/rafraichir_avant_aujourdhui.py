@@ -4,8 +4,10 @@ Usage : python -I pipelines/rafraichir_avant_aujourdhui.py [--attendre]
 Appelle public.rafraichir_avant_aujourdhui() en POST (HTTPS, clé de service) : la fonction écrit une demande, que le job pg_cron
 « rafraichir-demande » exécute dans la minute. Pas par sql.py : sql_ro est en lecture seule et ne peut pas écrire la demande.
 Réponses : « à jour : rafraîchi à HH:MM:SS » | « demandé … » | « déjà demandé … » | « en cours … ».
---attendre : repose la question toutes les 20 s (330 s au plus, --max-s N pour changer : un rafraîchissement complet dure ~3 min) jusqu'à « à jour ».
-Dans une session, lancer avec un délai d'outil de 600 s (le délai par défaut de 120 s coupe l'attente).
+--attendre : repose la question toutes les 20 s (MAX_S_DEFAUT = 540 s au plus, --max-s N pour changer) jusqu'à « à jour ».
+Un rafraîchissement réussi dure 486 à 652 s (09-14/12) : 540 s + une pause de 20 s + un appel de 30 s au plus tiennent dans un appel
+d'outil de 600 s. Dans une session, lancer avec un délai d'outil de 600 s. Réponse finale autre que « à jour » (code 1) : relancer
+la même commande une fois.
 """
 import argparse
 import json
@@ -17,6 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sql import lire_env  # noqa: E402
+
+MAX_S_DEFAUT = 540
 
 
 def appeler() -> str:
@@ -36,7 +40,7 @@ def appeler() -> str:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--attendre", action="store_true")
-    p.add_argument("--max-s", type=int, default=330, help="attente maximale en secondes (330 par défaut ; 720 pour le rapport de match)")
+    p.add_argument("--max-s", type=int, default=MAX_S_DEFAUT, help=f"attente maximale en secondes ({MAX_S_DEFAUT} par défaut)")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     t0 = time.perf_counter()

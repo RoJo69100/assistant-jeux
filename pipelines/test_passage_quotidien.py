@@ -477,7 +477,7 @@ def cas_base_indisponible():
 
 
 def cas_alerte_rafraichissement():
-    """03/12 : dernière exécution de core.rafraichir_vues > 10 min → 🟨 ; demande non suivie d'une exécution réussie → 🟥 ;
+    """03/12 : dernière exécution de core.rafraichir_vues > 13 min (10 min jusqu'au 15/12) → 🟨 ; demande non suivie d'une exécution réussie → 🟥 ;
     illisible → rien (jamais de faux chiffre)."""
     def etat(debut, raf, duree, demande, maint="2026-12-03T15:00:00+00:00"):
         def run(sql):
@@ -486,16 +486,18 @@ def cas_alerte_rafraichissement():
         return run
     ok = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T13:43:17+00:00"))
     yield "rafraîchissement : 7 min 38 s → aucune alerte", ok is None
-    a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:54:31+00:00", 631000, None)) or ""
-    yield "rafraîchissement : 10 min 31 s → 🟨 avec la durée et le plafond", a.startswith("🟨") and "10 min 31 s" in a and "15 min" in a
+    ok = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:54:52+00:00", 652000, None))
+    yield "rafraîchissement : 10 min 52 s (plus longue réussite du 09-14/12) → aucune alerte (seuil 13 min, 15/12)", ok is None
+    a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:57:31+00:00", 811000, None)) or ""
+    yield "rafraîchissement : 13 min 31 s → 🟨 avec la durée et le plafond", a.startswith("🟨") and "13 min 31 s" in a and "15 min" in a
     a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T14:30:00+00:00")) or ""
     yield "rafraîchissement : demandé à 15:30, rien de réussi 30 min après → 🟥 coupé ou bloqué, heures de Paris", \
         a.startswith("🟥") and "15:30" in a and "14:51" in a and "coupé" in a
     a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T14:50:00+00:00"))
     yield "rafraîchissement : demande de 10 min seulement (peut encore tourner) → rien", a is None
-    a = pq.alerte_rafraichissement(etat("2026-12-03T07:00:00+00:00", "2026-12-03T07:07:00+00:00", 420000, "2026-12-03T07:40:00+00:00",
-                                        maint="2026-12-03T09:00:00+00:00"))
-    yield "rafraîchissement : demande de 08:40 (créneau du passage, bloquée par construction) → rien", a is None
+    a = pq.alerte_rafraichissement(etat("2026-12-03T08:00:00+00:00", "2026-12-03T08:07:00+00:00", 420000, "2026-12-03T09:40:00+00:00",
+                                        maint="2026-12-03T11:00:00+00:00"))
+    yield "rafraîchissement : demande de 10:40 (créneau du passage, docs/attentes/passages.yaml, bloquée par construction) → rien", a is None
     yield "rafraîchissement : durée illisible → rien", pq.alerte_rafraichissement(etat(None, None, None, None)) is None
 
     def casse(sql):
