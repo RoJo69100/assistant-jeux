@@ -1,0 +1,37 @@
+# Mesure de l'avancement par jeu (point A, 15/12/2026). Lu par pipelines/avancement.py, qui écrit docs/avancement.md.
+# Six portes par jeu ; chaque porte passée ou non porte sa preuve (requête, fichier ou commit). Score x/6 et pourcentage
+# = portes passées / 6. Une porte illisible (requête en échec, fichier absent) est non passée, avec la raison pour preuve.
+jeux: [basketvibe, hockeynation, hardwood, derbymanager, teamsoccer, sixzeroleague]
+portes:
+  C:
+    nom: collecte fraîche
+    regle: dernière capture (bronze.raw_pages.inserted_at) de moins de 24 h ET une capture chacun des 7 jours d'avant (Paris)
+    fraiche_h: 24
+    jours_sans_trou: 7
+  B:
+    nom: base
+    regle: contrat core vert (python -I pipelines/contrat_core.py, aucun ❌ dans la section du jeu ; ≈ 6 min pour les 6 jeux)
+  R:
+    nom: règles et fiche
+    regle: au moins un fichier .claude/skills/<jeu>-*/references/*.md ET docs/fiches/<jeu>/resume.md présent
+  P:
+    nom: plan quotidien
+    regle: outputs/<jeu>/que-faire-AAAA-MM-JJ.md chacun des 7 derniers jours, aucun base-indisponible-AAAA-MM-JJ.md
+    jours: 7
+  J:
+    nom: jugé
+    regle: 3 derniers jours jugés consécutifs sans ligne fausse ni manquante (python -I pipelines/jugement.py <jeu> --serie 3)
+    serie: 3
+  G:
+    nom: gain en jeu
+    # Critère DÉCIDÉ par Claude le 15/12, contestable : la dernière semaine mesurée (lundi contre lundi d'avant, kpi_hebdo.py)
+    # ne perd ni rang, ni force, ni solde. Autres jeux : « non mesurable » = porte non passée.
+    regle: BasketVibe — rang, force et solde de kpi_hebdo.py, dernier lundi contre le précédent, aucun en recul ; autres jeux non mesurable
+    mesurable: [basketvibe]
+# Jeux lite : pas de score sur 6 ; état de pipelines/jeux_lite.py etat. Niveau 1 = captures, pages de règles et fiche.
+lite:
+  niveau_1: captures > 0 ET pages de règles > 0 ET fiche présente (jeux_lite.py etat)
+# Porte matchengine de la ligne : un verdict par expérience de docs/attentes/experiences-amicales-basketvibe.yaml, avec son n
+# et le fichier qui le prouve (étude de docs/etudes/). Vide le 15/12 : aucun verdict rendu.
+matchengine:
+  verdicts: {}
