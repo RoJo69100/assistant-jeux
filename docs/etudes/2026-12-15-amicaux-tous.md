@@ -115,3 +115,38 @@ Contrôle : comptés par expérience ici {'E1': 3} = aujourdhui.verifier {'E1': 
 - **Réglage non conforme (0)** : aucun amical balisé n'a été joué autrement que sa balise.
 - Agressivité réellement jouée (39 amicaux avec réglages) : cran 2 uniforme sur 19, cran 4 sur **1** (20/11), cran 0 uniforme sur 6,
   non uniforme sur 13 (29/10 au 17/11). Le niveau B de E1 (cran 4) n'a été joué qu'une fois.
+
+## 2. Versions du moteur (`docs/attentes/moteur-versions.yaml`, lu par `groupe()`)
+
+Posts lus le 15/12 dans `silver.bv_news` (heures UTC). Citations mot pour mot.
+
+| type | version | début | prouvé | phrase qui date l'entrée en vigueur (source) |
+|---|---|---|---|---|
+| ligue | v3 | 07/09 | non | aucune date ; « since v3, which was running in league games » (15bcf5cc…, 24/10 21:46). 07/09 = premier match en base |
+| ligue, coupe | v4 | 27/10 | oui | « Tuesday, 27.10: the v4 engine goes live for all match types. » (15bcf5cc…, 24/10 21:46) ; confirmé le 27/10 16:44 : « The v4 engine now runs in league, cup and friendly games. » |
+| ligue, coupe | v5 | 27/11 | **non** | « Engine v5 which was active in friendly games for quite some time get activated in all competitions. » (22f97f1d…, 27/11 06:55) : pas de date, publication = borne basse. Le 17/11 (9936581e…) : « The changes will take effect **at mid-season, after Round 11, alongside engine v5**. » Journée 11 = 25/11, journée 12 = 28/11 : aucun match de ligue les 26-27/11, le classement ne dépend pas du jour exact |
+| amical | v3 | 10/10 | non | aucune ; 10/10 = premier amical en base |
+| amical | v4 | 11/10 | non | « And first v4 engine changes enabled only in friendly games. » (8e897dc9…, 11/10 09:24) : publication = borne basse |
+| amical | v5 | 28/10 | oui | « The v5 engine starts today in friendly games, focused on making the end of every quarter feel like real basketball. » (c1b0b64f…, 28/10 22:38) ; l'heure n'est pas écrite (amical du 28/10 à 08:00, absent de la base) |
+| amical | v6 | 05/12 | **non** | « Let me summarize change which were already introduced in v6 engine enabled in friendly games » (1d0c9190…, 05/12 22:26) : publication = borne basse **comme demandé**, mais « already introduced » veut dire début au plus tard le 05/12 ; au plus tôt après le 28/11 23:54 (« v6 engine work started », c6c7f183…). Amicaux du 29/11 au 04/12 : v5 ou v6 non prouvé, hors de tout effectif d'expérience |
+
+Ce qui change : la ligue du 27/11 au 14/12 (journées 12 à 18) n'est plus « v4 ligue » mais « v5 ligue ». **Le périmètre « v4 ligue »
+de l'étude du 09/12 (508 matchs, du 02/11 au 07/12) mêlait donc v4 et v5** (matchs du 28/11 au 07/12) ; ses chiffres A, B1, B2 et C, et
+l'effet d'un Intense recopié dans la fiche de ligue (−9,79), sont à refaire par version (non refait ici). `core.engine_version`
+(base) n'a ni v5 ligue ni v6 amical : lecture seule ce jour, non corrigé ; `revue_hebdo.py` le lit.
+
+### Appelants de `groupe()` et « v4 ligue » / « v5 amical » écrits en dur (15/12, après correction)
+| endroit | rôle | décide ? | suite |
+|---|---|---|---|
+| `pipelines/etude_evenements_basketvibe.py:20-56` | `groupe()`, `version_incertaine()`, `GROUPES` | oui | **corrigé** : lit le YAML, plus de date dans le code |
+| `pipelines/me_veille.py:67-80, 99-104` | déclencheur hebdomadaire de l'agent data-scientist, comptait « v4 ligue » | oui | **corrigé** : groupe de ligue en vigueur ; changement de version = déclencheur (sinon, avec moins de matchs v4 qu'à l'état du 02/12, plus jamais d'étude) |
+| `pipelines/me_veille.py:122-134, 138-144` | consigne de l'agent et texte de `resume.md` (« v4 ligue », « moteur v4 ») | oui | **corrigé** : groupe passé en paramètre |
+| `pipelines/etudes/match_engine_2026_12_02.py:24` | `GROUPE_ETUDE = "v4 ligue"` (périmètre A, B, C) | oui (via la consigne) | **corrigé** : `ME_GROUPE` le remplace ; défaut « v4 ligue » = 27/10 → 26/11 désormais |
+| `.claude/agents/data-scientist.md:39` | liste des groupes de l'agent | oui | **corrigé** : renvoie au YAML et à `version_incertaine()` |
+| `pipelines/aujourdhui.py:1065` (+ `pipelines/test_couverture_captures.py:72`) | la page d'un amical n'est demandée que pour le dernier amical ou un conseil, « périmètre v4 ligue » | oui (exports) | **non corrigé** : demander les pages anciennes et la page « réglages utilisés » suppose de changer `gold.bv_captures_manquantes` (base interdite en écriture ce tour) ; cause de 8 amicaux sans réglages |
+| `pipelines/etudes/premier_essai_communs.py:16, 45, 73, 109`, `premier_essai_a_joueurs.py:103`, `premier_essai_b_minutes.py:117` | études datées du 16/11 | non | suivent `groupe()` ; relancées, elles découpent v4 / v5 ligue |
+| `pipelines/etudes/match_engine_2026_12_09.py:50-51` ; `match_engine_2026_12_02.py:49-50, 110, 169` | études du 02/12 et du 09/12 | non (résultats publiés) | suivent `groupe()` |
+| `pipelines/etude_evenements_calculs.py:17, 370` | `GROUPES` écrit à la main (étude du 10/11) | non | laissé : les groupes v5 ligue et v6 amical en sortent, sans mélange |
+| `pipelines/etudes/complement_match_basketvibe.py:66` (`V4_LIGUE_DEBUT`), `exclusion_intense_basketvibe.py:25` (`debut="2026-10-27"`) | études datées (09/12) | non | laissés ; leur ligue « v4 » va jusqu'au 07/12 et mêle v5 : à dire si elles sont relancées |
+| `docs/attentes/jeux/basketvibe.yaml:285, 480`, `docs/fiches/basketvibe/resume.md:37-42` | textes (« ligue v4 », acquis du 02/12) | non | laissés (hors fichiers autorisés) ; les acquis « v4 ligue » du 02/12 mêlent v4 et v5 depuis la journée 12 |
+| `pipelines/etudes/amicaux_tous.py:121` | inventaire et comptage des amicaux | oui | lit `groupe()` et `version_incertaine()` |
