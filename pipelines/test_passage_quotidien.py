@@ -673,7 +673,35 @@ def cas_plan_court_09_12():
     yield "main : que_faire reçoit le plan court, pas le rendu long", "que_faire(jour, court, res" in src and "que_faire(jour, rendu, res" not in src
 
 
-CAS = [cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+def cas_ligne_en_double_13_12():
+    """15/12 (point 3) : le que-faire du 13/12 écrivait deux fois « Étape 0 : exporte la page de l'amical MairenaBasket (13/12) »
+    et deux fois « tactique non lancé » : deux amicaux à venir (deux entrées tactique de etat_jour.agents_a_lancer) fermés par la
+    même porte (dernier amical joué sans page), une ligne par entrée. Règle N51 : chaque bloc qui rend cette décision dédoublonne."""
+    import datetime as dt
+    jour = dt.date(2026, 12, 13)
+    raison = "Étape 0 : exporte la page de l'amical MairenaBasket (13/12)"
+    prevus = [{"agent": "tactique", "id": f"m{i}", "type": "match", "genre": "amical", "cle": c, "evenement": ev,
+               "sortie": f"briefs/2026-12-13-tactique-amical-{c}.md", "statut": "a_lancer", "raison": None}
+              for i, (c, ev) in enumerate([("a-14-12", "amical contre A, 14/12"), ("b-15-12", "amical contre B, 15/12")])]
+    prevus.append({"agent": "academie", "id": "ac", "type": "academie", "sortie": "briefs/2026-12-11-academie-academie-10-12.md",
+                   "statut": "deja_fait", "raison": "x"})
+    res = pq.lancer_tous(prevus, jour, generer=lambda e, j: (False, raison))
+    al = pq.alertes_amical(res)
+    yield "13/12 : deux amicaux fermés par la même porte → une seule alerte Étape 0", al == [raison]
+    qf = pq.que_faire(jour, "plan", res, al + al, None)  # même doublon venu d'un autre bloc : rendu une fois
+    L = qf.splitlines()
+    yield "13/12 : la ligne Étape 0 est écrite une fois en tête", L.count(raison) == 1
+    statut = next(l for l in L if l.startswith("Agents :"))
+    yield "13/12 : le statut des agents cite « tactique non lancé » une fois, avec les 2 entrées comptées", \
+        statut.count("tactique non lancé") == 1 and "0 lancé sur 3 prévus" in statut
+    nl = [l for l in L if l.startswith("- agent tactique non lancé")]
+    yield "13/12 : une seule ligne « agent tactique non lancé », qui nomme les deux amicaux", \
+        len(nl) == 1 and "14/12" in nl[0] and "15/12" in nl[0] and raison in nl[0]
+    yield "13/12 : un agent non lancé seul garde la forme « agent X non lancé : raison »", \
+        pq.non_lances(res[:1]) == [f"agent tactique non lancé : {raison}"]
+
+
+CAS = [cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

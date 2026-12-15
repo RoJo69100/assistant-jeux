@@ -162,7 +162,7 @@ def alertes_amical(res: list) -> list:
         if est_amical(e) and e["statut"] == "a_lancer" and not e.get("lance") and e.get("raison"):
             r = e["raison"]
             out.append(r if r.startswith("Étape 0") else f"🟥 Tactique : fiche {DE_GENRE[e['genre']]} {e['sortie']} non générée — {r}")
-    return out
+    return _uniques(out)  # 15/12 : deux amicaux fermés par la même porte donnaient deux fois la même Étape 0 (que-faire du 13/12)
 
 
 def rapports_match(donnees, jour, executer=subprocess.run, base=BASE, jours=3) -> list:
@@ -391,22 +391,46 @@ def annoter(rendu: str, res: list, police_txt: str, prix_export, maintenant) -> 
 
 # ---- Rendu -----------------------------------------------------------------------------------------------------------------
 
+def _uniques(lignes) -> list:
+    """Lignes dans l'ordre, chacune une fois (15/12, règle N51 : une même décision n'est rendue qu'une fois)."""
+    vus = set()
+    return [l for l in lignes if not (l in vus or vus.add(l))]
+
+
+def _non_lances_groupes(res: list) -> list:
+    """[(agent, raison, [entrées])] des agents non lancés, regroupés par (agent, raison), dans l'ordre de première apparition.
+    15/12 : le 13/12, deux amicaux fermés par la même porte donnaient deux fois « tactique non lancé » avec la même raison."""
+    groupes = {}
+    for e in res:
+        if e["statut"] == "refus" or (e["statut"] == "a_lancer" and not e.get("lance")):
+            groupes.setdefault((e["agent"], e["raison"]), []).append(e)
+    return [(a, r, es) for (a, r), es in groupes.items()]
+
+
 def non_lances(res: list) -> list:
-    return [f"agent {e['agent']} non lancé : {e['raison']}" for e in res
-            if e["statut"] == "refus" or (e["statut"] == "a_lancer" and not e.get("lance"))]
+    out = []
+    for agent, raison, es in _non_lances_groupes(res):
+        if len(es) == 1:
+            out.append(f"agent {agent} non lancé : {raison}")
+        else:
+            quoi = " ; ".join(str(e.get("evenement") or e.get("sortie") or e.get("id")) for e in es)
+            out.append(f"agent {agent} non lancé pour {len(es)} événements ({quoi}) : {raison}")
+    return out
 
 
 def statut_agents(res: list) -> str:
     if not res:
         return "Agents : aucun à lancer"
-    morceaux = []
+    morceaux, groupes = [], {(a, r): es for a, r, es in _non_lances_groupes(res)}
     for e in res:
         if e["statut"] == "deja_fait":
             morceaux.append(f"{e['agent']} déjà fait ({e['sortie']})")
         elif e["statut"] == "a_lancer" and e.get("lance"):
             morceaux.append(f"{e['agent']} lancé → {e['sortie']}")
         else:
-            morceaux.append(f"{e['agent']} non lancé ({e['raison']})")
+            nb = len(groupes.get((e["agent"], e["raison"]), [e]))
+            morceaux.append(f"{e['agent']} non lancé{f' ×{nb}' if nb > 1 else ''} ({e['raison']})")
+    morceaux = _uniques(morceaux)
     n = sum(1 for e in res if e.get("lance"))
     return f"Agents : {n} lancé{'s' if n > 1 else ''} sur {len(res)} prévu{'s' if len(res) > 1 else ''} — " + " · ".join(morceaux)
 
@@ -459,6 +483,7 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
          "Propositions seulement : aucun achat, aucune vente, aucune enchère sans ton accord écrit (règle 2).", ""]
     if alerte:
         t += [f"🟥 {alerte}", ""]
+    gardes = _uniques(gardes)  # 15/12 : une garde venue de deux blocs n'est écrite qu'une fois (que-faire du 13/12)
     etape0 = [g for g in gardes if g.startswith("Étape 0")]  # 02/12 (étape 1b) : la porte de l'amical passe en tête
     gardes = [g for g in gardes if g not in etape0]
     t += etape0 + ([""] if etape0 else [])
