@@ -14,6 +14,9 @@ Le passage quotidien vit dans une **routine planifiée Claude** (tâche planifi�
 Passage quotidien BasketVibe. Un seul jeu : basketvibe. Horizon d'action = aujourd'hui (heure de Paris : python -I pipelines/heure_paris.py).
 Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 
+0. python -I pipelines/rafraichir_avant_aujourdhui.py --passage --attendre   (délai d'outil : 600 s)
+   (demande le rafraîchissement des vues si des pages sont en attente et l'attend, 540 s au plus ; si la dernière ligne n'est
+   pas « à jour : … », relance la même commande une fois ; puis passe à l'étape 1 quoi qu'il arrive)
 1. python -I pipelines/passage_quotidien.py
    (rejoue le plan, lance les agents de la table `agents` de docs/attentes/jeux/basketvibe.yaml, écrit
    outputs/basketvibe/que-faire-AAAA-MM-JJ.md, commit et push)
@@ -29,3 +32,8 @@ Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » 
 09/12 : le que-faire porte le plan court (`plan_court.construire`, comme `python -I pipelines/aujourdhui.py basketvibe`) ; le plan
 long reste dans l'instantané `aujourdhui-AAAA-MM-JJ.md`, lié en dernière ligne (« Détail : »). Si ta routine garde l'ancienne
 « Réponse finale » (section « Aujourd'hui — état par événement »), remplace-la par celle ci-dessus.
+
+15/12 (correctif du passage, sql/core/043) : étape 0 ajoutée. Pour le passage, une seule page des jeux des vues en attente suffit à
+refuser le plan (« vues périmées », sans seuil d'âge) ; l'étape 0 demande le rafraîchissement (public.rafraichir_pour_passage, plage
+de demande et validité dans docs/attentes/passages.yaml) et l'attend, en appel séparé : l'attente plus le passage dépasseraient le
+délai d'outil de 600 s. Le passage ne rafraîchit pas lui-même. Mets à jour le prompt de ta routine avec l'étape 0 ci-dessus.
