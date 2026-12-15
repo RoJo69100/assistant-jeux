@@ -1306,6 +1306,11 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     am = prochain_amical(donnees, jour, maintenant)
     joues = lignes_de(donnees, "amical_reglage")
     test = test_en_cours(S.get("experiences"), am, joues)
+    # 15/12 (point 3) : décision du prochain amical (demain s'il n'y en a pas dans le calendrier lu) pour la ligne « Match Engine »
+    # du plan court : experiences_deduites.choix, la même fonction que test_en_cours (amicaux joués avant lui)
+    jour_am = am["date"] if am else jour + dt.timedelta(days=1)
+    moteur = {"jour_amical": jour_am, "choix": xd.choix([r for r in joues if _jour(r["match_day"]) < jour_am],
+                                                        S["experiences"], jour_am)} if S.get("experiences") else None
     apres = ""
     if test:
         e, niveau, _ = test
@@ -1612,7 +1617,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     import jeunes_d_abord
     jeunes = jeunes_d_abord.lignes_du_jour(etat_jour.charger_offres(), reste_cap)
     return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts,
-            "achats": achats, "jeunes": jeunes}
+            "achats": achats, "jeunes": jeunes, "moteur": moteur}
 
 
 def rendre(res, jour, erreurs=None):

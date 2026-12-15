@@ -107,6 +107,53 @@ def cas_entrainement():
         yield "le plan court porte toujours une ligne Entraînement", any(x.startswith("Entraînement : ") for x in texte.splitlines()), texte
 
 
+def cas_match_engine():
+    """15/12 (point 3) : UNE ligne « Match Engine » : (a) règles d'étude appliquées dans les fiches du jour, chiffre, IC, date de
+    l'étude ; (b) E1 à E5 comptés / requis par niveau dans la version du prochain amical, lus par experiences_deduites.etats via
+    choix (aucun recomptage), « non concluable par amicaux » ; (c) date des études et version du moteur de nos matchs de ligue.
+    Rejeu du plan du 15/12 (base figée du 15/12 : test_experiences_deduites.REELS), aucun fichier du jour écrit."""
+    import aujourdhui as auj
+    import experiences_deduites as xd
+    import test_experiences_deduites as ted
+    from aujourdhui_sources import lire_experiences
+    sortie = sorted(p.name for p in pc.SORTIE.iterdir())
+    reels = ted.reels()
+    cols = ["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"]
+    donnees = {"calendrier": (cols, [("2026-12-16", "amical", "New York Nobles", "2026-12-16T08:00:00", "2026-12-16T07:45:00")]),
+               "amical_reglage": (list(reels[0]), [tuple(r.values()) for r in reels])}
+    ex = lire_experiences(pc.SORTIE, JOUR)
+    res = auj.plan(donnees, {}, JOUR, MAINT, "", {"experiences": ex})
+    ligue = (pc.RACINE / "outputs/basketvibe/briefs/2026-12-15-tactique-aguias-do-guadiana-16-12.md").read_text(encoding="utf-8")
+    fiches = [(dt.datetime(2026, 12, 16, 20, 0), ligue)]
+    texte = pc.construire(res, donnees, JOUR, MAINT, police="", fiches=fiches)
+    me = [x for x in texte.splitlines() if x.startswith("Match Engine")]
+    l = me[0] if me else ""
+    yield "une seule ligne « Match Engine » dans le plan court", len(me) == 1, texte
+    yield "(a) plafond de 36 min appliqué (fiche de ligue du 16/12) : −2,62 [−3,63 ; −1,58], étude du 02/12", \
+        "plafond de 36 min" in l and "−2,62" in l and "[−3,63 ; −1,58]" in l and "étude du 02/12" in l, l
+    yield "(a) Intense sur Azevedo : −9,79 [−13,53 ; −6,20], étude du 09/12", \
+        "Intense sur Azevedo" in l and "−9,79" in l and "[−13,53 ; −6,20]" in l and "étude du 09/12" in l, l
+    st = xd.etats([r for r in reels if str(r["match_day"]) < "2026-12-16"], ex, dt.date(2026, 12, 16))
+    yield "(b) comptés = experiences_deduites.etats (v6 amical : E1 A 5, E3 B 5)", \
+        st["E1"]["etat"]["par_niveau"] == {"A": 5} and "E1 A 5/176, B 0/176" in l and "E3 A 0/14, B 5/14" in l, l
+    yield "(b) E1 et E5 « non concluable par amicaux », E5 requis > 500 par niveau", \
+        "E1 A 5/176, B 0/176 (non concluable par amicaux : n requis ≈ 352 (v5 amical))" in l \
+        and "non concluable par amicaux : n requis > 1 000 (v5 amical)" in l and "/>500" in l, l
+    yield "(b) version du prochain amical (16/12 : v6 amical) et test proposé E3 niveau A", \
+        "prochain amical 16/12, v6 amical" in l and "→ test E3 niveau A" in l and "E4 habituel 5/16" in l, l
+    yield "(c) études datées (02/12, 09/12, 15/12) et version de nos matchs de ligue (v5 ligue, moteur-versions.yaml)", \
+        "15/12" in l and "nos matchs de ligue : v5 ligue" in l and "moteur-versions.yaml" in l, l
+    sans = pc.construire(res, donnees, JOUR, MAINT, police="", fiches=[])
+    l0 = next((x for x in sans.splitlines() if x.startswith("Match Engine")), "")
+    yield "(a) sans fiche du jour : « aucune fiche du jour », aucune règle citée", \
+        "aucune fiche du jour" in l0 and "plafond de 36 min" not in l0, l0
+    trop = ligue.replace("Boyer, Richard, Bonnet, Bourdon, Legrand, Fournier 36", "Boyer, Richard, Bonnet, Bourdon, Legrand, Fournier 40")
+    l40 = next((x for x in pc.construire(res, donnees, JOUR, MAINT, police="", fiches=[(fiches[0][0], trop)]).splitlines()
+                if x.startswith("Match Engine")), "")
+    yield "(a) fiche à 40 min : le plafond n'est pas cité comme appliqué", "plafond de 36 min" not in l40, l40
+    yield "rejeu sans fichier du jour écrit (outputs/basketvibe inchangé)", sorted(p.name for p in pc.SORTIE.iterdir()) == sortie, ""
+
+
 def cas_reel():
     """Base réelle : la lecture des annonces du Marché (annonces_actives) répond dans le délai et donne le joueur de chaque annonce
     comme core.market_listing (15/12 : sous-requête corrélée sur une vue, 18,8 s seule, « statement timeout » en parallèle)."""
@@ -130,7 +177,7 @@ def cas_reel():
     yield f"joueur de chaque annonce = core.market_listing ({len(r)} annonces)", not faux and not absents, f"{faux} {absents}"
 
 
-CAS = [cas_transferts, cas_finances, cas_entrainement]
+CAS = [cas_transferts, cas_finances, cas_entrainement, cas_match_engine]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

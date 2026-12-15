@@ -291,7 +291,7 @@ def choix(amicaux: list, conf: dict, jour) -> dict:
     cands = [(statuts[e["id"]]["restant"] is None, statuts[e["id"]]["restant"] or 0, i, e["id"])
              for i, e in enumerate(file) if statuts[e["id"]]["statut"] == "a_jouer" and statuts[e["id"]]["niveau"]]
     p = min(cands)[3] if cands else None
-    return {"version": version_amical(jour), "etats": st, "statuts": statuts,
+    return {"version": version_amical(jour), "etats": st, "statuts": statuts, "fichier": {e["id"]: e for e in file},
             "propose": (p, statuts[p]["niveau"]) if p else None}
 
 

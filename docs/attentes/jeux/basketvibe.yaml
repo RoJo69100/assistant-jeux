@@ -339,6 +339,18 @@ tactique:
     nombre_lignes:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par joueur et par adversaire)" }
   ordre_ecran: "par poste PG, SG, SF, PF, C puis alphabétique (R-10, docs/attentes/attentes.md) ; référence = gold.bv_saisie_joueurs / gold.bv_saisie_adversaires (ordre)"
 
+# 15/12 (que-faire, ligne « Match Engine », pipelines/plan_court.ligne_match_engine) : règles d'une étude du Match Engine que les
+# fiches appliquent ; chiffre et intervalle recopiés de l'étude. `controle` : lecture de la règle dans une fiche du jour —
+# min_max : plus grand nombre de la ligne « Min : » ≤ valeur ; intense : ligne « Intense (4) : <joueurs> ». `version` : périmètre
+# de l'étude (l'étude du 15/12 montre que « v4 ligue » mêle v5 depuis le 28/11, docs/etudes/2026-12-15-amicaux-tous.md, point 2).
+match_engine_regles:
+  - { id: plafond_36, texte: "plafond de 36 min", controle: min_max, valeur: 36, chiffre: "−2,62 pts de marge par joueur au-delà de 36 min",
+      ic: "[−3,63 ; −1,58]", n: "930 équipes-matchs", version: "v4 ligue (mêle v5 depuis le 28/11)", etude: 2026-12-02,
+      source: "docs/etudes/2026-12-02-match-engine.md, Acquis confirmés" }
+  - { id: intense, texte: "Intense", controle: intense, chiffre: "−9,79 pts/36 du joueur visé", ic: "[−13,53 ; −6,20]",
+      n: "13 joueurs-matchs, 10 matchs", version: "v4 ligue (mêle v5 depuis le 28/11)", etude: 2026-12-09,
+      source: "docs/etudes/2026-12-09-match-engine.md, C (fiche_ligue.anticipation.effet_intense)" }
+
 # ---- Contraintes de fiche lues par le validateur commun (pipelines/validateur.py, moteur unique étape 3, 03/12/2026) ------
 # Chaque contrainte porte sa source ; sans source = informative. Statut bloquant final : tactique.regles_ecarts.
 fiche:
