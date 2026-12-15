@@ -5,9 +5,20 @@ jeux: [basketvibe, hockeynation, hardwood, derbymanager, teamsoccer, sixzeroleag
 portes:
   C:
     nom: collecte fraîche
-    regle: dernière capture (bronze.raw_pages.inserted_at) de moins de 24 h ET une capture chacun des 7 jours d'avant (Paris)
+    regle: >-
+      selon le rythme du jeu — quotidien : dernière capture (bronze.raw_pages.inserted_at) de moins de 24 h ET une capture
+      chacun des 7 jours d'avant (Paris) ; hebdomadaire : dernière capture de moins de 7 jours. La preuve affiche le rythme appliqué.
     fraiche_h: 24
     jours_sans_trou: 7
+    hebdo_j: 7
+    # 15/12/2026 : les 4 jeux hors BasketVibe et Hockey Nation se jouent à la semaine ; la règle quotidienne les faisait échouer d'office.
+    rythme:
+      basketvibe: quotidien
+      hockeynation: quotidien
+      hardwood: hebdomadaire
+      derbymanager: hebdomadaire
+      teamsoccer: hebdomadaire
+      sixzeroleague: hebdomadaire
   B:
     nom: base
     regle: contrat core vert (python -I pipelines/contrat_core.py, aucun ❌ dans la section du jeu ; ≈ 6 min pour les 6 jeux)

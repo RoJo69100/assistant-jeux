@@ -74,14 +74,22 @@ def porte_plan(base: Path, jour: dt.date, n: int = 7) -> tuple:
 
 # ---- C : collecte fraîche -----------------------------------------------------------------------------------------------
 
-def porte_collecte(info, jour: dt.date, fraiche_h: int = 24, n: int = 7) -> tuple:
-    """info = {"age_h": heures depuis la dernière capture, "jours": dates de Paris avec au moins une capture} ou None."""
+def porte_collecte(info, jour: dt.date, fraiche_h: int = 24, n: int = 7, rythme: str = "quotidien", hebdo_j: int = 7) -> tuple:
+    """info = {"age_h": heures depuis la dernière capture, "jours": dates de Paris avec au moins une capture} ou None.
+    rythme quotidien : dernière capture de moins de `fraiche_h` h ET une capture chacun des `n` jours d'avant ;
+    rythme hebdomadaire : dernière capture de moins de `hebdo_j` jours (avancement.yaml, portes.C.rythme)."""
+    if rythme not in ("quotidien", "hebdomadaire"):
+        return False, f"rythme inconnu : {rythme} (docs/attentes/avancement.yaml, portes.C.rythme)"
     if not info or info.get("age_h") is None:
-        return False, "bronze.raw_pages : aucune capture"
+        return False, f"rythme {rythme} ; bronze.raw_pages : aucune capture"
+    age = float(info["age_h"])
+    if rythme == "hebdomadaire":
+        ok = age < hebdo_j * 24
+        return ok, (f"rythme hebdomadaire (capture de moins de {hebdo_j} j) ; bronze.raw_pages : dernière capture il y a "
+                    f"{age / 24:.0f} j ({age:.0f} h)")
     attendus = [jour - dt.timedelta(days=k) for k in range(n, 0, -1)]
     trous = [d for d in attendus if d not in info.get("jours", set())]
-    age = float(info["age_h"])
-    preuve = f"bronze.raw_pages : dernière capture il y a {age:.0f} h ; " + (
+    preuve = f"rythme quotidien ; bronze.raw_pages : dernière capture il y a {age:.0f} h ; " + (
         f"une capture chacun des {n} jours du {_jm(attendus[0])} au {_jm(attendus[-1])}" if not trous
         else f"jours sans capture : {_liste(trous)}")
     return age < fraiche_h and not trous, preuve
@@ -280,6 +288,12 @@ def _creneau_passage(maintenant) -> str:
     return ""
 
 
+def _args_collecte(conf: dict, jeu: str) -> dict:
+    pc = conf["portes"]["C"]
+    return {"fraiche_h": pc["fraiche_h"], "n": pc["jours_sans_trou"], "rythme": (pc.get("rythme") or {}).get(jeu, "quotidien"),
+            "hebdo_j": pc.get("hebdo_j", 7)}
+
+
 def mesurer(sans_contrat: bool = False) -> dict:
     import sql
     conf = charger_conf()
@@ -302,7 +316,7 @@ def mesurer(sans_contrat: bool = False) -> dict:
         if "__erreur__" in collecte:
             c = (False, f"bronze.raw_pages : requête en échec ({collecte['__erreur__']})")
         else:
-            c = porte_collecte(collecte.get(jeu), jour, conf["portes"]["C"]["fraiche_h"], conf["portes"]["C"]["jours_sans_trou"])
+            c = porte_collecte(collecte.get(jeu), jour, **_args_collecte(conf, jeu))
         g = porte_gain(jeu, kpi, conf["portes"]["G"]["semaines"], conf["portes"]["G"]["force_min"]) if jeu != "basketvibe" or kpi is not None else (False, "kpi_hebdo.py : requête en échec")
         resultats = [("C", c), ("B", porte_base(jeu, contrat)), ("R", porte_regles(jeu)),
                      ("P", porte_plan(RACINE / "outputs" / jeu, jour, conf["portes"]["P"]["jours"])),
@@ -318,11 +332,12 @@ def mesurer(sans_contrat: bool = False) -> dict:
 
 def porte_niveau_1() -> tuple:
     import sql
+    conf = charger_conf()
     jour = dt.datetime.now(PARIS).date()
     collecte = lire_collecte(sql.executer)
     ko = []
     for jeu in AUTRES:
-        c, r = porte_collecte(collecte.get(jeu), jour), porte_regles(jeu)
+        c, r = porte_collecte(collecte.get(jeu), jour, **_args_collecte(conf, jeu)), porte_regles(jeu)
         if not c[0]:
             ko.append(f"{jeu} C ({c[1]})")
         if not r[0]:

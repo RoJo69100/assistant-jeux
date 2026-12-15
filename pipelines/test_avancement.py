@@ -126,6 +126,21 @@ def cas_collecte(av):
     yield "C : un trou le 10/12 → non passée, jour cité", not ok and "10/12" in preuve
     ok, preuve = av.porte_collecte(None, JOUR)
     yield "C : aucune capture → non passée avec sa preuve", not ok and preuve
+    ok, preuve = av.porte_collecte({"age_h": 2.0, "jours": jours}, JOUR, rythme="quotidien")
+    yield "C quotidien : la preuve affiche le rythme", ok and "rythme quotidien" in preuve
+    une = {JOUR - dt.timedelta(days=5)}
+    ok, preuve = av.porte_collecte({"age_h": 120.0, "jours": une}, JOUR, rythme="hebdomadaire")
+    yield "C hebdomadaire : une capture il y a 5 j, jours sans capture → passée, rythme affiché", \
+        ok and "rythme hebdomadaire" in preuve and "5 j" in preuve
+    ok, preuve = av.porte_collecte({"age_h": 170.0, "jours": set()}, JOUR, rythme="hebdomadaire")
+    yield "C hebdomadaire : dernière capture il y a 7 j → non passée", not ok and "rythme hebdomadaire" in preuve
+    ok, preuve = av.porte_collecte({"age_h": 120.0, "jours": une}, JOUR, rythme="quotidien")
+    yield "C quotidien : la même capture de 5 j → non passée", not ok
+    conf = av.charger_conf()
+    r = conf["portes"]["C"]["rythme"]
+    yield "C : rythme de avancement.yaml (quotidien BV/HN, hebdomadaire les 4 autres)", \
+        r == {"basketvibe": "quotidien", "hockeynation": "quotidien", "hardwood": "hebdomadaire",
+              "derbymanager": "hebdomadaire", "teamsoccer": "hebdomadaire", "sixzeroleague": "hebdomadaire"}
 
 
 def cas_gain(av):
