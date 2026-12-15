@@ -1,8 +1,8 @@
 # File d'expériences amicales BasketVibe (critère H1, étape 5d, docs/refonte-v3/journal-aujourdhui.md).
 # Source : docs/refonte-v3/playbook-basketvibe.md, section « File d'expériences amicales » ; E1 validée par l'utilisateur le 2026-11-09.
-# Lu par pipelines/aujourdhui_sources.py (lire_experiences) : les expériences passent dans l'ordre du fichier ;
-# la suivante démarre quand la précédente a `amicaux_vises` amicaux VÉRIFIÉS (étape 5g, M3) : ligne
-# `[expérience=<id>:<niveau>]` du registre fait-<jour>.md ET réglage joué conforme dans gold.bv_amical_reglage.
+# Lu par pipelines/aujourdhui_sources.py (lire_experiences). 15/12 : l'expérience et le niveau du prochain amical ne suivent
+# plus l'ordre du fichier ni le registre : voir N_MAX_A_JOUER ci-dessous (experiences_deduites.choix). Historique (étape 5g, M3,
+# remplacé) : la suivante démarrait quand la précédente avait `amicaux_vises` amicaux vérifiés au registre fait-<jour>.md.
 # `ordre` donne le niveau de chaque amical, répété si la liste est plus courte que `amicaux_vises`.
 # `niveaux` : texte saisi à l'écran pour ce niveau (affiché tel quel dans le plan du jour).
 # `joue` : réglage attendu dans gold.bv_amical_reglage, en crans de l'API (écran = cran + 1, docs/fiches/basketvibe/match.md:19).
@@ -19,11 +19,32 @@
 #   cran 4 (E2 exige 2), aucun quart avec un Primary (E3:B Normal). Lu par pipelines/experiences_deduites.py : un amical
 #   est étiqueté seulement si au plus une dimension diffère du neutre ; tout neutre = expérience en cours (première non
 #   terminée de la file) à son niveau neutre.
+# N_MAX_A_JOUER (15/12/2026, DÉCIDÉ par Claude, décision déléguée par l'utilisateur) : une expérience dont le n requis restant
+#   (n_requis.n − amicaux comptés dans la version du moteur du prochain amical, experiences_deduites.etats) dépasse cette valeur
+#   n'est jamais proposée ; elle est listée « non concluable par amicaux : n requis ≈ X (version) ». Parmi les autres, le plan
+#   propose celle dont le n requis restant est le plus petit ; niveau : si un niveau a au plus 1 amical dans cette version
+#   (variance non estimable), le niveau manquant, sinon le niveau le moins joué. Sans n_requis : rangée après les autres, niveau
+#   manquant de `ordre` (règle du 15/12, 699fed8). Seule fonction : experiences_deduites.choix, lue par aujourdhui.test_en_cours
+#   (que-faire, fiche d'amical, validateur) et par revue_hebdo.py.
+N_MAX_A_JOUER:
+  valeur: 60
+  date: 2026-12-15
+  raison: >-
+    60 amicaux ≈ deux mois à un amical par jour (53 amicaux joués du 24/10 au 15/12). Le moteur des amicaux a changé de version
+    trois fois en deux mois (v4 le 11/10, v5 le 28/10, v6 le 05/12 : moteur-versions.yaml) et deux versions ne vont jamais dans le
+    même effectif : au-delà de 60, l'expérience ne conclut pas avant la version suivante. E1 (≈ 352) et E5 (plus de 1 000) sont
+    dans ce cas (docs/etudes/2026-12-15-amicaux-tous.md, point 4) ; l'agressivité 5 sur nos cinq expose en plus à des blessures
+    (règle du 09/12).
+# `n_requis` (15/12) : amicaux requis, les niveaux du contraste ensemble (95 %, puissance 80 %), de l'étude du 15/12
+#   (docs/etudes/2026-12-15-amicaux-tous.md, point 4 : n × (2,8 × erreur type / estimé)², jamais moins de 16), pour la mesure
+#   principale de l'expérience, dans la seule version où la variance est estimable (`version`). `plus_de` : borne basse.
+#   Absent : non estimé (E4 : mesure non calculée).
 neutre: {agress_cran: 2, zone: Perimeter, tir_cran4_max: 1, primary_quarts_max: 0}
 debut: 2026-11-10
 experiences:
   - id: E1
     reglage: agressivité défensive, uniforme sur nos cinq
+    n_requis: {n: 352, version: v5 amical, etude: 2026-12-15, mesure: "réussite adverse (pts de %), cran 0 contre cran 2 : n = 11, −2,3 [−12,7 ; +5,6]"}
     niveaux:
       A: agressivité 3 à l'écran (cran 2, équilibrée) sur tous les joueurs
       B: agressivité 5 à l'écran (cran 4, agressive) sur tous les joueurs
@@ -38,6 +59,7 @@ experiences:
     export_requis: [la page du match]  # 18/11 : un seul libellé, celui de la fiche
   - id: E5
     reglage: zone défensive (Perimeter, Middle, Rim), alternée par match
+    n_requis: {n: 1000, plus_de: true, version: v5 amical, etude: 2026-12-15, mesure: "réussite adverse à 2 pts, Middle contre Perimeter : n = 24, +0,1 [−5,3 ; +5,8]"}
     niveaux:
       A: zone Perimeter (1) sur les adversaires
       B: zone Middle (3) sur les adversaires
@@ -55,6 +77,7 @@ experiences:
     export_requis: [la page du match]  # 18/11 : un seul libellé, celui de la fiche
   - id: E2
     reglage: focus de tir de deux tireurs
+    n_requis: {n: 31, version: v5 amical, etude: 2026-12-15, mesure: "tirs à 3 pts / 36 min, même joueur, cran 4 contre cran 2 : n = 20, +4,9 [+0,6 ; +9,1]"}
     niveaux:
       A: focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs
       B: focus de tir 3 à l'écran (cran 2, référence, déjà en base)
@@ -66,6 +89,7 @@ experiences:
     export_requis: [la page du match]  # 18/11 : un seul libellé, celui de la fiche
   - id: E3
     reglage: focus offensif Primary à chaque quart-temps
+    n_requis: {n: 28, version: v5 amical, etude: 2026-12-15, mesure: "tirs / 12 min du joueur Primary contre Normal, même joueur : n = 10, +2,5 [−0,9 ; +4,9]"}
     niveaux:
       A: focus offensif Primary (5 à l'écran) à chaque quart-temps
       B: focus offensif Normal (référence, déjà en base)

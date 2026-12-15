@@ -932,7 +932,10 @@ def cas_niveau_e1():
     j = lambda m, d: dt.date(2026, 11, d)  # noqa: E731
     fait = lambda nom, d, niv: {"id": "E1", "niveau": niv, "jour": j(0, d), "cle": {"nom": nom, "date": j(0, d), "jour": j(0, d), "fichier": "f"}}
     jo = lambda nom, d, cran: {"fixture_id": nom, "match_day": f"2026-11-{d}", "opponent": nom, "agress_uniforme": True, "agress_cran": cran}
-    x = {"file": conf["experiences"], "debut": dt.date(2026, 11, 10), "faits": [fait("Artificial Instinct", 14, "A")]}
+    # 15/12 (règle N_MAX_A_JOUER) : E1 réelle est non concluable par amicaux ; ce cas teste la mécanique du niveau d'une expérience
+    # sans n requis (manque de `ordre`) — la règle elle-même : test_experiences_deduites.cas_choix
+    sans_n = [{k: v for k, v in e.items() if k != "n_requis"} for e in conf["experiences"]]
+    x = {"file": sans_n, "debut": dt.date(2026, 11, 10), "faits": [fait("Artificial Instinct", 14, "A")]}
     fz = {"match": "FuzzyTeam", "date": j(0, 20)}
     t = auj.test_en_cours(x, fz, [jo("Artificial Instinct", 14, 2)])
     # 15/12 : niveau = premier manquant du compteur corrigé (besoin A 2, B 2, dans l'ordre A, B, A, B), plus l'alternance

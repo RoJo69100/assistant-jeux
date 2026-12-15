@@ -831,19 +831,18 @@ def test_en_cours(experiences, amical, joues=()):
     if not experiences or not amical:
         return None
     ici = faits_ici(experiences, amical)
-    # 15/12 : le niveau à jouer est le premier niveau manquant du compteur corrigé (experiences_deduites.etats : réglage joué
-    # en base, version du moteur de cet amical, amicaux joués AVANT lui), le même que la ligne d'état et la porte matchengine ;
-    # plus l'alternance sur le registre (bloquée depuis le 20/11 par des lignes répétées du 18/11).
+    # 15/12 (point 1, règle N_MAX_A_JOUER) : expérience et niveau = experiences_deduites.choix (compteur corrigé : réglage joué en
+    # base, version du moteur de cet amical, amicaux joués AVANT lui), seule fonction de décision ; une expérience non concluable
+    # par amicaux (n requis restant > N_MAX_A_JOUER) n'est jamais proposée, même déclarée saisie au registre.
     avant = [r for r in joues or [] if _jour(r["match_day"]) < amical["date"]]
-    st = xd.etats(avant, experiences, amical["date"])
-    for e in experiences["file"]:
-        fait = next((f for f in ici if f["id"] == e["id"]), None)
-        if fait:
-            return e, fait["niveau"], True
-        manque = st[e["id"]]["etat"]["manque"]
-        if manque is not None:
-            return e, manque, False
-    return None
+    ch = xd.choix(avant, experiences, amical["date"])
+    par_id = {e["id"]: e for e in experiences["file"]}
+    for f in ici:
+        if f["id"] in par_id and ch["statuts"][f["id"]]["statut"] == "a_jouer":
+            return par_id[f["id"]], f["niveau"], True
+    if ch["propose"] is None:
+        return None
+    return par_id[ch["propose"][0]], ch["propose"][1], False
 
 
 def texte_test(e, niveau):

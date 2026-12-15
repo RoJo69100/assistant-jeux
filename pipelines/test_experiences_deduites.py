@@ -4,6 +4,7 @@ Lancer : python -I pipelines/test_experiences_deduites.py   (code 1 si un cas se
 """
 import datetime as dt
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -137,18 +138,83 @@ def cas_coherence():
         len(ligne) == 1 and any(s["texte"] in ligne[0][3] for s in st.values())
     yield "que-faire : plus de « déclaré non vérifié » (la balise n'est qu'une annotation)", \
         bool(ligne) and "déclaré" not in ligne[0][3]
-    # 15/12 (« Brancher test_en_cours ») : le niveau proposé est le « manque » du même compteur, pas l'alternance du registre
-    am = {"match": "Test BC", "date": dt.date(2026, 12, 16)}
-    t = auj.test_en_cours(ex, am, reels())
-    yield "test_en_cours au 16/12 : E1 niveau B (v6 : A 5, B 0), comme la ligne d'état", \
-        t is not None and (t[0]["id"], t[1], t[2]) == ("E1", "B", False) and "manque B" in st["E1"]["texte"]
-    yield "que-faire : la ligne du test propose le niveau B de E1", bool(ligne) and "test E1 niveau B" in ligne[0][2] + ligne[0][3]
-    deux_b = reels() + [{**reels()[-1], "fixture_id": f"b{i}", "match_day": f"2026-12-0{6 + i}", "agress_cran": 4} for i in range(2)]
-    t2 = auj.test_en_cours(ex, am, deux_b)
-    yield "test_en_cours : E1 complète en v6 (A 5, B 2) → E5 niveau C (A 1, B 3, C 0)", t2 is not None and (t2[0]["id"], t2[1]) == ("E5", "C")
-    t3 = auj.test_en_cours(ex, {"match": "Test BC", "date": dt.date(2026, 12, 7)}, deux_b)
-    yield "test_en_cours au 07/12 : seuls les amicaux v6 d'avant comptent (B 1 le 06/12, A 0) → E1 niveau A", \
-        t3 is not None and (t3[0]["id"], t3[1]) == ("E1", "A")
+    yield from cas_choix()
+
+
+def _plan_amical(jour, adversaire, jour_match, amicaux):
+    """Rejeu de aujourdhui.plan (sans base, sans fichier écrit) : lignes d'action de l'amical `adversaire` de `jour_match`."""
+    import aujourdhui as auj
+    from aujourdhui_sources import lire_experiences
+    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    cols = ["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"]
+    d = jour_match.isoformat()
+    donnees = {"calendrier": (cols, [(d, "amical", adversaire, f"{d}T08:00:00", f"{d}T07:45:00")]),
+               "amical_reglage": (list(amicaux[0]), [tuple(r.values()) for r in amicaux])}
+    res = auj.plan(donnees, {}, jour, dt.datetime.combine(jour, dt.time(16, 45)), "", {"experiences": ex})
+    return [a for a in res["actions"] if adversaire in a[2]], res
+
+
+def cas_choix():
+    """Point 1 (15/12, règle N_MAX_A_JOUER décidée par Claude, déléguée par l'utilisateur) : une expérience dont le n requis restant
+    dépasse N_MAX_A_JOUER n'est jamais proposée ; parmi les autres, le plus petit n requis restant dans la version du prochain
+    amical ; variance non estimable (un niveau à 1 match au plus) : le niveau manquant. Base du 15/12 = REELS."""
+    import aujourdhui as auj
+    from aujourdhui_sources import lire_experiences
+    from experiences_deduites import choix
+    jour = dt.date(2026, 12, 15)
+    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    nm = CONF.get("N_MAX_A_JOUER") or {}
+    yield "YAML : N_MAX_A_JOUER = 60, avec raison et date", nm.get("valeur") == 60 and bool(nm.get("raison")) \
+        and str(nm.get("date")) == "2026-12-15"
+    c = choix(reels(), ex, dt.date(2026, 12, 16))
+    s = c["statuts"]
+    yield "choix au 16/12 (v6 amical) : E1 non concluable, texte « non concluable par amicaux : n requis ≈ 352 (v5 amical) »", \
+        s["E1"]["statut"] == "non_concluable" and "non concluable par amicaux : n requis ≈ 352 (v5 amical)" in s["E1"]["texte"]
+    yield "choix au 16/12 : E5 non concluable (plus de 1 000)", \
+        s["E5"]["statut"] == "non_concluable" and "n requis > 1 000 (v5 amical)" in s["E5"]["texte"]
+    yield "choix au 16/12 : restants E2 26 (31 − B 5), E3 23 (28 − B 5) dans la version v6 amical", \
+        (s["E2"]["restant"], s["E3"]["restant"], c["version"]) == (26, 23, "v6 amical")
+    yield "choix au 16/12 : E3 niveau A (plus petit restant ; A à 0 match, variance non estimable)", c["propose"] == ("E3", "A")
+    am16 = {"match": "New York Nobles", "date": dt.date(2026, 12, 16)}
+    t = auj.test_en_cours(ex, am16, reels())
+    yield "test_en_cours (que-faire, fiche, validateur) au 16/12 : E3 niveau A, pas E1", \
+        t is not None and (t[0]["id"], t[1], t[2]) == ("E3", "A", False)
+    ligne, _ = _plan_amical(jour, "New York Nobles", dt.date(2026, 12, 16), reels())
+    txt = " ".join(ligne[0][2:4]) if ligne else ""
+    yield "rejeu du plan du 15/12 : la ligne de l'amical du 16/12 propose test E3 niveau A, jamais E1 niveau B", \
+        len(ligne) == 1 and "test E3 niveau A" in txt and "test E1" not in txt
+    # 16/12 simulé : l'amical contre New York Nobles joué comme proposé (Primary aux 4 quarts, le reste neutre, zone Middle)
+    j16 = reels() + [{"fixture_id": "s16", "match_day": "2026-12-16", "opponent": "New York Nobles", "agress_uniforme": True,
+                      "agress_cran": 2, "zone": "Middle", "tir_cran4_joueurs": 0, "primary_quarts": 4}]
+    ligne17, _ = _plan_amical(dt.date(2026, 12, 16), "Benyo Fighters", dt.date(2026, 12, 17), j16)
+    txt17 = " ".join(ligne17[0][2:4]) if ligne17 else ""
+    yield "rejeu du plan du 16/12 simulé : l'amical du 17/12 propose test E3 niveau A (A 1 : variance non estimable), pas E1", \
+        len(ligne17) == 1 and "test E3 niveau A" in txt17 and "test E1" not in txt17
+    # variance estimable : A 2 en v6 → le niveau le moins joué (A 2 < B 5)
+    a2 = j16 + [{**j16[-1], "fixture_id": "s17", "match_day": "2026-12-17"}]
+    yield "A 2, B 5 en v6 : E3 niveau A (le moins joué)", choix(a2, ex, dt.date(2026, 12, 18))["propose"] == ("E3", "A")
+    a7 = a2 + [{**j16[-1], "fixture_id": f"t{i}", "match_day": "2026-12-17"} for i in range(5)]
+    c7 = choix(a7, ex, dt.date(2026, 12, 18))
+    yield "A 7, B 5 en v6 : E3 niveau B (le moins joué), restant 16", (c7["propose"], c7["statuts"]["E3"]["restant"]) == (("E3", "B"), 16)
+    fini = a7 + [{**reels()[-1], "fixture_id": f"n{i}", "match_day": "2026-12-17"} for i in range(16)]
+    cf = choix(fini, ex, dt.date(2026, 12, 18))
+    yield "E3 à 28 en v6 (A 7, B 21) : à conclure, plus proposée ; E2 (restant 31 − 28 = 3) proposée niveau A", \
+        cf["statuts"]["E3"]["statut"] == "a_conclure" and cf["propose"] == ("E2", "A")
+    # un fait déclaré E1 sur cet amical ne fait pas proposer E1 (non concluable)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "fait-2026-12-15.md").write_text("- [x] [clé=New York Nobles 16/12] [expérience=E1:A]\n", encoding="utf-8")
+        exf = lire_experiences(Path(tmp), jour)
+        tf = auj.test_en_cours(exf, am16, reels())
+        yield "fait E1:A déclaré pour l'amical : E1 non concluable, ignoré → E3 niveau A", \
+            tf is not None and (tf[0]["id"], tf[1]) == ("E3", "A")
+    # Une seule fonction : la fiche d'amical lit test_en_cours (donc choix) ; le validateur aussi (aujourdhui.test_en_cours)
+    import inspect
+
+    import fiche_amical_basketvibe as fa
+    import valider_fiche_basketvibe as vf
+    yield "une seule fonction : la fiche et le validateur appellent aujourdhui.test_en_cours, qui appelle experiences_deduites.choix", \
+        "auj.test_en_cours(" in inspect.getsource(fa.test_du_match) and "auj.test_en_cours(" in inspect.getsource(vf) \
+        and "xd.choix(" in inspect.getsource(auj.test_en_cours)
 
 
 def main() -> int:

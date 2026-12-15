@@ -794,6 +794,9 @@ def cas_experiences(COLS_CAL, MIDI):
             x = src.lire_experiences(reg, jour)
             if x is not None:
                 x["debut"] = debut
+                # 15/12 (règle N_MAX_A_JOUER) : mécanique de la file sans n requis (manque de `ordre`) ; la règle elle-même
+                # (E1 et E5 non concluables, plus petit n requis restant) : test_experiences_deduites.cas_choix
+                x["file"] = [{k: v for k, v in e.items() if k != "n_requis"} for e in x["file"]]
             return x
 
         AM = {"match": "Opper Cards", "date": dt.date(2026, 11, 10), "limite": dt.datetime(2026, 11, 10, 7, 45)}
@@ -1317,8 +1320,11 @@ def cas_experience_e5():
     termine = {"file": [{**e1, "amicaux_vises": 0}] + exps["file"][1:], "faits": [], "debut": None}
     am = {"match": "Opper Cards", "date": dt.date(2026, 11, 10), "limite": dt.datetime(2026, 11, 10, 7, 45)}
     t = auj.test_en_cours(termine, am, [])
-    yield "Y4 présent : E1 terminée, le test suivant est E5 niveau A (pas E2)", t is not None and t[0]["id"] == "E5" and t[1] == "A" \
-        and auj.texte_test(t[0], t[1]) == "test E5 niveau A : zone Perimeter (1) sur les adversaires"
+    # 15/12 (règle N_MAX_A_JOUER) : E5 (n requis > 1 000) n'est plus jamais proposée ; E3 (n requis 28) l'emporte sur E2 (31)
+    yield "Y4 présent (15/12) : E1 terminée, E5 non concluable par amicaux → test E3 niveau A, pas E5", \
+        t is not None and (t[0]["id"], t[1]) == ("E3", "A")
+    yield "Y4 texte du niveau A de E5 inchangé", \
+        auj.texte_test(e5, "A") == "test E5 niveau A : zone Perimeter (1) sur les adversaires"
     yield "Y4 absent : aucune expérience ne teste le focus défensif par joueur adverse", \
         not any("joueur adverse" in e["reglage"] or "focus défensif" in e["reglage"] for e in exps["file"])
     yield "Y4 absent : fichier d'expériences illisible, aucune expérience (H4)", src.lire_experiences(ESSAI, JOUR, ESSAI / "absent.yaml") is None

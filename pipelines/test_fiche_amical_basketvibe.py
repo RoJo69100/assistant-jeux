@@ -19,6 +19,20 @@ ESSAI = Path(__file__).resolve().parent / "jeu_essai" / "fiche_amical"
 CFG = fa.charger_config()
 REGLES = vf.charger_regles()
 
+# 15/12 (règle N_MAX_A_JOUER) : les cas figés (E1, E5) testent le rendu du générateur ; ils lisent une copie du YAML d'expériences
+# sans `n_requis` (mécanique d'avant : manque de `ordre`). Le vrai YAML est lu par cas_regle_n_max.
+import aujourdhui_sources as _src  # noqa: E402
+import tempfile  # noqa: E402
+
+import yaml  # noqa: E402
+
+VRAI_YAML = _src.FICHIER_EXPERIENCES
+_conf = yaml.safe_load(VRAI_YAML.read_text(encoding="utf-8"))
+_conf["experiences"] = [{k: v for k, v in e.items() if k != "n_requis"} for e in _conf["experiences"]]
+SANS_N_REQUIS = Path(tempfile.mkdtemp()) / "experiences-sans-n-requis.yaml"
+SANS_N_REQUIS.write_text(yaml.safe_dump(_conf, allow_unicode=True), encoding="utf-8")
+_src.FICHIER_EXPERIENCES = SANS_N_REQUIS
+
 
 def charger(cas):
     return json.loads((ESSAI / f"{cas}.json").read_text(encoding="utf-8"))
@@ -174,6 +188,17 @@ def cas_tests():
     yield "E2 (deux tireurs à choisir) : génération impossible, aucun joueur choisi par le générateur", ok
 
 
+def cas_regle_n_max():
+    """15/12 (point 1) : avec le vrai YAML, la fiche et le validateur reçoivent la décision de experiences_deduites.choix (via
+    aujourdhui.test_en_cours) : jamais E1 ni E5 ; E3 niveau A (Primary par quart) n'est pas généré par le code (choix de joueurs)."""
+    h = charger("hannover-01-12-2202")
+    t = fa.test_du_match(h, VRAI_YAML)
+    yield "vrai YAML, Hannover (03/12) : test E3 niveau A, ni E1 ni E5", t is not None and (t[0]["id"], t[1]) == ("E3", "A")
+    code, txt = fa.generer(h, CFG, VRAI_YAML)
+    yield "vrai YAML : E3 A non généré (« réglage par joueur (primary_quarts_min) »), code IMPOSSIBLE", \
+        code == fa.IMPOSSIBLE and "primary_quarts_min" in txt
+
+
 def cas_porte():
     c = charger("cordoba-29-11-2100")
     yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
@@ -194,7 +219,7 @@ def cas_cle():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_porte, cas_cle) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok

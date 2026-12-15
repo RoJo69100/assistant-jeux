@@ -216,6 +216,85 @@ def etats(amicaux: list, conf: dict, jour) -> dict:
     return res
 
 
+# ---- Niveau à jouer (15/12, règle N_MAX_A_JOUER, décidée par Claude, déléguée par l'utilisateur) -----------------------------
+# SEULE fonction qui choisit l'expérience et le niveau du prochain amical : lue par aujourdhui.test_en_cours (que-faire, fiche
+# d'amical, validateur), par revue_hebdo.py et par la ligne « Match Engine » du plan court. Règle et valeurs : YAML d'expériences
+# (N_MAX_A_JOUER, n_requis de chaque expérience, étude docs/etudes/2026-12-15-amicaux-tous.md).
+
+def _conf_yaml() -> dict:
+    import yaml
+    return yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8")) or {}
+
+
+def n_max_a_jouer(conf: dict):
+    """N_MAX_A_JOUER de `conf`, sinon du YAML ; None si absent (aucun filtre)."""
+    v = (conf or {}).get("N_MAX_A_JOUER")
+    if v is None:
+        v = _conf_yaml().get("N_MAX_A_JOUER")
+    if v is None:
+        return None
+    return int(v["valeur"] if isinstance(v, dict) else v)
+
+
+def _nombre(n: int) -> str:
+    return f"{int(n):,}".replace(",", " ")
+
+
+def texte_requis(e: dict) -> str:
+    """« n requis ≈ 352 (v5 amical) », « n requis > 1 000 (v5 amical) » ou « n requis non estimé »."""
+    r = e.get("n_requis") or {}
+    if r.get("n") is None:
+        return "n requis non estimé"
+    return f"n requis {'>' if r.get('plus_de') else '≈'} {_nombre(r['n'])} ({r.get('version') or 'version inconnue'})"
+
+
+def statut(e: dict, s: dict, n_max) -> dict:
+    """Statut d'une expérience dans la version de `s` (etat()) : {'statut', 'restant', 'niveau', 'texte'}.
+    restant = n_requis − amicaux comptés à ses niveaux dans cette version (None : n requis non estimé).
+    statut : non_concluable (restant > n_max), a_conclure (restant ≤ 0 ; sans n requis : visé atteint), a_jouer.
+    niveau : sans n requis, le manque de `ordre` ; sinon un niveau à 1 match au plus (variance non estimable, ordre puis fichier),
+    sinon le niveau le moins joué."""
+    niveaux = [str(n) for n in (e.get("niveaux") or {})]
+    par = s["par_niveau"]
+    r = e.get("n_requis") or {}
+    restant = None if r.get("n") is None else int(r["n"]) - sum(par.get(n, 0) for n in niveaux)
+    if restant is not None and n_max is not None and restant > n_max:
+        st = "non_concluable"
+    elif (restant is not None and restant <= 0) or (restant is None and s["manque"] is None):
+        st = "a_conclure"
+    else:
+        st = "a_jouer"
+    if restant is None:
+        niveau = s["manque"]
+    else:
+        rang = [str(n) for n in (e.get("ordre") or [])] + niveaux
+        peu = sorted((n for n in niveaux if par.get(n, 0) <= 1), key=rang.index)
+        niveau = peu[0] if peu else min(niveaux, key=lambda n: (par.get(n, 0), rang.index(n)))
+    compte = ", ".join(f"{n} {par.get(n, 0)}" for n in niveaux)
+    if st == "non_concluable":
+        texte = f"{e['id']} non concluable par amicaux : {texte_requis(e)}"
+    elif restant is None:
+        texte = f"{e['id']} : {compte} ({s['version']}) ; {texte_requis(e)}"
+    else:
+        texte = f"{e['id']} : {compte} ({s['version']}) ; {texte_requis(e)}, reste ≈ {max(restant, 0)}"
+    return {"statut": st, "restant": restant, "niveau": niveau if st == "a_jouer" else None, "texte": texte}
+
+
+def choix(amicaux: list, conf: dict, jour) -> dict:
+    """Décision du prochain amical (joué `jour`) : {'version', 'etats': etats(), 'statuts': {id: statut()}, 'propose': (id,
+    niveau) | None}. `amicaux` = amicaux joués AVANT cet amical. Proposée : statut a_jouer au plus petit restant (sans n requis :
+    après les autres, dans l'ordre du fichier)."""
+    st = etats(amicaux, conf, jour)
+    file = (conf or {}).get("experiences") or (conf or {}).get("file") or []
+    nm = n_max_a_jouer(conf)
+    statuts = {e["id"]: statut(e, st[e["id"]]["etat"], nm) for e in file}
+    cands = [(statuts[e["id"]]["restant"] is None, statuts[e["id"]]["restant"] or 0, i, e["id"])
+             for i, e in enumerate(file) if statuts[e["id"]]["statut"] == "a_jouer" and statuts[e["id"]]["niveau"]]
+    p = min(cands)[3] if cands else None
+    return {"version": version_amical(jour), "etats": st, "statuts": statuts,
+            "propose": (p, statuts[p]["niveau"]) if p else None}
+
+
 def plan(amicaux: list, controles: set, conf: dict, faits: list) -> list:
     """Lignes à écrire, dans l'ordre des matchs : [{'jour', 'cle', 'id', 'niveau', 'opponent'}]."""
     file, neutre, debut = conf["experiences"], conf["neutre"], conf.get("debut")
