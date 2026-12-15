@@ -202,7 +202,11 @@ def etats(amicaux: list, conf: dict, jour) -> dict:
     """Compteur corrigé du jour, SEULE fonction lue par la porte matchengine (avancement.py) et la ligne d'état du que-faire
     (aujourdhui.plan) : {id: {'etat': etat(), 'texte': texte_etat()}} dans la version des amicaux joués `jour`.
     `conf` = YAML d'expériences (clé `experiences`) ou lire_experiences (clé `file`), avec `neutre`."""
-    c = {"experiences": conf.get("experiences") or conf.get("file") or [], "neutre": conf.get("neutre") or {}}
+    neutre = conf.get("neutre")
+    if not neutre:  # experiences construites à la main (tests, anciens appelants) : neutre du YAML
+        import yaml
+        neutre = (yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8")) or {}).get("neutre") or {}
+    c = {"experiences": conf.get("experiences") or conf.get("file") or [], "neutre": neutre}
     lignes = compter(amicaux, c)
     v = version_amical(jour)
     res = {}

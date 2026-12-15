@@ -935,13 +935,14 @@ def cas_niveau_e1():
     x = {"file": conf["experiences"], "debut": dt.date(2026, 11, 10), "faits": [fait("Artificial Instinct", 14, "A")]}
     fz = {"match": "FuzzyTeam", "date": j(0, 20)}
     t = auj.test_en_cours(x, fz, [jo("Artificial Instinct", 14, 2)])
-    yield "E1 : après le 14/11 en A, FuzzyTeam (20/11) en niveau B", t and (t[0]["id"], t[1]) == ("E1", "B")
+    # 15/12 : niveau = premier manquant du compteur corrigé (besoin A 2, B 2, dans l'ordre A, B, A, B), plus l'alternance
+    yield "E1 : un seul A joué (14/11) → FuzzyTeam (20/11) encore en A (A 1 sur 2)", t and (t[0]["id"], t[1]) == ("E1", "A")
     x2 = dict(x, faits=x["faits"] + [fait("BG Bangers", 19, "A")])
     t2 = auj.test_en_cours(x2, fz, [jo("Artificial Instinct", 14, 2), jo("BG Bangers", 19, 2)])
-    yield "E1 : 14/11 et 19/11 en A → FuzzyTeam (20/11) toujours en B (alternance sur le dernier niveau joué)", t2 and t2[1] == "B"
+    yield "E1 : 14/11 et 19/11 en A → FuzzyTeam (20/11) en B (A 2 sur 2, B 0)", t2 and t2[1] == "B"
     x3 = dict(x, faits=x["faits"] + [fait("BG Bangers", 19, "B")])
     yield "E1 : dernier en B → le suivant en A", auj.test_en_cours(x3, fz, [jo("Artificial Instinct", 14, 2), jo("BG Bangers", 19, 4)])[1] == "A"
-    texte = ej.texte_test_fiche(x, {"opponent": "FuzzyTeam", "day": "2026-11-20"}, [jo("Artificial Instinct", 14, 2)])
+    texte = ej.texte_test_fiche(x2, {"opponent": "FuzzyTeam", "day": "2026-11-20"}, [jo("Artificial Instinct", 14, 2), jo("BG Bangers", 19, 2)])
     yield "fiche d'amical : la consigne porte le test E1 niveau B (agressivité 5 à l'écran), le reste neutre", \
         "test E1 niveau B : agressivité 5 à l'écran (cran 4, agressive) sur tous les joueurs" in texte and "neutre" in texte
     yield "fiche : la consigne de l'agent reprend le test", any("test E1 niveau B" in e["consigne"] for e in ej.agents_a_lancer(

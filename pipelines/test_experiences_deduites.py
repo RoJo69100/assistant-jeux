@@ -137,6 +137,18 @@ def cas_coherence():
         len(ligne) == 1 and any(s["texte"] in ligne[0][3] for s in st.values())
     yield "que-faire : plus de « déclaré non vérifié » (la balise n'est qu'une annotation)", \
         bool(ligne) and "déclaré" not in ligne[0][3]
+    # 15/12 (« Brancher test_en_cours ») : le niveau proposé est le « manque » du même compteur, pas l'alternance du registre
+    am = {"match": "Test BC", "date": dt.date(2026, 12, 16)}
+    t = auj.test_en_cours(ex, am, reels())
+    yield "test_en_cours au 16/12 : E1 niveau B (v6 : A 5, B 0), comme la ligne d'état", \
+        t is not None and (t[0]["id"], t[1], t[2]) == ("E1", "B", False) and "manque B" in st["E1"]["texte"]
+    yield "que-faire : la ligne du test propose le niveau B de E1", bool(ligne) and "test E1 niveau B" in ligne[0][2] + ligne[0][3]
+    deux_b = reels() + [{**reels()[-1], "fixture_id": f"b{i}", "match_day": f"2026-12-0{6 + i}", "agress_cran": 4} for i in range(2)]
+    t2 = auj.test_en_cours(ex, am, deux_b)
+    yield "test_en_cours : E1 complète en v6 (A 5, B 2) → E5 niveau C (A 1, B 3, C 0)", t2 is not None and (t2[0]["id"], t2[1]) == ("E5", "C")
+    t3 = auj.test_en_cours(ex, {"match": "Test BC", "date": dt.date(2026, 12, 7)}, deux_b)
+    yield "test_en_cours au 07/12 : seuls les amicaux v6 d'avant comptent (B 1 le 06/12, A 0) → E1 niveau A", \
+        t3 is not None and (t3[0]["id"], t3[1]) == ("E1", "A")
 
 
 def main() -> int:

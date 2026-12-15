@@ -312,7 +312,8 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
         # aujourdhui.test_en_cours sur les réglages joués (gold.bv_amical_reglage) avant ce match.
         import aujourdhui as auj
         import aujourdhui_sources as src
-        joues = lignes("select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs from gold.bv_amical_reglage "
+        import experiences_deduites as xd
+        joues = lignes(xd.REQUETE_REGLAGE + " "  # 15/12 : colonnes du compteur corrigé (agress_uniforme, zone)
                        f"where match_day >= {lit(jour - dt.timedelta(days=120))} and match_day < {lit(t['date_match'])}")
         r = auj.test_en_cours(src.lire_experiences(base or fiche.parent.parent, jour),
                               {"match": t["adversaire"], "date": dt.date.fromisoformat(t["date_match"])}, joues)

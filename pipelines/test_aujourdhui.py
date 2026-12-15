@@ -806,26 +806,30 @@ def cas_experiences(COLS_CAL, MIDI):
                  "Mike", "Nova", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Ultra", "Victor", "Whisky",
                  "Xray", "Yankee", "Zulu", "Ares", "Bora", "Ceres", "Dune", "Eris", "Faro", "Gaia"]
         jour_i = lambda i: dt.date(2026, 11, 1) + dt.timedelta(days=i)  # 02/12 : une date par club, croissante (règle E5)
-        def joue(i, cran=0, pq=0, t4=0):
+        def joue(i, cran=0, pq=0, t4=0, zone="Perimeter"):  # 15/12 : + agress_uniforme et zone (colonnes du compteur corrigé)
             return {"fixture_id": f"f{i}", "match_day": jour_i(i).isoformat(), "opponent": f"{CLUBS[i]} BC",
-                    "agress_cran": cran, "primary_quarts": pq, "tir_cran4_joueurs": t4}
+                    "agress_uniforme": True, "agress_cran": cran, "zone": zone, "primary_quarts": pq, "tir_cran4_joueurs": t4}
         def fait(i, exp, niv):
             return f"- [x] [clé={CLUBS[i]} BC {jour_i(i):%d/%m}] [expérience={exp}:{niv}]"
         e1v = lambda n: ([fait(i, "E1", "ABAB"[i]) for i in range(n)], [joue(i, cran=(2, 4)["ABAB"[i] == "B"]) for i in range(n)])
         yield "H7 E1 alternance, absent (aucun fait) : niveau A", niveau(exps()) == ("E1", "A", False)
-        yield "H7 E1 alternance, présent : A,B,A,B (1 fait -> B, 2 -> A, 3 -> B)", \
-            [niveau(exps(*e1(n)))[1] for n in (1, 2, 3)] == ["B", "A", "B"]
+        # 15/12 : le niveau est le premier manquant du compteur corrigé (réglage joué en base) ; une balise seule n'avance rien
+        yield "15/12 balises sans réglage joué en base : n'avancent pas E1, encore niveau A", \
+            [niveau(exps(*e1(n)))[1] for n in (1, 2, 3)] == ["A", "A", "A"]
         f3, j3 = e1v(3)
         f4, j4 = e1v(4)
         yield "H7 passage à E2, absent (E1 à 3 vérifiés sur 4) : encore E1", niveau(exps(*f3), j3) == ("E1", "B", False)
-        yield "H7 passage à E5 (5j : E5 entre E1 et E2), présent (E1 à 4 vérifiés sur 4) : E5 niveau A", niveau(exps(*f4), j4) == ("E5", "A", False)
+        # 15/12 : les 4 amicaux d'E1 joués en Perimeter servent aussi E5 niveau A (compteur corrigé) → E5 niveau B
+        yield "H7 passage à E5 (5j : E5 entre E1 et E2), présent (E1 à 4 vérifiés sur 4, Perimeter joué) : E5 niveau B", \
+            niveau(exps(*f4), j4) == ("E5", "B", False)
         # 02/12 (règle de l'utilisateur) : un fait d'une expérience ne compte qu'après la fin de la précédente (4e vérifié d'E1).
         # Registre réel : E5 B (BG Bangers 19/11), E5 A (Saile 28/11), E5 A (LA TreePlanter 29/11) écrits pendant E1.
         f_tot = [fait(0, "E1", "A"), fait(1, "E5", "B"), fait(2, "E1", "B"), fait(3, "E5", "A"), fait(4, "E1", "A"), fait(5, "E5", "A"),
                  fait(6, "E1", "B")]
         j_tot = [joue(i, cran=c) for i, c in enumerate((2, 2, 4, 2, 2, 2, 4))]
-        yield "02/12 E5 pendant E1, présent (3 faits E5 avant le 4e vérifié d'E1) : E5 niveau A, pas E2 ni C", \
-            niveau(exps(*f_tot), j_tot) == ("E5", "A", False)
+        # 15/12 : les balises ne comptent plus ; E1 complète (A 5, B 2), E5 a son A (Perimeter joué 7 fois) → E5 niveau B
+        yield "15/12 E1 complète en base, Perimeter déjà joué : E5 niveau B, pas E2", \
+            niveau(exps(*f_tot), j_tot) == ("E5", "B", False)
         yield "02/12 E5 pendant E1 : ces faits ne comptent pas (0 vérifié, 0 en attente)", \
             auj.verifier(exps(*f_tot), j_tot)["E5"] == {"verifies": 0, "attente": 0, "ecarts": []}
         f_apres = f_tot + [fait(7, "E5", "A")]
@@ -838,7 +842,16 @@ def cas_experiences(COLS_CAL, MIDI):
                                                               + [("E4", "habituel", {})] * 16, start=4)]
         toutes = f4 + [fait(i, e, n) for i, e, n, _ in suite]
         jt = j4 + [joue(i, **kw) for i, _, _, kw in suite]
-        yield "H4 toutes terminées (vérifiées) : aucune expérience en cours", niveau(exps(*toutes), jt) is None
+        # 15/12 : toutes complètes dans UNE version (v5 amical : 16 amicaux du 01 au 16/11, chacun servant plusieurs expériences)
+        jv5 = [joue(i, cran=(2, 4, 2, 4)[i] if i < 4 else 2, zone=("Perimeter", "Middle", "Rim")[i] if i < 3 else "Perimeter",
+                    pq=4 if 4 <= i < 11 else 0, t4=2 if 11 <= i < 14 else 0) for i in range(16)]
+        am20 = {"match": "Opper Cards", "date": dt.date(2026, 11, 20)}
+        yield "H4 toutes complètes dans la version de l'amical (compteur corrigé) : aucune expérience en cours", \
+            auj.test_en_cours(exps(*toutes), am20, jv5) is None
+        yield "H4 absent : 15 amicaux seulement (E4 à 15 sur 16) : E4 en cours", \
+            (lambda t: t and t[0]["id"])(auj.test_en_cours(exps(), am20, jv5[:15])) == "E4"
+        yield "H4 version : les mêmes 16 amicaux ne comptent pas pour un amical v6 (16/12) → E1 niveau A", \
+            (lambda t: t and (t[0]["id"], t[1]))(auj.test_en_cours(exps(), {"match": "X", "date": dt.date(2026, 12, 16)}, jv5)) == ("E1", "A")
         # M3 : déclarés, vérifiés, écarts
         yield "M3 passage, absent (4 déclarés, aucun exporté) : encore E1, rien ne passe à E2", \
             niveau(exps(*f4), []) == ("E1", "A", False)

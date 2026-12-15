@@ -137,26 +137,30 @@ def cas_adversaires():
 def cas_tests():
     h = charger("hannover-01-12-2202")
     base = fa.generer(h, CFG)[1]
-    # 4e amical vérifié d'E1 : Cordoba (01/12, joué en cran 2 selon gold.bv_amical_reglage) déclaré E1 A au registre
-    h4 = avec_fait(h, "E1", "A", "Cordoba Knicks", "2026-12-01", "2026-11-30")
+    # 15/12 : le niveau vient du compteur corrigé (réglage joué en base, version de l'amical du 03/12 : groupe « v5 ou v6 non
+    # prouvé », du 29/11 au 04/12), plus du registre. Les données figées du 01/12 n'ont ni agress_uniforme ni zone : rien n'y compte.
+    def en_base(d, lignes):
+        d = copy.deepcopy(d)
+        d["joues"] = [{"fixture_id": f"x{i}", "match_day": j, "opponent": f"Club {i}", "agress_uniforme": True, "agress_cran": c,
+                       "zone": z, "primary_quarts": 0, "tir_cran4_joueurs": 0} for i, (j, c, z) in enumerate(lignes)]
+        return d
+    e1_finie = [("2026-11-29", 2, "Middle"), ("2026-11-30", 2, "Middle"), ("2026-12-01", 4, "Middle"), ("2026-12-02", 4, "Middle")]
+    h4 = en_base(avec_fait(h, "E1", "A", "Cordoba Knicks", "2026-12-01", "2026-11-30"), e1_finie)
     t = fa.test_du_match(h4)
-    yield "E1 à 4 vérifiés (Cordoba déclaré E1 A) : test E5 niveau A, pas C", t is not None and (t[0]["id"], t[1]) == ("E5", "A")
+    yield "E1 complète en base (A 2, B 2), Perimeter jamais joué : test E5 niveau A, pas C", t is not None and (t[0]["id"], t[1]) == ("E5", "A")
     code, t5 = fa.generer(h4, CFG)
     yield "Hannover E5 A : réglage neutre, écrans 1 à 3 identiques à la fiche E1 A", code == 0 and ecrans(t5) == ecrans(base)
     yield "Hannover E5 A : ligne 3 « test E5 niveau A », aucune zone Rim", vf.test_declare(t5) == ("E5", "A") and "Rim" not in t5
     yield "Hannover sans ce fait : E1 niveau A, aucune zone Rim", vf.test_declare(base) == ("E1", "A") and "Rim" not in base
-    # E1 B : le dernier fait E1 avant l'amical est A (Cordoba) mais E1 à 3 vérifiés seulement si Cordoba n'est pas joué
-    hb = avec_fait(h, "E1", "A", "Cordoba Knicks", "2026-12-01", "2026-11-30")
-    hb["joues"] = [r for r in hb["joues"] if r["opponent"] != "Cordoba Knicks"]
+    # E1 B : A joué 2 fois en base (29 et 30/11), B jamais
+    hb = en_base(h, [("2026-11-29", 2, "Perimeter"), ("2026-11-30", 2, "Perimeter")])
     tb = fa.test_du_match(hb)
     code, txt = fa.generer(hb, CFG)
     _, e2, _ = ecrans(txt)
-    yield "E1 B (dernier fait E1 A, non encore vérifié) : Agress. 5 pour tous, le reste neutre", tb is not None \
+    yield "E1 B (A 2 sur 2 en base, B 0) : Agress. 5 pour tous, le reste neutre", tb is not None \
         and (tb[0]["id"], tb[1]) == ("E1", "B") and all(l["Agress."] == "5" and l["Tir"] == "3" for l in e2) and "Perimeter (1)" in txt
-    # E5 B (Middle) après un E5 A vérifié
-    h5 = avec_fait(h4, "E5", "A", "Benyo Fighters", "2026-12-02", "2026-12-01")
-    h5["joues"] = h5["joues"] + [{"fixture_id": "benyo", "match_day": "2026-12-02", "opponent": "Benyo Fighters", "agress_cran": 2,
-                                  "primary_quarts": 0, "tir_cran4_joueurs": 0}]
+    # E5 B (Middle) après un E5 A (Perimeter) joué en base
+    h5 = en_base(h, [("2026-11-29", 2, "Perimeter")] + [(j, c, "mixte") for j, c, _ in e1_finie[1:]])  # zone mixte : ne sert pas E5
     code, txt = fa.generer(h5, CFG)
     yield "E5 B après E5 A joué : zone Middle (3) pour tous, focus 3", code == 0 and vf.test_declare(txt) == ("E5", "B") \
         and "focus 3 et zone Middle (3) pour tous" in txt

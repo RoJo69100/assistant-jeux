@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
+import experiences_deduites as xd  # noqa: E402  (15/12 : colonnes du compteur corrigé)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
@@ -423,7 +424,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "join m on m.fixture_id = s.fixture_id where s.period = 0 and s.is_mine group by s.name")
     apercu = lignes("select ordre, adversaire, poste, export_paris from gold.bv_saisie_adversaires where kind = 'amical' "
                     f"and fixture_id = {lit(match['fixture_id'])} and export_paris < {av} order by ordre")
-    joues = lignes("select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs from gold.bv_amical_reglage "
+    joues = lignes(xd.REQUETE_REGLAGE + " "  # 15/12 : colonnes du compteur corrigé (agress_uniforme, zone)
                    f"where match_day >= {lit(jour - dt.timedelta(days=120))} and match_day < {lit(match['day'])}")
     ex = src.lire_experiences(base, jour) or {"faits": []}
     s = lambda v: None if v is None else str(v)  # noqa: E731
