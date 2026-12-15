@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-15 | Composition | Match de ligue du lendemain (Águias do Guadiana, verrou 16/12 19:45) absent de « À saisir aujourd'hui » alors que sa fiche disait « à saisir aujourd'hui » : « Je la veux sous « À saisir », avec la mention qu'elle est refaite après mes exports. » Règle d'horizon unique (un match de demain se prépare aujourd'hui, règle 3) pour le plan et la fiche. | `pipelines/horizon_saisie.py` |
 | 2026-12-15 | Plan | « Pages de match manquantes » jugée inutile : « je ne comprends pas pourquoi ces pages manquent ni si je dois les exporter ; le texte technique n'a rien à faire dans le plan. » Une phrase par page (laquelle, pourquoi elle manque, à quoi elle sert, obligatoire ou non) ; plus aucun texte d'erreur technique dans le plan. | `pipelines/plan_court.py` |
 | 2026-12-11 | Base | Naviguer sur un jeu ne doit jamais faire ramer ni planter la base (11/12/2026 : « je navigue sur le site et boum la base plante »). | — |
 | 2026-12-10 | Jeux lite | « Pour l'instant pas de plan du jour ; chaque jour on augmente. Un calendrier de la semaine, la base (ce que disent les joueurs, caractéristiques qui comptent, conseils, à faire / à ne pas faire, à améliorer, tactiques à essayer), pas la perfection. La règle d'horizon « aujourd'hui » (CLAUDE.md règle 3) ne vaut pas pour les jeux lite. » | — |

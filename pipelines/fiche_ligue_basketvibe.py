@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flot, rendu des relevés)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
+import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
 
 RACINE = fa.RACINE
@@ -366,7 +367,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [titre(m),
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
-         f"preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui {jour:%d/%m}",
+         f"preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
          f"Adversaire : {m['opponent']} (aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs) — "
          + (f"Intense sur {intense[0]} (plus gros volume de tirs), Normal ailleurs" if intense else "Normal pour tous (parts de tirs inconnues)"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse {_hm(adv[0]['export'])} -->",

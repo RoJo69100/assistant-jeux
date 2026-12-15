@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 import experiences_deduites as xd  # noqa: E402  (15/12 : colonnes du compteur corrigé)
+import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
@@ -319,7 +320,7 @@ def rendre(donnees, cfg, test, reg, cinq) -> str:
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [f"Amical contre {m['opponent']} ({d:%d/%m})",
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
-         f"pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui {jour:%d/%m}",
+         f"pas de preset, composition de TEST, sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
          f"Adversaire : {m['opponent']} ({apercu}) — {t_txt} ; tout le reste au neutre",
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse "
          f"{_hm(adv[0]['export']) if adv else 'absent'} -->",

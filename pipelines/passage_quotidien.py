@@ -450,22 +450,36 @@ def lignes_composition(rendu: str) -> list:
     return [l for l in rendu.splitlines() if re.match(r"\|[^|]*\|\s*Composition\s*\|", l)]
 
 
-def a_saisir(etats: list, maintenant, base=BASE, horizon_h=24) -> str:
-    """Section « À saisir aujourd'hui » : tableaux Écran 1, 2 et 3 de chaque brief dont l'échéance tombe dans les `horizon_h` heures,
-    recopiés tels quels (23/11 : l'utilisateur n'ouvre rien d'autre)."""
-    fin = maintenant + dt.timedelta(hours=horizon_h)
+GENERE = re.compile(r"<!-- généré le \d{4}-(\d\d)-(\d\d) (\d\d:\d\d) Paris ; effectif capturé (.+?) ; aperçu adverse (.+?) -->")
+
+
+def a_saisir(etats: list, maintenant, base=BASE) -> str:
+    """Section « À saisir aujourd'hui » : tableaux Écran 1, 2 et 3 de chaque brief à saisir aujourd'hui (horizon_saisie, copie
+    unique de la règle, la même que la mention de la fiche), par échéance, recopiés tels quels (23/11 : l'utilisateur n'ouvre rien
+    d'autre). 15/12 (utilisateur) : la ligue et la coupe disent que la fiche est faite après ses exports (commentaire « généré le »
+    de la fiche) et demandent l'export de la page du match sauvegardé avant le verrou (règle du 24/11)."""
+    import horizon_saisie
     blocs, vus = [], set()
-    for e in etats:
+    for e in sorted(etats, key=lambda e: e.get("echeance") or dt.datetime.max):
         f, ech = e.get("fiche"), e.get("echeance")
-        if e.get("type") != "match" or not f or ech is None or not (maintenant <= ech <= fin) or f in vus:
+        if e.get("type") != "match" or not f or not horizon_saisie.a_saisir_aujourdhui(ech, maintenant) or f in vus:
             continue
         chemin = Path(base) / f
         if not chemin.is_file():
             continue
         vus.add(f)
-        m = re.search(r"^### Écran 1.*?(?=^## |\Z)", chemin.read_text(encoding="utf-8"), re.S | re.M)
-        if m:
-            blocs.append(f"### {e['evenement']} — échéance {ech:%d/%m %H:%M}\n\n" + m.group(0).strip())
+        texte = chemin.read_text(encoding="utf-8")
+        m = re.search(r"^### Écran 1.*?(?=^## |\Z)", texte, re.S | re.M)
+        if not m:
+            continue
+        tete = f"### {e['evenement']} — échéance {ech:%d/%m %H:%M}"
+        if e.get("genre") in ("ligue", "coupe"):
+            g = GENERE.search(texte)
+            if g:
+                tete += (f" — fiche faite le {g.group(2)}/{g.group(1)} {g.group(3)} après tes exports (effectif {g.group(4)}, "
+                         f"aperçu adverse {g.group(5)})")
+            tete += f" — après la saisie, exporte la page du match sauvegardé avant {ech:%H:%M}"
+        blocs.append(tete + "\n\n" + m.group(0).strip())
     return ("## À saisir aujourd'hui\n\n" + "\n\n".join(blocs) + "\n") if blocs else ""
 
 
