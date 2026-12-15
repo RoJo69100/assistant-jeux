@@ -305,6 +305,37 @@ def ligne_finances(res, donnees) -> str:
     return "Finances : rien — " + ", ".join(preuve)
 
 
+def dernier_traitement(maintenant) -> dt.datetime:
+    """Dernier dimanche 04:00 (Paris) atteint : traitement de l'entraînement (yaml evenements.entrainement.quand)."""
+    d = maintenant.date() - dt.timedelta(days=(maintenant.weekday() - 6) % 7)
+    q = dt.datetime.combine(d, dt.time(4, 0))
+    return q if q <= maintenant else q - dt.timedelta(days=7)
+
+
+def ligne_entrainement(donnees, jour, maintenant, base=None) -> str:
+    """15/12 (utilisateur : aucune ligne Entraînement, « ça fait longtemps qu'il aurait dû réagir ») : UNE ligne, toujours. Décision :
+    celle du rapport d'entraînement du code de la semaine (rapport_entrainement_basketvibe.py, verdict lu par
+    etat_jour.verdict_entrainement, aucune règle nouvelle ici) ; sans rapport, « non évalué » et ce qui manque (page ou rapport)."""
+    import etat_jour as ej
+    base = Path(base) if base else SORTIE
+    q = dernier_traitement(maintenant)
+    f = ej.fiche_entrainement(base, jour, q.date())
+    if f:
+        import liens
+        v = f.get("verdict") or "rapport sans verdict lisible"
+        chemin, date = base / f["fichier"], dt.date.fromisoformat(Path(f["fichier"]).name[:10])
+        lien = liens.md(chemin.relative_to(RACINE).as_posix()) if chemin.is_relative_to(RACINE) else f["fichier"]
+        return f"Entraînement : {v} (rapport du {date:%d/%m} : {lien})"
+    page = next((r.get("dernier_paris") for r in _rows(donnees, "gold.bv_exports_state") if r.get("ecran") == "Entraînement"), None)
+    import fraicheur as fr
+    page = fr._dt(page)
+    if page is None or page < q:
+        quand = f"{page:%d/%m %H:%M}" if page else "jamais"
+        return f"Entraînement : non évalué — page Entraînement exportée {'le ' if page else ''}{quand}, avant le traitement du {q:%d/%m %H:%M} : exporte la page Entraînement"
+    return (f"Entraînement : non évalué — page exportée le {page:%d/%m %H:%M} mais aucun rapport depuis le traitement du {q:%d/%m %H:%M} : "
+            f"rapport à générer — python -I pipelines/rapport_entrainement_basketvibe.py")
+
+
 JEUNES_MAX = 8
 TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
 JEUNE_DECIDE = re.compile(r" : (?:tester|signer)\b")  # 10/12 : ligne de jeune qui est une décision (pas « ignorer »)
@@ -335,7 +366,7 @@ def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
     return [f"- {t}" for t in garder + seuls] + [f"- Autres jeunes ignorés ({len(reste)}) : " + " ; ".join(courts)]
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None) -> str:
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None) -> str:
     import liens
     if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
         lignes_jeunes = res.get("jeunes") or []
@@ -378,6 +409,7 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     L.append("")
     L.append(ligne_transferts(res))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
     L.append(ligne_finances(res, donnees))
+    L.append(ligne_entrainement(donnees, jour, maintenant, base))
     L.append("")
     try:
         import que_faire_blocs as qfb

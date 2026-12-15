@@ -1458,6 +1458,8 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
                      raison=f"brief académie du {brief_a[0]:%d/%m} postérieur au rapport ({brief_a[1]})")
         elif f.is_file() and f.stat().st_size > 0:
             e.update(statut="deja_fait", raison=f"sortie déjà présente ({sortie})")
+        elif r["agent"] == "rapport_entrainement" and l.get("fiche"):  # 15/12 : un rapport par traitement, pas un par jour (jours_decision 7)
+            e.update(statut="deja_fait", sortie=l["fiche"], raison=f"rapport de la semaine déjà écrit ({l['fiche']})")
         elif fraicheur.porte_agent(r["agent"], l.get("genre")) in fraicheur.portes_fermees(manquants):  # 30/11 : porte de fraîcheur
             e.update(statut="refus", raison=fraicheur.raison(manquants, fraicheur.porte_agent(r["agent"], l.get("genre"))))
         elif r["agent"] not in cfg.get("agents_par_le_code", []) and not (dossier_agents / f"{r['agent']}.md").is_file():

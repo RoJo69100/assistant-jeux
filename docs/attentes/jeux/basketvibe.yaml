@@ -255,7 +255,7 @@ etat_jour:
   matchs_ligue: { plafond_jour: 8, objectif_etude: 150, dossier: exports-a-faire }
   evenements:
     academie:    { quand: "jeudi 09:00", etats: [rapport_attendu, rapport_exporte, teste, decide], jours_decision: 7, cout_test: 25000 }   # tests à 25 000 : skill basketvibe-academie, fiche academie.md
-    entrainement: { quand: "dimanche 04:00", etats: [traitement_attendu, page_exportee, saisi] }
+    entrainement: { quand: "dimanche 04:00", etats: [traitement_attendu, page_exportee, saisi], jours_decision: 7 }   # 15/12 : la page du mardi 15/12 n'avait lancé aucun rapport (dimanche hors des 48 h d'horizon)
     enchere:      { etats: [police, fin, resultat] }
   # P3 (17/11) : état de l'événement → agent à lancer → sortie attendue. UNE table, lue par etat_jour.agents_a_lancer ; une ligne
   # s'applique si chacune de ses clés type / genre / prochain égale celle de l'état. agent null = aucun agent (action manuelle).
