@@ -203,7 +203,8 @@ def lire_experiences(base, jour: dt.date, fichier=FICHIER_EXPERIENCES):
                         nom, date = d.group(1).strip(), _jm(j, d.group(2), d.group(3))
                     cle = {"nom": nom, "date": date, "jour": j, "fichier": f.name}
                 faits.append({"id": e.group(1).strip(), "niveau": e.group(2).strip(), "cle": cle, "jour": j, "fichier": f.name})
-    return {"file": file, "faits": faits, "debut": debut}
+    # 15/12 : `neutre` du YAML, lu par experiences_deduites.etats (compteur de la ligne d'état et de la porte matchengine)
+    return {"file": file, "faits": faits, "debut": debut, "neutre": conf.get("neutre") or {}}
 
 
 def lire_police(base, jour: dt.date) -> str:

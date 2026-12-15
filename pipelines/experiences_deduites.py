@@ -193,6 +193,25 @@ def version_amical(jour) -> str:
     return _groupe_amical(jour)
 
 
+# Colonnes de gold.bv_amical_reglage lues par compter() ; même requête pour la porte matchengine et le que-faire.
+REQUETE_REGLAGE = ("select fixture_id::text as fixture_id, match_day, opponent, agress_uniforme, agress_cran, zone, "
+                   "tir_cran4_joueurs, primary_quarts from gold.bv_amical_reglage")
+
+
+def etats(amicaux: list, conf: dict, jour) -> dict:
+    """Compteur corrigé du jour, SEULE fonction lue par la porte matchengine (avancement.py) et la ligne d'état du que-faire
+    (aujourdhui.plan) : {id: {'etat': etat(), 'texte': texte_etat()}} dans la version des amicaux joués `jour`.
+    `conf` = YAML d'expériences (clé `experiences`) ou lire_experiences (clé `file`), avec `neutre`."""
+    c = {"experiences": conf.get("experiences") or conf.get("file") or [], "neutre": conf.get("neutre") or {}}
+    lignes = compter(amicaux, c)
+    v = version_amical(jour)
+    res = {}
+    for e in c["experiences"]:
+        s = etat(e, lignes, v)
+        res[e["id"]] = {"etat": s, "texte": texte_etat(e, s)}
+    return res
+
+
 def plan(amicaux: list, controles: set, conf: dict, faits: list) -> list:
     """Lignes à écrire, dans l'ordre des matchs : [{'jour', 'cle', 'id', 'niveau', 'opponent'}]."""
     file, neutre, debut = conf["experiences"], conf["neutre"], conf.get("debut")

@@ -109,6 +109,34 @@ def cas_compteur():
     yield "état E1 en v5 : A 6, B 1, cran 0 5 → 3 utiles, manque B", (s5["utiles"], s5["manque"]) == (3, "B")
     yield "agressivité non uniforme : ne sert pas E1", not any(i == "E1" for i, _ in compter([reels()[3]], CONF)[0]["comptes"])
     yield "zone mixte : ne sert pas E5", not any(i == "E5" for i, _ in compter([reels()[32]], CONF)[0]["comptes"])
+    yield from cas_coherence()
+
+
+def cas_coherence():
+    """Point 5 (15/12) : porte matchengine et ligne d'état du que-faire lisent le même compteur (experiences_deduites.etats)."""
+    import aujourdhui as auj
+    import avancement as av
+    from aujourdhui_sources import lire_experiences
+    from experiences_deduites import etats
+    jour = dt.date(2026, 12, 15)
+    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    yield "lire_experiences porte le neutre du YAML", ex.get("neutre") == CONF["neutre"]
+    st = etats(reels(), CONF, jour)
+    yield "etats : même résultat depuis le YAML et depuis lire_experiences", st == etats(reels(), ex, jour)
+    yield "etats E1 au 15/12 (v6) : « E1 : 2 vérifiés sur 4 (v6 amical, réglage joué en base : A 5, B 0 ; manque B) »", \
+        st["E1"]["texte"] == "E1 : 2 vérifiés sur 4 (v6 amical, réglage joué en base : A 5, B 0 ; manque B)"
+    ok, preuve = av.porte_matchengine({}, [e["id"] for e in CONF["experiences"]], etats=st)
+    yield "porte : chaque ligne d'état du compteur est dans sa preuve", all(s["texte"] in preuve for s in st.values()) and not ok
+    # que-faire : la ligne du test d'un amical du 15/12 porte la même ligne d'état que la porte
+    cols = ["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"]
+    donnees = {"calendrier": (cols, [("2026-12-16", "amical", "Test BC", "2026-12-16T08:00:00", "2026-12-16T07:45:00")]),
+               "amical_reglage": (list(reels()[0]), [tuple(r.values()) for r in reels()])}
+    ligne = [a for a in auj.plan(donnees, {}, jour, dt.datetime(2026, 12, 15, 12, 0), "", {"experiences": ex})["actions"]
+             if "Test BC" in a[2]]
+    yield "que-faire : la ligne du test porte la ligne d'état de la porte pour son expérience", \
+        len(ligne) == 1 and any(s["texte"] in ligne[0][3] for s in st.values())
+    yield "que-faire : plus de « déclaré non vérifié » (la balise n'est qu'une annotation)", \
+        bool(ligne) and "déclaré" not in ligne[0][3]
 
 
 def main() -> int:

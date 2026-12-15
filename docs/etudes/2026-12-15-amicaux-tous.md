@@ -273,3 +273,16 @@ en v5 d'après le fichier d'expériences) demande les tirs du play-by-play : **n
 
 Réussite aux lancers francs, deux équipes, moyenne par match : v4 67,6 % (3) ; v5 68,3 % (25) ; v5 ou v6 non prouvé 66,9 % (6) ;
 v6 73,9 % (5). Le groupe du 29/11 au 04/12 ressemble au v5 plutôt qu'au v6, sans le prouver (6 et 5 matchs).
+
+## 5. Porte et que-faire : un seul compteur
+
+`experiences_deduites.etats(amicaux, conf, jour)` est la seule fonction lue par la porte matchengine
+(`python -I pipelines/avancement.py --porte matchengine`) et par la ligne d'état du test d'amical du que-faire
+(`aujourdhui.plan`) : `compter()` sur `gold.bv_amical_reglage` (même requête `REQUETE_REGLAGE`), dans la version des amicaux du
+jour. Le n de la porte vient de ce compteur, plus du YAML ; verdict et source restent dans `docs/attentes/avancement.yaml`.
+Test de cohérence : `pipelines/test_experiences_deduites.py` (`cas_coherence`), même texte dans la preuve de la porte et dans la
+ligne du que-faire. Porte lancée le 15/12 sur la base : fermée (aucun verdict) ; compteur v6 : E1 2 sur 4 (A 5, B 0 ; manque B),
+E5 2 sur 3 (A 1, B 3, C 0 ; manque C), E2 0 sur 3 (manque A), E3 0 sur 7 (manque A), E4 5 sur 16.
+
+**Non changé** (hors des points 1 à 5) : le choix du niveau à jouer (`aujourdhui.test_en_cours`) suit encore le registre et
+`verifier` ; il peut proposer E1 niveau A alors que la ligne d'état dit « manque B ». Même chose pour `revue_hebdo.py`.

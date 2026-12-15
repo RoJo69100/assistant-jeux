@@ -901,8 +901,10 @@ def cas_experiences(COLS_CAL, MIDI):
             "E1 : 0 vérifié sur 4" in l[0][3] and "E1 : 0 vérifié sur 4" in avec_brief[0][3]
         cle_ici = "- [16:00 UTC] [clé=Opper Cards 10/11] Saisie de l'amical [expérience=E1:A]"
         l_ici = [a for a in auj.plan(donnees, {}, JOUR9, MIDI, "", {"experiences": exps(cle_ici)})["actions"] if "Opper" in a[2]]
-        yield "M3 plan, saisie déclarée pour cet amical : « 1 déclaré non vérifié (match à exporter) »", \
-            "E1 : 0 vérifié sur 4, 1 déclaré non vérifié (match à exporter)" in l_ici[0][3]
+        # 15/12 : la ligne d'état est le compteur corrigé (réglage joué en base, version) ; une balise déclarée n'y compte plus
+        yield "M3 plan, saisie déclarée pour cet amical : compteur corrigé, la balise ne compte pas (15/12)", \
+            "E1 : 0 vérifié sur 4 (v5 amical, réglage joué en base : A 0, B 0 ; manque A)" in l_ici[0][3] \
+            and "déclaré" not in l_ici[0][3] and "après le match exporte : la page du match" in l_ici[0][3]
         yield "H4 fichier absent : plan sans ligne de test, sans plantage", \
             not any("test E" in a[2] + a[3] for a in auj.plan(donnees, {}, JOUR9, MIDI, "", {"experiences": None})["actions"])
 

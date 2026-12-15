@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import aujourdhui_sources as src  # noqa: E402
+import experiences_deduites as xd  # noqa: E402  (15/12 : compteur corrigé des expériences, même que la porte matchengine)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/basketvibe"
@@ -204,8 +205,8 @@ REQUETES = {
                      "select 'club_adverse', max(captured_at at time zone 'Europe/Paris') from bronze.raw_pages "
                      "where game = 'basketvibe' and page_url like '%/c/%'",
     # M3 (étape 5g) : réglage réellement joué par amical (page « réglages utilisés »), pour vérifier les expériences
-    "amical_reglage": "select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs "
-                      "from gold.bv_amical_reglage where match_day >= (now() at time zone 'Europe/Paris')::date - 120",
+    # 15/12 : colonnes du compteur corrigé (experiences_deduites.REQUETE_REGLAGE : + agress_uniforme, zone), même que la porte
+    "amical_reglage": xd.REQUETE_REGLAGE + " where match_day >= (now() at time zone 'Europe/Paris')::date - 120",
     # 5j (Y2, Y3) : aperçus (une ligne par capture de match-tactics, historique de silver) des matchs de ligue et de coupe des 3 jours
     "apercus_matchs": "select f.fixture_id, f.competition_kind, f.round_no, f.day, f.opponent, "
                       "a.captured_at at time zone 'Europe/Paris' as capture_paris, "
@@ -1314,7 +1315,9 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         e, niveau, _ = test
         apres = f"{texte_test(e, niveau)} (remplace l'agressivité du brief pour ce match)" if e["id"] == "E1" \
             else f"{texte_test(e, niveau)} (remplace ce réglage du brief pour ce match)"
-        avance = texte_avancement(e, verifier(S.get("experiences"), joues)[e["id"]])  # M3 : déclarés, vérifiés, écarts
+        # 15/12 : ligne d'état = compteur corrigé (réglage joué en base, version des amicaux du jour), le même que la porte
+        # matchengine (avancement.py) ; la balise du registre n'est plus qu'une annotation
+        avance = xd.etats(joues, S.get("experiences"), jour)[e["id"]]["texte"]
         apres_exports = "après le match exporte : " + ", ".join(e.get("export_requis") or []) + " ; " + avance
     for t in S.get("tactique", []):
         cal = verrou_calendrier(donnees, t["date"], t["match"])

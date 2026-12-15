@@ -5,7 +5,8 @@
   python -I pipelines/avancement.py --porte passage-7j [--jeu hockeynation]
                                                     code 0 si chacun des 7 derniers jours a un que-faire et aucun base-indisponible
   python -I pipelines/avancement.py --porte niveau-1    code 0 si les 4 autres jeux ont C et R et les 16 jeux lite le niveau 1
-  python -I pipelines/avancement.py --porte matchengine code 0 si chaque expérience E1-E5 a un verdict, son n et sa source
+  python -I pipelines/avancement.py --porte matchengine code 0 si chaque expérience E1-E5 a un verdict et sa source, et un n
+                                                    du compteur corrigé (experiences_deduites.etats, même que le que-faire)
 
 Règles des portes : docs/attentes/avancement.yaml. Base en lecture seule (pipelines/sql.py), une requête à la fois.
 Jamais un pourcentage sans preuve : rendre() refuse une porte sans preuve. Tests : test_avancement.py.
@@ -230,15 +231,33 @@ def lire_lite() -> list:
     return [e for e in lignes if e["niveau"] == "lite"]
 
 
-def porte_matchengine(verdicts: dict, ids: list, racine: Path = RACINE) -> tuple:
+def porte_matchengine(verdicts: dict, ids: list, racine: Path = RACINE, etats: dict = None) -> tuple:
+    """Ouverte si chaque expérience a un verdict et sa source (docs/attentes/avancement.yaml) et au moins un amical compté.
+    15/12 : le n vient du compteur corrigé (experiences_deduites.etats, réglage joué en base, version en vigueur), le même que
+    la ligne d'état du que-faire ; plus d'un n écrit à la main. `etats` absent : ancien contrôle (n du YAML)."""
     manque = []
     for i in ids:
         v = (verdicts or {}).get(i) or {}
-        if not v.get("verdict") or not v.get("n") or not v.get("source") or not (Path(racine) / str(v["source"])).is_file():
+        n = sum(etats[i]["etat"]["par_niveau"].values()) if etats is not None and i in etats else v.get("n")
+        if not v.get("verdict") or not n or not v.get("source") or not (Path(racine) / str(v["source"])).is_file():
             manque.append(i)
+    lignes = " ; ".join(etats[i]["texte"] for i in ids if i in etats) if etats is not None else ""
     if manque:
-        return False, f"expériences sans verdict, n ou source : {', '.join(manque)} (docs/attentes/avancement.yaml, matchengine)"
-    return True, "verdicts : " + " ; ".join(f"{i} {verdicts[i]['verdict']} (n = {verdicts[i]['n']}, {verdicts[i]['source']})" for i in ids)
+        return False, (f"expériences sans verdict, n ou source : {', '.join(manque)} (docs/attentes/avancement.yaml, matchengine)"
+                       + (f" ; compteur : {lignes}" if lignes else ""))
+    return True, "verdicts : " + " ; ".join(f"{i} {verdicts[i]['verdict']} ({verdicts[i]['source']})" for i in ids) \
+        + (f" ; compteur : {lignes}" if lignes else "")
+
+
+def etats_experiences() -> dict:
+    """Compteur corrigé du jour (Paris), lu dans la base : experiences_deduites.etats sur gold.bv_amical_reglage."""
+    import yaml
+
+    import experiences_deduites as xd
+    import sql
+    cols, rows = sql.executer(xd.REQUETE_REGLAGE)
+    conf = yaml.safe_load(EXPERIENCES.read_text(encoding="utf-8")) or {}
+    return xd.etats([r if isinstance(r, dict) else dict(zip(cols, r)) for r in rows], conf, dt.datetime.now(PARIS).date())
 
 
 def ids_experiences() -> list:
@@ -361,7 +380,8 @@ def main(argv=None) -> int:
     elif a.porte == "niveau-1":
         ok, preuve = porte_niveau_1()
     elif a.porte == "matchengine":
-        ok, preuve = porte_matchengine((charger_conf().get("matchengine") or {}).get("verdicts") or {}, ids_experiences())
+        ok, preuve = porte_matchengine((charger_conf().get("matchengine") or {}).get("verdicts") or {}, ids_experiences(),
+                                       etats=etats_experiences())
     else:
         texte = rendre(mesurer(a.sans_contrat))
         SORTIE.write_text(texte, encoding="utf-8")
