@@ -2,12 +2,14 @@
 
 Conçu le 2026-11-09 (critère T4, journal-aujourdhui.md « Garde-fous mécaniques »).
 Imprime : branche, HEAD, origin/main, commits d'avance sur origin/main, `git status --short`,
-dernière ligne de sortie de chaque pipelines/test_*.py.
-Aucun fetch, aucune écriture git. Code retour 1 si HEAD n'est pas contenu dans origin/main ou si un test est rouge (18/11).
-Tests : test_fin_etape.py.
+dernière ligne de sortie de chaque pipelines/test_*.py, puis l'étape en cours de docs/ligne.yaml et l'état de sa porte (15/12).
+Aucun fetch, aucune écriture git. Code retour 1 si HEAD n'est pas contenu dans origin/main ou si un test est rouge (18/11) ;
+l'état de la porte n'y entre pas.
+Tests : test_fin_etape.py ; etape_en_cours : test_ligne.py.
 """
 
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -50,9 +52,35 @@ def rapport(cwd=None) -> int:
         if rouge(fin):
             rouges.append(fichier.name)
     print(f"tests rouges : {len(rouges)}" + (f" ({', '.join(rouges)})" if rouges else ""))
+    for ligne in etape_en_cours(racine):
+        print(ligne)
     contenu = bool(om) and git(cwd, "merge-base", "--is-ancestor", "HEAD", om).returncode == 0
     print("HEAD dans origin/main : " + ("oui" if contenu else "NON"))
     return 0 if contenu and not rouges else 1
+
+
+def etape_en_cours(racine) -> list:
+    """15/12 (point B) : « étape en cours : … » et « porte : … → ouverte | fermée » d'après docs/ligne.yaml (lecture seule).
+    La porte est lancée telle quelle, python remplacé par l'interpréteur courant."""
+    f = Path(racine) / "docs" / "ligne.yaml"
+    if not f.is_file():
+        return ["étape en cours : (docs/ligne.yaml absent)"]
+    import yaml
+    etapes = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("etapes") or []
+    en_cours = [e for e in etapes if e.get("statut") == "en_cours"]
+    if len(en_cours) != 1:
+        return [f"étape en cours : {len(en_cours)} étapes en_cours dans docs/ligne.yaml (une seule attendue)"]
+    e = en_cours[0]
+    mots = shlex.split(e.get("porte") or "")
+    if mots and mots[0] == "python":
+        mots[0] = sys.executable
+    try:
+        r = subprocess.run(mots, cwd=racine, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        lignes = [l.strip() for l in (r.stdout + "\n" + r.stderr).splitlines() if l.strip()]
+        etat = ("ouverte" if r.returncode == 0 else f"fermée (code {r.returncode})") + (f" : {lignes[-1]}" if lignes else "")
+    except (OSError, subprocess.TimeoutExpired) as x:
+        etat = f"illisible ({type(x).__name__})"
+    return [f"étape en cours : {e.get('id')} — {e.get('but')}", f"porte : {e.get('porte')} → {etat}"]
 
 
 def rouge(fin: str) -> bool:

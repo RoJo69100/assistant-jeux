@@ -1,0 +1,50 @@
+# La ligne : le seul plan du projet (point B, 15/12/2026). Liste ordonnée ; on ne passe à l'étape suivante que porte ouverte.
+# statut : fait | en_cours | attend ; exactement une étape en_cours. porte : commande dont le code 0 dit que l'étape est passée.
+# utilisateur : ce que l'utilisateur fait pour cette étape. Tout pourcentage par jeu vient de pipelines/avancement.py.
+# Contrôle : python -I pipelines/test_ligne.py (un nouveau docs/**/plan*, refonte* ou conception* le fait échouer).
+# fin_etape.py imprime l'étape en cours et l'état de sa porte.
+etapes:
+  - id: passage-fiable
+    but: Le passage quotidien BasketVibe de 10:40 produit son que-faire 7 jours de suite, sans aucun base-indisponible.
+    porte: python -I pipelines/avancement.py --porte passage-7j
+    statut: en_cours
+    jeux: [basketvibe]
+    utilisateur: >-
+      Laisse la tâche planifiée tourner ; fais tes exports BasketVibe avant 10:10 (les vues se rafraîchissent alors avant le
+      passage) et ne navigue pas de 10:25 à 11:15 si possible.
+  - id: bv-juge
+    but: 3 jours BasketVibe jugés de suite sans ligne fausse ni manquante.
+    porte: python -I pipelines/jugement.py basketvibe --serie 3
+    statut: attend
+    jeux: [basketvibe]
+    utilisateur: >-
+      Chaque jour, lis le que-faire et note-le : python -I pipelines/jugement.py basketvibe AAAA-MM-JJ juste=N fausse=N
+      manquante=N inutile=N.
+  - id: hn-routine
+    but: Hockey Nation sur la même routine que BasketVibe, plan quotidien 7 jours de suite.
+    porte: python -I pipelines/avancement.py --porte passage-7j --jeu hockeynation
+    statut: attend
+    jeux: [hockeynation]
+    utilisateur: Exporte les pages Hockey Nation du jour avant le passage.
+  - id: hn-juge
+    but: 3 jours Hockey Nation jugés de suite sans ligne fausse ni manquante.
+    porte: python -I pipelines/jugement.py hockeynation --serie 3
+    statut: attend
+    jeux: [hockeynation]
+    utilisateur: >-
+      Chaque jour, note le que-faire Hockey Nation : python -I pipelines/jugement.py hockeynation AAAA-MM-JJ juste=N fausse=N
+      manquante=N inutile=N.
+  - id: niveau-1-tous
+    but: >-
+      Les 4 autres jeux (hardwood, derbymanager, teamsoccer, sixzeroleague) et les 16 jeux lite au niveau 1 : collecte
+      fraîche, règles, fiche ; mesurés par avancement.py et jeux_lite.py etat.
+    porte: python -I pipelines/avancement.py --porte niveau-1
+    statut: attend
+    jeux: [hardwood, derbymanager, teamsoccer, sixzeroleague, lite]
+    utilisateur: Installe et fais tourner les userscripts de chaque jeu ; donne les règles et le Discord manquants.
+  - id: matchengine
+    but: Un verdict par expérience amicale E1 à E5, avec son n (docs/attentes/experiences-amicales-basketvibe.yaml).
+    porte: python -I pipelines/avancement.py --porte matchengine
+    statut: attend
+    jeux: [basketvibe]
+    utilisateur: Joue les amicaux avec le réglage de l'expérience en cours et exporte la page du match.
