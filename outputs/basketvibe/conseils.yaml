@@ -1786,26 +1786,28 @@ conseils:
   reglage: 'Académie, rapport du 26/11 : 3 testés (id 81633) : Bourdon Solid, Robert High (PS PF 38–48), Cousin High (PS SG 40–50) → IGNORER les
     3 (seuil High + PS poste ≥ 48) ; garder 100 000 — agent Académie, brief `2026-11-26-academie.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_academy_weekly` semaine 2026-11-30 : `weekly_investment` = 100 000, score ≥ 98 ; Bourdon, Cousin et Robert absents
     de `gold.bv_roster_now`'
   non_mesurable: 'annulé : règle utilisateur du 26/11 (« High + PS poste ≥ 48 » supprimé, prospects à signer) ; aucun type académie'
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-145
   date: '2026-11-26'
   match: null
   reglage: 'Baron (PG 17, potentiel 8) : principale **Trois points** (41) au lieu de Passes (61 : passe 70 au 6e entraînement, ralenti ensuite)
     ; secondaire Défense inchangée ; gain PS ≈ +0,8 à 16 entraînements [M§8.4] — brief `2026-11-26-entrainement.md` § 23:15'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`silver.bv_player_weekly` jour ≥ 2026-11-29 : `training_primary` = three_point ; `gold.bv_training_gains_exact` : 3PT +1,60,
     Défense +0,80 (±0,15)'
   non_mesurable: aucun type de critère ne lit training_primary (silver.bv_player_weekly) ; le gain 3PT seul ne prouve pas le réglage
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-147
   date: '2026-11-27'
   match:
@@ -2335,13 +2337,14 @@ conseils:
     Tir 3 ; focus adverse 3, zone Perimeter) ; Baron, Leclerc, Bourdon, Legrand, Bernard 36 min, Durand, Richard, Bonnet, Lefebvre 0 — agent Tactique,
     brief `2026-11-29-tactique-amical-cordoba-knicks-01-12.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (2026-12-01) : agress_cran = 2 ; `gold.bv_match_player_lines` : `defense_tier` = 2 pour tout joueur
     avec `min` > 0, aucun `over_36`, Durand `min` = 0 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` ; faux si plan non sauvegardé'
   non_mesurable: 'remplacé par C-173 (même match 01/12, réglage refait) : jugé sur C-173'
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-173
   date: '2026-11-30'
   match:
@@ -2563,13 +2566,14 @@ conseils:
     à une absence de forme ; 880 000 + 25 400/sem. pour +2,6 sur un poste, police partielle (page du joueur jamais exportée) ; Bernard (18 ans,
     potentiel 10) garde ses minutes au C — session principale, question de l''utilisateur'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_slot_fit` : Fournier `fit_with_form` ≥ 55 au C sur les 3 prochains matchs de ligue ; faux si Ulziisaikhan vendu ≤ 880
     000 et qu''un fit au poste > 58 est mesuré chez son acheteur'
   non_mesurable: gold.bv_slot_fit ne garde que l'état courant (aucun historique des 3 prochains matchs) ; aucun type de critère
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-178
   date: '2026-11-30'
   match:
@@ -2676,13 +2680,14 @@ conseils:
     Rôle, Tir 3 ; focus adverse 3, zone Perimeter) ; Baron, Leclerc, Bourdon, Legrand, Bernard 36 min, Boyer 24, Gimenez, Lefebvre, Fournier 12,
     Richard, Bonnet 0 — agent Tactique, brief `2026-11-30-tactique-amical-benyo-fighters-02-12.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-12-02) : `agress_cran` = 4 et `agress_uniforme` ; `gold.bv_match_player_lines` (friendly,
     2026-12-02) : `defense_tier` = 4 pour tout joueur avec `min` > 0, aucun `over_36`, Richard/Bonnet `min` = 0 ; faux si plan non sauvegardé'
   non_mesurable: 'remplacé par C-183 (même match 02/12, E1 niveau A) : jugé sur C-183'
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-181
   date: '2026-12-01'
   match: null
@@ -2704,13 +2709,14 @@ conseils:
     fin 01/12 18:02 Paris), motif amélioration (+2,6 sur Fournier PF 52,8, Lefebvre passe PF), proposée, non posée sans accord ; Soro abandonné
     (1 113 525 > capacité 1 015 413) — agent Transferts, brief `2026-11-30-transferts.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-15'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_roster_now` : Ulziisaikhan présent après le 01/12 18:02 avec `silver.bv_transfers` fee ≤ 880 000 ; Boyer et Baron toujours
     à l''effectif ; faux si prix final > 880 000 (perdu) ou éval/min d''Ulziisaikhan < Fournier après 3 matchs de ligue'
   non_mesurable: annulé par C-179 (enchère retirée) ; aucun type de critère ne lit gold.bv_roster_now / silver.bv_transfers
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-182
   date: '2026-12-01'
   match:
@@ -3346,3 +3352,61 @@ conseils:
   detail: []
   source: agent academie
   motif_critere: ignorer = absence de nouveau junior dans gold.bv_roster_now ; jauge silver.bv_academy_weekly à suivre vers 90 %
+- id: C-198
+  date: '2026-12-15'
+  match:
+    competition: amical
+    jour: '2026-12-16'
+    adversaire: New York Nobles
+    journee: null
+  reglage: 'test E1 niveau A : agressivité 3 à l''écran (cran 2, équilibrée) sur tous les joueurs (agressivité écran 3, zone Perimeter, focus
+    3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-199
+  date: '2026-12-15'
+  match:
+    competition: amical
+    jour: '2026-12-17'
+    adversaire: Benyo Fighters
+    journee: null
+  reglage: 'test E1 niveau A : agressivité 3 à l''écran (cran 2, équilibrée) sur tous les joueurs (agressivité écran 3, zone Perimeter, focus
+    3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
