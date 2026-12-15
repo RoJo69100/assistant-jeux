@@ -239,6 +239,43 @@ def alerte_police(decisions, police: str, achats=None):
             + f", seuil {f(seuil)} — aucune action avant `python -I pipelines/dossier.py basketvibe achat` (ou `vente`) puis l'agent police")
 
 
+INCONNU_CLAIR = {"annonces_actives": "les annonces du Marché n'ont pas pu être lues aujourd'hui, aucune annonce jugée",
+                 "capacité": "la capacité d'investissement n'a pas pu être lue (page Finances), aucun plafond d'achat",
+                 "rotation": "les minutes de ligue n'ont pas pu être lues, titulaires inconnus, aucune annonce jugée"}
+
+
+def ligne_transferts(res) -> str:
+    """15/12 (utilisateur : « Décisions : aucune » sans rien montrer du marché) : UNE ligne Transferts, toujours, avec la preuve de ce
+    qui a été examiné. Source unique : res["achats"] (etat_jour.decisions_achat, le moteur des achats, règle N51) — « non évalué »
+    avec sa raison en clair, sinon le nombre d'annonces examinées, les achats (détaillés sous Décisions) et les motifs comptés.
+    Ventes : aucune ligne tant que la règle « vente remplaçable » n'est pas validée (règle de l'utilisateur du 10/12)."""
+    import etat_jour as ej
+    a = (res or {}).get("achats")
+    ventes = " ; ventes : aucune proposée, règle « vente remplaçable » à valider par toi" if ej.ventes_a_valider() else ""
+    if not a:
+        return "Transferts : non évalué — le moteur des achats n'a rien rendu aujourd'hui" + ventes
+    if a.get("inconnu"):
+        brut = str(a["inconnu"]).removeprefix("inconnu : ")
+        clair = next((v for k, v in INCONNU_CLAIR.items() if k in brut), brut)
+        if "périmé" in brut:
+            clair = f"Marché {brut.split(', à refaire')[0].replace('export de', 'exporté il y a')}, périmé dès 6 h : exporte le Marché"
+        return f"Transferts : non évalué — {clair}" + ventes
+    d = list((a.get("decisions") or {}).values())
+    achats = [x for x in d if x.get("decision") in ("acheter", "enchère", "décidé")]
+    motifs = {}
+    for x in d:
+        if x not in achats:
+            r = str(x.get("raison") or x.get("decision") or "?").split(" (")[0]
+            motifs[r] = motifs.get(r, 0) + 1
+    top = " ; ".join(f"{n} × {r}" for r, n in sorted(motifs.items(), key=lambda m: -m[1])[:3])
+    if achats:
+        return f"Transferts : {len(d)} annonces du Marché examinées — {len(achats)} à acheter (Décisions)" \
+               + (f" ; autres : {top}" if top else "") + ventes
+    if not d:
+        return "Transferts : rien — aucune annonce ouverte dans le dernier export du Marché" + ventes
+    return f"Transferts : rien — {len(d)} annonces du Marché examinées, aucune ne passe la barre ({top})" + ventes
+
+
 JEUNES_MAX = 8
 TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
 JEUNE_DECIDE = re.compile(r" : (?:tester|signer)\b")  # 10/12 : ligne de jeune qui est une décision (pas « ignorer »)
@@ -309,6 +346,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     if not decisions and not any(JEUNE_DECIDE.search(t) for t in jeunes):
         L.append("- aucune")
     L += jeunes
+    L.append("")
+    L.append(ligne_transferts(res))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
     L.append("")
     try:
         import que_faire_blocs as qfb

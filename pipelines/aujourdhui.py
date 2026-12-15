@@ -164,10 +164,13 @@ REQUETES = {
                     "where c.ends_paris > now() at time zone 'Europe/Paris' "
                     "and c.ends_paris <= (now() at time zone 'Europe/Paris') + interval '24 hours' order by c.auction_id, c.ends_paris",
     # 17/11 : toutes les annonces encore ouvertes (dédupliquées par auction_id), pour les 5 offres les moins chères par rapport à leur case
-    "annonces_actives": "select distinct on (c.auction_id) c.auction_id, c.name, c.position, c.age, c.ps, "
+    # 15/12 : core.market_listing est une vue ; la sous-requête corrélée la recalculait par annonce (18,8 s seule, « statement
+    # timeout » dans la lecture parallèle : « Transferts » non évalué au que-faire du 15/12). Lue une fois (materialized) : 2,5 s.
+    "annonces_actives": "with l as materialized (select distinct on (listing_id) listing_id, player_id from core.market_listing "
+                        "where game = 'basketvibe' order by listing_id) "
+                        "select distinct on (c.auction_id) c.auction_id, c.name, c.position, c.age, c.ps, "
                         "greatest(c.current_price, c.starting_price) as price_now, c.ends_paris, c.est_weekly_salary, c.height_cm, c.best_slot, c.best_fit, "
-                        "(select l.player_id from core.market_listing l where l.game = 'basketvibe' and l.listing_id = c.auction_id::text "
-                        "limit 1) as player_id from gold.bv_market_candidates c "
+                        "l.player_id from gold.bv_market_candidates c left join l on l.listing_id = c.auction_id::text "
                         "where c.ends_paris > now() at time zone 'Europe/Paris' order by c.auction_id, c.ends_paris",
     # 5n T4 : nombre d'annonces du dernier export du Marché (phrase « aucune annonce ne se termine dans les 24 h »)
     "annonces_export": "select count(*) as n from gold.bv_market_candidates",

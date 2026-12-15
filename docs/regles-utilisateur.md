@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-15 | Plan | Transferts, entraînement, finances manquants au que-faire du 15/12 : le plan écrit UNE ligne par domaine, même quand il n'y a rien à faire, avec la preuve de ce qui a été examiné (« Transferts : rien — N joueurs du marché examinés, aucun ne passe la barre (motif …) ») ; jamais le silence ; « non évalué : … » si le moteur ne regarde pas le domaine. | `pipelines/plan_court.py` |
 | 2026-12-15 | Composition | Match de ligue du lendemain (Águias do Guadiana, verrou 16/12 19:45) absent de « À saisir aujourd'hui » alors que sa fiche disait « à saisir aujourd'hui » : « Je la veux sous « À saisir », avec la mention qu'elle est refaite après mes exports. » Règle d'horizon unique (un match de demain se prépare aujourd'hui, règle 3) pour le plan et la fiche. | `pipelines/horizon_saisie.py` |
 | 2026-12-15 | Plan | « Pages de match manquantes » jugée inutile : « je ne comprends pas pourquoi ces pages manquent ni si je dois les exporter ; le texte technique n'a rien à faire dans le plan. » Une phrase par page (laquelle, pourquoi elle manque, à quoi elle sert, obligatoire ou non) ; plus aucun texte d'erreur technique dans le plan. | `pipelines/plan_court.py` |
 | 2026-12-11 | Base | Naviguer sur un jeu ne doit jamais faire ramer ni planter la base (11/12/2026 : « je navigue sur le site et boum la base plante »). | — |
