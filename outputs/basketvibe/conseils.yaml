@@ -3410,3 +3410,57 @@ conseils:
   verdict: null
   detail: []
   source: fiche_amical
+- id: C-200
+  date: '2026-12-15'
+  match: &id003
+    competition: ligue
+    jour: '2026-12-16'
+    adversaire: Águias do Guadiana
+    journee: 20
+  reglage: Intense (4) sur Azevedo (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)
+  critere:
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Azevedo
+  - type: a
+    mesure: pts/36 du match − pts/36 de saison
+    vue: silver.bv_match_player_stats (période 0)
+    comparaison: <
+    seuil: 0
+    fenetre: match contre saison de l'adversaire avant le match
+    joueur: Azevedo
+    attendu: -8.8
+    hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-201
+  date: '2026-12-15'
+  match: *id003
+  reglage: 'Jeunes en Q3 : Bourdon (fit perdu -3,0 sur le quart)'
+  critere:
+  - type: b
+    mesure: marge Q3
+    vue: gold.bv_match_report.quarter_margins
+    comparaison: '>='
+    seuil: -3
+    fenetre: match
+    quart: 3
+  - type: e
+    mesure: minutes saisies et jouées
+    vue: gold.bv_match_player_lines.min
+    comparaison: '='
+    seuil: 36
+    fenetre: match
+    champ: minutes
+    joueur: Bourdon
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
