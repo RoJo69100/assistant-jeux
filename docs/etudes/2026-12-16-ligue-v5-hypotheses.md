@@ -6,7 +6,30 @@
 moteur via `groupe()` = `docs/attentes/moteur-versions.yaml` : ligue v4 du 27/10 au 26/11, v5 depuis le 27/11, première journée
 v5 le 28/11). Ce sont des **associations, pas des causes**. Tests : `pipelines/etudes/test_ligue_v5_hypotheses.py`.
 
-<!-- RÉSUMÉ -->
+## Résumé (en français simple)
+
+1. **Données** : 118 matchs de ligue v5 complets (6 ligues, dont 8 à nous) et 393 en v4. Mais depuis le 05/12, seuls nos matchs sont
+   exportés : 400 matchs v5 ne seront **pas** atteints cette saison (au mieux 226 ; 396 si les journées 15 à 19 manquantes sont récupérées).
+2. **H1 focus défensif** : presque personne n'en pose. Aucun excès de baisses chez les meilleurs tireurs (v4 : −0,3 point [−4,2 ; +2,9],
+   764 joueurs-matchs ; v5 : +0,9 [−5,0 ; +8,6], 220), soit **au plus ~6 % des matchs** en v4. Une équipe le fait à coup sûr :
+   **Air Hache** (11 baisses sur 11 alertes, surtout sur le meilleur tireur) ; 5 autres « possibles ». Niveau (Intense ou Lock) : indéterminé.
+3. **H1 suite** : inutile d'adapter notre attaque en général. Quand le meilleur tireur d'une équipe a un mauvais match, ce sont les
+   remplaçants qui tirent plus (+1,34 point de part chacun [+1,05 ; +1,62], v4), pas le 2e tireur.
+4. **H2 meilleurs par poste** : Léo Lefebvre est **2e ailier fort sur 102** en v5 (0,969 éval/min) ; Gimenez 22e ailier sur 102 ; les
+   autres dans la moitié basse. Les meilleurs jouent ~24 min, nous 31 à 39 ; nos arrières tirent bien plus à 3 (Bonnet 78 % contre 42 %).
+   Classement sur 3 matchs par joueur : à prendre comme indicatif.
+5. **H3 focus de tir** : se voit très bien : **+16,4 points de tirs à 3 par cran [+12,4 ; +19,7]** (v5 amical, 25 matchs ; v5 ligue
+   +15,7, v4 ligue +14,7). Identifiable pour **107 joueurs de la ligue sur 560** (65 réglés haut, 42 bas).
+6. **H4 rôle** : c'est lui qui donne des tirs : **+4 à +7 points de part des tirs par cran** (v5 amical +6,35 [+2,80 ; +10,66], v5 ligue
+   +4,09 [+3,35 ; +5,15]). Lisible pour ~70 à 100 joueurs sur 568.
+7. **H5 focus offensif** : **aucun effet propre mesuré** (IC contenant 0 dans les 4 versions) ; nous l'avons presque toujours bougé avec
+   le rôle (corrélation 0,88) : il manque des matchs où lui seul change. Non identifiable chez les autres (0 joueur).
+8. **H6 agressivité** : **+0,36 faute /36 par cran [+0,05 ; +0,53]** (v5 amical), +2,7 fautes par match pour toute l'équipe ; +1 faute
+   = **+1,54 lancer franc pour l'adversaire [+1,40 ; +1,68]** (v5, 118 matchs). Équipes agressives probables : Ballon Basket, Águias do Guadiana.
+9. **Équipes « tout à 3 »** : aucune en v5 au-dessus de 45 % sur au moins 5 matchs ; en v4, 7 sur 72 (BC Gelrode 46,8 %, KK Glen Johnson,
+   Nervi Skurtles…), BC Gelrode et Nervi Skurtles encore à 43 % en v5 : Perimeter sur leurs tireurs à 3.
+10. **Ce qui manque** : les pages de match des autres équipes depuis le 05/12, et des amicaux où un seul réglage change (focus offensif
+    seul, agressivité seule) ; détail au point 5.
 
 ## 0. Périmètre
 
@@ -318,3 +341,28 @@ compatible avec le cran par défaut ou indiscernable.
 des autres inconnues pour la moitié des joueurs, donc un tireur à 3 « par compétence » et un tireur à 3 « par réglage » se confondent
 (le bruit entre joueurs l'absorbe en partie, d'où peu de joueurs classés). L'agressivité individuelle se lit mal (σ de match 0,6 à
 0,9 faute /36 pour un effet de 0,36 par cran).
+
+## 5. Ce qui manque pour aller plus loin
+
+- **Pour comprendre le Match Engine, j'ai besoin de : exporte les pages de match (period-box et play-by-play) des autres équipes des 6
+  ligues pour les journées 15 à 22, parce que `silver.bv_matches` n'a que 10 matchs v5 depuis le 05/12** (6 de notre ligue le 05/12,
+  puis notre match seul ; `silver.bv_fixtures` donne ces matchs finis). Ces pages arrivaient par `silver.bv_fixture_api`
+  (`/fixtures/<id>/period-box` et `/play-by-play`) ; je ne sais pas si le jeu sert encore celles des journées 15 à 19. Avec elles :
+  396 matchs v5 au 21/12 et ~6 matchs par équipe au lieu de 3, ce qui rendrait H1 (par équipe) et H2 bien plus fiables.
+- **Pour comprendre le Match Engine, j'ai besoin de : exporte les compétences des clubs adverses (page club), parce que
+  `silver.bv_club_roster` n'a un relevé que pour 232 des 497 joueurs qualifiés en v5**, souvent du 16-17/11 : sans elles, un tireur à
+  3 « par compétence » et « par réglage » se confondent (H3).
+- **Hypothèse à préciser (H5)** : le focus offensif n'a jamais bougé seul (corrélation 0,88 avec le rôle en v5 amical). Des amicaux
+  où seul le focus offensif change d'un cran, rôle et tir constants, permettraient de mesurer son effet propre ; même chose pour
+  l'agressivité (nos crans de ligue v5 n'ont varié que de 2,0 à 2,5).
+- **Hypothèse à préciser (H1)** : le niveau (Intense ou Lock) demande au moins 8 matchs de ligue avec un Lock connu de notre part ;
+  nous en avons 3 en v4 et 1 en v5. Le focus posé **contre nous** n'est pas exporté par le jeu (seul le nôtre l'est) : je ne sais pas
+  s'il existe une page qui le montre.
+
+## Sources (exécutées le 15/12 au soir, une requête à la fois, hors créneau 10:25-11:15)
+- `python -I pipelines/etudes/ligue_v5_hypotheses.py lire <cache>` (37 requêtes au total : matchs, tactiques, box par paquets de 40,
+  play-by-play par paquets de 40, effectifs, classement, calendrier, notre équipe, notre effectif).
+- `… perimetre <cache>` (point 0), `… h1 <cache> 2000 20261116` (H1), `… h2 <cache>` (H2), `… h3 <cache> 2000 20261116` (H3 à H6).
+- `python -I pipelines/sql.py` : inventaire des colonnes (`information_schema`), comptes par journée de `silver.bv_matches` et
+  `silver.bv_fixtures`, endpoints de `silver.bv_fixture_api`.
+- Tests : `python -I pipelines/etudes/test_ligue_v5_hypotheses.py` (8 tests).
