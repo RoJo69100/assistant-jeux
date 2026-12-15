@@ -186,3 +186,90 @@ Tests d'abord, sur les 39 amicaux réels du point 1 (`pipelines/test_experiences
 (E1 A = cran 2, B = cran 4 ; E5 A = Perimeter, B = Middle, C = Rim ; E2 A = 2 tireurs ou plus au cran 4 ; E3 A = Primary aux
 4 quarts : **jamais joué**.) Les 14 amicaux sans réglages en base (page ou « réglages utilisés » absente) ne comptent nulle part.
 `experiences_deduites.plan` compte aussi chaque ligne répétée une seule fois.
+
+## 4. Premiers résultats (associations, pas causes)
+
+`python -I pipelines/etudes/amicaux_tous.py effets <cache> 2000 20261116` (même cache que le point 1, aucune requête de plus).
+**Ce sont des associations, pas des causes** : les adversaires changent, le réglage est choisi, pas tiré au sort.
+
+- **Méthode de l'étude du 09/12** : bootstrap par match (grappes = matchs), graine 20261116, 2 000 tirages, IC à 95 % aux
+  percentiles ; moins de 8 matchs au plus petit niveau = indéterminé (`premier_essai_communs.verdict`). Une version à la fois.
+- **Mesures** : le mode `e1` de `match_engine_2026_12_02.py` (repris le 09/12) ne fait que **compter** les amicaux vérifiés ; il
+  ne définit aucune mesure d'effet. Celles d'ici viennent de la carte du 10/11 (`docs/etudes/2026-11-10-carte-faisabilite.md`,
+  1d) et du fichier d'expériences : E1 réussite adverse, plus les lancers francs adverses pour 100 tirs (skill
+  basketvibe-tactique, 03-consignes-par-joueur) ; E5 réussite adverse à 2 points ; E2 tirs à 3 points des tireurs ; E3 tirs du
+  joueur Primary par quart.
+- **Ajustement** : E1 compare à zone égale (zone en covariable) ; E5 à agressivité moyenne égale (moyenne des crans pondérée par
+  les minutes) ; E2 et E3 au sein d'un même joueur (effet fixe joueur), un joueur ne comptant que s'il a joué les deux crans.
+- **Statut** : confirmé si l'IC exclut zéro du côté annoncé par le skill, infirmé s'il l'exclut de l'autre, sinon indéterminé.
+- **n requis** : n × (2,8 × erreur type / estimé)², erreur type = largeur de l'IC / 3,92, soit 95 % et puissance 80 %, matchs des
+  deux niveaux ensemble, jamais moins de 16 (8 par niveau). Un niveau à 1 match : variance non estimable, pas de n requis.
+- **D'où venait le « 24 »** : carte de faisabilité du 10/11, ligne 1d « E1 agressivité (réussite adverse) : 24 (12 par niveau) »,
+  reprise le 18/11. Formule de la carte : n par bras = 2 × (1,96 × sigma / effet)², **puissance 50 %**, avec 0 amical de la file :
+  sigma et effet minimal d'E1 ne sont pas écrits, le script de calcul n'est plus dans le dépôt. Il est remplacé ci-dessous par la
+  variance observée.
+
+### E1 — agressivité défensive uniforme
+
+n par niveau (point 3) : v4 A 2, cran 0 1 ; v5 A 6, B 1, cran 0 5 ; v5 ou v6 (non prouvé) A 6 ; v6 A 5.
+
+| mesure (niveau − cran 2) | version | n niveau / réf. | estimé | IC 95 % | statut |
+|---|---|---|---|---|---|
+| réussite adverse (pts de %), cran 0 | v4 amical | 1 / 2 | +5,9 | - | indéterminé : 1 match au niveau, variance non estimable |
+| lancers francs adverses / 100 tirs, cran 0 | v4 amical | 1 / 2 | −12,0 | - | indéterminé : idem |
+| réussite adverse, B (cran 4) | v5 amical | 1 / 6 | +0,6 | - | indéterminé : idem |
+| lancers francs adverses / 100 tirs, B (cran 4) | v5 amical | 1 / 6 | +32,6 | - | indéterminé : idem (un seul match, le 20/11) |
+| réussite adverse, cran 0 | v5 amical | 5 / 6 | −2,3 | [−12,7 ; +5,6] | **indéterminé : n = 11, il en faut ≈ 352** |
+| lancers francs adverses / 100 tirs, cran 0 | v5 amical | 5 / 6 | −3,6 | [−15,1 ; +9,4] | **indéterminé : n = 11, il en faut ≈ 264** |
+
+v5 ou v6 (non prouvé) et v6 : cran 2 seul joué (A 6 et A 5), aucun contraste possible. Le cran 4 (B) n'a été joué qu'une fois
+(20/11, v5) : **E1 niveau B reste à jouer, en v6** ; le cran 2 est déjà à 5 matchs en v6.
+
+### E5 — zone défensive
+
+n par niveau : v4 B 3 ; v5 A 11, B 13, C 1 ; v5 ou v6 (non prouvé) A 4, B 1 ; v6 A 1, B 3.
+
+| mesure (niveau − Perimeter) | version | n niveau / réf. | estimé | IC 95 % | statut |
+|---|---|---|---|---|---|
+| réussite adverse à 2 pts (pts de %), Middle | v5 amical | 13 / 11 | +0,1 | [−5,3 ; +5,8] | **indéterminé : n = 24, il en faut plus de 1 000** (écart observé ≈ 0) |
+| réussite adverse à 2 pts, Rim | v5 amical | 1 / 11 | +5,7 | - | indéterminé : 1 match au niveau |
+| réussite adverse à 2 pts, Middle | v5 ou v6 (non prouvé) | 1 / 4 | −10,9 | - | indéterminé : 1 match au niveau |
+| réussite adverse à 2 pts, Middle | v6 amical | 3 / 1 | −2,0 | - | indéterminé : 1 match de référence |
+
+En v5, Middle et Perimeter donnent la même réussite adverse à 2 points (+0,1 point, IC ±5,5) : un écart de plusieurs points,
+comme celui de la leçon proposée (Perimeter 45-55 %, Middle 64-66 %), n'est pas retrouvé. En v6, rien n'est mesurable.
+
+### E2 — focus de tir de deux tireurs
+
+n par niveau (matchs) : v4 B 3 ; v5 A 8, B 17 ; v5 ou v6 (non prouvé) B 6 ; v6 B 5. Mesure au joueur : un tireur au cran 4 contre
+le même joueur au cran 2 (période 0, au moins 10 minutes).
+
+| mesure (cran 4 − cran 2, même joueur) | version | matchs cran 4 / cran 2 | estimé | IC 95 % | statut |
+|---|---|---|---|---|---|
+| tirs à 3 pts / 36 min (1 joueur, 3 joueurs-matchs) | v4 amical | 2 / 1 | +6,0 | - | indéterminé : 1 match de référence |
+| tirs à 3 pts / 36 min (2 joueurs, 28 joueurs-matchs) | v5 amical | 16 / 4 | +4,9 | [+0,6 ; +9,1] | **indéterminé : n = 20, il en faut ≈ 31** (4 matchs au cran 2 < 8) |
+| part des tirs à 3 pts (pts de %) | v5 amical | 16 / 4 | +13,6 | [−2,5 ; +33,5] | **indéterminé : n = 20, il en faut ≈ 72** |
+
+En v5, l'IC des tirs à 3 points exclut zéro dans le sens annoncé (plus de tirs au cran 4), mais 4 matchs seulement au cran 2
+pour ces deux joueurs : pas de verdict sous la règle des 8 matchs. Aucun joueur n'a joué les deux crans en v6.
+
+### E3 — focus offensif Primary
+
+Le niveau A du fichier (Primary aux 4 quarts) n'a **jamais été joué** ; 8 amicaux v5 ont eu un Primary sur 1 quart. Mesure au
+quart : le joueur Primary contre le même joueur au focus Normal.
+
+| mesure (Primary − Normal, même joueur) | version | matchs Primary / Normal | estimé | IC 95 % | statut |
+|---|---|---|---|---|---|
+| tirs / 12 min dans le quart (1 joueur, 11 joueurs-quarts) | v5 amical | 8 / 2 | +2,5 | [−0,9 ; +4,9] | **indéterminé : n = 10, il en faut ≈ 28** |
+
+v4, v5 ou v6 (non prouvé) et v6 : aucun joueur n'a joué les deux focus, rien de mesurable.
+
+### E4 — réglage habituel
+
+n : v4 3, v5 25, v5 ou v6 (non prouvé) 6, v6 5. Sa mesure (pente réussite à 3 points / compétence Trois points, 871 tirs requis
+en v5 d'après le fichier d'expériences) demande les tirs du play-by-play : **non calculée ici**.
+
+### Indice de version (pas une preuve)
+
+Réussite aux lancers francs, deux équipes, moyenne par match : v4 67,6 % (3) ; v5 68,3 % (25) ; v5 ou v6 non prouvé 66,9 % (6) ;
+v6 73,9 % (5). Le groupe du 29/11 au 04/12 ressemble au v5 plutôt qu'au v6, sans le prouver (6 et 5 matchs).

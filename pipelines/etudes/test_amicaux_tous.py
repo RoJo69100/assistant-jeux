@@ -63,6 +63,36 @@ def cas():
     yield "règle du 18/11 : avec 7 lignes E1 au registre, un amical neutre est étiqueté E5:A, jamais E1:A", ded["f2026-11-28"] == ("E5", "A")
     yield "sans balise : écran non contrôlé", at.pourquoi_sans_balise(ligne(J(2026, 12, 1), ecran=None), None, conf) == \
         "écran sauvegardé non contrôlé"
+    yield from cas_effets()
+
+
+def cas_effets():
+    """Point 4 : contraste par match, effet fixe joueur, statut et n requis."""
+    import random
+    rnd = random.Random(1)
+    # effet connu : niveau B = référence + 5 points, bruit faible, 10 matchs par niveau → confirmé si le signe annoncé est +
+    lm = [{"fixture_id": f"m{i}", "niv": "B" if i < 10 else "A", "zone": "Rim" if i % 2 else "Perimeter",
+           "y": 50 + (5 if i < 10 else 0) + rnd.gauss(0, 1)} for i in range(20)]
+    r = at.contraste(lm, "y", "B", "A", ["zone"], 300, 20261116, +1)
+    yield "contraste : effet +5 retrouvé (± 1,5)", abs(r["est"] - 5) < 1.5
+    yield "contraste : confirmé au signe annoncé, infirmé au signe contraire", \
+        r["statut"] == "confirmé" and at.contraste(lm, "y", "B", "A", ["zone"], 300, 20261116, -1)["statut"] == "infirmé"
+    r7 = at.contraste([l for l in lm if l["niv"] == "A" or l["fixture_id"] in {f"m{i}" for i in range(7)}], "y", "B", "A",
+                      ["zone"], 300, 20261116, +1)
+    yield "contraste : 7 matchs au niveau = indéterminé même si l'IC exclut zéro", r7["statut"] == "indéterminé" and r7["ic"][0] > 0
+    r1 = at.contraste([l for l in lm if l["niv"] == "A" or l["fixture_id"] == "m0"], "y", "B", "A", ["zone"], 300, 20261116, +1)
+    yield "contraste : 1 match au niveau = pas d'IC ni de n requis", r1.get("seul") and r1["ic"] is None and r1["n_requis"] is None
+    yield "contraste : un niveau sans match = pas d'estimé", at.contraste(lm, "y", "C", "A", [], 300, 1, +1)["est"] is None
+    yield "n requis : n × (2,8 × erreur type / effet)², jamais moins de 16", at.n_requis(10, 1.0, 1.0) == 79 and at.n_requis(10, 10, 1) == 16
+    yield "n requis : effet nul = aucun", at.n_requis(10, 0.0, 1.0) is None
+    # effet fixe joueur : le joueur p1 tire toujours plus ; le cran 4 ajoute +2 au même joueur
+    rows = []
+    for m in range(12):
+        for p, base in (("p1", 10), ("p2", 4)):
+            cran = 4 if (m + (p == "p2")) % 2 else 2
+            rows.append({"fixture_id": f"m{m}", "player_id": p, "tir": cran, "y": base + (2 if cran == 4 else 0) + rnd.gauss(0, .2)})
+    r = at.contraste_joueur(rows, "y", 4, 2, "tir", 300, 20261116, +1)
+    yield "effet fixe joueur : +2 retrouvé malgré des joueurs de niveaux différents", abs(r["est"] - 2) < .5 and r["joueurs"] == 2
 
 
 def main() -> int:

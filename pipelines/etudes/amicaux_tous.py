@@ -306,6 +306,251 @@ def inventaire(d: dict, jour: dt.date) -> str:
     return "\n".join(t)
 
 
+# ---- Point 4 : premiers effets (méthode de l'étude du 09/12 : bootstrap par match, graine 20261116, 2 000 tirages) -------------
+# Associations, pas causes. Une version à la fois. Annoncé (signe attendu) : skill basketvibe-tactique, 03-consignes-par-joueur
+# (agressivité : adversaire ~53 % aux tirs en soft, ~48 % en agressif ; tirs adverses avec faute 12 / 16,5 / 21 % ; focus de tir :
+# jusqu'à ~2 tirs à 3 pour 1 à 2 ; Primary ~1/3 de tirs en plus qu'un Normal) et News 2026-10-27 (Rim : 2P% adverse −3 % ;
+# Perimeter : 2P% adverse jusqu'à +5 %).
+MIN_MATCHS = 8  # premier_essai_communs.verdict : moins de 8 matchs au niveau = indéterminé
+Z = 1.96 + 0.84  # n requis : 95 %, puissance 80 % (premier_essai_communs.n_requis)
+
+
+def par_match(d: dict) -> dict:
+    """{fixture_id: {opp_fg, opp_2p, opp_ftr, agress_moy, ft}} depuis la box de période 0 et les consignes."""
+    import numpy as np  # noqa: F401
+    tac = {x["fixture_id"]: {str(p["player_id"]): p for p in _js(x["player_directives"]) or []} for x in d["tactiques"]}
+    acc = {}
+    for b in d["box"]:
+        if int(b["period"]) != 0:
+            continue
+        a = acc.setdefault(b["fixture_id"], {"o": [0] * 5, "m": 0.0, "mt": 0.0, "ft": [0, 0]})
+        a["ft"][0] += int(b["ftm"] or 0)
+        a["ft"][1] += int(b["fta"] or 0)
+        if _vrai(b["is_mine"]):
+            p = tac.get(b["fixture_id"], {}).get(str(b["player_id"]))
+            mn = float(b["minutes"] or 0)
+            if p is not None and p.get("defense_tier") is not None and mn > 0:
+                a["m"] += mn
+                a["mt"] += mn * int(p["defense_tier"])
+        else:
+            for k, c in enumerate(("fgm", "fga", "fg3m", "fg3a", "fta")):
+                a["o"][k] += int(b[c] or 0)
+    res = {}
+    for i, a in acc.items():
+        fgm, fga, f3m, f3a, fta = a["o"]
+        res[i] = {"opp_fg": 100 * fgm / fga if fga else None, "opp_2p": 100 * (fgm - f3m) / (fga - f3a) if fga > f3a else None,
+                  "opp_ftr": 100 * fta / fga if fga else None, "agress_moy": a["mt"] / a["m"] if a["m"] else None,
+                  "ft": 100 * a["ft"][0] / a["ft"][1] if a["ft"][1] else None}
+    return res
+
+
+def ols(y, X):
+    import numpy as np
+    b, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return b
+
+
+def ajuster(y, X, grappes, j, nb, graine):
+    """Coefficient j de y ~ X (MCO) et IC 95 % par bootstrap des grappes (matchs) ; erreur type = celle du bootstrap, ou MCO si
+    moins de la moitié des tirages est estimable (colonne sans variation dans le tirage)."""
+    import numpy as np
+    y, X = np.asarray(y, float), np.asarray(X, float)
+    est = float(ols(y, X)[j])
+    ids = sorted(set(grappes))
+    pos = {g: np.flatnonzero(np.asarray(grappes) == g) for g in ids}
+    rng = np.random.default_rng(graine)
+    bts = []
+    for _ in range(nb):
+        tir = rng.choice(len(ids), len(ids), replace=True)
+        rows = np.concatenate([pos[ids[t]] for t in tir])
+        Xb = X[rows]
+        if np.linalg.matrix_rank(Xb) < X.shape[1]:
+            continue
+        bts.append(float(ols(y[rows], Xb)[j]))
+    if len(bts) >= nb / 2:
+        ic = (float(np.percentile(bts, 2.5)), float(np.percentile(bts, 97.5)))
+        se = (ic[1] - ic[0]) / (2 * 1.96)
+    else:
+        r = y - X @ ols(y, X)
+        dl = max(len(y) - X.shape[1], 1)
+        cov = (r @ r / dl) * np.linalg.pinv(X.T @ X)
+        se = float(np.sqrt(max(cov[j, j], 0)))
+        ic = None
+    return est, ic, se, len(bts)
+
+
+def statut(est, ic, n_min, signe) -> str:
+    """confirmé / infirmé / indéterminé, contre le signe annoncé ; < 8 matchs au plus petit niveau : indéterminé."""
+    if n_min < MIN_MATCHS or ic is None:
+        return "indéterminé"
+    if ic[0] > 0 or ic[1] < 0:
+        return "confirmé" if (est > 0) == (signe > 0) else "infirmé"
+    return "indéterminé"
+
+
+PLAFOND_N = 1000  # au-delà : l'effet observé est trop proche de zéro pour qu'un n raisonnable tranche
+
+
+def n_requis(n, est, se):
+    """Matchs (grappes, les deux niveaux ensemble) pour qu'un effet de la taille observée sorte de zéro, l'erreur type allant en
+    1/racine(n) ; jamais moins de 2 × 8 (8 matchs par niveau, premier_essai_communs.verdict)."""
+    if not se or est == 0 or est != est:
+        return None
+    return max(int(-(-n * (Z * se / abs(est)) ** 2 // 1)), 2 * MIN_MATCHS)
+
+
+def _fmt(x, d=1):
+    return "-" if x is None or x != x else f"{x:+.{d}f}".replace(".", ",")
+
+
+def _ic(ic, d=1):
+    return "pas d'IC" if ic is None else f"[{_fmt(ic[0], d)} ; {_fmt(ic[1], d)}]"
+
+
+def contraste(lignes_m: list, y: str, niveau: str, ref: str, autres: list, nb: int, graine: int, signe: int) -> dict:
+    """Écart niveau − référence de y (mesure par match), avec les dimensions `autres` en covariables (indicatrices ou continues)."""
+    rows = [l for l in lignes_m if l["niv"] in (niveau, ref) and l.get(y) is not None]
+    n_niv, n_ref = sum(l["niv"] == niveau for l in rows), sum(l["niv"] == ref for l in rows)
+    if not n_niv or not n_ref:
+        return {"n": (n_niv, n_ref), "est": None}
+    cols = [[1.0] * len(rows), [1.0 if l["niv"] == niveau else 0.0 for l in rows]]
+    for c in autres:
+        vals = [l.get(c) for l in rows]
+        if isinstance(vals[0], str):
+            for v in sorted(set(vals))[1:]:
+                col = [1.0 if x == v else 0.0 for x in vals]
+                if 0 < sum(col) < len(col):
+                    cols.append(col)
+        elif len(set(vals)) > 1:
+            cols.append([float(x) for x in vals])
+    X = list(map(list, zip(*cols)))
+    if min(n_niv, n_ref) < 2:
+        return {"n": (n_niv, n_ref), "est": float(ols([l[y] for l in rows], X)[1]), "ic": None, "se": None,
+                "statut": "indéterminé", "n_requis": None, "seul": True}
+    est, ic, se, ok = ajuster([l[y] for l in rows], X, [l["fixture_id"] for l in rows], 1, nb, graine)
+    st = statut(est, ic, min(n_niv, n_ref), signe)
+    return {"n": (n_niv, n_ref), "est": est, "ic": ic, "se": se, "statut": st, "tirages": ok,
+            "n_requis": n_requis(len({l['fixture_id'] for l in rows}), est, se) if st == "indéterminé" else None,
+            "covariables": len(cols) - 2}
+
+
+def joueurs_matchs(d: dict) -> list:
+    """Nos joueurs par match (période 0, ≥ 10 min) et par quart (minutes > 0), avec leurs crans de tir et de focus offensif."""
+    tac = {x["fixture_id"]: {str(p["player_id"]): p for p in _js(x["player_directives"]) or []} for x in d["tactiques"]}
+    res = []
+    for b in d["box"]:
+        if not _vrai(b["is_mine"]):
+            continue
+        p = tac.get(b["fixture_id"], {}).get(str(b["player_id"]))
+        mn = float(b["minutes"] or 0)
+        if p is None or mn <= 0:
+            continue
+        res.append({"fixture_id": b["fixture_id"], "period": int(b["period"]), "player_id": str(b["player_id"]), "min": mn,
+                    "fga": int(b["fga"] or 0), "fg3a": int(b["fg3a"] or 0), "tir": p.get("shot_tier"),
+                    "focus": p.get("offensive_focus_tier")})
+    return res
+
+
+def contraste_joueur(rows: list, y: str, x_niv, x_ref, cle: str, nb: int, graine: int, signe: int) -> dict:
+    """Écart au sein d'un même joueur (effet fixe joueur) entre cran `x_niv` et `x_ref` de `cle` ; bootstrap par match."""
+    rows = [r for r in rows if r[cle] in (x_niv, x_ref) and r.get(y) is not None]
+    joueurs = sorted({r["player_id"] for r in rows if r[cle] == x_niv} & {r["player_id"] for r in rows if r[cle] == x_ref})
+    rows = [r for r in rows if r["player_id"] in joueurs]
+    m_niv = len({r["fixture_id"] for r in rows if r[cle] == x_niv})
+    m_ref = len({r["fixture_id"] for r in rows if r[cle] == x_ref})
+    if not joueurs or not m_niv:
+        return {"n": (m_niv, m_ref), "est": None, "unites": 0, "joueurs": 0}
+    X = [[1.0 if r[cle] == x_niv else 0.0] + [1.0 if r["player_id"] == j else 0.0 for j in joueurs] for r in rows]
+    if min(m_niv, m_ref) < 2:
+        return {"n": (m_niv, m_ref), "est": float(ols([r[y] for r in rows], X)[0]), "ic": None, "se": None, "statut": "indéterminé",
+                "n_requis": None, "seul": True, "unites": len(rows), "joueurs": len(joueurs)}
+    est, ic, se, ok = ajuster([r[y] for r in rows], X, [r["fixture_id"] for r in rows], 0, nb, graine)
+    st = statut(est, ic, min(m_niv, m_ref), signe)
+    return {"n": (m_niv, m_ref), "est": est, "ic": ic, "se": se, "statut": st, "unites": len(rows), "joueurs": len(joueurs),
+            "n_requis": n_requis(len({r['fixture_id'] for r in rows}), est, se) if st == "indéterminé" else None}
+
+
+def effets(d: dict, nb: int = 2000, graine: int = 20261116) -> str:
+    import experiences_deduites as xd
+    conf = charger_conf()
+    pm = par_match(d)
+    lignes_c = xd.compter(d["reglage"], conf)
+    reg = {x["fixture_id"]: x for x in d["reglage"]}
+    vers = [v for v in ("v4 amical", "v5 amical", xd.INCERTAIN, "v6 amical") if any(l["version"] == v for l in lignes_c)]
+
+    def base(exp, v):
+        out = []
+        for l in lignes_c:
+            niv = next((n for i, n in l["comptes"] if i == exp), None)
+            if l["version"] == v and niv is not None and l["fixture_id"] in pm:
+                out.append({"fixture_id": l["fixture_id"], "niv": niv, "zone": reg[l["fixture_id"]]["zone"], **pm[l["fixture_id"]]})
+        return out
+
+    def ligne(titre, v, r, unite="matchs"):
+        if r.get("est") is None:
+            return f"| {titre} | {v} | {r['n'][0]} / {r['n'][1]} | - | - | indéterminé : un niveau sans match |"
+        if r.get("seul"):
+            req = " : un niveau n'a qu'un match, variance non estimable ; il en faut au moins 8 par niveau"
+        elif r.get("n_requis") and r["n_requis"] > PLAFOND_N:
+            req = f" : n = {sum(r['n'])}, il en faut plus de {PLAFOND_N} (effet observé proche de zéro)"
+        elif r.get("n_requis"):
+            req = f" : n = {sum(r['n'])}, il en faut ≈ {r['n_requis']} (8 par niveau au moins)"
+        else:
+            req = ""
+        return (f"| {titre} | {v} | {r['n'][0]} / {r['n'][1]} {unite} | {_fmt(r['est'])} | {_ic(r['ic'])} | {r['statut']}{req} |")
+
+    entete = ["| mesure (niveau − référence) | version | n niveau / référence | estimé | IC 95 % | statut |", "|---|---|---|---|---|---|"]
+    out = []
+    # E1 : réussite adverse (%) et lancers francs adverses pour 100 tirs, cran 4 et cran 0 contre cran 2, à zone égale
+    t = list(entete)
+    for v in vers:
+        b = base("E1", v)
+        for niv, sg_fg in (("B", -1), ("cran 0", +1)):
+            t.append(ligne(f"E1 réussite adverse (pts de %), {niv} − A, à zone égale", v, contraste(b, "opp_fg", niv, "A", ["zone"], nb, graine, sg_fg)))
+            t.append(ligne(f"E1 lancers francs adverses / 100 tirs, {niv} − A, à zone égale", v,
+                           contraste(b, "opp_ftr", niv, "A", ["zone"], nb, graine, -sg_fg)))
+    out.append(("E1", t))
+    # E5 : réussite adverse à 2 points (%), Middle et Rim contre Perimeter, agressivité moyenne (minutes) en covariable
+    t = list(entete)
+    for v in vers:
+        b = base("E5", v)
+        for niv in ("B", "C"):
+            t.append(ligne(f"E5 réussite adverse à 2 pts (pts de %), {niv} − A, à agressivité moyenne égale", v,
+                           contraste(b, "opp_2p", niv, "A", ["agress_moy"], nb, graine, -1)))
+    out.append(("E5", t))
+    # E2 : tirs à 3 points des tireurs au cran 4 contre les mêmes joueurs au cran 2 (joueur-match, ≥ 10 min)
+    jm = joueurs_matchs(d)
+    ver_m = {l["fixture_id"]: l["version"] for l in lignes_c}
+    t = list(entete)
+    for v in vers:
+        rows = [dict(r, p36=36 * r["fg3a"] / r["min"], part=100 * r["fg3a"] / r["fga"] if r["fga"] else None)
+                for r in jm if r["period"] == 0 and r["min"] >= 10 and ver_m.get(r["fixture_id"]) == v]
+        for y, nom in (("p36", "tirs à 3 pts / 36 min"), ("part", "part des tirs à 3 pts (pts de %)")):
+            r = contraste_joueur(rows, y, 4, 2, "tir", nb, graine, +1)
+            t.append(ligne(f"E2 {nom}, même joueur, cran 4 − cran 2 ({r.get('joueurs', 0)} joueurs, {r.get('unites', 0)} joueurs-matchs)", v, r))
+    out.append(("E2", t))
+    # E3 : tirs du joueur Primary (cran 4) par quart joué, contre le même joueur au focus Normal (cran 2)
+    t = list(entete)
+    for v in vers:
+        rows = [dict(r, t12=12 * r["fga"] / r["min"]) for r in jm if 1 <= r["period"] <= 4 and ver_m.get(r["fixture_id"]) == v]
+        r = contraste_joueur(rows, "t12", 4, 2, "focus", nb, graine, +1)
+        t.append(ligne(f"E3 tirs / 12 min dans le quart, même joueur, Primary − Normal ({r.get('joueurs', 0)} joueurs, "
+                       f"{r.get('unites', 0)} joueurs-quarts)", v, r))
+    out.append(("E3", t))
+    # Indice de version (non une preuve) : réussite aux lancers francs, les deux équipes (le v6 baisse la part fixe, News 05/12)
+    ft = []
+    for v in vers:
+        xs = [pm[l["fixture_id"]]["ft"] for l in lignes_c if l["version"] == v and l["fixture_id"] in pm and pm[l["fixture_id"]]["ft"]]
+        if xs:
+            ft.append(f"{v} : {sum(xs) / len(xs):.1f} % ({len(xs)} matchs)".replace(".", ","))
+    texte = []
+    for e, t in out:
+        texte += [f"### {e}", ""] + t + [""]
+    texte += ["Lancers francs réussis, moyenne par match, deux équipes (indice de version, pas une preuve) : " + " ; ".join(ft), "",
+              f"Graine {graine}, {nb} tirages, grappes = matchs."]
+    return "\n".join(texte)
+
+
 def comptes(d: dict, jour: dt.date) -> str:
     """Point 3 : n par expérience et par version, avant (aujourdhui.verifier) et après (experiences_deduites.compter)."""
     import aujourdhui as auj
@@ -339,12 +584,17 @@ def main() -> int:
         print(f"{len(d['fixtures'])} amicaux joués ; {d['requetes']} requêtes ; cache {cache}")
         return 0
     d = pickle.loads(cache.read_bytes())
-    jour = dt.date.fromisoformat(sys.argv[3]) if len(sys.argv) > 3 else dt.date.today()
+    jour = dt.date.fromisoformat(sys.argv[3]) if len(sys.argv) > 3 and "-" in sys.argv[3] else dt.date.today()
     if cmd == "inventaire":
         print(inventaire(d, jour))
         return 0
     if cmd == "comptes":
         print(comptes(d, jour))
+        return 0
+    if cmd == "effets":
+        nb = int(sys.argv[3]) if len(sys.argv) > 3 else 2000
+        graine = int(sys.argv[4]) if len(sys.argv) > 4 else 20261116
+        print(effets(d, nb, graine))
         return 0
     sys.exit(__doc__)
 
