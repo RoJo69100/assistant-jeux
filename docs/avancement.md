@@ -1,6 +1,6 @@
 # Avancement par jeu
 
-Généré le 15/12/2026 à 11:16 (Paris) par `python -I pipelines/avancement.py` ; règles des portes : `docs/attentes/avancement.yaml`.
+Généré le 15/12/2026 à 11:23 (Paris) par `python -I pipelines/avancement.py` ; règles des portes : `docs/attentes/avancement.yaml`.
 ✅ porte passée, ❌ non passée ; chaque porte donne sa preuve. Score = portes passées sur 6.
 
 | Jeu | Score | % | C | B | R | P | J | G |
@@ -19,7 +19,7 @@ Généré le 15/12/2026 à 11:16 (Paris) par `python -I pipelines/avancement.py`
 | C collecte fraîche | ❌ | rythme quotidien ; bronze.raw_pages : dernière capture il y a 1 h ; jours sans capture : 08/12 |
 | B base | ❌ | contrat_core.py : 1 contrôle ❌ (staff fraîcheur 51 j) |
 | R règles et fiche | ✅ | 9 skills, 73 références ; docs/fiches/basketvibe/resume.md |
-| P plan quotidien | ❌ | outputs/basketvibe/ du 08/12 au 14/12 : 4/7 que-faire (manquants : 10/12, 12/12, 14/12) ; base-indisponible le 10/12, 12/12, 14/12 |
+| P plan quotidien | ❌ | outputs/basketvibe/ du 09/12 au 15/12 : 3/7 que-faire (manquants : 10/12, 12/12, 14/12, 15/12) ; base-indisponible le 10/12, 12/12, 14/12, 15/12 |
 | J jugé | ❌ | docs/jugements/basketvibe.yaml : aucun jour jugé |
 | G gain en jeu | ✅ | kpi_hebdo.py, lundi 14/12 contre 16/11 : rang 8 → 6 (gagné), force 54,7 → 55,4 (+0,7) |
 
