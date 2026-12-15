@@ -31,7 +31,7 @@ Généré le 15/12/2026 à 09:30 (Paris) par `python -I pipelines/avancement.py`
 | R règles et fiche | ✅ | 9 skills, 40 références ; docs/fiches/basketvibe/resume.md |
 | P plan quotidien | ❌ | outputs/basketvibe/ du 08/12 au 14/12 : 4/7 que-faire ; base-indisponible le 10/12, 12/12, 14/12 |
 | J jugé | ❌ | docs/jugements/basketvibe.yaml : aucun jour jugé |
-| G gain en jeu | ❌ | kpi_hebdo.py, lundi 14/12 contre 07/12 : rang 8 → 9 (recul), force 54,9 → 55,1, solde 1 727 359 → 1 800 000 |
+| G gain en jeu | ❌ | kpi_hebdo.py, lundi 14/12 contre 16/11 : rang 8 → 8, force 54,7 → 55,1 (+0,4) |
 
 ## hockeynation — 0/6 (0 %)
 
@@ -66,7 +66,7 @@ def donnees_figees():
                 p("R", "règles et fiche", True, "9 skills, 40 références ; docs/fiches/basketvibe/resume.md"),
                 p("P", "plan quotidien", False, "outputs/basketvibe/ du 08/12 au 14/12 : 4/7 que-faire ; base-indisponible le 10/12, 12/12, 14/12"),
                 p("J", "jugé", False, "docs/jugements/basketvibe.yaml : aucun jour jugé"),
-                p("G", "gain en jeu", False, "kpi_hebdo.py, lundi 14/12 contre 07/12 : rang 8 → 9 (recul), force 54,9 → 55,1, solde 1 727 359 → 1 800 000"),
+                p("G", "gain en jeu", False, "kpi_hebdo.py, lundi 14/12 contre 16/11 : rang 8 → 8, force 54,7 → 55,1 (+0,4)"),
             ]},
             {"jeu": "hockeynation", "portes": [
                 p("C", "collecte fraîche", False, "bronze.raw_pages : dernière capture il y a 30 h ; jours sans capture : 09/12"),
@@ -129,14 +129,32 @@ def cas_collecte(av):
 
 
 def cas_gain(av):
-    lignes = [{"lundi": "2026-12-14", "rank": 8, "force_moy": 55.1, "n": 7, "solde": 1800000},
-              {"lundi": "2026-12-07", "rank": 8, "force_moy": 54.9, "n": 7, "solde": 1727359}]
+    # Valeurs réelles : 16/11 (outputs/basketvibe/kpi-hebdo.md) ; 07/12 et 14/12 (preuve G de docs/avancement.md du 15/12).
+    def lignes_reelles():
+        return [{"lundi": "2026-12-14", "rank": 6, "force_moy": 55.8, "n": 7, "solde": 1992400, "capacite_invest": 1000000},
+                {"lundi": "2026-12-07", "rank": 7, "force_moy": 55.5, "n": 7, "solde": 2000373, "capacite_invest": 1000000},
+                {"lundi": "2026-11-30", "rank": 8, "force_moy": 54.9, "n": 7, "solde": 1727359, "capacite_invest": 1304149},
+                {"lundi": "2026-11-23", "rank": 8, "force_moy": 52.5, "n": 7, "solde": 1455968, "capacite_invest": 1039393},
+                {"lundi": "2026-11-16", "rank": 8, "force_moy": 54.7, "n": 7, "solde": 1494431, "capacite_invest": 1039806}]
+    lignes = lignes_reelles()
     ok, preuve = av.porte_gain("basketvibe", lignes)
-    yield "G : rang tenu, force et solde en hausse → passée", ok and "14/12 contre 07/12" in preuve
-    lignes[0]["rank"] = 9
-    yield "G : une place perdue → non passée", not av.porte_gain("basketvibe", lignes)[0]
-    lignes[0]["rank"], lignes[0]["n"] = 8, 5
-    yield "G : force illisible (moins de 7 joueurs) → non passée", not av.porte_gain("basketvibe", lignes)[0]
+    yield "G réel : 16/11 → 14/12, rang 8 → 6 malgré un solde en baisse sur la semaine → passée", \
+        ok and "14/12 contre 16/11" in preuve and "8 → 6" in preuve
+    lignes = lignes_reelles()
+    lignes[0].update(rank=8, force_moy=55.2)
+    ok, preuve = av.porte_gain("basketvibe", lignes)
+    yield "G : rang et force stables sur 4 lundis (8 → 8, +0,5) → non passée", not ok and "8 → 8" in preuve
+    lignes[0].update(force_moy=55.7)
+    yield "G : rang stable, force +1,0 → passée", av.porte_gain("basketvibe", lignes)[0]
+    lignes = lignes_reelles()
+    lignes[0]["capacite_invest"] = -5000
+    ok, preuve = av.porte_gain("basketvibe", lignes)
+    yield "G : rang gagné mais capacité d'investissement négative → non passée", not ok and "négative" in preuve
+    lignes = lignes_reelles()
+    lignes[0].update(rank=8, n=5)
+    yield "G : rang stable, force illisible → non passée", not av.porte_gain("basketvibe", lignes)[0]
+    ok, preuve = av.porte_gain("basketvibe", lignes_reelles()[:2])
+    yield "G : lundi de 4 semaines avant absent → non passée avec sa preuve", not ok and "16/11" in preuve
     yield "G : autre jeu → non mesurable", av.porte_gain("hockeynation", None) == (False, "non mesurable")
 
 

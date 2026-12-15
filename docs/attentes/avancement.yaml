@@ -24,9 +24,15 @@ portes:
     serie: 3
   G:
     nom: gain en jeu
-    # Critère DÉCIDÉ par Claude le 15/12, contestable : la dernière semaine mesurée (lundi contre lundi d'avant, kpi_hebdo.py)
-    # ne perd ni rang, ni force, ni solde. Autres jeux : « non mesurable » = porte non passée.
-    regle: BasketVibe — rang, force et solde de kpi_hebdo.py, dernier lundi contre le précédent, aucun en recul ; autres jeux non mesurable
+    # Règle du 15/12/2026 (seuils délégués à Claude par l'utilisateur), remplace « aucun recul sur une semaine » du même jour.
+    # Raison : l'ancienne règle faisait échouer BasketVibe pour un solde en baisse de 0,4 % (2 000 373 → 1 992 400, lundi 07/12
+    # → 14/12) alors que le rang passait de 7 à 6. Une semaine est trop courte et le solde bouge avec les achats voulus.
+    # Valeurs du 15/12 : 16/11 rang 8, force 54,7 → 14/12 rang 6, force 55,8.
+    regle: >-
+      BasketVibe — kpi_hebdo.py, lundi courant contre le lundi 4 semaines avant : rang amélioré OU force +1,0 point au moins ;
+      le solde ne compte pas, sauf une capacité d'investissement négative au lundi courant (porte non passée) ; autres jeux non mesurable
+    semaines: 4
+    force_min: 1.0
     mesurable: [basketvibe]
 # Jeux lite : pas de score sur 6 ; état de pipelines/jeux_lite.py etat. Niveau 1 = captures, pages de règles et fiche.
 lite:

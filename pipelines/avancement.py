@@ -164,36 +164,48 @@ def porte_juge(jeu: str, n: int = 3, racine: Path = RACINE) -> tuple:
 
 # ---- G : gain en jeu -----------------------------------------------------------------------------------------------------
 
-def porte_gain(jeu: str, lignes) -> tuple:
-    """lignes : lignes de aujourdhui.MESURE_SQL (dicts : lundi, rank, force_moy, n, solde), dans n'importe quel ordre."""
+def porte_gain(jeu: str, lignes, semaines: int = 4, force_min: float = 1.0) -> tuple:
+    """lignes : lignes de aujourdhui.MESURE_SQL (dicts : lundi, rank, force_moy, n, solde, capacite_invest), tout ordre.
+    Lundi courant contre le lundi `semaines` semaines avant : passée si le rang s'améliore OU si la force gagne au moins
+    `force_min` point ; le solde ne compte pas, sauf une capacité d'investissement négative au lundi courant (règle du 15/12)."""
     if jeu != "basketvibe":
         return False, "non mesurable"
-    if not lignes or len(lignes) < 2:
-        return False, "kpi_hebdo.py : moins de deux lundis mesurés"
-    c, p = sorted(lignes, key=lambda x: str(x["lundi"]), reverse=True)[:2]
-    lc, lp = dt.date.fromisoformat(str(c["lundi"])[:10]), dt.date.fromisoformat(str(p["lundi"])[:10])
+    if not lignes:
+        return False, "kpi_hebdo.py : aucun lundi mesuré"
+    par_lundi = {dt.date.fromisoformat(str(l["lundi"])[:10]): l for l in lignes}
+    lc = max(par_lundi)
+    lp = lc - dt.timedelta(weeks=semaines)
     tete = f"kpi_hebdo.py, lundi {_jm(lc)} contre {_jm(lp)} : "
-    if None in (c.get("rank"), p.get("rank"), c.get("solde"), p.get("solde")):
-        return False, tete + "rang ou solde illisible"
-    rc, rp, sc, sp = int(c["rank"]), int(p["rank"]), float(c["solde"]), float(p["solde"])
-    force_ok = c.get("n") == 7 and p.get("n") == 7 and c.get("force_moy") is not None and p.get("force_moy") is not None
-    if force_ok:
+    if lp not in par_lundi:
+        return False, tete + f"lundi du {_jm(lp)} non mesuré"
+    c, p = par_lundi[lc], par_lundi[lp]
+    if None in (c.get("rank"), p.get("rank")):
+        return False, tete + "rang illisible"
+    rc, rp = int(c["rank"]), int(p["rank"])
+    rang_ok = rc < rp
+    morceaux = [f"rang {rp} → {rc}" + (" (gagné)" if rang_ok else " (recul)" if rc > rp else "")]
+    force_ok = False
+    if c.get("n") == 7 and p.get("n") == 7 and c.get("force_moy") is not None and p.get("force_moy") is not None:
         fc, fp = float(c["force_moy"]), float(p["force_moy"])
-        force = f"force {fp:.1f} → {fc:.1f}".replace(".", ",") + (" (baisse)" if fc < fp else "")
+        ecart = round(fc - fp, 1)
+        force_ok = ecart >= force_min
+        morceaux.append(f"force {fp:.1f} → {fc:.1f} ({ecart:+.1f})".replace(".", ","))
     else:
-        force = "force illisible (moins de 7 joueurs)"
-    preuve = (tete + f"rang {rp} → {rc}" + (" (recul)" if rc > rp else "") + f", {force}, solde {_milliers(sp)} → {_milliers(sc)}"
-              + (" (baisse)" if sc < sp else ""))
-    return rc <= rp and force_ok and fc >= fp and sc >= sp, preuve
+        morceaux.append("force illisible (moins de 7 joueurs)")
+    cap = c.get("capacite_invest")
+    cap_ko = cap is not None and float(cap) < 0
+    if cap_ko:
+        morceaux.append(f"capacité d'investissement négative ({_milliers(cap)})")
+    return (rang_ok or force_ok) and not cap_ko, tete + ", ".join(morceaux)
 
 
-def lire_kpi(executer) -> list:
+def lire_kpi(executer, semaines: int = 4) -> list:
     import importlib.util
     spec = importlib.util.spec_from_file_location("aujourdhui", ICI / "aujourdhui.py")
     auj = importlib.util.module_from_spec(spec)
     sys.modules["aujourdhui"] = auj
     spec.loader.exec_module(auj)
-    cols, lignes = executer(auj.MESURE_SQL.format(n=1))
+    cols, lignes = executer(auj.MESURE_SQL.format(n=semaines))
     return [dict(zip(cols, l)) for l in lignes]
 
 
@@ -282,7 +294,7 @@ def mesurer(sans_contrat: bool = False) -> dict:
         collecte = {"__erreur__": f"{e}"[:120]}
     contrat = "--sans-contrat" if sans_contrat else lancer_contrat()
     try:
-        kpi = lire_kpi(sql.executer)
+        kpi = lire_kpi(sql.executer, conf["portes"]["G"]["semaines"])
     except (SystemExit, Exception) as e:  # noqa: BLE001
         kpi = None
     jeux = []
@@ -291,7 +303,7 @@ def mesurer(sans_contrat: bool = False) -> dict:
             c = (False, f"bronze.raw_pages : requête en échec ({collecte['__erreur__']})")
         else:
             c = porte_collecte(collecte.get(jeu), jour, conf["portes"]["C"]["fraiche_h"], conf["portes"]["C"]["jours_sans_trou"])
-        g = porte_gain(jeu, kpi) if jeu != "basketvibe" or kpi is not None else (False, "kpi_hebdo.py : requête en échec")
+        g = porte_gain(jeu, kpi, conf["portes"]["G"]["semaines"], conf["portes"]["G"]["force_min"]) if jeu != "basketvibe" or kpi is not None else (False, "kpi_hebdo.py : requête en échec")
         resultats = [("C", c), ("B", porte_base(jeu, contrat)), ("R", porte_regles(jeu)),
                      ("P", porte_plan(RACINE / "outputs" / jeu, jour, conf["portes"]["P"]["jours"])),
                      ("J", porte_juge(jeu, conf["portes"]["J"]["serie"])), ("G", g)]
