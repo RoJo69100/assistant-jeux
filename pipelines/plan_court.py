@@ -276,6 +276,35 @@ def ligne_transferts(res) -> str:
     return f"Transferts : rien — {len(d)} annonces du Marché examinées, aucune ne passe la barre ({top})" + ventes
 
 
+def _fr(x) -> str:
+    return f"{int(round(float(x))):,}".replace(",", " ")
+
+
+def ligne_finances(res, donnees) -> str:
+    """15/12 (utilisateur : aucune ligne Finances au que-faire du 15/12) : UNE ligne, toujours. Décisions : celles de aujourdhui.plan
+    (réduction de charges sous 0, solde projeté sous une semaine de salaires, capacité ; aucune règle nouvelle ici) ; sans action,
+    la preuve de ce qui a été examiné : résultat hebdomadaire estimé, solde projeté de fin de saison, capacité restante."""
+    res = res or {}
+    acts = [a[2] for a in res.get("actions", []) if str(a[2]).startswith(("Finances", "Réduis le poste"))
+            or ("finance" in str(a[4]).lower() and not str(a[2]).startswith("il me manque"))]
+    if acts:
+        return "Finances : " + " ; ".join(t.removeprefix("Finances : ") for t in acts)
+    fh = next(iter(_rows(donnees, "gold.bv_finance_health")), None)
+    if fh is None or fh.get("weekly_result_est") is None:
+        return "Finances : non évalué — les finances n'ont pas pu être lues aujourd'hui (export de la page Finances)"
+    r = float(fh["weekly_result_est"])
+    preuve = [f"résultat hebdomadaire estimé {'+' if r >= 0 else ''}{_fr(r)} (réduction de charges proposée seulement sous 0)"]
+    p = next(iter(_rows(donnees, "gold.bv_finance_projection")), None)
+    if p and p.get("balance_end_projected") is not None:
+        fin = str(p.get("season_end") or "")
+        quand = f" au {fin[8:10]}/{fin[5:7]}" if len(fin) >= 10 else ""
+        seuil = f" (alerte sous une semaine de salaires, {_fr(fh['weekly_salaries'])})" if fh.get("weekly_salaries") is not None else ""
+        preuve.append(f"solde projeté{quand} {_fr(p['balance_end_projected'])}{seuil}")
+    if res.get("capacite") is not None:
+        preuve.append(f"capacité d'investissement restante {_fr(res['capacite'])}")
+    return "Finances : rien — " + ", ".join(preuve)
+
+
 JEUNES_MAX = 8
 TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
 JEUNE_DECIDE = re.compile(r" : (?:tester|signer)\b")  # 10/12 : ligne de jeune qui est une décision (pas « ignorer »)
@@ -348,6 +377,7 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     L += jeunes
     L.append("")
     L.append(ligne_transferts(res))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
+    L.append(ligne_finances(res, donnees))
     L.append("")
     try:
         import que_faire_blocs as qfb

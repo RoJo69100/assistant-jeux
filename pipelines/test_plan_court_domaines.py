@@ -44,6 +44,29 @@ def cas_transferts():
     yield "le plan court porte toujours une ligne Transferts", any(x.startswith("Transferts : ") for x in texte.splitlines()), texte
 
 
+FH = (["weekly_salaries", "weekly_result_est"], [(251939, 170056)])
+PROJ = (["season_end", "balance_end_projected", "tickets_left", "sponsor_left", "costs_left"], [("2026-12-21", 2125522, 262000, 80000, 411939)])
+
+
+def cas_finances():
+    res = {"actions": [], "capacite": 1783522.0,
+           "garder": ["finances : seuil non atteint (résultat hebdo estimé +170 056, la réduction de charges commence sous 0)"]}
+    d = {"gold.bv_finance_health": FH, "gold.bv_finance_projection": PROJ}
+    l = pc.ligne_finances(res, d)
+    yield "15/12 : rien à faire → « Finances : rien » avec résultat hebdo, solde projeté et capacité restante", \
+        l.startswith("Finances : rien") and "+170 056" in l and "2 125 522" in l and "21/12" in l and "1 783 522" in l, l
+    act = dict(res, actions=[(None, 1, "Finances : solde projeté au 21/12 de -5 000, sous une semaine de salaires (251 939)", "",
+                              "gold.bv_finance_projection, gold.bv_finance_health")])
+    l = pc.ligne_finances(act, d)
+    yield "une action de finances → reprise telle quelle", l == "Finances : solde projeté au 21/12 de -5 000, sous une semaine de salaires (251 939)", l
+    l = pc.ligne_finances({"actions": [(None, 3, "il me manque gold.bv_finance_health (délai) — export Finances", "", "")]},
+                          {"gold.bv_finance_health": None})
+    yield "finances illisibles → non évalué, en clair", l.startswith("Finances : non évalué") \
+        and not any(t in l.lower() for t in TECHNIQUE), l
+    texte = pc.construire(dict(res, achats={"inconnu": None, "decisions": {}}), d, JOUR, MAINT, police="")
+    yield "le plan court porte toujours une ligne Finances", any(x.startswith("Finances : ") for x in texte.splitlines()), texte
+
+
 def cas_reel():
     """Base réelle : la lecture des annonces du Marché (annonces_actives) répond dans le délai et donne le joueur de chaque annonce
     comme core.market_listing (15/12 : sous-requête corrélée sur une vue, 18,8 s seule, « statement timeout » en parallèle)."""
@@ -67,7 +90,7 @@ def cas_reel():
     yield f"joueur de chaque annonce = core.market_listing ({len(r)} annonces)", not faux and not absents, f"{faux} {absents}"
 
 
-CAS = [cas_transferts]
+CAS = [cas_transferts, cas_finances]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
