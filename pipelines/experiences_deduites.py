@@ -5,6 +5,8 @@ quand : (1) son écran sauvegardé est contrôlé en base (gold.bv_saisie_joueur
 toutes les lignes du fixture) ; (2) au plus une dimension du réglage joué diffère du `neutre` du YAML ; (3) cette dimension
 (ou, tout neutre, l'expérience en cours) correspond à un niveau du YAML. Deux dimensions modifiées : aucune ligne.
 Source écrite : « déduit de l'écran sauvegardé et du réglage joué ». Sans --ecrire : affiche seulement. Idempotent.
+15/12 : ces balises ne sont plus qu'une annotation. Ce qui COMPTE pour une expérience est `compter()` (réglage joué en base,
+version du moteur, sans `debut` ni ordre de file), seule fonction lue par la porte matchengine et le que-faire.
 Tests : test_experiences_deduites.py.
 """
 import datetime as dt
@@ -85,16 +87,127 @@ def etiqueter(a: dict, file: list, neutre: dict, comptes: dict):
     return cands[0] if len({c[0] for c in cands}) == 1 and len(cands) == 1 else None
 
 
+# ---- Compteur unique (15/12, Match Engine étape 1, point 3) ------------------------------------------------------------------
+# Un amical compte pour une expérience selon le réglage RÉELLEMENT JOUÉ en base (gold.bv_amical_reglage, tiré de
+# silver.bv_match_tactics), jamais selon une ligne du registre (la balise n'est plus qu'une annotation). Pas de `debut`, pas de
+# « au plus une dimension ≠ neutre », pas d'ordre entre expériences : un même amical peut servir E1, E5, E2, E3 et E4 ; l'effet
+# d'une dimension est séparé des autres à l'analyse (pipelines/etudes/amicaux_tous.py). Gardé : la dimension de l'expérience doit
+# être lisible au niveau du match (E1 : agressivité uniforme sur nos cinq ; E5 : une seule zone ; E3 : Primary aux 4 quarts ou à
+# aucun), et chaque amical porte sa version du moteur (groupe()) : deux versions ne sont jamais dans le même effectif ; un amical
+# de version non prouvée (version_incertaine) a son propre groupe. Seule fonction lue par la porte matchengine
+# (pipelines/avancement.py) et par la ligne d'état du que-faire (pipelines/aujourdhui.py).
+
+INCERTAIN = "v5 ou v6 amical (non prouvé)"
+
+
+def _groupe_amical(jour):
+    import etude_evenements_basketvibe as ev  # import tardif : pandas n'est chargé qu'ici
+    return INCERTAIN if ev.version_incertaine("friendly", jour) else ev.groupe("friendly", jour)
+
+
+def niveaux_joues(a: dict, file: list, neutre: dict) -> list:
+    """[(id, niveau)] servis par le réglage joué `a` (ligne de gold.bv_amical_reglage)."""
+    v = valeurs(a)
+    res = []
+    for e in file:
+        joue, zones = e.get("joue") or {}, e.get("zone") or {}
+        cles = {k for j in joue.values() for k in (j or {})}
+        if zones:
+            niv = next((n for n, z in zones.items() if z == v["zone"]), None)
+            if niv:
+                res.append((e["id"], str(niv)))
+        elif "agress_cran" in cles:
+            if v["agress"] is not None:
+                niv = next((n for n, j in joue.items() if int(j.get("agress_cran", -1)) == int(v["agress"])), None)
+                res.append((e["id"], str(niv) if niv else f"cran {int(v['agress'])}"))
+        elif "tir_cran4_min" in cles:
+            mini = min(int(j["tir_cran4_min"]) for j in joue.values() if "tir_cran4_min" in j)
+            ref = next((n for n in e.get("niveaux") or {} if n not in joue), None)
+            if v["tir"] >= mini:
+                res.append((e["id"], next(str(n) for n, j in joue.items() if "tir_cran4_min" in j)))
+            elif ref and v["tir"] <= int(neutre["tir_cran4_max"]):
+                res.append((e["id"], str(ref)))
+        elif "primary_quarts_min" in cles:
+            mini = min(int(j["primary_quarts_min"]) for j in joue.values() if "primary_quarts_min" in j)
+            ref = next((n for n in e.get("niveaux") or {} if n not in joue), None)
+            if v["primary"] >= mini:
+                res.append((e["id"], next(str(n) for n, j in joue.items() if "primary_quarts_min" in j)))
+            elif ref and v["primary"] <= int(neutre["primary_quarts_max"]):
+                res.append((e["id"], str(ref)))
+        else:  # E4 : réglage habituel, tout amical joué sert
+            res.append((e["id"], str((e.get("ordre") or ["habituel"])[0])))
+    return res
+
+
+def compter(amicaux: list, conf: dict) -> list:
+    """Compteur unique : une ligne par amical joué avec ses réglages en base, [{'fixture_id', 'jour', 'opponent', 'version',
+    'comptes': [(id, niveau)]}], triée par jour. `amicaux` = lignes de gold.bv_amical_reglage."""
+    res = []
+    for a in sorted(amicaux or [], key=lambda x: str(x["match_day"])):
+        jour = dt.date.fromisoformat(str(a["match_day"])[:10])
+        res.append({"fixture_id": str(a["fixture_id"]), "jour": jour, "opponent": a.get("opponent"), "version": _groupe_amical(jour),
+                    "comptes": niveaux_joues(a, conf["experiences"], conf["neutre"])})
+    return res
+
+
+def effectifs(lignes: list) -> dict:
+    """{id: {version: {niveau: n}}} : effectif de chaque niveau, version par version (jamais deux versions ensemble)."""
+    res = {}
+    for l in lignes:
+        for i, niv in l["comptes"]:
+            d = res.setdefault(i, {}).setdefault(l["version"], {})
+            d[niv] = d.get(niv, 0) + 1
+    return res
+
+
+def besoin(e: dict) -> dict:
+    """{niveau: n} visé par niveau : `amicaux_vises` réparti selon `ordre` (E1 A, B, A, B → A 2, B 2)."""
+    ordre, n = e.get("ordre") or [], int(e.get("amicaux_vises") or 0)
+    res = {}
+    for k in range(n):
+        if ordre:
+            res[str(ordre[k % len(ordre)])] = res.get(str(ordre[k % len(ordre)]), 0) + 1
+    return res
+
+
+def etat(e: dict, lignes: list, version: str) -> dict:
+    """État d'une expérience dans `version` : {'version', 'par_niveau', 'utiles', 'vises', 'manque'} ; utiles = somme, niveau par
+    niveau, du compté plafonné au visé ; manque = premier niveau de `ordre` sous son visé (None : expérience complète)."""
+    par = effectifs(lignes).get(e["id"], {}).get(version, {})
+    b = besoin(e)
+    manque = next((str(n) for n in (e.get("ordre") or []) if par.get(str(n), 0) < b.get(str(n), 0)), None)
+    return {"version": version, "par_niveau": par, "utiles": sum(min(par.get(n, 0), k) for n, k in b.items()),
+            "vises": int(e.get("amicaux_vises") or 0), "manque": manque}
+
+
+def texte_etat(e: dict, s: dict) -> str:
+    """Ligne d'état du que-faire et preuve de la porte : « E1 : 2 vérifiés sur 4 (v6 amical, réglage joué en base : A 5, B 0 ;
+    manque B) »."""
+    par = ", ".join(f"{n} {s['par_niveau'].get(n, 0)}" for n in sorted(set(besoin(e)) | set(s["par_niveau"])))
+    return (f"{e['id']} : {s['utiles']} vérifié{'s' if s['utiles'] > 1 else ''} sur {s['vises']} ({s['version']}, réglage joué en "
+            f"base : {par or 'aucun'}" + (f" ; manque {s['manque']}" if s["manque"] else " ; complète") + ")")
+
+
+def version_amical(jour) -> str:
+    """Groupe des amicaux joués `jour` (version en vigueur, ou « non prouvé »)."""
+    return _groupe_amical(jour)
+
+
 def plan(amicaux: list, controles: set, conf: dict, faits: list) -> list:
     """Lignes à écrire, dans l'ordre des matchs : [{'jour', 'cle', 'id', 'niveau', 'opponent'}]."""
     file, neutre, debut = conf["experiences"], conf["neutre"], conf.get("debut")
     debut = dt.date.fromisoformat(str(debut)) if debut else None
     comptes = {}
     deja = set()
-    for f in faits:
-        comptes[f["id"]] = comptes.get(f["id"], 0) + 1
-        if f.get("cle"):
-            deja.add((f["cle"]["nom"].lower(), f["cle"]["date"]))
+    vus = set()
+    for n, f in enumerate(faits):
+        c = f.get("cle")
+        k = (f["id"], c["nom"].lower(), c["date"]) if c else n  # sans clé : chaque ligne compte (comme avant)
+        if k not in vus:  # 15/12 : une ligne répétée (5 fois pour le 18/11) ne compte qu'une fois
+            vus.add(k)
+            comptes[f["id"]] = comptes.get(f["id"], 0) + 1
+        if c:
+            deja.add((c["nom"].lower(), c["date"]))
     res = []
     for a in sorted(amicaux, key=lambda x: str(x["match_day"])):
         jour = dt.date.fromisoformat(str(a["match_day"])[:10])

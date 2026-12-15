@@ -3,6 +3,7 @@
 Match Engine, étape 1 (« c'est le 20e amical au moins que je fais avec des tests », 15/12) : où le travail est perdu.
   python -I pipelines/etudes/amicaux_tous.py lire <cache.pkl>         requêtes une à une (règle N46), mises en cache
   python -I pipelines/etudes/amicaux_tous.py inventaire <cache.pkl>   point 1 : une ligne par amical, totaux par raison
+  python -I pipelines/etudes/amicaux_tous.py comptes <cache.pkl>      point 3 : n par expérience et version, avant et après
 Sources : core.fixture (amicaux joués), silver.bv_matches, silver.bv_fixture_api (pages), silver.bv_match_player_stats (box),
 silver.bv_match_tactics (réglages par joueur et cinq par quart), gold.bv_amical_reglage, gold.bv_saisie_joueurs (écran
 sauvegardé), registre outputs/basketvibe/fait-*.md (balises [expérience=…]). Versions : groupe() (docs/attentes/moteur-versions.yaml).
@@ -305,6 +306,27 @@ def inventaire(d: dict, jour: dt.date) -> str:
     return "\n".join(t)
 
 
+def comptes(d: dict, jour: dt.date) -> str:
+    """Point 3 : n par expérience et par version, avant (aujourdhui.verifier) et après (experiences_deduites.compter)."""
+    import aujourdhui as auj
+    import experiences_deduites as xd
+    conf = charger_conf()
+    avant = {k: v["verifies"] for k, v in auj.verifier(registre(jour), d["reglage"]).items()}
+    lignes_c = xd.compter(d["reglage"], conf)
+    eff = xd.effectifs(lignes_c)
+    vers = [v for v in ("v4 amical", "v5 amical", xd.INCERTAIN, "v6 amical") if any(l["version"] == v for l in lignes_c)]
+    t = ["| expérience | avant (compté, toutes versions) | " + " | ".join(f"après : {v}" for v in vers) + " | après : total |",
+         "|---|---|" + "---|" * (len(vers) + 1)]
+    for e in conf["experiences"]:
+        cel = []
+        for v in vers:
+            p = eff.get(e["id"], {}).get(v, {})
+            cel.append(", ".join(f"{n} {k}" for n, k in sorted(p.items())) or "0")
+        tot = sum(sum(p.values()) for p in eff.get(e["id"], {}).values())
+        t.append(f"| {e['id']} | {avant.get(e['id'], 0)} | " + " | ".join(cel) + f" | {tot} |")
+    return "\n".join(t)
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) < 3:
@@ -320,6 +342,9 @@ def main() -> int:
     jour = dt.date.fromisoformat(sys.argv[3]) if len(sys.argv) > 3 else dt.date.today()
     if cmd == "inventaire":
         print(inventaire(d, jour))
+        return 0
+    if cmd == "comptes":
+        print(comptes(d, jour))
         return 0
     sys.exit(__doc__)
 

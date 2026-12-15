@@ -150,3 +150,39 @@ l'effet d'un Intense recopié dans la fiche de ligue (−9,79), sont à refaire 
 | `pipelines/etudes/complement_match_basketvibe.py:66` (`V4_LIGUE_DEBUT`), `exclusion_intense_basketvibe.py:25` (`debut="2026-10-27"`) | études datées (09/12) | non | laissés ; leur ligue « v4 » va jusqu'au 07/12 et mêle v5 : à dire si elles sont relancées |
 | `docs/attentes/jeux/basketvibe.yaml:285, 480`, `docs/fiches/basketvibe/resume.md:37-42` | textes (« ligue v4 », acquis du 02/12) | non | laissés (hors fichiers autorisés) ; les acquis « v4 ligue » du 02/12 mêlent v4 et v5 depuis la journée 12 |
 | `pipelines/etudes/amicaux_tous.py:121` | inventaire et comptage des amicaux | oui | lit `groupe()` et `version_incertaine()` |
+
+## 3. Règle de comptage (compteur unique `experiences_deduites.compter`, 15/12)
+
+Un amical compte pour une expérience selon le **réglage réellement joué en base** (`gold.bv_amical_reglage`, lu dans
+`silver.bv_match_tactics`), jamais selon une ligne écrite dans `fait-*.md` : la balise `[expérience=…]` reste une annotation.
+- **Relâché** :
+  - la balise, puisque le réglage joué est en base ;
+  - `debut` (10/11) : les amicaux d'avant comptent, étiquetés par leur réglage et leur version (cran 0 uniforme le 24/10 et du
+    03 au 09/11, cran 2 les 25 et 26/10) ;
+  - « au plus une dimension ≠ neutre » ;
+  - l'ordre de la file (E5 attendait la fin de E1) ;
+  - le contrôle de l'écran sauvegardé (`gold.bv_saisie_joueurs`), qui disait seulement que la saisie était faite ; le réglage joué
+    le prouve.
+  Pourquoi : la base donne, pour chaque match, l'agressivité de chaque joueur, la zone, les tireurs au cran 4 et les quarts
+  Primary. L'effet d'une dimension se sépare des autres à l'analyse (point 4 : comparaison à zone égale, ou au sein d'un même
+  joueur) au lieu d'écarter le match. Un même amical sert donc plusieurs expériences.
+- **Gardé** :
+  - la dimension doit être lisible au niveau du match : E1 = agressivité **uniforme** sur nos cinq (sinon deux niveaux se mêlent
+    dans le même match ; 13 amicaux exclus de E1) ; E5 = une seule zone (2 « mixte » exclus) ; E3 = Primary aux 4 quarts (A) ou à
+    aucun (B : 8 amicaux à 1 quart exclus) ; E2 = au moins 2 tireurs au cran 4 (A) ou au plus 1 (B) ;
+  - une version par effectif : `groupe()`, et les amicaux du 29/11 au 04/12 (v5 ou v6 non prouvé) forment leur propre groupe.
+- Les niveaux hors file sont gardés sous leur nom (« cran 0 » pour E1).
+
+Tests d'abord, sur les 39 amicaux réels du point 1 (`pipelines/test_experiences_deduites.py`, qui échoue sur le code d'avant) :
+
+| expérience | avant (compté, toutes versions) | après : v4 amical | après : v5 amical | après : v5 ou v6 (non prouvé) | après : v6 amical | après : total |
+|---|---|---|---|---|---|---|
+| E1 | 3 | A 2, cran 0 1 | A 6, B 1, cran 0 5 | A 6 | A 5 | 26 |
+| E5 | 0 | B 3 | A 11, B 13, C 1 | A 4, B 1 | A 1, B 3 | 37 |
+| E2 | 0 | B 3 | A 8, B 17 | B 6 | B 5 | 39 |
+| E3 | 0 | B 3 | B 17 | B 6 | B 5 | 31 |
+| E4 | 0 | habituel 3 | habituel 25 | habituel 6 | habituel 5 | 39 |
+
+(E1 A = cran 2, B = cran 4 ; E5 A = Perimeter, B = Middle, C = Rim ; E2 A = 2 tireurs ou plus au cran 4 ; E3 A = Primary aux
+4 quarts : **jamais joué**.) Les 14 amicaux sans réglages en base (page ou « réglages utilisés » absente) ne comptent nulle part.
+`experiences_deduites.plan` compte aussi chaque ligne répétée une seule fois.

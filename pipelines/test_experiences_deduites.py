@@ -42,14 +42,84 @@ CAS = [
                                            "cle": {"nom": "Adva", "date": dt.date(2026, 11, 12)}}]), []),
     ("E1 terminée (4 faits) : tout neutre = E5:A",
      etiq([am("a", "2026-11-12")], faits=[{"id": "E1", "niveau": "A", "cle": None}] * 4), [("E5", "A")]),
+    ("15/12 : la même ligne répétée 5 fois au registre compte une fois (E1 pas finie) : tout neutre = E1:A",
+     etiq([am("a", "2026-11-28")], faits=[{"id": "E1", "niveau": "A", "cle": {"nom": "X", "date": dt.date(2026, 11, 18)}}] * 5
+          + [{"id": "E1", "niveau": "A", "cle": {"nom": "Y", "date": dt.date(2026, 11, 14)}}]), [("E1", "A")]),
 ]
+
+# 15/12 (point 3) : compteur unique sur les 39 amicaux réels du point 1 (docs/etudes/2026-12-15-amicaux-tous.md)
+REELS = [  # gold.bv_amical_reglage lu le 15/12 : jour, adversaire, agressivité uniforme, cran, zone, tireurs cran 4, quarts Primary
+    ("2026-10-24", 'キャットフードが大好きです。', True, 0, "Middle", 1, 0), ("2026-10-25", 'Aquile La Spezia', True, 2, "Middle", 1, 0),
+    ("2026-10-26", 'Debrecen Ravens', True, 2, "Middle", 0, 0), ("2026-10-29", 'BC Statyba Telsiai', False, None, "Middle", 1, 0),
+    ("2026-10-30", 'Istanbul Cobras', False, None, "Perimeter", 1, 0), ("2026-10-31", 'BC Calije', False, None, "Rim", 1, 0),
+    ("2026-11-01", 'Granada Sentinel', False, None, "Perimeter", 1, 0), ("2026-11-02", 'Galit sa gobyerno', False, None, "Middle", 1, 0),
+    ("2026-11-03", 'NY Lighters', True, 0, "Perimeter", 0, 0), ("2026-11-04", 'baker street', False, None, "Middle", 2, 1),
+    ("2026-11-05", '|HAVEX|', True, 0, "Perimeter", 1, 0), ("2026-11-06", 'The Bombers', False, None, "Middle", 2, 1),
+    ("2026-11-07", 'Knight Jays', True, 0, "Perimeter", 0, 0), ("2026-11-08", 'New York City Cyclones', True, 0, "Perimeter", 0, 0),
+    ("2026-11-09", 'Garden City', True, 0, "Perimeter", 1, 0), ("2026-11-11", 'Launceston Ligers', False, None, "Middle", 2, 1),
+    ("2026-11-12", 'San Junipero Bytes', False, None, "Middle", 2, 1), ("2026-11-13", 'Hapoel Nehamia(Galil)', False, None, "Middle", 2, 1),
+    ("2026-11-14", 'Artificial Instinct', True, 2, "Perimeter", 1, 0), ("2026-11-15", 'Hapoel Nehamia(Galil)', False, None, "Middle", 2, 1),
+    ("2026-11-16", 'Hapoel Nehamia(Galil)', False, None, "Middle", 2, 1), ("2026-11-17", 'Union Heidelberg', False, None, "Middle", 2, 1),
+    ("2026-11-18", 'Union Heidelberg', True, 2, "Perimeter", 0, 0), ("2026-11-19", 'BG Bangers', True, 2, "Middle", 0, 0),
+    ("2026-11-20", 'FuzzyTeam', True, 4, "Perimeter", 0, 0), ("2026-11-22", 'Milano Jazz', True, 2, "Middle", 0, 0),
+    ("2026-11-23", 'CB Pilaristas', True, 2, "Middle", 0, 0), ("2026-11-28", 'Saile C.B.', True, 2, "Perimeter", 0, 0),
+    ("2026-11-29", 'LA TreePlanter', True, 2, "Perimeter", 0, 0), ("2026-11-30", 'Real Clube Garça e Laço', True, 2, "Middle", 0, 0),
+    ("2026-12-01", 'Cordoba Knicks', True, 2, "Perimeter", 0, 0), ("2026-12-02", 'Benyo Fighters', True, 2, "Perimeter", 0, 0),
+    ("2026-12-03", 'Hannover Gamblers', True, 2, "mixte", 0, 0), ("2026-12-04", 'Juve Caserta Fidenza', True, 2, "Perimeter", 0, 0),
+    ("2026-12-10", 'ZDANES BC', True, 2, "mixte", 0, 0), ("2026-12-11", 'Haifa Suns', True, 2, "Perimeter", 0, 0),
+    ("2026-12-13", 'MairenaBasket', True, 2, "Middle", 0, 0), ("2026-12-14", 'Olympiacos bc', True, 2, "Middle", 0, 0),
+    ("2026-12-15", 'Paris LBoys', True, 2, "Middle", 0, 0),
+]
+V4, V5, V6, INC = "v4 amical", "v5 amical", "v6 amical", "v5 ou v6 amical (non prouvé)"
+APRES = {  # attendu, compté à la main sur le tableau du point 1
+    "E1": {V4: {"cran 0": 1, "A": 2}, V5: {"cran 0": 5, "A": 6, "B": 1}, INC: {"A": 6}, V6: {"A": 5}},
+    "E5": {V4: {"B": 3}, V5: {"A": 11, "B": 13, "C": 1}, INC: {"A": 4, "B": 1}, V6: {"A": 1, "B": 3}},
+    "E2": {V4: {"B": 3}, V5: {"A": 8, "B": 17}, INC: {"B": 6}, V6: {"B": 5}},
+    "E3": {V4: {"B": 3}, V5: {"B": 17}, INC: {"B": 6}, V6: {"B": 5}},
+    "E4": {V4: {"habituel": 3}, V5: {"habituel": 25}, INC: {"habituel": 6}, V6: {"habituel": 5}},
+}
+
+
+def reels():
+    return [{"fixture_id": f"r{i}", "match_day": j, "opponent": o, "agress_uniforme": u, "agress_cran": c, "zone": z,
+             "tir_cran4_joueurs": t, "primary_quarts": p} for i, (j, o, u, c, z, t, p) in enumerate(REELS)]
+
+
+def cas_compteur():
+    import aujourdhui as auj
+    from aujourdhui_sources import lire_experiences
+    from experiences_deduites import compter, effectifs, etat, texte_etat
+    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", dt.date(2026, 12, 15))
+    avant = {k: v["verifies"] for k, v in auj.verifier(ex, reels()).items()}
+    yield "avant (registre × réglage, aujourdhui.verifier) : E1 3, les autres 0", avant == {"E1": 3, "E5": 0, "E2": 0, "E3": 0, "E4": 0}
+    lignes = compter(reels(), CONF)
+    eff = effectifs(lignes)
+    for i, attendu in APRES.items():
+        yield f"après {i} par version et niveau = {attendu}", eff.get(i) == attendu
+    yield "après : jamais deux versions dans un effectif (4 groupes distincts, v5/v6 incertain à part)", \
+        {l["version"] for l in lignes} == {V4, V5, V6, INC}
+    yield "après : 39 amicaux servent E4 (tous), 26 servent E1 (agressivité uniforme)", \
+        sum(sum(v.values()) for v in eff["E4"].values()) == 39 and sum(sum(v.values()) for v in eff["E1"].values()) == 26
+    e1 = CONF["experiences"][0]
+    s = etat(e1, lignes, V6)
+    yield "état E1 en v6 : A 5, B 0 → 2 utiles sur 4, manque B", (s["utiles"], s["manque"]) == (2, "B")
+    yield "texte d'état : « E1 : 2 vérifiés sur 4 (v6 amical, réglage joué en base : A 5, B 0 ; manque B) »", \
+        texte_etat(e1, s) == "E1 : 2 vérifiés sur 4 (v6 amical, réglage joué en base : A 5, B 0 ; manque B)"
+    s5 = etat(e1, lignes, V5)
+    yield "état E1 en v5 : A 6, B 1, cran 0 5 → 3 utiles, manque B", (s5["utiles"], s5["manque"]) == (3, "B")
+    yield "agressivité non uniforme : ne sert pas E1", not any(i == "E1" for i, _ in compter([reels()[3]], CONF)[0]["comptes"])
+    yield "zone mixte : ne sert pas E5", not any(i == "E5" for i, _ in compter([reels()[32]], CONF)[0]["comptes"])
 
 
 def main() -> int:
     ko = [(n, g, a) for n, g, a in CAS if g != a]
+    for n, ok in cas_compteur():
+        if not ok:
+            ko.append((n, False, True))
+    n_tot = len(CAS) + len(list(cas_compteur()))
     for n, g, a in ko:
         print(f"KO {n} : obtenu {g}, attendu {a}")
-    print(f"{len(CAS) - len(ko)}/{len(CAS)}")
+    print(f"{n_tot - len(ko)}/{n_tot}")
     return 1 if ko else 0
 
 
