@@ -9,6 +9,16 @@
 avant_min: 15
 apres_min: 35
 demande_avant_min: 30
+# Demande d'un passage (correctif du 15/12, sql/core/043) : public.rafraichir_pour_passage n'accepte une demande que de
+# heure − plage_demande_avant_min à heure + plage_demande_apres_min (passages actifs, heure de Paris) ; la demande forcée qui en
+# résulte lève le créneau bloqué ci-dessus si demande_passage_a a moins de demande_passage_valide_min et n'a pas encore été servie
+# (le rafraîchissement automatique reste bloqué dans le créneau). attente_max_s : attente de
+# pipelines/rafraichir_avant_aujourdhui.py --passage --attendre (étape 0 de la routine, docs/routine-quotidienne.md).
+# Copies : core.rafraichir_passage_decision et core.rafraichir_creneau (043), MAX_S_DEFAUT ; contrôle : test_sql_rafraichir.py.
+plage_demande_avant_min: 5
+plage_demande_apres_min: 25
+demande_passage_valide_min: 15
+attente_max_s: 540
 # Heure d'été (28/03/2027) : la tâche planifiée est en UTC (40 9 * * *) ; le passage passera à 11:40 Paris, hors du créneau
 # 10:25-11:15. Décision à écrire ici avant le 14/03/2027 (test_sql_rafraichir.py, cas daté) : « decaler-tache » (la tâche passe
 # à 40 8 * * * UTC le 28/03) ou « changer-heure » (heure 11:40 ci-dessous et nouvelle migration qui recrée core.rafraichir_bloque

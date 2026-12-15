@@ -596,11 +596,11 @@ def fichier_indisponible(base, jour):
 
 # ---- Vues périmées (25/11) --------------------------------------------------------------------------------------------------
 # Les 8 vues matérialisées (gold.bv_match_report_m depuis le 03/12) sont rafraîchies ensemble, dans une seule transaction (core.rafraichir_vues) : elles ont toutes l'âge
-# de core.rafraichi_etat.rafraichi_a. Une vue n'est périmée que si des pages sont arrivées depuis ce rafraîchissement (sinon elle
-# est exacte, même vieille d'une nuit) et qu'il date de plus de PEREMPTION_H heures.
+# de core.rafraichi_etat.rafraichi_a. vues_perimees(executer, seuil_h) : périmées si des pages sont arrivées depuis ce rafraîchissement
+# et qu'il date de plus de seuil_h heures (conseils_basketvibe.py, seuil 0). Le passage lit vues_en_attente (15/12, ci-dessous) :
+# PEREMPTION_H (3 h) est retiré, aucun seuil d'âge ne sert plus au passage.
 VUES_MAT = ("core.standing", "core.player_daily", "gold.match_objective", "gold.daily_alerts", "gold.bv_sell_candidates",
             "gold.bv_sell_replacement", "gold.bv_matchs_autres", "gold.bv_match_report_m")
-PEREMPTION_H = 3
 RAPPORT_MAX_S = 13 * 60  # rapport de match : attente du rafraîchissement de gold.bv_match_report_m (12 min) comprise
 SQL_FRAICHEUR = ("select rafraichi_a, last_page_id, (select max(id) from bronze.raw_pages) as max_page, now() as maintenant "
                  "from core.rafraichi_etat where id = 1")
@@ -612,7 +612,7 @@ def _instant(v):
     return v if isinstance(v, dt.datetime) else dt.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
 
 
-def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
+def vues_perimees(executer, seuil_h, vues=VUES_MAT):
     """Message « vues périmées : vue âge, … » si des pages sont arrivées depuis le dernier rafraîchissement et qu'il a plus de
     `seuil_h` heures ; None sinon (lecture impossible comprise : la sonde de la base couvre déjà la panne)."""
     try:
@@ -636,6 +636,46 @@ def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
             + f" (dernier rafraîchissement le {quand:%d/%m à %H:%M}, pages arrivées depuis ; plafond {seuil_h} h)")
 
 
+# 15/12 (correctif du passage, sql/core/043) : pour le passage, les vues sont périmées dès qu'une page d'un jeu de
+# core.rafraichir_jeux() est en attente (id > last_page_id), quel que soit l'âge du dernier rafraîchissement. Le rafraîchissement est
+# demandé et attendu par l'étape 0 de la routine (rafraichir_avant_aujourdhui.py --passage --attendre, docs/routine-quotidienne.md) ;
+# le passage ne le demande pas lui-même. Une page encore en attente = échec, coupure ou base hors service : base-indisponible.
+ETAPE_0 = "python -I pipelines/rafraichir_avant_aujourdhui.py --passage --attendre"
+_EN_ATTENTE = "from bronze.raw_pages p where p.id > coalesce(e.last_page_id, 0) and lower(p.game) = any (core.rafraichir_jeux())"
+SQL_ATTENTE = ("select e.rafraichi_a, e.demande_passage_a, e.debut_a, now() as maintenant, "
+               f"(select count(*) {_EN_ATTENTE}) as en_attente, (select min(p.inserted_at) {_EN_ATTENTE}) as plus_ancienne "
+               "from core.rafraichi_etat e where e.id = 1")
+
+
+def vues_en_attente(executer):
+    """« vues périmées : <raison> — N page(s) … » si une page des jeux des vues est en attente ; None sinon (lecture impossible
+    comprise : la sonde de la base couvre la panne). Raison : « rafraîchissement demandé à HH:MM, non terminé » (demande du jour
+    sans rafraîchissement réussi depuis), « … terminé à HH:MM ; pages arrivées depuis » ou « aucun rafraîchissement demandé par
+    ce passage (étape 0 : …) »."""
+    from zoneinfo import ZoneInfo
+    try:
+        cols, lignes = executer(SQL_ATTENTE)
+    except (SystemExit, Exception):  # noqa: BLE001
+        return None
+    if not lignes:
+        return None
+    r = dict(zip(cols, lignes[0]))
+    n = int(r.get("en_attente") or 0)
+    if n == 0:
+        return None
+    paris = ZoneInfo("Europe/Paris")
+    raf, dem, anc, maint = (_instant(r.get(k)) for k in ("rafraichi_a", "demande_passage_a", "plus_ancienne", "maintenant"))
+    raf, dem, anc, maint = (v.astimezone(paris) if v is not None else None for v in (raf, dem, anc, maint))
+    if dem is not None and maint is not None and dem.date() == maint.date():
+        raison = (f"rafraîchissement demandé à {dem:%H:%M}, non terminé" if raf is None or raf < dem
+                  else f"rafraîchissement demandé à {dem:%H:%M}, terminé à {raf:%H:%M} ; pages arrivées depuis")
+    else:
+        raison = f"aucun rafraîchissement demandé par ce passage (étape 0 : {ETAPE_0})"
+    depuis = f" depuis {anc:%H:%M}" if anc is not None else ""
+    dernier = f"dernier rafraîchissement réussi le {raf:%d/%m à %H:%M}" if raf is not None else "aucun rafraîchissement réussi connu"
+    return f"vues périmées : {raison} — {n} page(s) des jeux des vues en attente{depuis} ; {dernier}"
+
+
 # ---- Durée du rafraîchissement (03/12) -------------------------------------------------------------------------------------
 # Les jobs pg_cron coupent core.rafraichir_vues à 15 min (statement_timeout, 8 min jusqu'au 03/12, sql/core/037). Une coupure
 # annule la transaction : core.rafraichi_etat n'est pas mis à jour et les 8 vues restent périmées. assistant_ro ne lit pas
@@ -643,7 +683,7 @@ def vues_perimees(executer, seuil_h=PEREMPTION_H, vues=VUES_MAT):
 # de démarrage, hors créneaux bloqués des passages (core.rafraichir_bloque, tirés de docs/attentes/passages.yaml, Paris).
 COUPURE_MIN = 15
 # 11/12 (sql/core/041) : sans demande explicite, au plus un rafraîchissement par INTERVALLE_AUTO_MIN minutes (core.rafraichi_etat.debut_a),
-# et seulement pour une page d'un jeu de core.rafraichir_jeux() ; PEREMPTION_H × 60 doit rester ≥ intervalle + coupure (test_sql_rafraichir).
+# et seulement pour une page d'un jeu de core.rafraichir_jeux() (copies SQL : test_sql_rafraichir).
 INTERVALLE_AUTO_MIN = 60
 # 15/12 (sql/core/042, point D3) : un rafraîchissement automatique attend SILENCE_AUTO_MIN minutes sans page des jeux des vues,
 # sauf si la plus ancienne page en attente a ATTENTE_MAX_AUTO_MIN minutes (plafond de retard). Copies SQL : test_sql_rafraichir.
@@ -806,7 +846,7 @@ def main() -> int:
     commit = None if a.sans_git else (lambda fs: commit_push(fs, auj0.heure_paris_naive().date(), base_sha=base_sha))
     h0 = auj0.heure_paris_naive()
     executer = auj0.charger_sql().executer
-    panne = sonde_base(executer) or vues_perimees(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
+    panne = sonde_base(executer) or vues_en_attente(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
     if panne:
         return sortie_base_indisponible(h0.date(), h0, panne, commit=commit)
     depuis = horodatage_passage(BASE, h0.date()) if a.relance else None  # avant que rejouer() réécrive l'instantané

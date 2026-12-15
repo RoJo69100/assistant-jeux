@@ -1,5 +1,7 @@
-"""Tests de structure de sql/core/034_rafraichir_garde.sql (24/11), 036 et 042 (15/12) : lecture du texte, aucune base requise.
-Le contrôle sur la base (core.rafraichir_bloque à l'heure du passage, décision simulée) est fait par requête de lecture."""
+"""Tests de structure de sql/core/034_rafraichir_garde.sql (24/11), 036, 042 et 043 (15/12) : lecture du texte, aucune base requise.
+Décisions pures de 043 (cas_passage_sql) : exécutées dans un Postgres local jetable (PG_TEST_DSN, sinon
+host=localhost user=essai password=essai dbname=postgres), dans une transaction annulée ; sans Postgres local, ces cas sont
+SAUTÉS (affichés, non comptés). Le contrôle sur la base réelle est fait par requête de lecture."""
 import datetime as dt
 import re
 import sys
@@ -70,6 +72,10 @@ SIG_BLOQUE = "create or replace function core.rafraichir_bloque(p_maintenant tim
 SIG_PURE = "create or replace function core.rafraichir_bloque(p_maintenant timestamptz, p_force boolean"
 SIG_VUES = "create or replace function core.rafraichir_vues"
 SIG_DEMANDE = "create or replace function core.rafraichir_si_demande"
+SIG_CRENEAU = "create or replace function core.rafraichir_creneau("
+SIG_ECHEC = "create or replace function core.rafraichir_echec("
+SIG_DECISION = "create or replace function core.rafraichir_passage_decision("
+SIG_RPC = "create or replace function public.rafraichir_pour_passage("
 
 
 LIMITE_HEURE_ETE = dt.date(2027, 3, 14)
@@ -103,6 +109,170 @@ def cas_heure_ete_simules():
         not any(ok for _, ok in cas_heure_ete({"heure_ete": {"decision": "inconnue"}}, apres))
 
 
+def _heures_interdites(conf: dict, actifs: list) -> set:
+    """Heures HH:MM dérivées de passages.yaml (passage, créneau, plage de demande, demande de 042) : jamais écrites en dur en Python."""
+    res = set()
+    for p in actifs:
+        for m in (0, -conf["avant_min"], conf["apres_min"], -conf["demande_avant_min"],
+                  -conf["plage_demande_avant_min"], conf["plage_demande_apres_min"]):
+            res.add(_decale(p["heure"], m).strftime("%H:%M"))
+    return res
+
+
+def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq):
+    """15/12 (correctif du passage, point 4) : copies des heures et durées de la demande d'un passage, tirées de passages.yaml
+    ou liées à lui ici : 043 (plage, levée du créneau), rafraichir_avant_aujourdhui.py (attente), passage_quotidien.py (aucune
+    heure en dur), docs/routine-quotidienne.md (étape 0, heure), docs/etudes/2026-12-15-passage-fiable.md (créneau, demande)."""
+    av, ap, valide, attente = (conf.get(k) for k in ("plage_demande_avant_min", "plage_demande_apres_min",
+                                                     "demande_passage_valide_min", "attente_max_s"))
+    yield "passages : plage de demande 5 min avant à 25 min après, validité 15 min, attente 540 s", \
+        (av, ap, valide, attente) == (5, 25, 15, 540)
+    if None in (av, ap, valide, attente):
+        return
+    decision = corps_fonction(s043, SIG_DECISION)
+    plages = tuple(sorted((dt.time.fromisoformat(a), dt.time.fromisoformat(b), h) for a, b, h in re.findall(
+        r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then passage := '(\d\d:\d\d)'", decision)))
+    attendues = tuple(sorted((_decale(p["heure"], -av), _decale(p["heure"], ap), p["heure"]) for p in actifs))
+    yield "plage de demande : SQL (core.rafraichir_passage_decision) = passages.yaml", bool(attendues) and plages == attendues
+    yield "plage de demande : le refus cite la plage et l'heure de chaque passage actif", all(
+        f"{a:%H:%M}-{b:%H:%M} pour le passage de {h}" in decision for a, b, h in attendues) and "'refusé : " in decision
+    yield "plage de demande : heure de Paris décidée dans la fonction", "(p_maintenant at time zone 'Europe/Paris')::time" in decision
+    creneau = corps_fonction(s043, SIG_CRENEAU)
+    yield "levée du créneau : demande forcée d'un passage de moins de demande_passage_valide_min, pas encore servie", \
+        f"p_demande_passage_a > p_maintenant - interval '{valide} minutes'" in creneau and "if p_force and" in creneau \
+        and "p_demande_passage_a > p_debut_a" in creneau
+    yield "levée du créneau : message de créneau pour chaque passage actif", \
+        all(f"créneau du passage de {p['heure']}" in creneau for p in actifs)
+    for nom, corps in (("core.rafraichir_creneau", creneau), ("core.rafraichir_passage_decision", decision)):
+        yield f"décision pure : {nom} ne lit aucune table", bool(corps) and not re.search(r"\bfrom\s+[a-z_]+\.", corps)
+    rpc = corps_fonction(s043, SIG_RPC)
+    yield "RPC : écrit demande_a et demande_passage_a seulement sur « demandé : »", \
+        "if rep like 'demandé :%' then\n    update core.rafraichi_etat set demande_a = now(), demande_passage_a = now() where id = 1;" in rpc \
+        and rpc.count("update ") == 1
+    yield "RPC : pages en attente des jeux des vues (id > last_page_id), verrou 7140001, décision pure", \
+        "p.id > coalesce(e.last_page_id, 0) and lower(p.game) = any (core.rafraichir_jeux())" in rpc and "objid = 7140001" in rpc \
+        and "core.rafraichir_passage_decision(now()," in rpc
+    yield "RPC : réservée à la clé de service", \
+        "revoke all on function public.rafraichir_pour_passage() from public, anon, authenticated;" in s043 \
+        and re.findall(r"grant execute on function public\.rafraichir_pour_passage\(\) to (\w+)", s043) == ["service_role"]
+    yield "043 : colonne ajoutée sans perte (add column if not exists)", \
+        "alter table core.rafraichi_etat add column if not exists demande_passage_a timestamptz;" in s043
+    yield "043 : ligne d'annulation en en-tête", "RETOUR EN ARRIÈRE" in s043.split("\n\n", 1)[0]
+    yield "043 : assistant_ro lit core.rafraichir_jeux() (critère du passage)", \
+        "grant execute on function core.rafraichir_jeux() to assistant_ro;" in s043
+
+    import rafraichir_avant_aujourdhui as ra
+    src_ra = Path(ra.__file__).read_text(encoding="utf-8")
+    yield "attente : MAX_S_DEFAUT = passages.yaml (attente_max_s), cité dans l'aide", \
+        getattr(ra, "MAX_S_DEFAUT", None) == attente and f"MAX_S_DEFAUT = {attente} s" in (ra.__doc__ or "")
+    yield "attente : --passage appelle public.rafraichir_pour_passage", "--passage" in src_ra and "rafraichir_pour_passage" in src_ra
+    interdites = _heures_interdites(conf, actifs)
+    for f in (Path(pq.__file__), Path(ra.__file__)):
+        code = [l.split("#", 1)[0] for l in f.read_text(encoding="utf-8").splitlines()]
+        trouvees = sorted({h for l in code for h in interdites if h in l})
+        yield f"heures : aucune heure de passages.yaml en dur dans {f.name} ({', '.join(trouvees) or 'aucune'})", not trouvees
+    routine = (RACINE / "docs/routine-quotidienne.md").read_text(encoding="utf-8")
+    etape0 = "python -I pipelines/rafraichir_avant_aujourdhui.py --passage --attendre"
+    yield "routine : étape 0 (--passage --attendre) avant passage_quotidien.py, relancée une fois si pas « à jour »", \
+        -1 < routine.find(etape0) < routine.find("python -I pipelines/passage_quotidien.py") and "relance la même commande une fois" in routine
+    heures_routine = set(re.findall(r"Heure proposée : (\d\d:\d\d)", routine))
+    yield "routine : heure proposée = heure d'un passage actif", bool(heures_routine) and heures_routine <= {p["heure"] for p in actifs}
+    yield "routine : attente citée = attente_max_s", f"{attente} s" in routine
+    etude = (RACINE / "docs/etudes/2026-12-15-passage-fiable.md").read_text(encoding="utf-8")
+    cren = {f"**{_decale(p['heure'], -conf['avant_min']):%H:%M}-{_decale(p['heure'], conf['apres_min']):%H:%M}**" for p in actifs}
+    dem = {f"de {_decale(p['heure'], -conf['demande_avant_min']):%H:%M} à {_decale(p['heure'], -conf['demande_avant_min'] + 5):%H:%M}"
+           for p in actifs}
+    yield "étude du 15/12 : créneau et demande de 042 cités = passages.yaml", \
+        all(c in etude for c in cren) and all(d in etude for d in dem) \
+        and set(re.findall(r"\*\*(\d\d:\d\d-\d\d:\d\d)\*\*", etude)) == {c.strip("*") for c in cren}
+
+
+SAUTE = object()  # cas non joué (pas de Postgres local) : affiché, non compté
+
+
+def _pg():
+    """Connexion à un Postgres local jetable (PG_TEST_DSN) ; (None, raison) sans Postgres."""
+    import os
+    try:
+        import psycopg
+    except ImportError:
+        return None, "psycopg absent"
+    dsn = os.environ.get("PG_TEST_DSN", "host=localhost user=essai password=essai dbname=postgres connect_timeout=3")
+    try:
+        return psycopg.connect(dsn), None
+    except Exception as e:  # noqa: BLE001
+        return None, f"{type(e).__name__}"
+
+
+def cas_passage_sql():
+    """15/12 (point 4) : décisions pures de 043 exécutées dans Postgres (transaction annulée, aucune table lue ni écrite).
+    (a) pages en attente à 10:22, aucun rafraîchissement depuis 20 h, passage à 10:40 → demande acceptée, créneau levé ;
+    (b) même cas à 09:00 ou 11:30 → refus de la RPC avec sa raison ; (c) automatique à 10:30 avec demande de passage récente →
+    toujours bloqué ; (e) aucune page en attente → aucune demande. (d) : test_passage_quotidien.py (cas_passage_fiable)."""
+    s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("043_*.sql"))), "")
+    cx, raison = _pg()
+    if cx is None:
+        yield f"(a)-(c), (e) SQL : Postgres local indisponible ({raison})", SAUTE
+        return
+    try:
+        cur = cx.cursor()
+        cur.execute("create schema if not exists core")
+        erreur = None
+        for sig in (SIG_CRENEAU, SIG_DECISION):
+            corps = corps_fonction(s043, sig)
+            if not corps:
+                erreur = f"{sig.split('function ')[1].split('(')[0]} absente de 043"
+                break
+            cur.execute(sig + corps + "$$;")
+        yield "043 : décisions pures créées dans Postgres" + (f" — {erreur}" if erreur else ""), erreur is None
+        if erreur:
+            return
+
+        def t(hm, jour="2026-12-15"):
+            return f"{jour} {hm}+01" if hm else None
+
+        def decision(h, en_cours=False, n=30, raf=t("14:40:00", "2026-12-14"), debut=t("14:31:00", "2026-12-14"), dem=None):
+            cur.execute("select core.rafraichir_passage_decision(%s::timestamptz, %s, %s, %s::timestamptz, %s::timestamptz, "
+                        "%s::timestamptz)", (t(h), en_cours, n, raf, debut, dem))
+            return cur.fetchone()[0] or ""
+
+        def creneau(h, force, debut=t("14:31:00", "2026-12-14"), dem=None):
+            cur.execute("select core.rafraichir_creneau(%s::timestamptz, %s, %s::timestamptz, %s::timestamptz)", (t(h), force, debut, dem))
+            return cur.fetchone()[0]
+
+        d = decision("10:40:00")
+        c = creneau("10:41:00", True, dem=t("10:40:00"))
+        yield f"(a) pages à 10:22, rien depuis 20 h, appel à 10:40 → « demandé : » écrit ({d[:40]}…)", d.startswith("demandé : 30 page")
+        yield "(a) demande forcée de 10:41 avec demande de passage de 10:40 → créneau levé (null)", c is None
+        yield "(a) témoin : la même demande forcée sans demande de passage reste bloquée (comportement de 042)", \
+            (creneau("10:41:00", True) or "").startswith("créneau du passage de 10:40")
+        for h in ("09:00", "11:30"):
+            r = decision(h + ":00")
+            yield f"(b) appel à {h} → refus avec la plage et l'heure ({r[:60]}…)", \
+                r.startswith("refusé : hors de la plage") and "10:35-11:05" in r and f"il est {h}" in r
+        bornes = {h: decision(h + ":00").startswith("refusé") for h in ("10:34", "10:35", "11:04", "11:05")}
+        yield "(b) bornes : 10:34 refus, 10:35 et 11:04 acceptés, 11:05 refus", \
+            bornes == {"10:34": True, "10:35": False, "11:04": False, "11:05": True}
+        yield "(c) automatique à 10:30 avec demande de passage de 10:28 → bloqué par le créneau", \
+            (creneau("10:30:00", False, dem=t("10:28:00")) or "").startswith("créneau du passage de 10:40")
+        yield "(c) demande forcée, demande de passage de 16 min → bloquée", \
+            (creneau("10:56:00", True, dem=t("10:40:00")) or "").startswith("créneau du passage de 10:40")
+        yield "(c) demande forcée, demande de passage déjà servie (rafraîchissement lancé à 10:41) → bloquée", \
+            (creneau("10:52:00", True, debut=t("10:41:00"), dem=t("10:40:00")) or "").startswith("créneau du passage de 10:40")
+        yield "(c) hors créneau (10:00, automatique) → rien de bloqué ici", creneau("10:00:00", False) is None
+        r = decision("10:40:00", n=0, raf=t("10:20:05"))
+        yield f"(e) aucune page en attente → « à jour », aucune demande ({r[:45]}…)", r.startswith("à jour : rafraîchi à 10:20:05")
+        yield "déjà en cours (verrou 7140001 pris) → « déjà en cours »", decision("10:45:00", en_cours=True).startswith("déjà en cours")
+        r = decision("10:41:00", dem=t("10:40:00"))
+        yield "demande de 10:40 pas encore démarrée, rappel à 10:41 → rien de réécrit (« demandé à 10:40:00 (pas encore démarré) »)", \
+            r.startswith("demandé à 10:40:00 (pas encore démarré)")
+        yield "demande de 10:40 jamais démarrée, rappel à 10:43 → nouvelle demande (« demandé : »)", \
+            decision("10:43:00", dem=t("10:40:00")).startswith("demandé : ")
+    finally:
+        cx.rollback()
+        cx.close()
+
+
 def cas_coherence():
     """15/12 (042, point D) : un seul contrôle de toutes les copies du déclenchement et des délais du rafraîchissement.
     Source unique des créneaux : docs/attentes/passages.yaml (de passage − 15 min à passage + 35 min, passages actifs).
@@ -126,17 +296,25 @@ def cas_coherence():
     attendus = tuple(sorted((_decale(p["heure"], -15), _decale(p["heure"], 35)) for p in actifs))
 
     s042 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("042_*.sql"))), "")
+    s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("043_*.sql"))), "")
     yield "042 : migration présente", bool(s042)
-    for sig in (SIG_VUES, SIG_BLOQUE, SIG_DEMANDE):
-        yield f"042 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s042) and derniere_def(sig) == s042
-    bloque = corps_fonction(s042, SIG_BLOQUE)
+    yield "043 : migration présente", bool(s043)
+    yield "042 : dernière définition de core.rafraichir_si_demande", bool(s042) and derniere_def(SIG_DEMANDE) == s042
+    for sig in (SIG_VUES, SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION, SIG_RPC):
+        yield f"043 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s043) and derniere_def(sig) == s043
+    creneau = corps_fonction(s043, SIG_CRENEAU)
     creneaux = tuple(sorted(tuple(dt.time.fromisoformat(h) for h in m)
-                            for m in re.findall(r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then return", bloque)))
-    yield "créneaux : SQL (core.rafraichir_bloque) = passages.yaml", bool(attendus) and creneaux == attendus
+                            for m in re.findall(r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then return", creneau)))
+    yield "créneaux : SQL (core.rafraichir_creneau, 043) = passages.yaml", bool(attendus) and creneaux == attendus
+    yield "créneaux : core.rafraichir_bloque(t) = créneau sans levée puis échec (comportement de 042)", \
+        "coalesce(core.rafraichir_creneau(p_maintenant, false, null, null), core.rafraichir_echec(p_maintenant))" \
+        in corps_fonction(s043, SIG_BLOQUE)
     yield "créneaux : Python (CRENEAUX_BLOQUES) = passages.yaml", tuple(sorted(pq.CRENEAUX_BLOQUES)) == attendus
     yield "créneaux : Python relit passages.yaml (creneaux_bloques)", \
         hasattr(pq, "creneaux_bloques") and tuple(sorted(pq.creneaux_bloques(fyaml))) == attendus
-    yield "attente après échec : 60 min (rafraichir_bloque)", "d.end_time > p_maintenant - interval '60 minutes'" in bloque
+    yield "attente après échec : 60 min (core.rafraichir_echec)", \
+        "d.end_time > p_maintenant - interval '60 minutes'" in corps_fonction(s043, SIG_ECHEC)
+    yield from cas_coherence_passage(conf, actifs, s043, pq)
 
     demande = corps_fonction(s042, SIG_DEMANDE)
     avant = tuple(sorted(_decale(p["heure"], -30) for p in actifs))
@@ -158,14 +336,15 @@ def cas_coherence():
         intervalle == 60 and f"p_debut_a > p_maintenant - interval '{intervalle} minutes'" in pure
     yield "décision : la demande explicite passe (p_force)", "when p_force then null" in pure
 
-    vues = corps_fonction(s042, SIG_VUES)
+    vues = corps_fonction(s043, SIG_VUES)
     yield "rafraichir_vues : heures lues sur les seules pages en attente, puis décision pure", \
         "p.id > coalesce(e.last_page_id, 0)" in vues and "max(p.inserted_at)" in vues and "min(p.inserted_at)" in vues \
         and "core.rafraichir_bloque(now(), false," in vues
-    yield "rafraichir_vues : verrou 7140001, garde des créneaux et des échecs, avant tout calcul", \
-        -1 < vues.find("pg_try_advisory_xact_lock(7140001)") < vues.find("core.rafraichir_bloque(now())") < vues.find("refresh materialized view")
-    yield "rafraichir_vues : garde des créneaux avant le test p_force (s'applique à la demande)", \
-        -1 < vues.find("core.rafraichir_bloque(now())") < vues.find("if not p_force")
+    garde = "coalesce(core.rafraichir_creneau(now(), p_force, e.debut_a, e.demande_passage_a), core.rafraichir_echec(now()))"
+    yield "rafraichir_vues : verrou 7140001, état, garde du créneau (levée de passage) et des échecs, avant tout calcul", \
+        -1 < vues.find("pg_try_advisory_xact_lock(7140001)") < vues.find("select * into e from core.rafraichi_etat") \
+        < vues.find(garde) < vues.find("refresh materialized view")
+    yield "rafraichir_vues : garde avant le test p_force (s'applique aussi à la demande)", -1 < vues.find(garde) < vues.find("if not p_force")
     yield "rafraichir_vues : page_meta puis les 8 vues", vues.count("refresh materialized view concurrently") == 8 \
         and -1 < vues.find("core.page_meta_rattraper(") < vues.find("refresh materialized view")
     yield "rafraichir_vues : réglages mémoire de 036 conservés", "set local max_parallel_workers_per_gather = 0" in vues \
@@ -177,14 +356,18 @@ def cas_coherence():
         and "interval '30 days'" in vues and "grant select on core.rafraichi_journal to assistant_ro" in s042
     yield "refus : chaque décision de ne pas rafraîchir dit pourquoi", \
         "'(bloqué : '" in vues and "(aucune page nouvelle" in vues and pure.count("then '") + pure.count("then 'dernier") >= 3
-    yield "jobs : aucune commande ni horaire de job modifié par 042", "cron.alter_job" not in s042 and "cron.schedule" not in s042
+    yield "jobs : aucune commande ni horaire de job modifié par 042 ni 043", \
+        all("cron.alter_job" not in s and "cron.schedule" not in s and "cron.unschedule" not in s for s in (s042, s043))
+    yield "043 : aucune suppression (drop, truncate ; delete du seul journal de 30 jours)", \
+        not re.search(r"\bdrop\b|\btruncate\b", s043, re.I) and re.findall(r"\bdelete from ([a-z_.]+)", s043) == ["core.rafraichi_journal"]
+    yield "043 : public.rafraichir_avant_aujourdhui non recréée", "function public.rafraichir_avant_aujourdhui" not in s043
     r041 = (CORE / "041_rafraichir_par_jeu.sql").read_text(encoding="utf-8")
     jobs = re.findall(r"statement_timeout = '(\d+)min'", r041)
     yield "coupure : les deux commandes des jobs à COUPURE_MIN (15 min, 041)", jobs == [str(pq.COUPURE_MIN)] * 2 and pq.COUPURE_MIN == 15
     yield "seuil d'alerte : DUREE_ALERTE_MIN = 13, au-dessus des durées réussies (652 s) et sous la coupure", \
         pq.DUREE_ALERTE_MIN == 13 and 652 < pq.DUREE_ALERTE_MIN * 60 and pq.DUREE_ALERTE_MIN < pq.COUPURE_MIN
-    yield "péremption : plus longue que l'intervalle automatique + la coupure", \
-        intervalle is not None and pq.PEREMPTION_H * 60 >= intervalle + pq.COUPURE_MIN
+    yield "péremption : le passage n'a plus de seuil d'âge (PEREMPTION_H retiré, 15/12) — une page en attente suffit", \
+        not hasattr(pq, "PEREMPTION_H") and hasattr(pq, "vues_en_attente")
     import rafraichir_avant_aujourdhui as ra
     max_s = getattr(ra, "MAX_S_DEFAUT", 10 ** 6)
     yield "attente : --max-s par défaut + une pause (20 s) + un appel (30 s) tient dans un appel d'outil de 600 s", max_s + 20 + 30 <= 600
@@ -193,13 +376,15 @@ def cas_coherence():
         yield f"skill {skill} : si la réponse n'est pas « à jour », relancer la même commande", "relance la même commande" in texte
 
 
-JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules())
+JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql())
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = 0
+    sautes = [nom for nom, ok in JEUX if ok is SAUTE]
+    comptes = [(nom, ok) for nom, ok in JEUX if ok is not SAUTE]
     for nom, ok in JEUX:
-        echecs += not ok
-        print(("OK " if ok else "ECHEC "), nom)
-    print(f"{len(JEUX) - echecs}/{len(JEUX)}")
+        echecs += ok is not SAUTE and not ok
+        print(("SAUTÉ " if ok is SAUTE else "OK " if ok else "ECHEC "), nom)
+    print(f"{len(comptes) - echecs}/{len(comptes)}" + (f" ({len(sautes)} sauté(s) : sans Postgres local)" if sautes else ""))
     sys.exit(1 if echecs else 0)
