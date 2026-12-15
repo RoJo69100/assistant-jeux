@@ -61,6 +61,17 @@ def test_sans_requete_roster_la_vue_sert_de_repli():
     assert not [x for x in fr.verifier(donnees_plan(None), MAINT) if x["ecran"] == fr.ROSTER]  # anciens appelants : comportement inchangé
 
 
+def test_personnel_jamais_coupe_13_12():
+    """15/12 (point 4) : le 11/12 et le 13/12, Personnel était « à refaire » (206 h puis 254 h, seuil 168 h, gold.bv_exports_state)
+    mais le plan court ne gardait que les 6 premiers exports (exports[:6]) : la page Personnel, 7e, disparaissait sans trace."""
+    res = {"exports": ["Page du match contre Astur Hoops (12/12) : page manquent", "Entraînement (73 h)", "Tactique (73 h)",
+                       "Amical : tactique du match (96 h)", "Personnel (254 h)"], "actions": []}
+    plan = pc.construire(res, donnees_plan(), MAINT.date(), MAINT)
+    ligne = next(l for l in plan.splitlines() if l.startswith("Exports à faire"))
+    assert "Personnel (254 h)" in ligne, ligne
+    assert all(e.split(" (")[0] in ligne for e in res["exports"]), ligne
+
+
 if __name__ == "__main__":
     echecs = 0
     for nom, f in sorted(globals().items()):

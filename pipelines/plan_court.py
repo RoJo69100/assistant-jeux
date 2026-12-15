@@ -254,7 +254,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
     exports = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
     exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
-    L.append("Exports à faire : " + (" ; ".join(exports[:6]) if exports else "aucun"))
+    # 15/12 : plus de coupe à 6 — le 11/12 et le 13/12, la page Personnel (206 h puis 254 h, seuil 168 h) était le 7e export et disparaissait
+    L.append("Exports à faire : " + (" ; ".join(exports) if exports else "aucun"))
     L.append("")
     if donnees:  # 09/12 : pages de match manquantes, puis matchs des 24 h avec leur fiche ou leur porte
         L += lignes_pages_manquantes(donnees, maintenant)[:9] + [""] + matchs_24h(donnees, jour, maintenant)[:6] + [""]
