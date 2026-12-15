@@ -745,20 +745,32 @@ def h3(d, nb, graine):
             if not cands:
                 print(f"| {NOM_TIER[t]} | {nom} | - | - | - | - | - | - | cran jamais varié | - | - |")
                 continue
-            k, (eff, nm) = max(cands, key=lambda kv: kv[1][1])
+            k, (eff, nm) = max(cands, key=lambda kv: (verdict(kv[1][0][t][0], kv[1][0][t][1], kv[1][1]) == "association présente",
+                                                     kv[1][1]))
             b, iv = eff[t]
             J, s = bruit_ligue(d, g, col, w)
             if J.empty:
                 continue
             sig_ok = verdict(b, iv, nm) == "association présente"
+            sm = float(J.sig.median())
             P = np.array([posterieur_crans(r.y, r.cell_med, b, r.sig) for r in J.itertuples()])
             ident = int((P.max(axis=1) >= 0.8).sum()) if sig_ok else 0
             haut = int((P[:, 3:].sum(axis=1) >= 0.8).sum()) if sig_ok else 0
             bas = int((P[:, :2].sum(axis=1) >= 0.8).sum()) if sig_ok else 0
             J[f"haut_{col}"], J[f"bas_{col}"] = P[:, 3:].sum(axis=1), P[:, :2].sum(axis=1)
             d.setdefault("inv", {})[(g, col)] = J
-            print(f"| {NOM_TIER[t]} | {nom} | {k[0]} ({nm} matchs) | {b:+.2f} | {fi(iv)} | {s:.2f} | {4 * abs(b) / s:.2f} | {len(J)} | "
+            print(f"| {NOM_TIER[t]} | {nom} | {k[0]} ({nm} matchs) | {b:+.2f} | {fi(iv)} | {s:.2f} entre joueurs, {sm:.2f} avec le bruit "
+                  f"de match (médiane) | {4 * abs(b) / sm:.2f} | {len(J)} | "
                   f"{ident if sig_ok else 'β non établi'} | {haut if sig_ok else '-'} | {bas if sig_ok else '-'} |")
+            if sig_ok:
+                J["haut"], J["bas"] = J[f"haut_{col}"] >= 0.8, J[f"bas_{col}"] >= 0.8
+                e = J.groupby("team_id").agg(equipe=("equipe", "first"), joueurs=("player_id", "size"), haut=("haut", "sum"),
+                                             bas=("bas", "sum"))
+                e = e[e.joueurs >= 5]
+                tout = e[e.haut >= e.joueurs / 2]
+                print(f"    équipes (>= 5 joueurs évalués) avec la moitié ou plus de joueurs « haut » : {len(tout)}/{len(e)} "
+                      + "; ".join(f"{r.equipe} {r.haut}/{r.joueurs}" for r in tout.sort_values("haut", ascending=False).itertuples())
+                      + f" ; joueurs « haut » par équipe : médiane {e.haut.median():.0f}, max {e.haut.max()}")
         _equipes_extremes(d, g)
     _agressivite_equipe(rng, nb, d, X)
 
@@ -766,9 +778,9 @@ def h3(d, nb, graine):
 def _equipes_extremes(d, g):
     jm = joueurs_match(d, [g])
     t = jm.groupby(["team_id", "fixture_id"]).agg(fga=("fga", "sum"), fg3a=("fg3a", "sum"), pf=("pf", "sum"), fta=("fta", "sum"),
-                                                  equipe=("team", "first"), adv=("adv_id", "first"))
-    adv = t.reset_index().rename(columns={"team_id": "adv", "fta": "fta_adv"})[["adv", "fixture_id", "fta_adv"]]
-    t = t.reset_index().merge(adv, on=["adv", "fixture_id"])
+                                                  equipe=("team", "first"), adv=("adv_id", "first")).reset_index()
+    opp = t[["fixture_id", "team_id", "fta"]].rename(columns={"team_id": "adv", "fta": "fta_adv"})
+    t = t.merge(opp, on=["fixture_id", "adv"])
     e = t.groupby("team_id").agg(equipe=("equipe", "first"), matchs=("fixture_id", "nunique"), fga=("fga", "sum"),
                                  fg3a=("fg3a", "sum"), pf=("pf", "mean"), fta_adv=("fta_adv", "mean"))
     e["part3"] = 100 * e.fg3a / e.fga
@@ -797,7 +809,7 @@ def _agressivite_equipe(rng, nb, d, X):
     print("|---|---|---|---|---|---|---|---|")
     for g, b in a.groupby("groupe"):
         if b.cran.std() == 0 or len(b) < 3:
-            print(f"| {g} | {len(b)} | {sorted(b.cran.round(1).unique())} | cran constant | - | - | - | - |")
+            print(f"| {g} | {len(b)} | {sorted(float(c) for c in b.cran.round(1).unique())} | cran constant | - | - | - | - |")
             continue
         out = []
         for col in ("pf", "fta_adv"):

@@ -230,3 +230,91 @@ Non qualifiés : Sacha Leclerc (SG) et Nolan Baron (PG), 1 match et 12 min chacu
 **Limites.** Classement sur 3 matchs pour 60 équipes sur 72 ; compétences des autres en tranches de 20 points et souvent relevées
 avant le v5 (16-17/11) ; âge de ces relevés. Éval/min dépend des minutes et des réglages (rôle, focus) : association, pas valeur
 intrinsèque.
+
+## 3. H3 à H6 — Les réglages par joueur des autres équipes (focus offensif, rôle, focus de tir, agressivité)
+
+**Méthode.** Source : `python -I pipelines/etudes/ligue_v5_hypotheses.py h3 <cache> 2000 20261116`.
+1. **Calibration** sur nos joueurs-matchs dont les consignes sont connues (`silver.bv_match_tactics.player_directives`, crans API 0 à 4,
+   écran = cran + 1) et le box du même match (>= 10 min) : régression intra-joueur (effet fixe joueur) de chaque signature sur les
+   **4 crans ensemble**, IC bootstrap par grappes de matchs. Amicaux : 51 avec consignes, dont les 6 du 29/11 au 04/12 exclus (v5 ou
+   v6 non prouvé) → 45 (les 39 utilisables de l'étude du 15/12, moins ces 6, plus 12 joués avant le 24/10).
+2. **Bruit** : écart-type entre joueurs de la ligue de même poste et même force (tercile d'éval/min dans le poste, >= 3 matchs),
+   corrigé du bruit de match ; il contient aussi les réglages des autres, donc c'est une borne haute.
+3. **Inversion** pour chaque joueur de la ligue : probabilité de chaque cran, a priori uniforme, y ~ N(médiane de sa case + β (cran − 2),
+   bruit² + bruit de match / n). **Hypothèses** : le joueur médian de sa case est au cran par défaut 2 ; la signature mesurée en
+   amical v5 vaut en ligue v5 (même moteur, « Engine v5 … activated in all competitions ») ; calibration retenue = celle de la même
+   version dont β est établi, avec le plus de matchs.
+
+**Calibration : effet d'un cran** (estimé [IC 95 %] ; « ind. » = IC contient 0 ou < 8 matchs)
+
+| réglage | signature | v5 amical (25 matchs, 220 j-m) | v5 ligue (8 matchs, 66 j-m) | v4 ligue (10 matchs, 89 j-m) | v4 amical (14 matchs, 126 j-m) |
+|---|---|---|---|---|---|
+| **focus de tir** | part des tirs à 3 pts (points de %) | **+16,40 [+12,40 ; +19,72]** | **+15,66 [+8,58 ; +20,87]** | **+14,73 [+8,04 ; +18,78]** | +17,91 ind. |
+| **rôle** (passeur → scoreur) | part des tirs de l'équipe | **+6,35 [+2,80 ; +10,66]** | **+4,09 [+3,35 ; +5,15]** | **+7,09 [+1,89 ; +12,63]** | +2,40 ind. |
+| rôle | tirs /36 | **+3,88 [+0,70 ; +7,41]** | **+3,64 [+3,04 ; +6,33]** | **+6,78 [+1,09 ; +13,97]** | +3,51 ind. |
+| rôle | passes /36 | −0,43 ind. | **−1,25 [−2,16 ; −0,48]** | +2,37 ind. | −0,30 ind. |
+| **agressivité** | fautes /36 | **+0,36 [+0,05 ; +0,53]** | +0,30 ind. | −0,11 ind. | **+0,31 [+0,08 ; +0,50]** |
+| agressivité | lancers francs tentés /36 (les siens) | +0,10 ind. | +0,02 ind. | +0,11 ind. | −0,08 ind. |
+| **focus offensif** | part des tirs de l'équipe | +0,49 ind. | +1,83 ind. | −1,66 ind. | −4,09 ind. |
+| focus offensif | passes /36 | +0,28 ind. | **+0,73 [+0,12 ; +1,46]** | −0,59 ind. | −0,84 ind. |
+
+Colinéarité (corrélation intra-joueur des crans) : focus offensif et rôle **0,88** en v5 amical, 0,55 en v4 ligue, 0,24 en v5 ligue :
+nous les avons presque toujours changés ensemble. Les tests sont nombreux (6 signatures × 4 crans × 7 groupes) : une association
+isolée peut être un faux positif ; les lignes en gras se répètent d'une version ou d'une compétition à l'autre.
+
+**Lecture.**
+- **Focus de tir : signature nette et stable** (+15 à +16 points de tirs à 3 par cran, mêmes signes en v5 amical, v5 ligue, v4 ligue).
+- **Rôle : c'est lui qui déplace les tirs** (+4 à +7 points de part par cran, +3,6 à +6,8 tirs /36) ; en ligue v5 il coupe aussi les
+  passes (−1,25 /36).
+- **Focus offensif : aucun effet propre établi** sur la part des tirs (4 versions, IC contenant 0) ; seule association : +0,73 passe /36
+  en v5 ligue. Indéterminé, d'abord parce qu'il a bougé avec le rôle.
+- **Agressivité : +0,3 à +0,36 faute /36 par cran** (v5 et v4 amical) ; au niveau équipe, **+2,73 fautes par match par cran moyen
+  [+0,49 ; +3,84]** (v5 amical, 25 matchs ; v4 amical +2,01 [+0,06 ; +3,18]), soit l'ordre de grandeur de 5 joueurs × 0,36 × 48/36.
+  Aucun effet sur les lancers francs que le joueur obtient. En ligue, nos crans n'ont presque pas varié (2,0 à 2,5 en v5) : indéterminé.
+
+**Inversion sur la ligue** (joueurs à >= 3 matchs ; « identifiable » = un cran à P >= 0,8 ; « haut » = P(cran >= 3) >= 0,8 ;
+« bas » = P(cran <= 1) >= 0,8)
+
+| version | réglage | signature | calibration | β par cran | bruit (entre joueurs / avec bruit de match) | 4β ÷ bruit | joueurs | cran précis | haut | bas |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v5 ligue | focus de tir | % tirs à 3 | v5 amical | +16,40 | 15,5 / 16,8 | 3,9 | 560 | 4 | **65 (11,6 %)** | **42 (7,5 %)** |
+| v5 ligue | rôle | passes /36 | v5 ligue | −1,25 | 1,0 / 1,4 | 3,7 | 568 | 14 | 35 (6,2 %) | 36 (6,3 %) |
+| v5 ligue | rôle | tirs /36 | v5 amical | +3,88 | 2,7 / 3,4 | 4,6 | 568 | 4 | 55 (9,7 %) | 46 (8,1 %) |
+| v5 ligue | agressivité | fautes /36 | v5 amical | +0,36 | 0,0 / 0,9 | 1,6 | 568 | 50 | 53 (9,3 %) | 73 (12,9 %) |
+| v5 ligue | focus offensif | part des tirs | — | β non établi | 4,5 / 4,8 | — | 568 | **non identifiable** | — | — |
+| v4 ligue | focus de tir | % tirs à 3 | v4 ligue | +14,73 | 15,6 / 16,4 | 3,6 | 727 | 2 | 79 (10,9 %) | 59 (8,1 %) |
+| v4 ligue | rôle | tirs /36 | v4 ligue | +6,78 | 2,1 / 2,6 | 10,4 | 731 | 392 (surtout « cran 2 ») | 24 (3,3 %) | 30 (4,1 %) |
+| v4 ligue | agressivité | fautes /36 | v4 amical | +0,31 | 0,0 / 0,6 | 2,1 | 731 | 17 | 31 (4,2 %) | 83 (11,4 %) |
+| v4 ligue | focus offensif | part des tirs | — | β non établi | 3,8 / 4,1 | — | 731 | **non identifiable** | — | — |
+
+En clair : **focus de tir identifiable pour 107 joueurs sur 560 en v5** (65 haut + 42 bas ; 138 sur 727 en v4), le cran exact pour
+4 seulement ; **rôle** pour ~70 à 100 joueurs sur 568 selon la signature ; **agressivité** pour 126 sur 568 (53 haut, 73 bas), avec un
+bruit de match qui domine (aucune variance entre joueurs au-delà du bruit) ; **focus offensif : 0**. Le reste de la ligue est
+compatible avec le cran par défaut ou indiscernable.
+
+**Équipes « tout à 3 points » ou « tout agressif ».**
+- Par joueurs : une seule équipe a la moitié de ses joueurs évalués « haut » en focus de tir — **BC Gelrode** (3 sur 6, v5) ; en v4,
+  C.B.Granada (4 sur 7). Aucune équipe n'a la moitié de ses joueurs « haut » en agressivité (max 4 joueurs, v5 et v4).
+- Par équipe : part des tirs à 3 — médiane 24,9 % en v5 (29,4 % en v4), maximum 46,7 % ; >= 45 % (près du plafond ~50 % du manuel
+  [M§6.3]) : 1 équipe sur 72 en v5 (Cesena Wave 46,7 %, 3 matchs, indicatif), **7 sur 72 en v4** (BC Gelrode 46,8 %, KK Glen Johnson
+  46,6 %, Nervi Skurtles 46,3 %, Velički Velikani 45,8 %, Wrzos Zmigrod 45,5 %, …). BC Gelrode et Nervi Skurtles restent à 43,0 % en
+  v5 (5 et 3 matchs) : mêmes équipes.
+- Fautes par match : médiane 17,7 en v5 (17,2 en v4). Un cran d'agressivité de toute l'équipe ≈ +2,7 fautes : au-dessus de ~20,4 en
+  v5 — Nhegas All Stars 22,7, Bergamo Timberwolves 22,0, Águias do Guadiana 21,8, Ballon Basket 21,0, Žirmūnai 21,0 (3-4 matchs,
+  indicatif) ; en v4 (11 matchs) Ballon Basket 21,8, Astur Hoops 20,9, Águias do Guadiana 20,5. **Ballon Basket et Águias do
+  Guadiana sont en tête dans les deux versions** : « agressives probables ».
+- **Ce que ça rapporte** : +1 faute de l'équipe ↔ **+1,54 lancer franc tenté par l'adversaire [+1,40 ; +1,68]** (v5, 118 matchs ;
+  v4 +1,69 [+1,61 ; +1,76], 393 matchs). Une équipe jouée un cran plus agressif donne ~+4 lancers francs à l'adversaire par match.
+
+**Ce que ça change pour nos fiches.**
+- Contre **BC Gelrode, Nervi Skurtles, Cesena Wave** (et les 7 équipes à >= 45 % en v4) : leurs tireurs à 3 sont identifiés ;
+  zone de focus **Perimeter** sur les joueurs « haut » en focus de tir (le skill tactique : Perimeter −3 % de réussite à 3).
+- Contre **Ballon Basket, Águias do Guadiana** : attendre ~+4 lancers francs pour nous ; à exploiter en gardant nos meilleurs
+  tireurs de lancers francs sur le terrain (hypothèse : l'effet de l'agressivité adverse sur notre réussite au tir n'est pas mesuré ici).
+- Pour **nos** réglages : pour donner plus de tirs à un joueur, c'est le **rôle** qui agit (+4 à +7 points de part par cran) ; le focus
+  offensif n'a aucun effet mesuré seul. Le focus de tir règle la part de tirs à 3 (+16 points par cran) sans changer le volume.
+
+**Limites.** Inversion fondée sur des hypothèses (cran 2 médian, transfert amical → ligue) ; 3 matchs par joueur en v5 ; compétences
+des autres inconnues pour la moitié des joueurs, donc un tireur à 3 « par compétence » et un tireur à 3 « par réglage » se confondent
+(le bruit entre joueurs l'absorbe en partie, d'où peu de joueurs classés). L'agressivité individuelle se lit mal (σ de match 0,6 à
+0,9 faute /36 pour un effet de 0,36 par cran).
