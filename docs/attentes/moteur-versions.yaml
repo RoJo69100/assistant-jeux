@@ -1,0 +1,80 @@
+# Versions du moteur de match BasketVibe par type de compétition (15/12/2026, Match Engine étape 1, point 2).
+# Lu par pipelines/etude_evenements_basketvibe.py (groupe, groupe_courant, version_incertaine) : plus aucune date de version
+# écrite dans le code. Une version vaut de son `debut` (inclus) au `debut` de la suivante du même type (exclu).
+# `prouvee` : vrai si le post cité écrit la date (ou « today ») ; faux sinon, et `debut` est alors une borne dite dans `note`.
+# `incertain_depuis` : premier jour où le match PEUT déjà être de cette version ; les matchs de [incertain_depuis, debut)
+#   ne vont dans aucun effectif d'expérience (jamais deux versions mêlées, pipelines/experiences_deduites.compter).
+# Sources : silver.bv_news (post_id, published_at en UTC), lus le 15/12/2026 ; citations mot pour mot.
+# Écart connu : core.engine_version (base) n'a ni v5 ligue ni v6 amical ; base en lecture seule ce jour-là, non corrigée.
+ligue:
+  - version: v3
+    debut: 2026-09-07
+    prouvee: false
+    citation: "I’ll also send a recap of everything that changed in the engine since v3, which was running in league games"
+    source: "silver.bv_news 15bcf5cc-4f88-4c21-a13c-68f304580260, « 📅 Season break schedule », publié le 2026-10-24 21:46 UTC"
+    note: >-
+      Aucun post de silver.bv_news ne date le début du v3. 07/09 = premier match de ligue en base (borne basse des données,
+      pas du moteur). Le skill basketvibe-communaute 02-1 dit « v3 en ligue depuis la journée 12 » [Dev 2026-09-30 / 2026-10-04],
+      source hors base non relue ici : les matchs de ligue d'avant la journée 12 sont classés v3 sans preuve.
+  - version: v4
+    debut: 2026-10-27
+    prouvee: true
+    citation: "Tuesday, 27.10: the v4 engine goes live for all match types."
+    source: "silver.bv_news 15bcf5cc-4f88-4c21-a13c-68f304580260, « 📅 Season break schedule », publié le 2026-10-24 21:46 UTC ; confirmé par c8b3cc47-96dd-4d32-b1c9-061bb18bc266 (2026-10-27 16:44 UTC) « The v4 engine now runs in league, cup and friendly games. »"
+  - version: v5
+    debut: 2026-11-27
+    prouvee: false
+    citation: "Engine v5 which was active in friendly games for quite some time get activated in all competitions."
+    source: "silver.bv_news 22f97f1d-c53c-410f-a551-60be80f181d0, « Engine v5 activated in all competitions + potential related adjustments », publié le 2026-11-27 06:55 UTC"
+    note: >-
+      Le post n'écrit pas de date : 27/11 = date de publication, prise comme borne basse. Annonce antérieure
+      (9936581e-2a1f-4d84-8b69-bafbeed44b57, 2026-11-17 19:01 UTC) : « The changes will take effect **at mid-season, after
+      Round 11, alongside engine v5**. » Journée 11 = 25/11, journée 12 = 28/11 (silver.bv_matches) : aucun match de ligue
+      les 26 et 27/11, donc le classement des matchs ne dépend pas du jour exact entre le 26 et le 28/11.
+coupe:
+  - version: v4
+    debut: 2026-10-27
+    prouvee: true
+    citation: "Tuesday, 27.10: the v4 engine goes live for all match types."
+    source: "silver.bv_news 15bcf5cc-4f88-4c21-a13c-68f304580260, publié le 2026-10-24 21:46 UTC"
+    note: "Premier match de coupe en base : 28/10 ; dernier : 15/11."
+  - version: v5
+    debut: 2026-11-27
+    prouvee: false
+    citation: "Engine v5 which was active in friendly games for quite some time get activated in all competitions."
+    source: "silver.bv_news 22f97f1d-c53c-410f-a551-60be80f181d0, publié le 2026-11-27 06:55 UTC"
+    note: "Date de publication prise comme borne basse. Aucun match de coupe en base après le 15/11 : sans effet sur les données."
+amical:
+  - version: v3
+    debut: 2026-10-10
+    prouvee: false
+    citation: "And first v4 engine changes enabled only in friendly games."
+    source: "silver.bv_news 8e897dc9-141d-41ea-b15b-2d8fccc53cb6, publié le 2026-10-11 09:24 UTC"
+    note: >-
+      Aucun post ne date le v3 en amical ; 10/10 = premier amical en base. Il est v3 parce que le premier changement v4 en
+      amical est annoncé le lendemain (ci-dessus).
+  - version: v4
+    debut: 2026-10-11
+    prouvee: false
+    citation: "And first v4 engine changes enabled only in friendly games."
+    source: "silver.bv_news 8e897dc9-141d-41ea-b15b-2d8fccc53cb6, « More trophies, first v4 engine tweaks… », publié le 2026-10-11 09:24 UTC"
+    note: "Pas de date dans le post : 11/10 = date de publication, prise comme borne basse."
+  - version: v5
+    debut: 2026-10-28
+    prouvee: true
+    citation: "The v5 engine starts today in friendly games, focused on making the end of every quarter feel like real basketball."
+    source: "silver.bv_news c1b0b64f-11ce-4846-84c1-02b0bcfcce81, « First v5 engine changes, plus new club settings », publié le 2026-10-28 22:38 UTC (23:38 Paris)"
+    note: >-
+      « today » = 28/10 ; l'heure du déploiement n'est pas écrite. Seul amical concerné : 28/10 08:00 (Mallorca Waves), absent de
+      silver.bv_matches. Des réglages v5 ont été déployés ensuite en amical sans changer de version (14/11, 15/11, 18/11).
+  - version: v6
+    debut: 2026-12-05
+    prouvee: false
+    incertain_depuis: 2026-11-29
+    citation: "Let me summarize change which were already introduced in v6 engine enabled in friendly games"
+    source: "silver.bv_news 1d0c9190-e8ed-4222-9a95-48789765893b, « v6 engine: list of changes applied in friendlies », publié le 2026-12-05 22:26 UTC"
+    note: >-
+      Pas de date dans le post : 05/12 = date de publication, prise comme borne basse comme demandé, alors que le post dit
+      « already introduced » (début au plus tard le 05/12). Au plus tôt : lendemain des notes du 2026-11-28 23:54 UTC
+      (c6c7f183-427c-4750-aa56-7b5164544eed) « Engine v5 was enabled in all competition types. v6 engine work started ».
+      Amicaux du 29/11 au 04/12 : v5 ou v6, non prouvé (incertain_depuis).

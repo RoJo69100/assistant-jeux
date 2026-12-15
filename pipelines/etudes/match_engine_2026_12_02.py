@@ -19,7 +19,9 @@ import premier_essai_communs as C  # noqa: E402
 from etude_evenements_basketvibe import groupe  # noqa: E402
 
 PAQUET = 40
-GROUPE_ETUDE = "v4 ligue"
+# 15/12 : le groupe vient de groupe() (docs/attentes/moteur-versions.yaml) ; « v4 ligue » = 27/10 → 26/11 depuis que le v5 est
+# actif en ligue (27/11). ME_GROUPE='v5 ligue' étudie la version en vigueur (consigne de pipelines/me_veille.py).
+GROUPE_ETUDE = __import__("os").environ.get("ME_GROUPE", "v4 ligue")
 NIVEAUX = {"off": "Lock", "intense": "Intense", "normal": "Normal", "give_up": "Give up", "light": "Light"}
 MIN_AUTRES = 3
 _CACHE = {}

@@ -35,6 +35,14 @@ def cas():
         and (C["nouveaux_matchs_min"], C["niveau_focus_min"], C["jour"], C["agent"]) == (20, 8, 0, "data-scientist")
     yield "déclencheur : 19 nouveaux matchs → rien", m.declencheurs(mes(matchs_v4_ligue=484), ETAT, C) == []
     yield "déclencheur : 20 nouveaux matchs → étude", m.declencheurs(mes(matchs_v4_ligue=485), ETAT, C) == ["20 nouveaux matchs de ligue v4 (≥ 20)"]
+    yield "15/12 : moteur de ligue v4 → v5 (moins de matchs dans le nouveau groupe) → étude, sans écart de matchs", \
+        m.declencheurs(mes(matchs_v4_ligue=120, groupe_ligue="v5 ligue"), ETAT, C) == \
+        ["moteur de ligue changé (v4 ligue → v5 ligue) : étude à refaire sur v5 ligue, sans mélanger les versions"]
+    yield "15/12 : même groupe v5 que l'état, 20 matchs de plus → « ligue v5 »", \
+        m.declencheurs(mes(matchs_v4_ligue=140, groupe_ligue="v5 ligue"), dict(ETAT, matchs_v4_ligue=120, groupe_ligue="v5 ligue"), C) \
+        == ["20 nouveaux matchs de ligue v5 (≥ 20)"]
+    yield "15/12 : consigne sur le groupe en vigueur, ME_GROUPE passé au script", \
+        "ME_GROUPE='v5 ligue'" in m.consigne(LUNDI, "x", ["r"], "v5 ligue") and "(v5 ligue, nos matchs" in m.consigne(LUNDI, "x", ["r"], "v5 ligue")
     yield "déclencheur : nouvel amical E1 vérifié → étude", any("E1" in r for r in m.declencheurs(mes(e1_verifies=4), ETAT, C))
     yield "déclencheur : Lock atteint 8 matchs → étude ; Intense déjà au-dessus → rien", \
         m.declencheurs(mes(lock_matchs=8), ETAT, C) == ["focus Lock : 8 matchs (≥ 8)"] and m.declencheurs(mes(intense_matchs=12), ETAT, C) == []

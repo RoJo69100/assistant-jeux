@@ -3,8 +3,9 @@
 Rapport et critères : docs/refonte-v3/etude-evenements-basketvibe.md. Lecture seule (executer() de sql.py).
 Usage : python -I pipelines/etude_evenements_basketvibe.py inventaire     (étape 1)
         python -I pipelines/etude_evenements_basketvibe.py calculs        (étape 3, après les critères)
-Les groupes de moteur ne sont jamais mélangés : v3 ligue, v3 amical, v4 ligue, v4 coupe, v4 amical, v5 amical.
+Les groupes de moteur ne sont jamais mélangés ; leurs dates viennent de docs/attentes/moteur-versions.yaml (15/12), lu par groupe().
 """
+import functools
 import json
 import sys
 from pathlib import Path
@@ -14,21 +15,45 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import sql as sqlmod  # noqa: E402
 
-GROUPES = ["v3 ligue", "v3 amical", "v4 ligue", "v4 coupe", "v4 amical", "v5 amical"]
+FICHIER_VERSIONS = Path(__file__).resolve().parent.parent / "docs" / "attentes" / "moteur-versions.yaml"
+TYPES = {"league": "ligue", "cup": "coupe", "friendly": "amical", "ligue": "ligue", "coupe": "coupe", "amical": "amical"}
 
 
-def groupe(competition, jour):
-    """Règle de version du rapport de préanalyse (§ 1.1) : ligue v3 jusqu'au 26/10, amical v3 le 10/10, v4 ensuite, amical v5 dès le 28/10."""
+@functools.lru_cache(maxsize=8)
+def versions(fichier=FICHIER_VERSIONS) -> dict:
+    """{type: [(début 'AAAA-MM-JJ', version, incertain_depuis 'AAAA-MM-JJ' ou None)]} trié par début (YAML des versions)."""
+    import yaml
+    conf = yaml.safe_load(Path(fichier).read_text(encoding="utf-8")) or {}
+    return {t: sorted((str(v["debut"])[:10], str(v["version"]), str(v["incertain_depuis"])[:10] if v.get("incertain_depuis") else None)
+                      for v in conf.get(t) or []) for t in ("ligue", "coupe", "amical")}
+
+
+def groupe(competition, jour, fichier=FICHIER_VERSIONS):
+    """« <version> <type> » du match (ex. « v5 amical ») selon docs/attentes/moteur-versions.yaml (plus aucune date dans le code) ;
+    None avant la première version du type ou pour une compétition inconnue. Une version vaut de son début (inclus) au début
+    de la suivante du même type (exclu). `competition` : league/cup/friendly (silver) ou ligue/coupe/amical (core)."""
+    t = TYPES.get(competition)
+    if t is None:
+        return None
     jour = str(jour)[:10]
-    if competition == "league":
-        return "v3 ligue" if jour <= "2026-10-26" else "v4 ligue"
-    if competition == "cup":
-        return "v4 coupe"
-    if competition == "friendly":
-        if jour <= "2026-10-10":
-            return "v3 amical"
-        return "v5 amical" if jour >= "2026-10-28" else "v4 amical"
-    return None
+    lignes = [v for v in versions(fichier).get(t, []) if v[0] <= jour]
+    return f"{lignes[-1][1]} {t}" if lignes else None
+
+
+def version_incertaine(competition, jour, fichier=FICHIER_VERSIONS) -> bool:
+    """Vrai si le match tombe dans [incertain_depuis, debut) d'une version : il peut déjà en être (non prouvé)."""
+    jour = str(jour)[:10]
+    return any(inc and inc <= jour < deb for deb, _, inc in versions(fichier).get(TYPES.get(competition), []))
+
+
+def groupes(fichier=FICHIER_VERSIONS) -> list:
+    """Tous les groupes du YAML, par version puis type (ligue, amical, coupe) : remplace l'ancienne liste écrite à la main."""
+    v = versions(fichier)
+    ordre = ["ligue", "amical", "coupe"]
+    return sorted({f"{x[1]} {t}" for t in v for x in v[t]}, key=lambda g: (g.split()[0], ordre.index(g.split()[1])))
+
+
+GROUPES = groupes()
 
 
 def md(df, index=True):
