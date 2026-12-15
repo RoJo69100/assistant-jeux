@@ -1,0 +1,4 @@
+# Jugements du que-faire basketvibe par l'utilisateur (point C, 15/12/2026), une entrée par jour jugé.
+# Écrit par python -I pipelines/jugement.py basketvibe AAAA-MM-JJ juste=N fausse=N manquante=N inutile=N ; jamais à la main.
+# Le passé n'est pas jugé : la première entrée est le premier jour saisi par l'utilisateur.
+jours: []
