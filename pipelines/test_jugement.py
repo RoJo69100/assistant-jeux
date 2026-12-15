@@ -51,7 +51,9 @@ def cas_cli(j):
         refuse = True
     yield "cli : compte non entier → refus", refuse
     racine = Path(__file__).resolve().parent.parent
-    yield "dépôt : docs/jugements/basketvibe.yaml présent et vide (le passé n'est pas jugé)", j.lire("basketvibe", racine) == []
+    jb = j.lire("basketvibe", racine)  # 15/12 : premier jour jugé par l'utilisateur ; aucun jour antérieur (le passé n'est pas jugé)
+    yield "dépôt : docs/jugements/basketvibe.yaml présent, aucun jour jugé avant le 15/12", \
+        (racine / "docs" / "jugements" / "basketvibe.yaml").is_file() and all(e["jour"] >= "2026-12-15" for e in jb)
     yield "dépôt : docs/jugements/hockeynation.yaml présent et vide", j.lire("hockeynation", racine) == [] \
         and (racine / "docs" / "jugements" / "hockeynation.yaml").is_file()
 
