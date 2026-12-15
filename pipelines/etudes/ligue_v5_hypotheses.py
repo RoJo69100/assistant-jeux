@@ -173,6 +173,8 @@ def lecture(cache: Path):
     q("calendrier", "select round_number, min(match_day)::text as jour, count(*) as n, count(*) filter (where status = 'finished') as fini "
                     f"from silver.bv_fixtures where season_id = '{SAISON}' group by round_number order by round_number")
     q("moi", "select team_id::text as team_id from silver.bv_my_team")
+    q("roster_nous", "select player_id::text as player_id, name, age, height_cm, day::text as day, "
+                     + ", ".join(COMP) + " from gold.bv_roster_now")
     print(f"Requêtes exécutées (cumul du cache) : {d['requetes']}")
     return d
 
@@ -542,8 +544,7 @@ def comp_txt(r):
         if lo is None or lo != lo:
             v.append(f"{ABR[c]} ?")
         else:
-            lo, hi = int(lo), int(hi)
-            v.append(f"{ABR[c]} {lo}" if lo == hi else f"{ABR[c]} {lo}-{hi}")
+            v.append(f"{ABR[c]} {float(lo):g}" if lo == hi else f"{ABR[c]} {int(lo)}-{int(hi)}")
     return " ".join(v)
 
 
@@ -565,6 +566,11 @@ def h2(d):
     a["pf36"] = 36 * a.pf / a.minutes
     a["min_match"] = a.minutes / a.matchs
     R = d["roster"].copy()
+    if "roster_nous" in d:  # nos joueurs : valeurs exactes de gold.bv_roster_now (min = max)
+        N = d["roster_nous"].copy()
+        for c in COMP:
+            N[f"{c}_min"] = N[f"{c}_max"] = N[c]
+        R = pd.concat([R[~R.player_id.isin(N.player_id)], N[[c for c in N.columns if c not in COMP]]], ignore_index=True)
     for c in ["age", "height_cm"] + [f"{c}_{s}" for c in COMP for s in ("min", "max")]:
         R[c] = pd.to_numeric(R[c], errors="coerce")
     R = R.set_index("player_id")

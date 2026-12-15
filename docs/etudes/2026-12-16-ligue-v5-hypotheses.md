@@ -97,7 +97,7 @@ rang** (un focus creuse la queue basse ; sans focus, bas ≈ haut).
   avec la queue haute, plus lourde chez les joueurs de rang 3+ pour une raison que je ne sais pas séparer (Light, redistribution ou
   asymétrie d'une part bornée à 0).
 - **Sur quel joueur** : chez Air Hache, le meilleur tireur adverse (8 fois sur 11), postes SG 5, SF 3, PF 3. Dans les 5 autres
-  équipes, rang 1 et rang 2 à parts égales (23 contre 21), un seul meneur (PG 1 sur 46).
+  équipes, rang 1 et rang 2 à parts égales (23 contre 21), un seul meneur (PG 1 sur 44).
 - **Redistribution** (v4, 209 matchs où le meilleur tireur baisse de >= 6 points, contre les autres) : le 2e tireur ne récupère rien
   (−0,97 [−2,03 ; +0,07], indéterminé), le 3e non plus (+0,52 [−0,40 ; +1,44]) ; les joueurs de rang 4 et plus gagnent chacun
   +1,34 point de part [+1,05 ; +1,62]. Comme presque aucune de ces baisses n'est un focus, c'est la redistribution d'un « mauvais
@@ -111,3 +111,122 @@ DenverNug, Póvoa Riptide, BC Rotterdam, KK Uola et Providence Steamrollers : «
 Calibration v4 sur 8 matchs avec Intense/Lock ; seuil choisi sur ces mêmes données (optimiste). Les tableaux « prévalence » (Rogan-Gladen)
 et « sur quel joueur » de la sortie, qui utilisent une fausse alerte commune à tous les rangs, sont biaisés par la régression vers la
 moyenne : non retenus. `is_human` (`silver.bv_standings_weekly`) vaut vrai pour les 71 équipes : il ne sépare rien.
+
+## 2. H2 — Les meilleurs joueurs par poste (ligue v5)
+
+**Méthode.** Source : `python -I pipelines/etudes/ligue_v5_hypotheses.py h2 <cache>` (118 matchs complets v5). Poste = poste le plus
+fréquent au box. Seuil : **>= 3 matchs et >= 60 minutes** en ligue v5 (497 joueurs qualifiés sur 752). Classement par éval/min
+(éval/somme des minutes) ; pts/36 et son rang à côté. Âge, taille et compétences : dernière capture de `silver.bv_club_roster`
+(tranches de 20 points pour les autres clubs, date du relevé entre parenthèses ; 232 qualifiés sur 497 ont un relevé, le reste
+« inconnues ») et `gold.bv_roster_now` pour nous (valeurs exactes). Descriptif, sans intervalle : **3 matchs par joueur** (60 équipes
+sur 72), donc un classement bruité ; le relevé des compétences date souvent des 16-17/11.
+
+Compétences : 2P, 3P, Déf (défense), Pas (passe), Dri (dribble), Reb (rebond), End (endurance), Ath (athlétisme).
+
+### Meneurs (PG) — 93 qualifiés
+| rang | joueur | club | matchs | min/match | éval/min | pts/36 (rang) | âge | taille | compétences (relevé) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Adriano Baldini | Vigolana Basket | 3 | 24,0 | 0,875 | 22,0 (4) | | | inconnues |
+| 2 | Márton Gál | Pécs Panthers | 3 | 36,0 | 0,759 | 20,7 (7) | 26 | 186 | 2P 61-80 3P 41-60 Déf 61-80 Pas 61-80 Dri 41-60 Reb 21-40 End 41-60 Ath 41-60 (16/11) |
+| 3 | Nicola Basile | Cesena Wave | 3 | 24,0 | 0,694 | 11,0 (47) | | | inconnues |
+| 4 | Aldo Corona | Juventus Basket | 3 | 32,0 | 0,688 | 15,0 (20) | 26 | 199 | 2P 41-60 3P 41-60 Déf 61-80 Pas 61-80 Dri 61-80 Reb 41-60 End 41-60 Ath 61-80 (16/11) |
+| 5 | Rafael Simões | Águias do Guadiana | 4 | 24,0 | 0,656 | 21,0 (5) | 26 | 192 | 2P 61-80 3P 21-40 Déf 41-60 Pas 61-80 Dri 41-60 Reb 41-60 End 41-60 Ath 41-60 (15/12) |
+| 6 | Gianmarco Coppola | DenverNug | 3 | 32,0 | 0,646 | 17,2 (12) | 29 | 191 | 2P 41-60 3P 41-60 Déf 61-80 Pas 61-80 Dri 61-80 Reb 41-60 End 41-60 Ath 41-60 (17/11) |
+| 7 | Innocenty Ruciński | Gloria Victis | 3 | 24,0 | 0,625 | 7,0 (71) | | | inconnues |
+| 8 | Jeroen Hendrickx | BC Gelrode | 5 | 12,0 | 0,617 | 21,0 (5) | 26 | 197 | 2P 21-40 3P 41-60 Déf 61-80 Pas 41-60 Dri 61-80 Reb 21-40 End 41-60 Ath 61-80 (17/11) |
+| 9 | Lukas Brazaitis | AlpaChino | 3 | 24,0 | 0,611 | 10,0 (51) | 28 | 185 | 2P 41-60 3P 41-60 Déf 21-40 Pas 81-99 Dri 61-80 Reb 21-40 End 41-60 Ath 41-60 (17/11) |
+| 10 | Lino Castelli | Milano Jazz | 3 | 36,0 | 0,611 | 7,7 (65) | 28 | 192 | 2P 61-80 3P 41-60 Déf 61-80 Pas 61-80 Dri 61-80 Reb 21-40 End 41-60 Ath 41-60 (17/11) |
+
+### Arrières (SG) — 87 qualifiés
+| rang | joueur | club | matchs | min/match | éval/min | pts/36 (rang) | âge | taille | compétences (relevé) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Angelo Bianco | Vigolana Basket | 3 | 24,0 | 0,944 | 36,0 (1) | | | inconnues |
+| 2 | Ante Čepić | KK Bedex | 3 | 24,0 | 0,931 | 34,5 (3) | 26 | 198 | 2P 61-80 3P 41-60 Déf 41-60 Pas 41-60 Dri 41-60 Reb 21-40 End 41-60 Ath 61-80 (17/11) |
+| 3 | Gabriel Bilić | Papuk Velika | 3 | 24,0 | 0,875 | 30,0 (9) | 26 | 199 | 2P 61-80 3P 41-60 Déf 41-60 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (16/11) |
+| 4 | Dagnis Āboliņš | CBBadaloni | 3 | 22,2 | 0,871 | 26,5 (16) | | | inconnues |
+| 5 | Atanas Donchev | Sakar SuperSonics | 3 | 22,9 | 0,859 | 29,9 (10) | 26 | 196 | 2P 41-60 3P 61-80 Déf 61-80 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (17/11) |
+| 6 | Florian Pająk | Gloria Victis | 3 | 24,9 | 0,817 | 33,7 (4) | | | inconnues |
+| 7 | Rui Monteiro | Póvoa Riptide | 4 | 24,0 | 0,792 | 31,9 (5) | 26 | 194 | 2P 61-80 3P 61-80 Déf 41-60 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (02/12) |
+| 8 | Rinaldo Guerra | Cesena Wave | 3 | 32,0 | 0,740 | 31,9 (5) | | | inconnues |
+| 9 | Jenő Varga | Pécs Panthers | 3 | 34,1 | 0,732 | 29,2 (11) | 26 | 194 | 2P 61-80 3P 61-80 Déf 41-60 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (16/11) |
+| 10 | Simone Guerra | DenverNug | 3 | 28,0 | 0,714 | 30,4 (8) | 26 | 192 | 2P 81-99 3P 41-60 Déf 41-60 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (17/11) |
+
+### Ailiers (SF) — 102 qualifiés
+| rang | joueur | club | matchs | min/match | éval/min | pts/36 (rang) | âge | taille | compétences (relevé) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Guillaume Lecomte | Air Hache | 3 | 28,0 | 0,988 | 42,0 (1) | 25 | 203 | 2P 81-99 3P 61-80 Déf 21-40 Pas 41-60 Dri 41-60 Reb 21-40 End 41-60 Ath 81-99 (16/11) |
+| 2 | Julius Černiauskas | Royal Academy Milano | 3 | 24,0 | 0,944 | 29,0 (8) | | | inconnues |
+| 3 | Stanko Kovač | Velički Velikani | 3 | 24,0 | 0,944 | 23,0 (26) | | | inconnues |
+| 4 | César Arce | CBBadaloni | 3 | 24,0 | 0,931 | 32,0 (5) | | | inconnues |
+| 5 | Mattia Santoro | Potenza Brigands | 3 | 24,0 | 0,903 | 24,5 (18) | | | inconnues |
+| 6 | Eduardo Castro | Póvoa Riptide | 4 | 24,0 | 0,896 | 31,9 (6) | 28 | 202 | 2P 61-80 3P 21-40 Déf 61-80 Pas 41-60 Dri 41-60 Reb 21-40 End 41-60 Ath 41-60 (02/12) |
+| 7 | Enrico Amato | Vigolana Basket | 3 | 24,0 | 0,875 | 38,0 (2) | | | inconnues |
+| 8 | Holger Schneider | KK Bedex | 3 | 24,0 | 0,861 | 31,5 (7) | 26 | 201 | 2P 61-80 3P 41-60 Déf 41-60 Pas 21-40 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (17/11) |
+| 9 | Žydrūnas Sakalauskas | Žirmūnai | 4 | 24,0 | 0,854 | 32,2 (4) | 26 | 198 | 2P 81-99 3P 41-60 Déf 41-60 Pas 21-40 Dri 41-60 Reb 41-60 End 41-60 Ath 61-80 (16/11) |
+| 10 | Emil Perić | KK Bedex | 3 | 24,0 | 0,833 | 23,5 (23) | 26 | 199 | 2P 41-60 3P 41-60 Déf 61-80 Pas 41-60 Dri 21-40 Reb 41-60 End 41-60 Ath 61-80 (17/11) |
+
+### Ailiers forts (PF) — 102 qualifiés
+| rang | joueur | club | matchs | min/match | éval/min | pts/36 (rang) | âge | taille | compétences (relevé) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Amadeo Cattaneo | Milano Jazz | 3 | 36,0 | 1,083 | 26,7 (8) | 26 | 201 | 2P 61-80 3P 41-60 Déf 61-80 Pas 41-60 Dri 21-40 Reb 61-80 End 41-60 Ath 61-80 (17/11) |
+| 2 | **Léo Lefebvre (nous)** | Chomelix Cow | 8 | 36,0 | 0,969 | 28,0 (4) | 29 | 209 | 2P 75 3P 54 Déf 65,5 Pas 51 Dri 54 Reb 73,9 End 58 Ath 63,3 (15/12) |
+| 3 | Ödön Mészáros | Pécs Panthers | 3 | 36,0 | 0,963 | 23,3 (17) | 29 | 204 | 2P 61-80 3P 41-60 Déf 61-80 Pas 41-60 Dri 41-60 Reb 61-80 End 41-60 Ath 61-80 (16/11) |
+| 4 | Maël Aubert | Gin Team of Sassenage | 3 | 32,0 | 0,927 | 27,8 (7) | | | inconnues |
+| 5 | Grant Booth | Papuk Velika | 3 | 28,0 | 0,893 | 18,0 (36) | 26 | 203 | 2P 41-60 3P 41-60 Déf 61-80 Pas 41-60 Dri 41-60 Reb 61-80 End 41-60 Ath 41-60 (16/11) |
+| 6 | Maciej Mikołajczyk | Dzikie Węże | 3 | 32,6 | 0,878 | 29,4 (1) | | | inconnues |
+| 7 | Stanimir Stefanov | Sakar SuperSonics | 3 | 28,0 | 0,821 | 24,4 (14) | 25 | 205 | 2P 61-80 3P 41-60 Déf 61-80 Pas 41-60 Dri 41-60 Reb 61-80 End 41-60 Ath 41-60 (17/11) |
+| 8 | Borislav Bošković | Palermo Knicks | 3 | 31,7 | 0,800 | 21,2 (21) | | | inconnues |
+| 9 | Livio Calabrese | Vigolana Basket | 3 | 24,0 | 0,792 | 29,0 (2) | | | inconnues |
+| 10 | Eugenio Bernal | The Answers | 3 | 30,8 | 0,790 | 24,5 (13) | | | inconnues |
+
+### Pivots (C) — 113 qualifiés
+| rang | joueur | club | matchs | min/match | éval/min | pts/36 (rang) | âge | taille | compétences (relevé) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Carlo Romani | Bergamo Timberwolves | 3 | 24,2 | 1,006 | 15,9 (22) | | | inconnues |
+| 2 | Said Camara | Bergamo Timberwolves | 3 | 23,8 | 0,938 | 23,7 (1) | | | inconnues |
+| 3 | Maciej Jasiński | Bratrstwo Wlkodlaka | 3 | 20,0 | 0,833 | 15,0 (28) | 26 | 221 | 2P 41-60 3P 41-60 Déf 81-99 Pas 41-60 Dri 21-40 Reb 81-99 End 41-60 Ath 41-60 (17/11) |
+| 4 | Mathieu Bonnet | Ballon Basket | 3 | 24,0 | 0,806 | 20,0 (13) | 25 | 216 | 2P 61-80 3P 21-40 Déf 21-40 Pas 41-60 Dri 41-60 Reb 41-60 End 41-60 Ath 41-60 (16/11) |
+| 5 | Mário Ferreira | Águias do Guadiana | 4 | 25,2 | 0,792 | 15,0 (32) | 23 | 215 | 2P 41-60 3P 41-60 Déf 41-60 Pas 41-60 Dri 41-60 Reb 81-99 End 41-60 Ath 41-60 (15/12) |
+| 6 | Florian Martin | Gin Team of Sassenage | 3 | 32,0 | 0,792 | 12,8 (50) | | | inconnues |
+| 7 | Hiroshi Pan | Østerbro Nord Goldeneyes | 3 | 24,7 | 0,782 | 16,5 (20) | 26 | 218 | 2P 41-60 3P 41-60 Déf 61-80 Pas 41-60 Dri 41-60 Reb 81-99 End 41-60 Ath 41-60 (16/11) |
+| 8 | Ciro Colonna | Royal Academy Milano | 3 | 24,0 | 0,778 | 13,5 (44) | | | inconnues |
+| 9 | Gianni Greco | Naked Spartans | 4 | 30,4 | 0,774 | 21,3 (7) | | | inconnues |
+| 10 | Ettore Genovese | DenverNug | 3 | 24,4 | 0,765 | 13,3 (46) | 28 | 218 | 2P 41-60 3P 41-60 Déf 61-80 Pas 41-60 Dri 41-60 Reb 61-80 End 41-60 Ath 41-60 (17/11) |
+
+### Profil médian des 10 % meilleurs (éval/min) contre nos joueurs
+Compétences des autres : médiane des milieux de tranche (61-80 → 70,5, arrondie à 70), sur les seuls joueurs relevés (4 à 8 sur
+9 à 13) ; les nôtres : valeurs exactes arrondies à l'unité.
+
+| poste (top 10 %) | éval/min | pts/36 | tirs/36 | % tirs à 3 | passes/36 | rebonds/36 | fautes/36 | min/match | âge | taille | compétences médianes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PG (13) | 0,62 | 17,3 | 9,8 | 9,1 | 9,3 | 1,8 | 2,0 | 24,0 | 26 | 192 | 2P 50 3P 50 Déf 70 Pas 70 Dri 70 Reb 40 End 50 Ath 50 |
+| Naël Boyer | 0,35 (rang 55/93) | 13,7 | 9,0 | 25,9 | 2,0 | 1,0 | 1,3 | 18,0 | 20 | 193 | 2P 51 3P 48 Déf 46 Pas 55 Dri 60 Reb 42 End 48 Ath 35 |
+| Oscar Richard | 0,34 (58/93) | 7,0 | 5,3 | 21,6 | 6,7 | 0,6 | 2,0 | 31,5 | 25 | 191 | 2P 52 3P 47 Déf 47 Pas 70 Dri 78 Reb 37 End 57 Ath 58 |
+| SG (9) | 0,86 | 31,9 | 18,5 | 41,8 | 3,5 | 3,4 | 4,5 | 24,0 | 26 | 196 | 2P 70 3P 70 Déf 50 Pas 50 Dri 50 Reb 50 End 50 Ath 70 |
+| Thibault Bonnet | 0,36 (59/87) | 22,9 | 17,1 | 78,4 | 2,3 | 1,4 | 2,1 | 37,7 | 26 | 191 | 2P 78 3P 72 Déf 47 Pas 40 Dri 36 Reb 32 End 53 Ath 45 |
+| SF (11) | 0,90 | 31,9 | 19,9 | 7,6 | 2,0 | 6,8 | 2,0 | 24,0 | 26 | 201 | 2P 70 3P 50 Déf 50 Pas 50 Dri 50 Reb 50 End 50 Ath 70 |
+| Hadrien Gimenez | 0,66 (22/102) | 20,0 | 11,3 | 34,9 | 2,9 | 6,4 | 2,4 | 39,2 | 26 | 197 | 2P 64 3P 58 Déf 75 Pas 51 Dri 53 Reb 46 End 53 Ath 72 |
+| Étienne Bourdon | 0,19 (96/102) | 10,3 | 11,6 | 42,6 | 3,2 | 1,9 | 3,2 | 28,0 | 16 | 191 | 2P 57 3P 54 Déf 55 Pas 47 Dri 52 Reb 48 End 55 Ath 53 |
+| PF (11) | 0,88 | 24,6 | 16,4 | 11,6 | 1,1 | 12,6 | 2,0 | 31,7 | 26 | 204 | 2P 70 3P 50 Déf 70 Pas 50 Dri 50 Reb 70 End 50 Ath 63 |
+| **Léo Lefebvre** | **0,97 (2/102)** | 28,0 | 20,3 | 3,7 | 1,1 | 16,9 | 2,0 | 36,0 | 29 | 209 | 2P 75 3P 54 Déf 66 Pas 51 Dri 54 Reb 74 End 58 Ath 63 |
+| Noé Legrand | 0,65 (27/102) | 20,0 | 12,8 | 1,9 | 2,0 | 9,1 | 3,0 | 24,3 | 23 | 207 | 2P 65 3P 40 Déf 52 Pas 38 Dri 39 Reb 62 End 60 Ath 40 |
+| C (13) | 0,78 | 15,9 | 12,1 | 6,1 | 1,1 | 16,0 | 3,0 | 24,2 | 26 | 218 | 2P 50 3P 50 Déf 70 Pas 50 Dri 50 Reb 90 End 50 Ath 50 |
+| Armand Fournier | 0,54 (59/113) | 9,3 | 10,3 | 13,9 | 2,2 | 16,0 | 2,5 | 28,5 | 28 | 210 | 2P 45 3P 50 Déf 58 Pas 46 Dri 49 Reb 64 End 59 Ath 49 |
+| Maël Bernard | 0,46 (79/113) | 12,6 | 13,4 | 11,9 | 0,4 | 13,6 | 3,6 | 22,5 | 18 | 210 | 2P 41 3P 34 Déf 52 Pas 44 Dri 51 Reb 72 End 35 Ath 61 |
+
+Non qualifiés : Sacha Leclerc (SG) et Nolan Baron (PG), 1 match et 12 min chacun en ligue v5.
+
+**Ce que ça dit.**
+- Un seul de nos joueurs est dans un top 10 : **Léo Lefebvre, 2e ailier fort sur 102** (0,969 éval/min, au-dessus de la médiane du
+  top 10 % : +0,090). Gimenez est 22e ailier sur 102 ; tous les autres sont dans la moitié basse de leur poste.
+- **Les meilleurs jouent ~24 min par match** (médiane du top 10 % : 24,0 min à 4 postes sur 5, 31,7 en PF), nos titulaires 31 à 39
+  (Bonnet 37,7, Gimenez 39,2) : association cohérente avec l'étude du 09/12 (concentration des minutes associée à une marge plus
+  faible, B2) ; à 3 matchs par joueur, rien de plus.
+- **Nos arrières tirent beaucoup plus à 3 points que les meilleurs** : Bonnet 78,4 % de ses tirs (top 10 % SG : 41,8 %), Gimenez
+  34,9 % (top 10 % SF : 7,6 %), Boyer 25,9 % (PG : 9,1 %). Le top 10 % des ailiers et des meneurs tire à 2 points.
+- **Meneurs** : le top 10 % passe 9,3 fois /36 ; Boyer 2,0, Richard 6,7. Défense des meneurs du top : 61-80, la nôtre 46-47.
+- **Pivots** : le top 10 % a Reb 81-99 (médiane relevée), nos deux pivots 64 et 72, et sont plus petits (210 contre 218 cm).
+
+**Limites.** Classement sur 3 matchs pour 60 équipes sur 72 ; compétences des autres en tranches de 20 points et souvent relevées
+avant le v5 (16-17/11) ; âge de ces relevés. Éval/min dépend des minutes et des réglages (rôle, focus) : association, pas valeur
+intrinsèque.
