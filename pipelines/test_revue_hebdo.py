@@ -61,46 +61,40 @@ def cas():
         "aucune prédiction de marge en base" in m and "aucune prédiction de marge en base" in txt(r.sec_matchs([]))
     yield "R4 absent : 0 match (n = 0)", "0 match exporté cette semaine (n = 0)" in txt(r.sec_matchs([]))
 
-    # R5 : expériences
-    X = {"file": [{"id": "E1", "amicaux_vises": 4, "joue": {"A": {"agress_cran": 2}}, "ordre": ["A"]}],
-         "faits": [{"id": "E1", "niveau": "A", "cle": {"nom": "Alpha", "date": dt.date(2026, 11, 12), "jour": LUNDI,
-                                                         "fichier": "f"}, "jour": LUNDI, "fichier": "f"}],
-         "debut": dt.date(2026, 11, 10)}
-    J = [{"fixture_id": "f1", "match_day": "2026-11-12", "opponent": "Alpha BC", "agress_cran": 2,
-          "primary_quarts": 0, "tir_cran4_joueurs": 0}]
-    e = txt(r.sec_experiences(X, J, JOUR))
-    yield "R5 présent : E1 1 vérifié sur 4 ; dimanche : étude « non calculé »", \
-        "E1 1 vérifié sur 4" in e and "non calculé" in e
-    e0 = txt(r.sec_experiences(X, [], LUNDI))
-    yield "R5 absent : réglage non exporté = 0 vérifié ; lundi : pas de ligne de l'étude", \
-        "E1 0 vérifié sur 4" in e0 and "étude" not in e0
-    yield "R5 absent : fichier d'expériences illisible = donnée manquante", "donnée manquante" in txt(r.sec_experiences(None, J, JOUR))
+    # R5 (15/12, point 2) : même compteur et même décision que le que-faire (experiences_deduites.choix), plus le registre
+    import test_experiences_deduites as ted
+    vrai = r.src.lire_experiences(Path(tempfile.gettempdir()) / "aucun-registre", LUNDI)
+    J15 = dt.date(2026, 12, 15)  # mardi
+    e = txt(r.sec_experiences(vrai, ted.reels(), J15))
+    yield "R5 présent (base du 15/12) : E1 et E5 « non concluable par amicaux », E3 A 0, B 5 (v6 amical), test proposé E3 niveau A", \
+        "E1 non concluable par amicaux : n requis ≈ 352 (v5 amical)" in e and "E5 non concluable par amicaux : n requis > 1 000" in e \
+        and "E3 : A 0, B 5 (v6 amical)" in e and "test proposé au prochain amical : E3 niveau A" in e
+    yield "R5 présent : plus de « vérifié » ni de registre (faits déclarés)", "vérifié" not in e and "faits déclarés" not in e
+    e0 = txt(r.sec_experiences(vrai, [], J15))
+    yield "R5 absent (aucun réglage joué en base) : E3 A 0, B 0 ; mardi : pas de ligne de l'étude", \
+        "E3 : A 0, B 0 (v6 amical)" in e0 and "n disponible" not in e0
+    yield "R5 dimanche : ligne de l'étude « non calculé »", "non calculé" in txt(r.sec_experiences(vrai, [], dt.date(2026, 12, 13)))
+    yield "R5 absent : fichier d'expériences illisible = donnée manquante", "donnée manquante" in txt(r.sec_experiences(None, [], JOUR))
+    yield "R5 : requête de la revue = REQUETE_REGLAGE du compteur", r.requetes(J15)["amical_reglage"] == r.xd.REQUETE_REGLAGE
 
     # S2 (6b) : clé `lecons` du fichier d'expériences réel
-    vrai = r.src.lire_experiences(Path(tempfile.gettempdir()) / "aucun-registre", LUNDI)
     lec = {e["id"]: e.get("lecons") for e in vrai["file"]}
     yield "S2 présent : E1 relie L-004, L-008, L-011#2, L-015, L-021 ; E2 relie L-002, L-020, L-025", \
         lec["E1"] == ["L-004", "L-008", "L-011#2", "L-015", "L-021"] and lec["E2"] == ["L-002", "L-020", "L-025"]
     yield "S2 absent : E3 et E4 sans leçon (liste vide, clé présente)", lec["E3"] == [] and lec["E4"] == []
 
-    # S3 (6b) : expériences à conclure
-    X4 = {"file": [{"id": "E1", "amicaux_vises": 2, "joue": {"A": {"agress_cran": 2}}, "ordre": ["A"],
-                    "lecons": ["L-004", "L-008"]},
-                   {"id": "E3", "amicaux_vises": 1, "joue": {}, "ordre": ["A"], "lecons": []}],
-          "faits": [{"id": i, "niveau": "A", "cle": {"nom": n, "date": dt.date(2026, 11, d), "jour": LUNDI, "fichier": "f"},
-                     "jour": LUNDI, "fichier": "f"} for i, n, d in (("E1", "Alpha", 11), ("E1", "Bravo", 12), ("E3", "Charlie", 13))],
-          "debut": dt.date(2026, 11, 10)}
-    J4 = [{"fixture_id": f"f{d}", "match_day": f"2026-11-{d}", "opponent": f"{n} BC", "agress_cran": 2,
-           "primary_quarts": 0, "tir_cran4_joueurs": 0} for n, d in (("Alpha", 11), ("Bravo", 12), ("Charlie", 13))]
-    c = txt(r.sec_a_conclure(X4, J4))
-    yield "S3 présent : « verdict à produire : E1, n = 2, leçons L-004, L-008 »", \
-        "verdict à produire : E1, n = 2, leçons L-004, L-008" in c
-    yield "S3 présent, sans leçon : E3 dit « leçon à créer »", "verdict à produire : E3, n = 1, leçons aucune (leçon à créer" in c
-    c0 = txt(r.sec_a_conclure(X4, J4[:1]))
-    yield "S3 absent (E1 à 1 sur 2, E3 non exporté) : « aucune expérience à conclure »", \
-        "aucune expérience à conclure (0 sur 2" in c0 and "verdict à produire" not in c0
-    yield "S3 absent : réglage non conforme (cran 4 au lieu de 2) = pas de verdict pour E1", \
-        "E1" not in txt(r.sec_a_conclure(X4, [dict(j, agress_cran=4) for j in J4[:2]]))
+    # S3 (15/12, point 2) : à conclure = n requis atteint dans la version (experiences_deduites.choix), jamais le registre
+    am = lambda i, j, pq: {"fixture_id": f"p{i}", "match_day": j, "opponent": f"P{i}", "agress_uniforme": True,  # noqa: E731
+                           "agress_cran": 2, "zone": "Middle", "tir_cran4_joueurs": 0, "primary_quarts": pq}
+    e3_fini = ted.reels() + [am(i, "2026-12-16", 4) for i in range(14)] + [am(100 + i, "2026-12-17", 0) for i in range(9)]
+    c = txt(r.sec_a_conclure(vrai, e3_fini, dt.date(2026, 12, 18)))
+    yield "S3 présent : E3 à 28 en v6 (A 14, B 14) : « verdict à produire : E3, n = 28 », leçon à créer", \
+        "verdict à produire : E3, n = 28, leçons aucune (leçon à créer" in c
+    c0 = txt(r.sec_a_conclure(vrai, ted.reels(), J15))
+    yield "S3 absent (base du 15/12) : « aucune expérience à conclure (0 sur 5 » ", \
+        "aucune expérience à conclure (0 sur 5" in c0 and "verdict à produire" not in c0
+    yield "S3 : E1 non concluable n'est jamais « à conclure », même avec 100 amicaux en v6 au cran 2", \
+        "E1" not in txt(r.sec_a_conclure(vrai, ted.reels() + [am(200 + i, "2026-12-16", 0) for i in range(100)], J15)).split("—")[0]
 
     # R6 : données
     d6, n = r.sec_donnees([{"non_lus": 90, "types": 126}], {"jour": "08/11", "non_lus": 93})

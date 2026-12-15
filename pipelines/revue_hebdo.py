@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import aujourdhui as auj  # noqa: E402
 import aujourdhui_sources as src  # noqa: E402
+import experiences_deduites as xd  # noqa: E402  (15/12 : compteur et décision des expériences, mêmes que le que-faire)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/basketvibe"
@@ -53,8 +54,7 @@ def requetes(jour: dt.date) -> dict:
                   "from learn.lesson l where l.game = 'basketvibe' order by l.id",
         "matchs": "select match_day, competition, opponent, my_result, my_pts, opp_pts, margin from gold.bv_match_report "
                   f"where match_day >= '{d}' and match_day < '{f}' order by match_day, competition",
-        "amical_reglage": "select fixture_id, match_day, opponent, agress_cran, primary_quarts, tir_cran4_joueurs "
-                          "from gold.bv_amical_reglage",
+        "amical_reglage": xd.REQUETE_REGLAGE,  # 15/12 : colonnes du compteur unique (agress_uniforme, zone)
         "couverture": "select count(*) filter (where lu_par_silver = 'non') as non_lus, count(*) as types "
                       "from gold.bv_couverture_pages",
         "params": "select key, value, source, verified_on from core.game_params where game = 'basketvibe'",
@@ -165,28 +165,35 @@ def sec_experiences(experiences, joues, jour):
         return t + ["donnée manquante : docs/attentes/experiences-amicales-basketvibe.yaml illisible", ""]
     if joues is None:
         return t + ["donnée manquante : gold.bv_amical_reglage illisible", ""]
-    v = auj.verifier(experiences, joues)
-    t.append(" ; ".join(f"{e['id']} {v[e['id']]['verifies']} vérifié{'s' if v[e['id']]['verifies'] > 1 else ''} "
-                        f"sur {e['amicaux_vises']}" for e in experiences["file"])
-             + f" (faits déclarés : {len(experiences['faits'])}) — source : registre fait-*.md × gold.bv_amical_reglage")
+    # 15/12 (point 2) : même compteur et même décision que le que-faire (experiences_deduites.choix), plus le registre
+    ch = xd.choix(joues, experiences, jour)
+    p = ch["propose"]
+    t.append(" ; ".join(ch["statuts"][e["id"]]["texte"] for e in experiences["file"])
+             + f" ; test proposé au prochain amical : {p[0] + ' niveau ' + p[1] if p else 'aucun'}"
+             + " — source : experiences_deduites.choix (réglage joué en base, gold.bv_amical_reglage ; n requis : étude du 15/12)")
     if jour.isoweekday() == 7:
         t.append(f"n disponible des chiffres de l'étude : {ETUDE}")
     return t + [""]
 
 
-def sec_a_conclure(experiences, joues):
-    """S3 (étape 6b) : expériences dont les amicaux vérifiés atteignent le visé ; aucun verdict n'est écrit."""
+def sec_a_conclure(experiences, joues, jour):
+    """S3 (étape 6b ; 15/12) : expériences « à conclure » de experiences_deduites.choix (n requis atteint dans la version des
+    amicaux du jour ; sans n requis, visé atteint) ; une expérience non concluable par amicaux ne l'est jamais. Aucun verdict écrit."""
     t = ["## 5. Expériences à conclure"]
     if experiences is None or joues is None:
         return t + ["donnée manquante : fichier d'expériences ou gold.bv_amical_reglage illisible", ""]
-    v = auj.verifier(experiences, joues)
-    pretes = [e for e in experiences["file"] if v[e["id"]]["verifies"] >= int(e["amicaux_vises"])]
-    source = " — source : fichier d'expériences (clé lecons) × gold.bv_amical_reglage ; verdict non écrit"
+    ch = xd.choix(joues, experiences, jour)
+    pretes = [e for e in experiences["file"] if ch["statuts"][e["id"]]["statut"] == "a_conclure"]
+    n = {e["id"]: sum(ch["etats"][e["id"]]["etat"]["par_niveau"].get(str(k), 0) for k in (e.get("niveaux") or {}))
+         for e in pretes}
+    source = (f" — source : experiences_deduites.choix ({ch['version']}, gold.bv_amical_reglage) × fichier d'expériences "
+              "(clés n_requis, lecons) ; verdict non écrit")
     if not pretes:
-        t.append(f"aucune expérience à conclure (0 sur {len(experiences['file'])} au nombre visé d'amicaux vérifiés)" + source)
+        t.append(f"aucune expérience à conclure (0 sur {len(experiences['file'])} au n requis dans la version {ch['version']})"
+                 + source)
     for i, e in enumerate(pretes):
         lecons = ", ".join(e.get("lecons") or []) or "aucune (leçon à créer, voir le fichier d'expériences)"
-        t.append(f"verdict à produire : {e['id']}, n = {v[e['id']]['verifies']}, leçons {lecons}"
+        t.append(f"verdict à produire : {e['id']}, n = {n[e['id']]}, leçons {lecons}"
                  + (source if i == len(pretes) - 1 else ""))
     return t + [""]
 
@@ -294,7 +301,7 @@ def page(donnees, jour, experiences, parametres, precedent):
     t += sec_lecons(donnees.get("lecons"), jour, precedent)
     t += sec_matchs(donnees.get("matchs"))
     t += sec_experiences(experiences, donnees.get("amical_reglage"), jour)
-    t += sec_a_conclure(experiences, donnees.get("amical_reglage"))
+    t += sec_a_conclure(experiences, donnees.get("amical_reglage"), jour)
     d, non_lus = sec_donnees(donnees.get("couverture"), precedent)
     t += d
     t += sec_parametres(parametres, donnees.get("params"))
