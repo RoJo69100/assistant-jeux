@@ -10,7 +10,8 @@
    est un geste de session (fusion_main.py). « git : » dit « poussé sur claude/passage-quotidien » ou le refus 403.
 
 Garde-fous : aucun achat, vente ni enchère (règle 2) — le script ne parle à aucun jeu, chaque agent reçoit l'interdiction ;
-toute somme au-dessus de police.SEUIL_GROS_MONTANT sans trace police du jour donne une ligne 🟥 ; la police passe par
+toute somme au-dessus de police.SEUIL_GROS_MONTANT écrite par un agent lancé par ce passage (15/12 : plus le détail), sans trace
+police du jour, donne une ligne 🟥 ; la police passe par
 `dossier.py` d'abord (colonne `avant` de la table).
 Police des gros transferts (18/11) : toute enchère ou achat proposé de maximum > SEUIL dont l'enchère finit dans les 36 h →
 `dossier.py <jeu> achat` puis `claude -p --agent police` (3 au plus par passage, au-delà une ligne de refus) ; sortie
@@ -49,17 +50,26 @@ def _fr(n: int) -> str:
 
 # ---- Garde-fous ------------------------------------------------------------------------------------------------------------
 
-def garde_fous(texte: str, police_du_jour: str) -> list:
-    """UNE ligne 🟥 (25/11, consigne de l'utilisateur : 25 lignes regroupées) quand des sommes dépassent le seuil de gros montant
-    et que l'agent police n'a laissé aucune trace aujourd'hui : nombre de sommes, plus petite et plus grande."""
+def texte_garde(res: list, base=BASE) -> tuple:
+    """(texte, sorties) lus par la garde : seulement les sorties des agents LANCÉS par ce passage. 15/12 (utilisateur, ligne jugée
+    inutile) : la garde lisait aussi le détail (table des prix et prix actuels du Marché, bloc 4) et les briefs déjà faits — 46
+    sommes dont aucune n'était une proposition. Les achats du plan ont leur propre police (decisions_achat, alerte_police)."""
+    sorties = [e["sortie"] for e in res if e.get("lance") and (Path(base) / e["sortie"]).is_file()]
+    return "\n".join((Path(base) / s).read_text(encoding="utf-8") for s in sorties), sorties
+
+
+def garde_fous(texte: str, police_du_jour: str, sources=()) -> list:
+    """UNE ligne 🟥 (25/11 : lignes regroupées) quand une sortie d'agent du passage écrit une somme au-dessus du seuil de gros
+    montant et que l'agent police n'a laissé aucune trace aujourd'hui ; 15/12 : en clair (quoi, où, action attendue)."""
     if police_du_jour.strip():
         return []
     sommes = sorted(s for s in {int(re.sub(r"\D", "", m)) for m in SOMME.findall(texte)} if s > SEUIL)
     if not sommes:
         return []
-    quoi = f"somme de {_fr(sommes[0])}" if len(sommes) == 1 else f"{len(sommes)} sommes de {_fr(sommes[0])} à {_fr(sommes[-1])}"
-    return [f"🟥 Transferts : {quoi} au-dessus de {_fr(SEUIL)} sans police du jour — aucune action avant "
-            f"`python -I pipelines/dossier.py {JEU} achat` puis l'agent police"]
+    quoi = f"la somme {_fr(sommes[0])}" if len(sommes) == 1 else f"{len(sommes)} sommes ({_fr(sommes[0])} à {_fr(sommes[-1])})"
+    ou = f" dans {', '.join(sources)}" if sources else ""
+    return [f"🟥 Transferts : un agent a écrit {quoi} au-dessus de {_fr(SEUIL)}{ou}, sans contrôle de la police aujourd'hui — "
+            f"n'enchéris pas sur ces montants avant `python -I pipelines/dossier.py {JEU} achat` puis l'agent police"]
 
 
 def consigne_agent(e: dict, jour, vendus=()) -> str:
@@ -878,8 +888,8 @@ def main() -> int:
     print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
-    sorties = "\n".join((BASE / e["sortie"]).read_text(encoding="utf-8") for e in res if (BASE / e["sortie"]).is_file())
-    gardes = alertes_fiches + garde_fous(rendu + "\n" + sorties, src.lire_police(BASE, jour))
+    texte_agents, sorties_agents = texte_garde(res)  # 15/12 : sorties des agents lancés par ce passage, jamais le détail
+    gardes = alertes_fiches + garde_fous(texte_agents, src.lire_police(BASE, jour), sorties_agents)
     gardes += [x for x in [alerte_rafraichissement(executer)] if x]  # 03/12 : durée ou coupure du rafraîchissement des vues
     f = BASE / f"que-faire-{jour.isoformat()}.md"
     gardes += [f"🟥 Composition : la fiche {x} fait jouer {n}, dont la vente est proposée au plan — retire-le de la fiche"

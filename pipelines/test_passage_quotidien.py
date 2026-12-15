@@ -48,7 +48,7 @@ def cas_garde_fous():
     sommes = " ; ".join(f"enchère max {s}" for s in ("257 500", "302 500", "480 000", "803 750", "75 000", "302 500"))
     g = pq.garde_fous(sommes, "")
     yield "garde-fou 25/11 : plusieurs sommes → UNE seule ligne 🟥 (nombre, plus petite, plus grande)", len(g) == 1 \
-        and "4 sommes de 257 500 à 803 750" in g[0] and g[0].startswith("🟥 Transferts")
+        and "4 sommes (257 500 à 803 750)" in g[0] and g[0].startswith("🟥 Transferts")
     p = pq.consigne_agent(entree(), JOUR)
     yield "garde-fou : la consigne d'agent interdit achat, vente et enchère et donne l'horizon du jour", \
         "aucun achat" in p and "aucune enchère" in p and "2026-11-17" in p and "250 000" in p and "police" in p
@@ -336,10 +336,32 @@ def cas_relance():
     yield "relance : un agent « inchange » n'est jamais listé comme non lancé en échec", pq.non_lances([res["academie-1"], res["entr-1"]]) == []
 
 
+def cas_ligne_rouge_15_12():
+    """15/12 (utilisateur, ligne jugée inutile) : « 46 sommes de 275 000 à 4 409 999 » venaient de la table des prix et des prix
+    actuels du Marché du détail (bloc 4), aucune n'était une proposition. La garde ne lit plus que les sorties des agents lancés
+    par ce passage ; sa ligne dit en clair quoi, où, et l'action attendue."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        (base / "briefs").mkdir()
+        (base / "briefs" / "vieux.md").write_text("enchère max 300 000", encoding="utf-8")
+        (base / "briefs" / "neuf.md").write_text("enchère max 480 000 sur Zed", encoding="utf-8")
+        res = [{"agent": "academie", "statut": "deja_fait", "sortie": "briefs/vieux.md"},
+               {"agent": "transferts", "statut": "a_lancer", "lance": True, "sortie": "briefs/neuf.md"},
+               {"agent": "analyste", "statut": "a_lancer", "lance": False, "sortie": "briefs/absent.md"}]
+        texte, sources = pq.texte_garde(res, base)
+        yield "15/12 : la garde ne lit pas un brief déjà fait (sortie d'un autre jour)", "300 000" not in texte
+        yield "15/12 : la garde lit la sortie d'un agent lancé par ce passage", "480 000" in texte and sources == ["briefs/neuf.md"]
+        g = pq.garde_fous(texte, "", sources)
+        yield "15/12 : la ligne nomme la somme, le fichier et l'action, en clair", len(g) == 1 and "480 000" in g[0] \
+            and "briefs/neuf.md" in g[0] and "n'enchéris pas" in g[0] and "sommes de" not in g[0]
+        yield "15/12 : aucun agent lancé → aucune ligne rouge", pq.garde_fous(*pq.texte_garde(res[:1], base)[:1], "") == []
+
+
 def cas_plan_22():
     import etat_jour as ej
     table = "| Nom | Prix attendu |\n|---|---|\n| Zed (PF) | 300 000 |"
-    yield "garde-fou : une somme > 250 000 dans une table de prix (pas seulement une ligne d'action) sans police -> ligne rouge", \
+    yield "garde-fou : une somme > 250 000 dans une sortie d'agent (table comprise) sans police -> ligne rouge", \
         any("300 000" in l for l in pq.garde_fous(table, ""))
     o = {"case_min_ventes": 3, "matchs_rotation": 4, "minutes_hors_rotation": 6, "vente_marge_profit": 0.1}
     x = {"type": "vente", "nom": "Zed", "poste": "PF", "age": 27, "note": 47.9, "prix": 5250.0, "mediane": 5250.0, "n_case": 4,
@@ -753,7 +775,7 @@ def cas_ligne_en_double_13_12():
         pq.non_lances(res[:1]) == [f"agent tactique non lancé : {raison}"]
 
 
-CAS = [cas_passage_fiable, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
