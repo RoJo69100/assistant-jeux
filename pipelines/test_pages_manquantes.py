@@ -37,9 +37,35 @@ def test_ligue_d_abord_et_filet_etat_match():
     assert pm[1][3] == "quarts, play-by-play"  # la vue donne le détail quand elle a la ligne
 
 
-def test_vue_illisible_dite_et_liste_quand_meme():
-    L = pc.lignes_pages_manquantes(donnees("illisible"), MAINT)
-    assert any("illisible" in l for l in L) and any("Naked Spartans" in l for l in L) and any("Wrzos Zmigrod" in l for l in L), L
+TECHNIQUE = ("gold.", "vue ", "illisible", "délai", "bv_", "period-box", "sql")
+
+
+def test_vue_illisible_dite_en_clair_et_liste_quand_meme():
+    """15/12 (utilisateur) : plus aucun texte d'erreur technique dans le plan ; la liste reste donnée (filet gold.bv_etat_match)."""
+    L = pc.lignes_pages_manquantes(donnees("illisible"), MAINT, conseils=[])
+    assert not [l for l in L if any(t in l.lower() for t in TECHNIQUE)], L
+    assert "peut-être incomplète" in L[0] and any("Naked Spartans" in l for l in L) and any("Wrzos Zmigrod" in l for l in L), L
+
+
+def test_une_phrase_par_page_15_12():
+    """15/12 (utilisateur, section jugée inutile) : une phrase par page — laquelle, pourquoi elle manque, à quoi elle sert,
+    obligatoire ou non. Amical du 12/12 jamais exporté, pas le dernier amical joué, aucun conseil ouvert : facultative."""
+    etat = ETAT + [["h", "amical", "2026-12-07", "GAMIADES", True, "2026-12-07T08:00:00", None, None]]
+    d = {"etat_match": (COLS, etat), "gold.bv_captures_manquantes": None}
+    L = pc.lignes_pages_manquantes(d, MAINT, conseils=[])
+    gam = next(l for l in L if "GAMIADES" in l)
+    assert gam.startswith("- amical 07/12 GAMIADES : ") and "jamais exportée" in gam and "facultative" in gam \
+        and "rien ne la lit aujourd'hui" in gam, gam
+    lig = next(l for l in L if "Naked Spartans" in l)
+    assert "jamais exportée" in lig and "obligatoire" in lig and "rapport de match" in lig, lig
+    der = next(l for l in L if "Wrzos Zmigrod" in l)  # dernier amical joué avant le 09/12 ? non : Olala Parker (09/12) est plus récent
+    assert "facultative" in der, der
+    conseil = [{"id": "C-9", "statut": "ouvert", "match": {"competition": "amical", "jour": "2026-12-07", "adversaire": "GAMIADES"}}]
+    gam = next(l for l in pc.lignes_pages_manquantes(d, MAINT, conseils=conseil) if "GAMIADES" in l)
+    assert "conseil C-9" in gam and "facultative" in gam and "gold." not in gam, gam
+    d2 = {"etat_match": (COLS, [r for r in etat if r[0] in ("a", "c")])}  # Wrzos Zmigrod seul amical joué : dernier amical
+    der = next(l for l in pc.lignes_pages_manquantes(d2, MAINT, conseils=[]) if "Wrzos Zmigrod" in l)
+    assert "obligatoire" in der and "fiche du prochain amical" in der and "fiche_amical" not in der, der
 
 
 def test_rien_ne_manque():

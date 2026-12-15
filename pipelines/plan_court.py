@@ -69,17 +69,43 @@ def pages_manquantes(donnees, maintenant) -> list:
         if page is None or (ce is not None and page < ce):
             cle = (str(r.get("opponent")), d)
             if cle not in out:
-                out[cle] = (r.get("competition_kind"), d, r.get("opponent"), "page d'après-match")
+                out[cle] = (r.get("competition_kind"), d, r.get("opponent"), PAGE_ENTIERE if page is None else PAGE_AVANT)
     rang = {g: i for i, g in enumerate(GENRES)}
     return sorted(out.values(), key=lambda x: (rang.get(x[0], 9), x[1] or dt.date.min, str(x[2])))
 
 
-def lignes_pages_manquantes(donnees, maintenant) -> list:
-    L = ["Pages de match manquantes (n'empêchent aucune fiche) :"]
-    if (donnees or {}).get("gold.bv_captures_manquantes", ()) is None:
-        L.append("- vue gold.bv_captures_manquantes illisible (délai) : liste tirée de gold.bv_etat_match seul")
+PAGE_ENTIERE, PAGE_AVANT = "page d'après-match", "page d'après-match (exportée avant le coup d'envoi)"
+
+
+def phrase_page(donnees, genre, d, adv, quoi, conseils=None) -> str:
+    """15/12 (utilisateur : « je ne comprends pas pourquoi ces pages manquent ni si je dois les exporter ») : une phrase par page —
+    laquelle, pourquoi elle manque, à quoi elle sert, obligatoire ou non. Lecteurs : ligue et coupe → rapport de match du code
+    (passage_quotidien.rapports_match, page_paris requise) puis analyste ; amical → aujourdhui.lecteurs_page_amical (porte de la
+    fiche d'amical si dernier amical joué, sinon conseil ouvert sur ce match, sinon rien). Aucun nom de vue ni d'erreur."""
+    import aujourdhui as auj
+    entiere = quoi == PAGE_ENTIERE or "box" in str(quoi)  # la vue des captures dit « box, quarts, play-by-play » d'une page absente
+    pourquoi = ("jamais exportée après le match" if entiere else
+                "exportée avant le coup d'envoi, sans le résultat" if quoi == PAGE_AVANT else f"exportée sans {quoi}")
+    debut = f"- {genre} {d:%d/%m} {adv} : page {pourquoi}"
+    if genre in ("ligue", "coupe"):
+        return f"{debut} ; elle sert au rapport de match et à l'analyse d'une défaite — obligatoire, exporte-la"
+    manque = quoi if quoi not in (PAGE_ENTIERE, PAGE_AVANT) else "quarts"  # page absente : ses quarts manquent aussi
+    besoin, lecteur = auj.lecteurs_page_amical(donnees, {"manque": manque, "day": d, "libelle": adv}, conseils)
+    if besoin == "besoin":
+        return f"{debut} ; elle sert à la fiche du prochain amical (dernier amical joué) — obligatoire, exporte-la"
+    ids = re.findall(r"C-\d+", str(lecteur or ""))
+    if ids:
+        return f"{debut} ; elle sert à juger le conseil {', '.join(ids)} — facultative"
+    return f"{debut} ; rien ne la lit aujourd'hui — facultative, aucun export à faire"
+
+
+def lignes_pages_manquantes(donnees, maintenant, conseils=None) -> list:
+    """Section du plan court : une phrase par page (phrase_page). 15/12 : vue des captures en échec → « liste peut-être
+    incomplète » en clair (la liste vient alors de gold.bv_etat_match seul), jamais le nom de la vue ni le délai."""
+    partielle = (donnees or {}).get("gold.bv_captures_manquantes", ()) is None
+    L = ["Pages de match manquantes (n'empêchent aucune fiche)" + (", liste peut-être incomplète aujourd'hui" if partielle else "") + " :"]
     pm = pages_manquantes(donnees, maintenant)
-    L += [f"- {g} {d:%d/%m} {adv} : {quoi}" for g, d, adv, quoi in pm] or ["- aucune"]
+    L += [phrase_page(donnees, g, d, adv, quoi, conseils) for g, d, adv, quoi in pm] or ["- aucune"]
     return L
 
 
