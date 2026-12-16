@@ -99,7 +99,7 @@ secteurs:
   transferts:
     - id: TRF-1
       option: acheter_bonne_affaire
-      condition: "export Marché < 24 h (gold.bv_exports_state) ; gold.bv_market_bargains.ref_reliable = true ; resale_margin_p25 > 0 ; comparables >= 5"
+      condition: "export Marché < 6 h (gold.bv_exports_state) ; gold.bv_market_bargains.ref_reliable = true ; resale_margin_p25 > 0 ; comparables >= 5"
       # 09/12 (règle « Un seul calcul du prix d'achat, lu partout ») : plafond = etat_jour.decisions_achat (revente du 03/12), plus bid_ceiling_resale
       action: "Enchère maximale <plafond de etat_jour.decisions_achat> sur <joueur>, fin de l'enchère <heure Paris>"
       raison: "prix <x> contre p25 de la tranche <y> (<n> ventes comparables), taxe 5 % déduite"
@@ -125,8 +125,8 @@ secteurs:
       statut: sourcé
     - id: TRF-4
       option: garder
-      condition: "export Marché > 24 h ou aucune affaire fiable ou montant au-dessus du solde moins les enchères ouvertes (plus de réserve depuis la décision de l'utilisateur du 2026-11-09)"
-      action: "Pas d'enchère ce soir ; ligne Export « Marché » si > 24 h"
+      condition: "export Marché > 6 h ou aucune affaire fiable ou montant au-dessus du solde moins les enchères ouvertes (plus de réserve depuis la décision de l'utilisateur du 2026-11-09)"
+      action: "Pas d'enchère ce soir ; ligne Export « Marché » si > 6 h"
       raison: "marché de <age_h> h ou marge p25 <= 0"
       prouvera_erreur: "mesure : une affaire écartée se revend avec marge >= 20 % du prix (bv_resale_stats) ; échéance : 14 jours"
       source: "skill basketvibe-aujourdhui étape 6"

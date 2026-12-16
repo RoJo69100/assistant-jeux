@@ -11,7 +11,7 @@ docs/attentes/jeux/<jeu>.yaml, chacun avec sa source (porte(jeu, etape)) ; Hocke
   joué présente en base ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
 - tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain) ;
-- transferts (police, achat, vente) : Marché et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
+- transferts (police, achat, vente) : Marché de moins de 6 h (01/12) et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
 - entrainement : page Entraînement postérieure au dernier dimanche 04:00.
 
 Fonctions pures : `donnees` = {nom de requête: (colonnes, lignes)} lu par aujourdhui.lire_tout (gold.bv_exports_state,
