@@ -7,6 +7,18 @@
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (25 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U17 (21 joueurs, tableau ci-dessous) |
 
+Fiches tactiques de nos 7 équipes :
+
+| Équipe | Matchs (depuis le 04/11) | Fiche tactique |
+|---|---|---|
+| PRO | 1 joué(s) depuis le 04/11 (1 V, 0 D) ; prochain le 08/11 02:45 contre Indiana Black Cats | vide : prochain match le 08/11 02:45, après demain |
+| FRM | 1 joué(s) depuis le 04/11 (1 V, 0 D) ; prochain le 07/11 19:45 contre Brooklyn Yellow Jackets | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | 2 joué(s) depuis le 04/11 (1 V, 1 D) ; prochain le 07/11 17:15 contre Atlanta Knights U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U17 | 1 joué(s) depuis le 04/11 (0 V, 1 D) ; prochain le 08/11 00:15 contre Litchfield Lynx U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| Islande | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+| Islande U21 | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+| Huaraz Lamas | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+
 Ordre de choix PRO
 
 | Ordre | Joueur | Compétence | Coach |

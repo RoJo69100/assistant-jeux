@@ -19,6 +19,16 @@
 
 ## 3. Matchs joués de nos 7 équipes
 
+| Équipe | Matchs (depuis le 04/11) | Fiche tactique |
+|---|---|---|
+| PRO | 1 joué(s) depuis le 04/11 (1 V, 0 D) ; prochain le 08/11 02:45 contre Indiana Black Cats | vide : prochain match le 08/11 02:45, après demain |
+| FRM | 1 joué(s) depuis le 04/11 (1 V, 0 D) ; prochain le 07/11 19:45 contre Brooklyn Yellow Jackets | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | 2 joué(s) depuis le 04/11 (1 V, 1 D) ; prochain le 07/11 17:15 contre Atlanta Knights U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U17 | 1 joué(s) depuis le 04/11 (0 V, 1 D) ; prochain le 08/11 00:15 contre Litchfield Lynx U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| Islande | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+| Islande U21 | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+| Huaraz Lamas | vide : aucun match en base cette saison (programme jamais relevé) | vide : aucun match à venir en base |
+
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
 | U21 — expérience sans notre choix | match n° 4 du 2026-11-05 contre New Mexico Ogres U21 | Défaite | non mérité, sur 4 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
