@@ -271,6 +271,18 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
                "from silver.bv_match_tactics t join silver.bv_my_team me on me.team_id = t.team_id "
                f"cross join lateral jsonb_array_elements(t.defensive_focus) x where t.fixture_id = {fx}")
     m["zone_jouee"] = zone_jouee(**z[0]) if z else None
+    # 16/12 (E3 A) : quarts en Off. focus 5 par joueur (critère cs.crit_off_focus_primary) ; erreur ou plan non lu : clé absente
+    # (critère « non testé »), jamais d'échec du rapport.
+    try:
+        t = lignes("select t.lineup_by_quarter, t.player_directives from silver.bv_match_tactics t "
+                   f"join silver.bv_my_team me on me.team_id = t.team_id where t.fixture_id = {fx}")
+        if t:
+            lq, pdv = (json.loads(v) if isinstance(v, str) else v for v in (t[0]["lineup_by_quarter"], t[0]["player_directives"]))
+            noms = {str(r["player_id"]): r["name"] for r in lignes(
+                f"select distinct on (player_id) player_id, name from silver.bv_match_player_stats where fixture_id = {fx} and is_mine")}
+            m["primary_par_joueur"] = cs.primary_par_joueur(lq, pdv, noms)
+    except Exception:  # noqa: BLE001
+        m.pop("primary_par_joueur", None)
     for a in adverses:
         r = saison.get(a["name"]) or {}
         a["pts36_saison"], a["n_saison"] = num(r.get("pts36")), num(r.get("n"))

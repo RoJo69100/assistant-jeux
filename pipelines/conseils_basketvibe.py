@@ -18,7 +18,8 @@ Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètre
   b  marge d'un quart (`quart` 1 à 4)
   c  minutes maximales (`joueur`, ou « tous » = nombre de joueurs `over_36`)
   d  part de tirs d'un joueur adverse (FGA / FGA de l'équipe, %)
-  e  conformité de la saisie : `champ` focus (joueur adverse), minutes ou defense_tier (nos joueurs ; « tous » = ceux qui ont joué)
+  e  conformité de la saisie : `champ` focus (joueur adverse), minutes ou defense_tier (nos joueurs ; « tous » = ceux qui ont joué),
+     offensive_focus (16/12, E3 A : quarts `quarts` du Primary `joueur` en offensive_focus_tier 4, crit_off_focus_primary)
   g  gain d'entraînement : |gain mesuré − `attendu`| de `joueur` sur `competence`, `semaine` (gold.bv_training_gains_exact) ≤ seuil
      (étape 1d-ii ; écrit et jugé par rapport_entrainement_basketvibe.py au cycle suivant ; `echeance` = jour du traitement)
 Cycle (identifiant, enregistrer, appliquer, clore, vise, evaluer, juger) : pipelines/conseils.py, commun aux jeux (03/12) ; ici les
@@ -154,6 +155,13 @@ def mesurer(k: dict, d: dict):
             return (0.0 if j is None else float(j["min"] or 0)), f"{k['joueur']} min saisies et jouées"
         if ch == "zone":  # rapport_match.lire_donnees : règle de gold.bv_zone_jouee (Perimeter, Middle, Rim ou mixte)
             return d["match"].get("zone_jouee"), "zone saisie (gold.bv_zone_jouee)"
+        if ch == "offensive_focus":  # 16/12 (E3 A) : rapport_match.lire_donnees, match.primary_par_joueur ; absent = tactique non lue
+            pj = (d.get("match") or {}).get("primary_par_joueur")
+            lib = f"{k['joueur']} : quarts en Off. focus 5 sur Q{', Q'.join(map(str, k['quarts']))}"
+            if pj is None:
+                return None, lib
+            nom = next((n for n in pj if n == k["joueur"] or n.endswith(" " + k["joueur"])), None)
+            return (0 if nom is None else sum(1 for q in k["quarts"] if q in pj[nom])), lib
         if ch == "defense_tier":
             js = [j for j in d["joueurs"] if float(j.get("min") or 0) > 0]
             vals = {j.get("defense_tier") for j in js}
@@ -213,6 +221,31 @@ def crit_agressivite(cran: int) -> dict:
 
 def crit_zone(zone: str) -> dict:
     return crit("e", "zone saisie", "gold.bv_zone_jouee", "=", zone, champ="zone", joueur="tous")
+
+
+def crit_off_focus_primary(joueur: str, quarts) -> dict:
+    """16/12 (E3 niveau A) : Off. focus 5 à l'écran (offensive_focus_tier = 4) de `joueur` sur chacun de ses `quarts` de la fiche ;
+    mesure = nombre de ces quarts où il est sur le terrain en Primary (même règle que gold.bv_amical_reglage.primary_quarts)."""
+    qs = sorted(int(q) for q in quarts)
+    return crit("e", "quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)", "silver.bv_match_tactics (gold.bv_amical_reglage)",
+                "=", len(qs), champ="offensive_focus", joueur=joueur, quarts=qs)
+
+
+def primary_par_joueur(lineup_by_quarter, player_directives, noms=None) -> dict:
+    """{nom: [quarts Q1-Q4 où il est sur le terrain avec offensive_focus_tier = 4]} pour chaque joueur sur le terrain en Q1-Q4 ;
+    réplique de gold.bv_amical_reglage (CTE q et p). noms {player_id: nom} ; défaut : player_id."""
+    noms = noms or {}
+    out = {}
+    for i, ids in enumerate(lineup_by_quarter or [], 1):
+        if i > 4:
+            break
+        for d in player_directives or []:
+            pid = str(d.get("player_id"))
+            if pid in [str(x) for x in ids]:
+                qs = out.setdefault(noms.get(pid, pid), [])
+                if int(d.get("offensive_focus_tier") or 0) == 4:
+                    qs.append(i)
+    return out
 
 
 def match_vise(competition: str, jour, adversaire: str, journee=None) -> dict:

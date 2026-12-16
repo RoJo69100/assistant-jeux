@@ -376,15 +376,36 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     return 0, rendre(donnees, cfg, test, reg, cinq, prim)
 
 
+def criteres_test(reg: dict, cfg: dict, prim=None) -> list:
+    """Seule fonction des critères machine du conseil d'un test d'amical (toutes expériences, 16/12) : agressivité saisie (type e),
+    zone si elle s'écarte du neutre (type e), minutes maximales (type c) ; E3 niveau A (reg['primary']) : un critère « Off. focus 5 »
+    par Primary de la fiche, sur ses quarts (type e, cs.crit_off_focus_primary). Fonction pure."""
+    crit = [cs.crit_agressivite(reg["agress"] - 1), cs.crit_minutes_max()]  # écran = cran + 1
+    if reg["zone"] != cfg["fiche"]["neutre"]["zone"]:
+        crit.insert(1, cs.crit_zone(reg["zone"]))
+    quarts = cfg["tactique"]["quarts"]
+    for nom, qs in (prim or {}).get("primary") or []:
+        crit.append(cs.crit_off_focus_primary(nom, [quarts.index(q) + 1 for q in qs]))
+    return crit
+
+
 def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
-    """Brouillon de conseil (conseils_basketvibe.enregistrer) du test d'amical : agressivité saisie (type e), zone si elle s'écarte
-    du neutre (type e), minutes maximales (type c). Aucun test : aucun conseil. Fonction pure."""
+    """Brouillon de conseil (conseils_basketvibe.enregistrer) du test d'amical, critères de criteres_test. E3 niveau A : Primary
+    recalculés comme la fiche (composer puis primaires, mêmes données) ; toute erreur de ce calcul = conseil sans critère Primary
+    (comportement d'avant le 16/12, jamais d'échec du passage). Aucun test : aucun conseil. Fonction pure."""
     if not test:
         return []
-    m, n = donnees["match"], cfg["fiche"]["neutre"]
-    crit = [cs.crit_agressivite(reg["agress"] - 1), cs.crit_minutes_max()]  # écran = cran + 1
-    if reg["zone"] != n["zone"]:
-        crit.insert(1, cs.crit_zone(reg["zone"]))
+    m = donnees["match"]
+    prim = None
+    if reg.get("primary"):
+        try:
+            prim = primaires(donnees, composer(donnees, cfg), cfg)
+        except Exception:  # noqa: BLE001 - repli : ancien conseil (agressivité, zone, 36 min)
+            prim = None
+    try:
+        crit = criteres_test(reg, cfg, prim)
+    except Exception:  # noqa: BLE001 - repli : ancien conseil
+        crit = criteres_test(reg, cfg)
     t = f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
     return [{"match": cs.match_vise("amical", m["day"], m["opponent"]),
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
