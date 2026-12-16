@@ -10,6 +10,8 @@
   generer(donnees, ...) est pure : mêmes données, même fiche.
 - Règles : docs/attentes/jeux/basketvibe.yaml, blocs `fiche_amical` (neutre, jeunes, ménagés, postes) et `tactique` (quarts,
   minutes, taille). Test : aujourdhui.test_en_cours (file d'expériences + registre fait-*), jamais choisi ici.
+- 16/12 : test E3 niveau A (Primary à chaque quart) : Primary choisis par primaires() parmi les joueurs de la composition
+  (pts/36 de la saison de ligue, ≥ 60 min, puis minutes) ; au plus deux ; tout le reste neutre (Rôle 3).
 - Porte : pas de fiche tant que la page du dernier amical joué n'est pas en base (« Étape 0 : exporte la page de l'amical … »).
 Code retour : 0 fiche écrite, 3 porte fermée (Étape 0), 1 génération impossible, 2 données illisibles.
 Tests : pipelines/test_fiche_amical_basketvibe.py (fixtures pipelines/jeu_essai/fiche_amical/, sans base).
@@ -74,7 +76,8 @@ def charger_config(chemin=CONFIG) -> dict:
     import yaml
     y = yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))
     return {"fiche": y["fiche_amical"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"],
-            "coup_envoi_ligue": y["etat_jour"]["matchs"]["ligue"]["coup_envoi_defaut"]}
+            "coup_envoi_ligue": y["etat_jour"]["matchs"]["ligue"]["coup_envoi_defaut"],
+            "off_focus_ligue": y["fiche_ligue"]["reglages"]["off_focus"]}  # 16/12 : seuil pts/36 (60 min) et valeur Primary (5)
 
 
 def coup_envoi(l: dict, defaut="20:00"):
@@ -120,14 +123,17 @@ def test_du_match(donnees: dict, fichier=None):
 
 def reglages(test, cfg_fiche: dict) -> dict:
     """Réglages à l'écran : neutres de la config, seul le réglage du test change. Test dont le réglage demande un choix de
-    joueurs (tir, focus offensif) : Impossible (jamais choisi par le générateur)."""
+    joueurs (tir) : Impossible (jamais choisi par le générateur). 16/12 : E3 A (primary_quarts_min) pris en charge, `primary`
+    vrai ; les joueurs Primary sont choisis après la composition (primaires)."""
     n = cfg_fiche["neutre"]
     r = {k: n[k] for k in ("off_focus", "role", "tir", "agress", "focus", "zone")}
     if not test:
         return r
     e, niveau = test
     joue = (e.get("joue") or {}).get(niveau) or {}
-    autres = set(joue) - {"agress_cran"}
+    if "primary_quarts_min" in joue:
+        r["primary"] = int(joue["primary_quarts_min"])
+    autres = set(joue) - {"agress_cran", "primary_quarts_min"}
     if autres:
         raise Impossible(f"test {e['id']} niveau {niveau} : réglage par joueur ({', '.join(sorted(autres))}) non pris en charge par le générateur")
     if "agress_cran" in joue:
@@ -250,6 +256,88 @@ def composer(donnees: dict, cfg: dict) -> dict:
     return {q: {s: cinq[q][s] for s in POSTES} for q in quarts + [prol]}
 
 
+# ---- Primary du test E3 niveau A (16/12, choix décidé avec l'utilisateur) ---------------------------------------------------
+
+def rendement(donnees: dict, cfg: dict) -> dict:
+    """{nom: (pts/36 ou None, minutes de ligue)} : saison de ligue du dernier match terminé (même source que la règle de ligue du
+    05/12, fiche_ligue.reglages.off_focus) ; moins de min_minutes = pts/36 inconnu. Donnée absente : (None, 0)."""
+    mini = float(cfg["off_focus_ligue"]["min_minutes"])
+    res = {}
+    for r in donnees.get("pts_ligue") or []:
+        m = float(r.get("min") or 0)
+        res[r["nom"]] = (36.0 * float(r["pts"]) / m if m >= mini and r.get("pts") is not None else None, m)
+    return res
+
+
+def classement(noms, rend: dict) -> list:
+    """Classement stable (mêmes données = même ordre) : pts/36 connu d'abord, décroissant ; égalité ou inconnu : minutes de
+    ligue décroissantes ; puis nom."""
+    def cle(n):
+        p, m = rend.get(n, (None, 0.0))
+        return (p is None, -(p or 0.0), -m, _cle_tri(n))
+    return sorted(noms, key=cle)
+
+
+def _quarts_txt(qs: list, quarts: list) -> str:
+    """« Q1-Q3 » si les quarts se suivent, sinon « Q1, Q3 »."""
+    i = [quarts.index(q) for q in qs]
+    return f"{qs[0]}-{qs[-1]}" if len(qs) > 2 and i == list(range(i[0], i[-1] + 1)) else ", ".join(qs)
+
+
+def primaires(donnees: dict, cinq: dict, cfg: dict) -> dict:
+    """{'primary': [(nom, [quarts])], 'classement': [noms], 'rend': rendement()} pour E3 niveau A. Candidats : joueurs sur le
+    terrain en Q1-Q4 de la composition générée (0 min : jamais Primary). Premier : tête du classement ; second, seulement si un quart
+    n'a aucun Primary : le candidat qui couvre le plus de quarts manquants (égalité : classement). Deux ne couvrent pas Q1-Q4 :
+    Impossible (jamais trois)."""
+    quarts = cfg["tactique"]["quarts"]
+    if "pts_ligue" not in donnees:  # données figées avant le 16/12 : rendement jamais lu, aucun Primary choisi à l'aveugle
+        raise Impossible("test E3 niveau A : pts de ligue absents des données (relance la lecture de la base)")
+    sur = {n: [q for q in quarts if n in cinq[q].values()] for q_ in quarts for n in cinq[q_].values()}
+    rend = rendement(donnees, cfg)
+    rang = classement(list(sur), rend)
+    p = [rang[0]]
+    manque = [q for q in quarts if q not in sur[rang[0]]]
+    if manque:
+        second = max(rang[1:], key=lambda n: (len(set(sur[n]) & set(manque)), -rang.index(n)))
+        p.append(second)
+        reste = [q for q in manque if q not in sur[second]]
+        if reste:
+            raise Impossible(f"test E3 niveau A : deux Primary ({', '.join(p)}) ne couvrent pas {', '.join(reste)} "
+                             "(jamais trois Primary)")
+    return {"primary": [(n, sur[n]) for n in p], "classement": rang, "rend": rend}
+
+
+def ligne_primary(prim: dict, quarts: list, normal) -> str:
+    """« Primary (Off. focus 5) : X (Q1-Q3), Y (Q4) ; les autres à 3 » : chaque Primary avec tous ses quarts sur le terrain."""
+    parts = [f"{n} ({_quarts_txt(qs, quarts)})" for n, qs in prim["primary"]]
+    return f"Primary (Off. focus 5) : {', '.join(parts)} ; les autres à {normal}"
+
+
+def annexe_primary(prim: dict, cfg: dict, quarts: list) -> list:
+    """Annexe « pourquoi ces Primary » : classement des joueurs qui jouent (pts/36, minutes de ligue), choix du premier et du second."""
+    mini = cfg["off_focus_ligue"]["min_minutes"]
+    sur = dict(prim["primary"])
+
+    def fiche(n):
+        p, m = prim["rend"].get(n, (None, 0.0))
+        pts = "inconnu" if p is None else f"{p:.1f}".replace(".", ",")
+        return f"{n} (pts/36 {pts}, {m:.0f} min de ligue)"
+    L = ["### Primary du test E3 niveau A (choix décidé avec l'utilisateur le 16/12)",
+         f"- Candidats : les joueurs sur le terrain en Q1-Q4 de cette composition (0 min : jamais Primary) ; classement : pts/36 de la "
+         f"saison de ligue (au moins {mini} min, même source que la règle de ligue du 05/12), égalité ou inconnu : le plus de minutes "
+         "de ligue, puis le nom. Même classement d'un jour à l'autre tant que l'effectif et les données ne bougent pas.",
+         f"- Classement : {' ; '.join(fiche(n) for n in prim['classement'])}.",
+         f"- Premier Primary : {prim['primary'][0][0]}, tête du classement, sur le terrain en {_quarts_txt(prim['primary'][0][1], quarts)}."]
+    if len(prim["primary"]) > 1:
+        n2, q2 = prim["primary"][1]
+        manque = [q for q in quarts if q not in sur[prim["primary"][0][0]]]
+        L.append(f"- Second Primary : {n2}, le joueur qui couvre le plus de quarts sans Primary ({', '.join(manque)}) ; "
+                 f"sur le terrain en {_quarts_txt(q2, quarts)}.")
+    L += ["- Rôle reste à 3 : le focus offensif bouge seul (trou H5, `docs/etudes/2026-12-16-ligue-v5-hypotheses.md`, "
+          "corrélation 0,88 entre focus offensif et rôle en ligue).", ""]
+    return L
+
+
 # ---- Rendu ------------------------------------------------------------------------------------------------------------------
 
 def ordre_ecran(joueurs: list) -> list:
@@ -282,9 +370,10 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
         test = test_du_match(donnees, fichier_experiences)
         reg = reglages(test, cfg["fiche"])
         cinq = composer(donnees, cfg)
+        prim = primaires(donnees, cinq, cfg) if reg.get("primary") else None  # 16/12 : E3 niveau A
     except Impossible as x:
         return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
-    return 0, rendre(donnees, cfg, test, reg, cinq)
+    return 0, rendre(donnees, cfg, test, reg, cinq, prim)
 
 
 def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
@@ -301,8 +390,10 @@ def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
 
 
-def rendre(donnees, cfg, test, reg, cinq) -> str:
+def rendre(donnees, cfg, test, reg, cinq, prim=None) -> str:
     import aujourdhui as auj
+    noms_p = [n for n, _ in prim["primary"]] if prim else []
+    off = lambda nom: cfg["off_focus_ligue"]["primary"] if nom in noms_p else reg["off_focus"]  # noqa: E731
     F, R = cfg["fiche"], cfg["tactique"]
     quarts, prol, mpq = R["quarts"], R["prolongation"], R["minutes_par_quart"]
     m, maintenant = donnees["match"], _dt(donnees["maintenant"])
@@ -332,15 +423,17 @@ def rendre(donnees, cfg, test, reg, cinq) -> str:
     for j in joueurs:
         cases = [next((s for s, x in cinq[q].items() if x == j["nom"]), "—") for q in quarts + [prol]]
         mins[j["nom"]] = sum(c != "—" for c in cases[:len(quarts)]) * mpq
-        L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {reg['off_focus']} | {reg['role']} | "
+        L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {off(j['nom'])} | {reg['role']} | "
                  f"{reg['tir']} | {reg['agress']} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
     L += ([f"| {a['nom']} | {a['poste']} | {reg['focus']} | {zone_txt} |" for a in adv] if adv
           else [f"| Tous les joueurs de {m['opponent']} | tous | {reg['focus']} | {zone_txt} |"])
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {_minutes_groupees(mins)}",
-          f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus {reg['off_focus']}, Rôle {reg['role']}, Tir {reg['tir']} pour les {n}",
-          f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
+          (f"- [ ] Agress. = {reg['agress']} pour les {n} ; Rôle {reg['role']}, Tir {reg['tir']} pour les {n}" if prim else
+           f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus {reg['off_focus']}, Rôle {reg['role']}, Tir {reg['tir']} pour les {n}")]
+    L += [f"- [ ] {ligne_primary(prim, quarts, reg['off_focus'])}"] if prim else []
+    L += [f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
           f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous",
           "## À exporter ensuite",
           f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M}), pour lire le test.",
@@ -353,7 +446,9 @@ def rendre(donnees, cfg, test, reg, cinq) -> str:
            else "Aucune expérience en cours (`aujourdhui.test_en_cours`) : tout au neutre."),
           f"Neutre de la config : Off. focus {F['neutre']['off_focus']}, Rôle {F['neutre']['role']}, Tir {F['neutre']['tir']}, "
           f"Agress. {F['neutre']['agress']}, focus {F['neutre']['focus']}, zone {F['neutre']['zone']} ; ici : Agress. {reg['agress']}, "
-          f"focus {reg['focus']}, zone {zone_txt}.", ""]
+          f"focus {reg['focus']}, zone {zone_txt}" + (f", Off. focus {off(noms_p[0])} pour {', '.join(noms_p)}" if prim else "") + ".", ""]
+    if prim:
+        L += annexe_primary(prim, cfg, quarts)
     dispo, groupe, menager, titulaires = priorites(donnees, F, cfg["coup_envoi_ligue"])
     nom = lambda g: ", ".join(j["nom"] + (f" ({j['age']})" if j.get("age") is not None else "") for j in dispo if groupe[j["nom"]] == g) or "aucun"  # noqa: E731
     ligues = [{**l, "coup_envoi": coup_envoi(l, cfg["coup_envoi_ligue"]).isoformat()} for l in donnees["ligues"]]
@@ -423,6 +518,15 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "with m as (select fixture_id from silver.bv_matches where competition = 'league' and my_side is not null and status = 'finished' "
         f"and match_day <= {lit(jour)} order by match_day desc limit 4) select s.name, sum(s.min) as minutes from silver.bv_match_player_stats s "
         "join m on m.fixture_id = s.fixture_id where s.period = 0 and s.is_mine group by s.name")
+    # 16/12 (E3 niveau A) : pts et minutes de la saison de ligue du dernier match terminé avant l'amical, même requête que la
+    # règle de ligue du 05/12 (fiche_ligue_basketvibe.lire_donnees)
+    j_ = lit(str(match["day"])[:10])
+    pts = lignes(
+        "with s as (select season_id from silver.bv_matches where competition = 'league' and status = 'finished' "
+        f"and match_day < {j_} order by match_day desc limit 1) "
+        "select p.name, sum(p.pts) as pts, sum(p.min) as mins from silver.bv_match_player_stats p join silver.bv_matches m "
+        "on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 and m.competition = 'league' and m.status = 'finished' "
+        f"and m.match_day < {j_} and m.season_id = (select season_id from s) group by p.name")
     apercu = lignes("select ordre, adversaire, poste, export_paris from gold.bv_saisie_adversaires where kind = 'amical' "
                     f"and fixture_id = {lit(match['fixture_id'])} and export_paris < {av} order by ordre")
     joues = lignes(xd.REQUETE_REGLAGE + " "  # 15/12 : colonnes du compteur corrigé (agress_uniforme, zone)
@@ -440,6 +544,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "releve": s(r["paris"])[:16] if r["paris"] else None} for r in roster],
         "height_eff": hauteurs,
         "minutes_ligue": [{"nom": nom_court(r["name"]), "minutes": float(r["minutes"] or 0)} for r in minutes],
+        "pts_ligue": [{"nom": nom_court(r["name"]), "pts": float(r["pts"] or 0), "min": float(r["mins"] or 0)} for r in pts],
         "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
         "joues": [{k: (s(v) if k == "match_day" else v) for k, v in r.items()} for r in joues],
         "faits": [{"id": f["id"], "niveau": f["niveau"], "jour": s(f["jour"]), "fichier": f.get("fichier"),

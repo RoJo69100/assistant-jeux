@@ -195,8 +195,72 @@ def cas_regle_n_max():
     t = fa.test_du_match(h, VRAI_YAML)
     yield "vrai YAML, Hannover (03/12) : test E3 niveau A, ni E1 ni E5", t is not None and (t[0]["id"], t[1]) == ("E3", "A")
     code, txt = fa.generer(h, CFG, VRAI_YAML)
-    yield "vrai YAML : E3 A non généré (« réglage par joueur (primary_quarts_min) »), code IMPOSSIBLE", \
-        code == fa.IMPOSSIBLE and "primary_quarts_min" in txt
+    yield "vrai YAML, données figées sans pts de ligue : E3 A IMPOSSIBLE (aucun Primary choisi à l'aveugle)", \
+        code == fa.IMPOSSIBLE and "pts de ligue absents" in txt
+    yield from cas_e3()
+
+
+# 16/12 : pts et minutes de la saison de ligue (fictifs). Gimenez a le meilleur pts/36 mais 0 min (titulaire ménagé) ; Bernard
+# 40 pts en 60 min = 24,0 ; Lefebvre 80 en 156 = 18,5 ; Boyer 30 en 60 = 18,0 ; Fournier 50 en 144 = 12,5 ; Legrand et Bourdon
+# sous 60 min = inconnu.
+PTS = {"Gimenez": (100, 156), "Bernard": (40, 60), "Lefebvre": (80, 156), "Boyer": (30, 60), "Fournier": (50, 144),
+       "Legrand": (30, 48), "Bourdon": (20, 48), "Richard": (60, 144), "Bonnet": (40, 144)}
+
+
+def avec_pts(d, pts=PTS):
+    d = copy.deepcopy(d)
+    d["pts_ligue"] = [{"nom": n, "pts": p, "min": m} for n, (p, m) in pts.items()]
+    return d
+
+
+def cas_e3():
+    """16/12 (point 1) : E3 niveau A généré. Candidats = joueurs qui jouent ; premier = meilleur pts/36 (≥ 60 min de ligue),
+    égalité ou inconnu : plus de minutes ; second seulement pour un quart sans Primary ; jamais trois ; tout le reste neutre."""
+    h = avec_pts(charger("hannover-01-12-2202"))
+    code, txt = fa.generer(h, CFG, VRAI_YAML)
+    yield "E3 A avec pts de ligue : fiche générée, ligne 3 « test E3 niveau A »", code == 0 and vf.test_declare(txt) == ("E3", "A")
+    yield "E3 A : « Primary (Off. focus 5) : Bernard (Q1-Q3), Lefebvre (Q4) ; les autres à 3 » dans « vérifie »", \
+        "- [ ] Primary (Off. focus 5) : Bernard (Q1-Q3), Lefebvre (Q4) ; les autres à 3" in txt
+    e1, e2, e3 = ecrans(txt)
+    off = {l["Joueur"]: l["Off. focus"] for l in e2}
+    yield "E3 A : Off. focus 5 pour Bernard et Lefebvre seulement, 3 pour les 9 autres", \
+        {n for n, v in off.items() if v == "5"} == {"Bernard", "Lefebvre"} and all(v in ("3", "5") for v in off.values())
+    yield "E3 A : Rôle 3, Tir 3, Agress. 3 pour tous ; focus 3 et Perimeter pour tous les adversaires", \
+        all((l["Rôle"], l["Tir"], l["Agress."]) == ("3", "3", "3") for l in e2) \
+        and all((l["Focus défensif (1-5)"], l["Zone"]) == ("3", "Perimeter (1)") for l in e3)
+    yield "E3 A : Gimenez (meilleur pts/36, titulaire ménagé à 0 min) jamais Primary", off["Gimenez"] == "3" \
+        and next(l for l in e2 if l["Joueur"] == "Gimenez")["Min"] == "0"
+    neutre = fa.generer(h, CFG)[1]  # même données, test E1 A (YAML sans n requis)
+    yield "E3 A : composition (écran 1) identique à celle du test neutre (ménagés inchangés)", ecrans(txt)[0] == ecrans(neutre)[0]
+    yield "E3 A : forme de fiche conforme (que_faire_blocs.controle_forme_fiche)", qfb.controle_forme_fiche(txt) == []
+    yield "E3 A : annexe « Premier Primary : Bernard » et « Second Primary : Lefebvre »", \
+        "Premier Primary : Bernard" in txt and "Second Primary : Lefebvre" in txt and "Rôle reste à 3" in txt
+    melange = dict(h, joueurs=list(reversed(h["joueurs"])), pts_ligue=list(reversed(h["pts_ligue"])))
+    yield "E3 A : classement stable (effectif et pts mélangés : même fiche)", fa.generer(melange, CFG, VRAI_YAML) == (code, txt)
+    # Q4 : Boyer, Leclerc, Bourdon, Lefebvre, Fournier couvrent chacun 1 quart manquant : départage par le classement
+    eg = avec_pts(charger("hannover-01-12-2202"), {**PTS, "Boyer": (80, 156), "Lefebvre": (80, 156)})
+    yield "égalité de pts/36 et de minutes (Boyer, Lefebvre) : le nom départage (Boyer)", \
+        "Primary (Off. focus 5) : Bernard (Q1-Q3), Boyer (Q1, Q2, Q4)" in fa.generer(eg, CFG, VRAI_YAML)[1]
+    eg2 = avec_pts(charger("hannover-01-12-2202"), {**PTS, "Boyer": (60, 108), "Lefebvre": (100, 180)})
+    yield "égalité de pts/36 (20,0) : le plus de minutes de ligue (Lefebvre 180 contre Boyer 108)", \
+        "Primary (Off. focus 5) : Bernard (Q1-Q3), Lefebvre (Q4)" in fa.generer(eg2, CFG, VRAI_YAML)[1]
+    inc = avec_pts(charger("hannover-01-12-2202"), {n: (10, m) for n, m in [("Fournier", 50), ("Legrand", 40), ("Bernard", 30)]})
+    yield "pts/36 inconnu pour tous (moins de 60 min) : le plus de minutes (Fournier 50) premier", \
+        "Primary (Off. focus 5) : Fournier (Q4)" in fa.generer(inc, CFG, VRAI_YAML)[1]
+    # deux Primary ne couvrent pas Q1-Q4 : IMPOSSIBLE, jamais trois
+    c5 = lambda *n: dict(zip(fa.POSTES, n))  # noqa: E731
+    cinq = {"Q1": c5("A", "B", "C", "D", "E"), "Q2": c5("F", "G", "H", "I", "J"), "Q3": c5("F", "B", "C", "D", "E"),
+            "Q4": c5("K", "G", "H", "I", "J")}
+    d = {"pts_ligue": [{"nom": "A", "pts": 100, "min": 100}]}
+    try:
+        fa.primaires(d, cinq, CFG)
+        ok = False
+    except fa.Impossible as x:
+        ok = "ne couvrent pas" in str(x) and "jamais trois" in str(x)
+    yield "A (Q1 seul) puis le meilleur second (2 quarts) laissent un quart : IMPOSSIBLE avec la raison", ok
+    p = fa.primaires(d, {**cinq, "Q2": c5("A", "G", "H", "I", "J"), "Q4": c5("A", "G", "H", "I", "J")}, CFG)
+    yield "A sur Q1, Q2, Q4 : second Primary = le meilleur couvreur de Q3 au classement (B, nom)", \
+        [n for n, _ in p["primary"]] == ["A", "B"]
 
 
 def cas_porte():
