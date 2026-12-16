@@ -52,11 +52,23 @@ def depasse(age_h, seuil: dict) -> bool:
     return age_h > seuil["max_h"] if seuil.get("au_dela") else age_h >= seuil["max_h"]
 
 
+def seuil_export(jeu: str, ecran: str) -> dict:
+    """16/12 : seuil d'un écran lu dans fraicheur.exports_utiles du yaml (source unique Hockey Nation) ; {} s'il n'y est pas."""
+    return next((u for u in config(jeu).get("exports_utiles") or [] if u["ecran"] == ecran), {})
+
+
+def ecrans_portes(jeu: str) -> set:
+    """Écrans cités par une porte du jeu (Hockey Nation : Roster, Lineups PRO)."""
+    return {s["ecran"] for p in config(jeu)["portes"].values() for s in p.get("exports") or []}
+
+
 def perimes(jeu: str, etape: str, etat: list, lisible: bool = True) -> list:
     """[(export, âge, pourquoi)] des exports de la porte trop vieux ou absents ; etat = lignes de la vue des exports du jeu
-    {ecran, age_h, dernier_paris} (préfixe d'écran) ; lisible False = vue en échec (délai), jamais « absent »."""
+    {ecran, age_h, dernier_paris} (préfixe d'écran) ; lisible False = vue en échec (délai), jamais « absent ».
+    Seuil : celui de l'entrée de la porte, sinon celui de exports_utiles (16/12, source unique Hockey Nation)."""
     out = []
     for s in porte(jeu, etape)["exports"]:
+        s = {**seuil_export(jeu, s["ecran"]), **s}
         e = next((v for v in etat if str(v.get("ecran", "")).startswith(s["ecran"])), None)
         if e is None:
             out.append((s["ecran"], "absent de la base" if lisible else "inconnu : état des exports illisible (délai), relance le script",
@@ -67,18 +79,23 @@ def perimes(jeu: str, etape: str, etat: list, lisible: bool = True) -> list:
 
 
 def exports_utiles(jeu: str, etat: list, a_dit) -> tuple:
-    """([(priorité, action)], [écran]) : exports utiles du jeu que la vue dit « à refaire » (ou au-delà de max_h), sauf ceux
-    que le registre dit déjà faits (a_dit(mot) -> bool, registre commun aujourdhui.deja)."""
+    """([(priorité, action)], [écran]) : exports utiles du jeu au-delà de leur max_h (16/12 : le yaml seul décide, plus la colonne
+    statut de la vue ; sans max_h, statut « à refaire »). Écran d'une porte : 🟥 URGENT et jamais exempté par le registre (la base
+    fait foi, comme l'Étape 0 du temps 2) ; autre écran : 🟧 IMPORTANT, sauf s'il est déjà dit fait (a_dit(mot), aujourdhui.deja)."""
     actions, a_faire = [], []
     par = {e["ecran"]: e for e in etat}
+    portes = ecrans_portes(jeu)
     for u in config(jeu).get("exports_utiles") or []:
         e = next((v for k, v in par.items() if k.startswith(u["ecran"])), None)
-        if e is None or a_dit(u["mot"]):
+        if e is None or (u["ecran"] not in portes and a_dit(u["mot"])):
             continue
-        if "à refaire" in str(e.get("statut", "")) or ("max_h" in u and depasse(float(e.get("age_h") or 0), u)):
-            actions.append(("🟧 IMPORTANT", f"Exporte {u['ecran']} (relevé du {e['dernier_paris'][:16].replace('T', ' ')}, {e['age_h']} h)"))
+        if depasse(float(e.get("age_h") or 0), u) if "max_h" in u else "à refaire" in str(e.get("statut", "")):
+            prio = "🟥 URGENT" if u["ecran"] in portes else "🟧 IMPORTANT"
+            actions.append((prio, f"Exporte {u['ecran']} (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')}, {e['age_h']} h)"))
             a_faire.append(u["ecran"])
-    return actions, a_faire
+    ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1}
+    rang = sorted(range(len(actions)), key=lambda i: ordre[actions[i][0]])
+    return [actions[i] for i in rang], [a_faire[i] for i in rang]
 
 
 def etape0_porte(jeu: str, etape: str, manquants: list) -> list:

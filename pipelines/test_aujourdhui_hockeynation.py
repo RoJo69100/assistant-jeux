@@ -63,16 +63,36 @@ def lignes_table(texte, debut):
     return out
 
 
+def vieillir(ecran, age, statut="🟧 à refaire"):
+    """Export `ecran` (préfixe) à `age` heures dans la ligne « export » de divers."""
+    def f(l):
+        for r in l:
+            if r["k"] == "export":
+                e = json.loads(r["v"])
+                if e["ecran"].startswith(ecran):
+                    e["age_h"], e["statut"] = age, statut
+                    r["v"] = json.dumps(e, ensure_ascii=False)
+    return f
+
+
+def charger_frais():
+    """16/12 : relevé où tous les exports du plan sont sous leur seuil (le Classement du 06/11 a 70 h, seuil 48 h du yaml)."""
+    return modifier(charger(), "divers", vieillir("Classement", 5, "🟩 à jour"))
+
+
 def h1():
-    base = charger()
+    base = charger_frais()
     a, faire = hn.bloc_exports(base, FAIT, JOUR, hn.lignes(base, "jeux"))
     yield "H1 : tout est à jour, aucun export demandé", a == [] and faire == []
-    d = modifier(charger(), "divers", lambda l: [x.update(v=x["v"].replace("🟩 à jour", "🟧 à refaire")) for x in l if x["k"] == "export" and "Roster" in x["v"]])
+    d = modifier(charger_frais(), "divers", vieillir("Roster", 30))
     a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "H1 : Roster à refaire et absent du registre = demandé", faire == ["Roster"] and "Exporte Roster" in a[0][1]
     a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
-    yield "H1 : Roster à refaire mais cité refait dans le registre = jamais redemandé", faire == []
-    d = modifier(charger(), "jeux", lambda l: [x for x in l if x["equipe"] == "PRO" and x["my_result"]][-1].update(detail=False))
+    yield "H1 : Roster cité refait dans le registre mais vieux en base = redemandé (porte : la base fait foi, 16/12)", faire == ["Roster"]
+    d = modifier(charger_frais(), "divers", vieillir("Scouting staff", 30))
+    a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
+    yield "H1 : Scouting staff à refaire mais cité refait dans le registre = jamais redemandé", faire == []
+    d = modifier(charger_frais(), "jeux", lambda l: [x for x in l if x["equipe"] == "PRO" and x["my_result"]][-1].update(detail=False))
     a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "H1 : page du dernier match PRO absente = demandée", any(f.startswith("page du match PRO") for f in faire)
     a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
@@ -195,7 +215,7 @@ def h5():
 
 
 def h6():
-    d = charger()
+    d = charger_frais()
     p = plan(d)
     texte = p["temps1"] + "\n" + p["temps2"]
     yield "H6 : le rendu passe forme.py", forme.fautes_de(texte, "hockeynation") == []
@@ -325,10 +345,57 @@ def numeros_frm():
         any(r[0].startswith("FRM") and r[1] == troisieme for r in tab)
 
 
+def exports_temps2(t2):
+    """{écran: priorité} des exports du temps 2 : lignes de l'Étape 0 et dernière ligne « Exports à faire aujourd'hui »."""
+    out = {}
+    for l in t2.splitlines():
+        m = re.match(r"\| (🟥 URGENT|🟧 IMPORTANT|🟩 SUIVI) \| Export \| exporte (.+?) — ", l)
+        if m:
+            out[m.group(2)] = m.group(1)
+    fin = t2.splitlines()[-1].removeprefix("Exports à faire aujourd'hui : ")
+    for e in ([] if fin == "aucun" else fin.split(" ; ")):
+        out.setdefault(e, None)
+    return out
+
+
+def exports_temps1(t1):
+    """{écran: priorité} du bloc 1 du temps 1 (« Exporte <écran> (relevé … »)."""
+    bloc = t1.split("## 1. Exports", 1)[1].split("## 2.", 1)[0]
+    return {r[2].removeprefix("Exporte ").split(" (")[0]: r[0] for r in lignes_table(bloc, "Priorité")}
+
+
+def source_unique():
+    """Défaut 4 du 16/12 : le temps 1 oubliait Matchs, Lineups PRO, Training et Classement, le temps 2 mettait Roster et Lineups
+    en URGENT. Une seule source des seuils : fraicheur.exports_utiles de hockeynation.yaml (temps 1, temps 2, contrat_core)."""
+    cfg = hn.fraicheur.config("hockeynation")
+    utiles = {u["ecran"]: u for u in cfg["exports_utiles"]}
+    yield "source unique : chaque export utile a son seuil max_h dans le yaml", all("max_h" in u for u in utiles.values())
+    yield "source unique : seuil de Matchs (programme) = 1 jour (24 h)", utiles.get("Matchs (programme)", {}).get("max_h") == 24
+    yield "source unique : la porte tactique PRO n'a aucun seuil en double (lu dans exports_utiles)", \
+        all("max_h" not in s and s["ecran"] in utiles for p in cfg["portes"].values() for s in p["exports"])
+    d = charger_frais()
+    for ecran, age in (("Matchs (programme)", 30), ("Lineups PRO", 30), ("Training (journal)", 30), ("Classement", 50)):
+        d = modifier(d, "divers", vieillir(ecran, age))
+    _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
+    yield "temps 1 : Matchs, Lineups PRO, Training et Classement au-delà du seuil sont demandés", \
+        {"Matchs (programme)", "Lineups PRO", "Training (journal)", "Classement"} <= set(faire)
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
+    p = plan(d, fait=[])
+    t1, t2 = exports_temps1(p["temps1"]), exports_temps2(p["temps2"])
+    yield "cohérence : les deux temps listent les mêmes exports", set(t1) == set(t2) and {"Roster", "Lineups PRO"} <= set(t1)
+    yield "cohérence : Roster et Lineups PRO en 🟥 URGENT dans les deux temps", \
+        all(t1[e] == "🟥 URGENT" and t2[e] == "🟥 URGENT" for e in ("Roster", "Lineups PRO"))
+    import contrat_core as cc
+    yield "contrat_core lit le yaml : fixture 1 j, standing 2 j, training_plan 1 j, player_daily 1 j", \
+        [cc.fraicheur_jours("hockeynation", e, 8) for e in ("fixture", "standing", "training_plan", "player_daily")] == [1, 2, 1, 1]
+    yield "contrat_core : entité sans seuil dans le yaml ou autre jeu = seuil par défaut", \
+        cc.fraicheur_jours("hockeynation", "staff", 8) == 8 and cc.fraicheur_jours("basketvibe", "standing", 8) == 8
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

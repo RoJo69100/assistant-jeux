@@ -2,7 +2,10 @@
 
 ## 1. Exports
 
-Aucun export en retard parmi Roster, pages de match et Scouting.
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-11-06 16:24, 30 h) |
+| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-11-03 23:51, 70 h) |
 
 ## 2. Scouts
 
@@ -37,4 +40,4 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : aucun match (n = 0 sur 0 équipes-matchs ; D — (IC95 —) ; V —)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : Roster ; Classement

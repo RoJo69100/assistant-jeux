@@ -185,7 +185,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
     manque = [eq for eq in ("PRO", "FRM") if eq not in training]
     vieux = [eq for eq, t in training.items() if change and vers_dt(t["dernier"]) < change and eq in ("PRO", "FRM")]
-    if (manque or vieux) and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
+    if (manque or vieux) and "Training (journal)" not in a_faire and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
     return actions, a_faire
@@ -396,7 +396,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     base = divers(donnees, "base")   # brique base (migration 078)
     t1 += ([base[0]["ligne"], ""] if base else [])
     t1 += ["## 1. Exports", ""]
-    t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export en retard parmi Roster, pages de match et Scouting.", ""]
+    t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export au-delà de son seuil.", ""]
     t1 += ["## 2. Scouts", ""] + table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) + [""]
     nouvelles = bloc_news(donnees)   # 03/12 : News du club (scoutés retirés des cibles ci-dessus)
     if nouvelles:

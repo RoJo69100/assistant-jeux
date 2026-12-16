@@ -116,4 +116,4 @@ Ordre de choix U17
 | 20 | Varjus | CHK | Dyck |
 | 21 | Adams | PAS | Dyck |
 
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : Classement
