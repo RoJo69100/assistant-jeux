@@ -14,6 +14,9 @@ from aujourdhui_sources import FICHIER_EXPERIENCES  # noqa: E402
 from experiences_deduites import plan  # noqa: E402
 
 CONF = yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8"))
+# 16/12 : registre figé au 15/12 avant 15:42 (lignes [expérience=…] de outputs/basketvibe/fait-*.md : E1 3). Le registre réel
+# bouge à chaque passage (Cordoba 01/12 ajouté le 15/12 15:42 : E1 4) et ne fait plus échouer ce test.
+REGISTRE = Path(__file__).resolve().parent / "jeu_essai" / "experiences_deduites" / "registre-2026-12-15"
 
 
 def am(fid, jour, agress=2, zone="Perimeter", tir=0, primary=0, uniforme=True, opp="Adv"):
@@ -90,7 +93,7 @@ def cas_compteur():
     import aujourdhui as auj
     from aujourdhui_sources import lire_experiences
     from experiences_deduites import compter, effectifs, etat, texte_etat
-    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", dt.date(2026, 12, 15))
+    ex = lire_experiences(REGISTRE, dt.date(2026, 12, 15))
     avant = {k: v["verifies"] for k, v in auj.verifier(ex, reels()).items()}
     yield "avant (registre × réglage, aujourdhui.verifier) : E1 3, les autres 0", avant == {"E1": 3, "E5": 0, "E2": 0, "E3": 0, "E4": 0}
     lignes = compter(reels(), CONF)
@@ -120,7 +123,7 @@ def cas_coherence():
     from aujourdhui_sources import lire_experiences
     from experiences_deduites import etats
     jour = dt.date(2026, 12, 15)
-    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    ex = lire_experiences(REGISTRE, jour)
     yield "lire_experiences porte le neutre du YAML", ex.get("neutre") == CONF["neutre"]
     st = etats(reels(), CONF, jour)
     yield "etats : même résultat depuis le YAML et depuis lire_experiences", st == etats(reels(), ex, jour)
@@ -145,7 +148,7 @@ def _plan_amical(jour, adversaire, jour_match, amicaux):
     """Rejeu de aujourdhui.plan (sans base, sans fichier écrit) : lignes d'action de l'amical `adversaire` de `jour_match`."""
     import aujourdhui as auj
     from aujourdhui_sources import lire_experiences
-    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    ex = lire_experiences(REGISTRE, jour)
     cols = ["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"]
     d = jour_match.isoformat()
     donnees = {"calendrier": (cols, [(d, "amical", adversaire, f"{d}T08:00:00", f"{d}T07:45:00")]),
@@ -162,7 +165,7 @@ def cas_choix():
     from aujourdhui_sources import lire_experiences
     from experiences_deduites import choix
     jour = dt.date(2026, 12, 15)
-    ex = lire_experiences(Path(__file__).resolve().parent.parent / "outputs/basketvibe", jour)
+    ex = lire_experiences(REGISTRE, jour)
     nm = CONF.get("N_MAX_A_JOUER") or {}
     yield "YAML : N_MAX_A_JOUER = 60, avec raison et date", nm.get("valeur") == 60 and bool(nm.get("raison")) \
         and str(nm.get("date")) == "2026-12-15"
