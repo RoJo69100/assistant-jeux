@@ -574,6 +574,26 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     }
 
 
+def jour_conseil(donnees: dict, aujourdhui: dt.date = None) -> str:
+    """16/12 : date d'un conseil de fiche (amical, ligue, coupe) = jour de génération, celui de donnees['maintenant'] (heure de
+    Paris ou --maintenant), jamais après `aujourdhui` ; <jour> du générateur peut être le jour du match (etat_jour.commande_fiche).
+    Maintenant illisible : repli sur donnees['jour'] (comportement d'avant le 16/12)."""
+    try:
+        g = dt.date.fromisoformat(str(donnees["maintenant"])[:10])
+        return (min(g, aujourdhui) if aujourdhui else g).isoformat()
+    except Exception:  # noqa: BLE001
+        return str(donnees["jour"])[:10]
+
+
+def aujourdhui_paris():
+    """Jour de Paris (pipelines/heure_paris.py) ; None si illisible (jour_conseil ne plafonne pas)."""
+    try:
+        from heure_paris import paris
+        return paris().date()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def chemin_sortie(jour: dt.date, cle: str, base=BASE) -> Path:
     return Path(base) / "briefs" / f"{jour.isoformat()}-tactique-amical-{cle}.md"
 
@@ -610,7 +630,7 @@ def main(argv) -> int:
     if not opt("--donnees"):  # conseils exécutables (étape 1d-i bis) ; données figées : aucun conseil écrit
         cfg = charger_config()
         test = test_du_match(donnees)
-        ids = cs.enregistrer(conseils_fiche(donnees, cfg, test, reglages(test, cfg["fiche"])), jour.isoformat(), "fiche_amical")
+        ids = cs.enregistrer(conseils_fiche(donnees, cfg, test, reglages(test, cfg["fiche"])), jour_conseil(donnees, aujourdhui_paris()), "fiche_amical")
         print("conseils : " + (", ".join(ids) or "aucun test en cours"))
     print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
     return 0

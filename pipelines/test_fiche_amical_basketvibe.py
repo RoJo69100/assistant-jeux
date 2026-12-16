@@ -396,6 +396,21 @@ def cas_e3_conseil():
     yield "critères Primary acceptés par refus_conseil (types valides)", cs.refus_conseil(br[0]["reglage"], crit) == []
 
 
+def cas_date_conseil():
+    """16/12 (défaut 2) : un conseil de fiche (amical, ligue, coupe) est daté du jour de génération (heure de Paris), pas du
+    <jour> passé au générateur (jour du match quand la commande vient de etat_jour.commande_fiche) ; jamais une date future."""
+    d = {"jour": "2026-12-17", "maintenant": "2026-12-16T12:37"}
+    auj = dt.date(2026, 12, 16)
+    yield "généré le 16/12 pour le match du 17/12 : conseil daté 2026-12-16", fa.jour_conseil(d, auj) == "2026-12-16"
+    yield "--maintenant dans le futur : jamais au-delà d'aujourd'hui", fa.jour_conseil({**d, "maintenant": "2026-12-18T09:00"}, auj) == "2026-12-16"
+    yield "--maintenant dans le passé (rejeu) : jour de --maintenant", fa.jour_conseil({**d, "maintenant": "2026-12-10T09:00"}, auj) == "2026-12-10"
+    yield "maintenant illisible : repli sur <jour> (ancien comportement)", fa.jour_conseil({"jour": "2026-12-17", "maintenant": "x"}, auj) == "2026-12-17"
+    yield "aucun aujourd'hui : jour de maintenant", fa.jour_conseil(d) == "2026-12-16"
+    src = (Path(fa.__file__).read_text(encoding="utf-8"), (Path(fa.__file__).parent / "fiche_ligue_basketvibe.py").read_text(encoding="utf-8"))
+    yield "amical et ligue/coupe : enregistrer reçoit jour_conseil", all("jour_conseil(donnees" in s.split("cs.enregistrer(")[1].split("\n")[0]
+                                                                      for s in src)
+
+
 def cas_porte():
     c = charger("cordoba-29-11-2100")
     yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
@@ -416,7 +431,7 @@ def cas_cle():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok
