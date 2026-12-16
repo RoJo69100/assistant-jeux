@@ -706,7 +706,7 @@ def main(argv) -> int:
     if not opt("--donnees"):  # conseils exécutables (étape 1d-i bis) ; données figées : aucun conseil écrit
         cfg = charger_config()
         cinq, _, jeunes = plan(donnees, cfg)
-        ids = cs.enregistrer(conseils_fiche(donnees, cfg, cinq, jeunes), donnees["jour"], "fiche_ligue")
+        ids = cs.enregistrer(conseils_fiche(donnees, cfg, cinq, jeunes), fa.jour_conseil(donnees, fa.aujourdhui_paris()), "fiche_ligue")
         print("conseils : " + (", ".join(ids) or "aucun réglage hors neutre"))
     print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
     return 0

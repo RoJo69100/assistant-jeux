@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import conseils_basketvibe as cs  # noqa: E402
 import fiche_amical_basketvibe as fa  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
 import valider_fiche_basketvibe as vf  # noqa: E402
@@ -353,6 +354,63 @@ def cas_e3_compteur():
         and not any(i == "E3" for i, _ in xd.compter([r3], conf)[0]["comptes"])
 
 
+def joue_selon(texte):
+    """Données de jugement (rapport_match_basketvibe.lire_donnees) d'un amical saisi à l'identique de la fiche."""
+    t = tactique_jouee(texte)
+    e2 = ecrans(texte)[1]
+    return {"match": {"zone_jouee": "Perimeter", "primary_par_joueur": cs.primary_par_joueur(t["lineup_by_quarter"], t["player_directives"])},
+            "joueurs": [{"name": l["Joueur"], "min": float(l["Min"]), "defense_tier": int(l["Agress."]) - 1, "over_36": 0} for l in e2],
+            "adverses": []}
+
+
+def cas_e3_conseil():
+    """16/12 (défaut 1) : le conseil de l'amical E3 A porte un critère « Off. focus 5 des Primary » par Primary de la fiche
+    (type e, offensive_focus_tier = 4 sur ses quarts, même source que gold.bv_amical_reglage), en plus de l'agressivité et des 36 min."""
+    h = avec_pts(charger("hannover-01-12-2202"))
+    _, txt = fa.generer(h, CFG, VRAI_YAML)
+    test = fa.test_du_match(h, VRAI_YAML)
+    reg = fa.reglages(test, CFG["fiche"])
+    br = fa.conseils_fiche(h, CFG, test, reg)
+    crit = br[0]["critere"] if br else []
+    prim = [k for k in crit if k.get("champ") == "offensive_focus"]
+    yield "conseil E3 A : agressivité + 36 min + un critère par Primary (Bernard, Lefebvre)", len(crit) == 4 \
+        and [k["mesure"] for k in crit if k.get("champ") != "offensive_focus"] == [cs.crit_agressivite(2)["mesure"], cs.crit_minutes_max()["mesure"]] \
+        and sorted(k["joueur"] for k in prim) == ["Bernard", "Lefebvre"]
+    yield "critère Primary : type e, quarts de la fiche (Bernard Q1-Q3, Lefebvre Q4), seuil = nombre de quarts", \
+        {k["joueur"]: (k["type"], k["quarts"], k["seuil"], k["comparaison"]) for k in prim} \
+        == {"Bernard": ("e", [1, 2, 3], 3, "="), "Lefebvre": ("e", [4], 1, "=")}
+    c = {"id": "C-x", "critere": crit}
+    yield "match joué avec les Primary conformes : conforme", cs.juger(c, joue_selon(txt))[0] == "conforme"
+    sans = _case(_case(txt, "Bernard", "Off. focus", 3), "Lefebvre", "Off. focus", 3)
+    yield "match joué sans aucun quart Primary : non conforme", cs.juger(c, joue_selon(sans))[0] == "non conforme"
+    yield "Lefebvre seul à 3 (Q4 sans Primary) : non conforme", cs.juger(c, joue_selon(_case(txt, "Lefebvre", "Off. focus", 3)))[0] == "non conforme"
+    yield "tactique non lue (primary_par_joueur absent) : non testé, jamais conforme", \
+        cs.juger(c, {**joue_selon(txt), "match": {"zone_jouee": "Perimeter"}})[0] == "non testé"
+    neutre_br = fa.conseils_fiche(h, CFG, fa.test_du_match(h), fa.reglages(fa.test_du_match(h), CFG["fiche"]))
+    yield "test sans Primary (E1 A) : aucun critère Off. focus", not any(k.get("champ") == "offensive_focus" for k in neutre_br[0]["critere"])
+    sans_pts = charger("hannover-01-12-2202")  # E3 A sans pts de ligue : Primary non choisis → ancien conseil, aucune exception
+    t2 = fa.test_du_match(sans_pts, VRAI_YAML)
+    b2 = fa.conseils_fiche(sans_pts, CFG, t2, fa.reglages(t2, CFG["fiche"]))
+    yield "Primary impossibles à choisir : conseil sans critère Off. focus (ancien comportement), sans exception", \
+        len(b2) == 1 and len(b2[0]["critere"]) == 2
+    yield "critères Primary acceptés par refus_conseil (types valides)", cs.refus_conseil(br[0]["reglage"], crit) == []
+
+
+def cas_date_conseil():
+    """16/12 (défaut 2) : un conseil de fiche (amical, ligue, coupe) est daté du jour de génération (heure de Paris), pas du
+    <jour> passé au générateur (jour du match quand la commande vient de etat_jour.commande_fiche) ; jamais une date future."""
+    d = {"jour": "2026-12-17", "maintenant": "2026-12-16T12:37"}
+    auj = dt.date(2026, 12, 16)
+    yield "généré le 16/12 pour le match du 17/12 : conseil daté 2026-12-16", fa.jour_conseil(d, auj) == "2026-12-16"
+    yield "--maintenant dans le futur : jamais au-delà d'aujourd'hui", fa.jour_conseil({**d, "maintenant": "2026-12-18T09:00"}, auj) == "2026-12-16"
+    yield "--maintenant dans le passé (rejeu) : jour de --maintenant", fa.jour_conseil({**d, "maintenant": "2026-12-10T09:00"}, auj) == "2026-12-10"
+    yield "maintenant illisible : repli sur <jour> (ancien comportement)", fa.jour_conseil({"jour": "2026-12-17", "maintenant": "x"}, auj) == "2026-12-17"
+    yield "aucun aujourd'hui : jour de maintenant", fa.jour_conseil(d) == "2026-12-16"
+    src = (Path(fa.__file__).read_text(encoding="utf-8"), (Path(fa.__file__).parent / "fiche_ligue_basketvibe.py").read_text(encoding="utf-8"))
+    yield "amical et ligue/coupe : enregistrer reçoit jour_conseil", all("jour_conseil(donnees" in s.split("cs.enregistrer(")[1].split("\n")[0]
+                                                                      for s in src)
+
+
 def cas_porte():
     c = charger("cordoba-29-11-2100")
     yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
@@ -373,7 +431,7 @@ def cas_cle():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok

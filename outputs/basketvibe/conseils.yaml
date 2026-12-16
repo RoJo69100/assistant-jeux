@@ -3408,7 +3408,7 @@ conseils:
     fenetre: match
     joueur: tous
   statut: non testé
-  verdict: '2026-12-17'
+  verdict: '2026-12-16'
   detail:
   - remplacé par C-204 (fiche régénérée)
   source: fiche_amical
@@ -3725,7 +3725,7 @@ conseils:
   source: rapport_entrainement_basketvibe.py
   echeance: '2026-12-20'
 - id: C-204
-  date: '2026-12-17'
+  date: '2026-12-16'
   match:
     competition: amical
     jour: '2026-12-17'
