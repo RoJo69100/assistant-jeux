@@ -9,6 +9,7 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("sqlmod", Path(__file__).resolve().parent / "sql.py")
 sqlmod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sqlmod)
+VIA_HTTPS = sqlmod.via_https  # 16/12 : la vraie fonction, avant les remplacements des cas de bascule
 
 CAS = [
     ("select simple", "select 1", True),
@@ -88,10 +89,82 @@ def reponses_https():
             yield f"erreur lisible ({nom})", str(e) == attendu
 
 
+def relances_https():
+    """16/12 (défaut 3) : via_https relance au plus 2 fois par requête (2 s puis 5 s) une erreur transitoire (délai, coupure,
+    HTTP 5xx, 429), jamais une erreur SQL (HTTP 400) ; 8 relances par processus, puis l'échec d'avant ; une ligne stderr par relance."""
+    import io
+    import json as js
+    import urllib.error
+    import contextlib
+
+    class Rep(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def http(code, msg):
+        return urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(js.dumps({"message": msg}).encode()))
+
+    def transport(suite):
+        appels = []
+
+        def ouvrir(req, timeout=None):
+            appels.append(timeout)
+            x = suite.pop(0)
+            if isinstance(x, BaseException):
+                raise x
+            return Rep(js.dumps(x).encode())
+        return ouvrir, appels
+
+    sqlmod.lire_env = lambda n: {"SUPABASE_URL": "https://exemple", "SUPABASE_SECRET_KEY": "k"}.get(n)
+    attentes = []
+    dormir = attentes.append
+
+    def lancer(suite, budget=8):
+        sqlmod.RELANCES_RESTANTES[0] = budget
+        ouvrir, appels = transport(list(suite))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            try:
+                res = VIA_HTTPS("select 1 as ok", ouvrir=ouvrir, dormir=dormir)
+            except SystemExit as e:
+                res = ("exit", str(e))
+            except Exception as e:  # noqa: BLE001
+                res = ("exc", type(e).__name__)
+        return res, appels, err.getvalue().strip().splitlines()
+
+    del attentes[:]
+    res, appels, log = lancer([TimeoutError("timed out"), http(503, "indisponible"), [{"ok": 1}]])
+    yield "deux coupures (délai, 503) puis succès : réponse rendue", res == (["ok"], [(1,)])
+    yield "deux coupures : 3 essais, attentes 2 s puis 5 s, 2 lignes stderr", len(appels) == 3 and attentes == [2, 5] and len(log) == 2
+    yield "délai par essai : DELAI_ESSAI_S", set(appels) == {sqlmod.DELAI_ESSAI_S}
+    del attentes[:]
+    res, appels, log = lancer([http(400, "syntax error at or near \"selec\"")])
+    yield "erreur SQL (HTTP 400) : aucune relance, message d'avant", len(appels) == 1 and attentes == [] and log == [] \
+        and res == ("exit", "erreur SQL (https 400) : syntax error at or near \"selec\"")
+    del attentes[:]
+    res, appels, log = lancer([http(500, "canceling statement due to statement timeout")] * 3)
+    yield "trois 500 : 2 relances puis l'échec d'avant", len(appels) == 3 \
+        and res == ("exit", "erreur SQL (https 500) : canceling statement due to statement timeout")
+    del attentes[:]
+    res, appels, log = lancer([http(429, "trop"), [{"ok": 1}]])
+    yield "429 relancé", res == (["ok"], [(1,)]) and len(appels) == 2
+    del attentes[:]
+    res, appels, log = lancer([ConnectionResetError("reset"), [{"ok": 1}]], budget=0)
+    yield "budget épuisé : aucune relance, échec d'avant (exception levée)", res == ("exc", "ConnectionResetError") and len(appels) == 1 and log == []
+    del attentes[:]
+    res, appels, log = lancer([TimeoutError("t"), TimeoutError("t"), [{"ok": 1}]], budget=1)
+    yield "budget de 1 : une seule relance puis échec", res == ("exc", "TimeoutError") and len(appels) == 2 \
+        and sqlmod.RELANCES_RESTANTES[0] == 0
+    yield "budget par défaut : 8 relances par processus", sqlmod.BUDGET_RELANCES == 8 and sqlmod.ATTENTES_RELANCE == (2, 5)
+
+
 if __name__ == "__main__":
     echecs = 0
     sqlmod.MARQUE_PG = Path(__import__("tempfile").mkdtemp()) / "claude-sql-pg-refuse"  # jamais le vrai témoin
-    extra = list(bascule_https()) + list(temoin_partage()) + list(reponses_https())
+    extra = list(bascule_https()) + list(temoin_partage()) + list(reponses_https()) + list(relances_https())
     for nom, ok in extra:
         echecs += not ok
         print(("OK " if ok else "ECHEC "), nom)

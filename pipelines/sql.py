@@ -88,22 +88,76 @@ def lignes_de(corps):
     sys.exit(f"réponse inattendue de sql_ro : {type(brut).__name__} : {str(brut)[:200]}")
 
 
-def via_https(sql: str):
+# Relances HTTPS (16/12) : au plus 2 relances par requête (attentes 2 s puis 5 s) sur erreur transitoire (délai dépassé, connexion
+# coupée, HTTP 5xx, 429), jamais sur une erreur de requête (HTTP 400 et autres 4xx) ; 8 relances par processus, puis l'échec d'avant.
+# Délai par essai 22 s (30 s avant) : public.sql_ro coupe à 20 s (statement_timeout de la fonction), au-delà c'est une connexion
+# pendue. Pire cas par requête : 3 × 22 + 2 + 5 = 73 s ; par processus, au plus 8 × 22 + 4 × (2 + 5) = 204 s de plus qu'aucune relance.
+DELAI_ESSAI_S = 22
+ATTENTES_RELANCE = (2, 5)
+BUDGET_RELANCES = 8
+RELANCES_RESTANTES = [BUDGET_RELANCES]
+
+
+def _transitoire(x) -> str | None:
+    """Raison courte si l'erreur mérite une relance, None sinon (erreur de requête, réponse illisible…)."""
+    if isinstance(x, urllib.error.HTTPError):
+        return f"HTTP {x.code}" if x.code == 429 or x.code >= 500 else None
+    if isinstance(x, (TimeoutError, socket.timeout, ConnectionError)):
+        return type(x).__name__
+    if isinstance(x, urllib.error.URLError):
+        return f"URLError {str(x.reason)[:60]}"
+    import http.client
+    if isinstance(x, (http.client.RemoteDisconnected, http.client.IncompleteRead)):
+        return type(x).__name__
+    return None
+
+
+def _relancer(x, essai: int, dormir) -> bool:
+    """Vrai (après la ligne stderr et l'attente) si l'erreur x de l'essai `essai` (0, 1, 2) est relancée. Toute erreur ici : faux
+    (échec d'avant)."""
+    try:
+        raison = _transitoire(x)
+        if raison is None or essai >= len(ATTENTES_RELANCE) or RELANCES_RESTANTES[0] <= 0:
+            return False
+        RELANCES_RESTANTES[0] -= 1
+        s = ATTENTES_RELANCE[essai]
+        print(f"sql.py : relance {essai + 1}/{len(ATTENTES_RELANCE)} dans {s} s ({raison}) ; "
+              f"reste {RELANCES_RESTANTES[0]} relance(s) pour ce processus", file=sys.stderr)
+        dormir(s)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def via_https(sql: str, ouvrir=None, dormir=None):
     base, cle = lire_env("SUPABASE_URL"), lire_env("SUPABASE_SECRET_KEY")
     if not base or not cle:
         sys.exit("port 5432 fermé et SUPABASE_URL / SUPABASE_SECRET_KEY absents : pas de transport possible")
+    ouvrir, dormir = ouvrir or urllib.request.urlopen, dormir or time.sleep
     url = base.rstrip("/") + "/rest/v1/rpc/sql_ro?" + urllib.parse.urlencode({"q": sql})
     req = urllib.request.Request(url, headers={"apikey": cle, "Authorization": f"Bearer {cle}"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            lignes = lignes_de(json.load(r))
-    except urllib.error.HTTPError as e:
-        corps = e.read().decode("utf-8", "replace")
+    essai = 0
+    while True:
         try:
-            corps = json.loads(corps).get("message", corps)
-        except ValueError:
-            pass
-        sys.exit(f"erreur SQL (https {e.code}) : {corps}")
+            with ouvrir(req, timeout=DELAI_ESSAI_S) as r:
+                brut = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            if _relancer(e, essai, dormir):
+                essai += 1
+                continue
+            corps = e.read().decode("utf-8", "replace")
+            try:
+                corps = json.loads(corps).get("message", corps)
+            except ValueError:
+                pass
+            sys.exit(f"erreur SQL (https {e.code}) : {corps}")
+        except Exception as x:  # noqa: BLE001 - délai, coupure : relance ou échec d'avant (exception levée)
+            if _relancer(x, essai, dormir):
+                essai += 1
+                continue
+            raise
+    lignes = lignes_de(brut)
     cols = list(lignes[0].keys()) if lignes else []
     return cols, [tuple(json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v
                         for v in l.values()) for l in lignes]
