@@ -1,0 +1,302 @@
+# Socle de règles BasketVibe — étape 1 (16/12/2026) : une entrée par règle, la valeur est celle que le CODE applique aujourd'hui.
+# Valeur et « lu_par » : python -I pipelines/regles_extraire.py (lecture seule ; les numéros de ligne sont ceux du 16/12, le test
+# ne compare que la valeur et les fichiers). Source : utilisateur (règle écrite par lui), doc (manuel, skill, fichier de config
+# sans décision de l'utilisateur), code (valeur décidée par Claude ou posée dans le code).
+# Un document qui écrit autre chose est noté dans `divergences` (fichier actif, toléré par le test tant qu'il est listé) ou dans
+# `divergences_hors_controle` (fichier hors du périmètre du test) ; rien n'est tranché ici.
+# `copies` : motifs (regex, groupe v) qui repèrent une copie de la valeur dans un fichier ACTIF ; `attendu` = valeur écrite
+# attendue ; `normaliser` : negation (« aucun » si le groupe v est pris, « oui » sinon) ou ecart (minutes entre les groupes ce et v).
+# Contrôle : python -I pipelines/test_regles_copies.py (échoue si une copie active diverge et n'est pas listée, ou si une valeur
+# d'ici n'est plus celle du code).
+regles:
+  - id: marche_fraicheur_h
+    famille: fraîcheur du Marché
+    valeur: 6
+    unite: h
+    depuis: 2026-12-01
+    remplace: "Marché de moins de 24 h (porte transferts du 30/11)"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 01/12 (Marché périmé après 6 h) et 02/12 (plus de 6 h : aucune ligne d'achat, de vente ni d'enchère)"
+    lu_par: [pipelines/fraicheur.py:124, docs/attentes/jeux/basketvibe.yaml:559, pipelines/aujourdhui.py:302, pipelines/etat_jour.py:563, docs/attentes/jeux/basketvibe.yaml:235]
+    copies:
+      - { motif: '[Mm]arch[ée][^|\n]{0,60}?(?:<|>|plus de|moins de|après)\s*(?P<v>\d+)\s*h\b', attendu: "6" }
+      - { motif: 'page: transfers,\s+quand: si plus de (?P<v>\d+) h', attendu: "6" }
+    divergences:
+      - { fichier: docs/attentes/attentes.md, ligne: 53, extrait: "marché du jour (plus de 24 h", note: "tableau des attentes, texte commun à tous les jeux (Team Soccer 24 h, Six Zero League 12 h)" }
+      - { fichier: .claude/agents/transferts.md, ligne: 50, extrait: "le marché en base a plus de 24 h", note: "agent multi-jeux, seuil BasketVibe non distingué" }
+      - { fichier: docs/attentes/tests/basketvibe.yaml, ligne: 128, extrait: "marché de plus de 24 h", note: "critère de test du plan" }
+      - { fichier: docs/attentes/tests/basketvibe.yaml, ligne: 206, extrait: "si plus de 24 h", note: "exports du vendredi (scénario de test)" }
+
+  - id: fatigue_seuil_ligue
+    famille: seuil de fatigue (ligue et coupe)
+    valeur: 22
+    unite: fatigue estimée au coup d'envoi (relevé − (0,5 + 10 %) par nuit)
+    depuis: 2026-11-25
+    remplace: "N31 « fatigue > 20 : 0 min »"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 25/11"
+    lu_par: [pipelines/etat_jour.py:512, docs/attentes/jeux/basketvibe.yaml:223, pipelines/fiche_ligue_basketvibe.py:109, pipelines/valider_fiche_basketvibe.py:116, docs/attentes/jeux/basketvibe.yaml:303]
+    copies:
+      - { motif: '[Ff]atigue[^|\n\d]{0,50}?(?:au-dessus de|au-delà de|>|dépasse)\s*(?P<v>\d+)\b(?! ?(?:min|%))', attendu: "22" }
+      - { motif: 'fatigue_signal:\s*(?P<v>\d+)', attendu: "22" }
+      - { motif: 'seuil_remplacer:\s*(?P<v>\d+)', attendu: "22" }
+    divergences: []
+
+  - id: fatigue_controle_amical
+    famille: absence de contrôle de fatigue en amical
+    valeur: aucun contrôle
+    depuis: 2026-11-24
+    remplace: "contrôle de fatigue identique à la ligue"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 24/11 (coût ≈ 1/10 en amical, M§1.2)"
+    lu_par: [pipelines/etat_jour.py:513, docs/attentes/jeux/basketvibe.yaml:229, pipelines/valider_fiche_basketvibe.py:103, docs/attentes/jeux/basketvibe.yaml:300, docs/attentes/jeux/basketvibe.yaml:384]
+    copies:
+      - { motif: '(?P<v>(?:[Aa]ucun|[Pp]as de|[Ss]ans|[Jj]amais de)\s+)?contrôle de (?:la )?fatigue[^|\n]{0,30}?(?:en |d.)amica', attendu: "aucun", normaliser: negation }
+      - { motif: '[Aa]mica[^|\n]{0,40}?(?P<v>(?:[Aa]ucun|[Pp]as de|[Ss]ans|[Jj]amais de)\s+)?contrôle de (?:la )?fatigue', attendu: "aucun", normaliser: negation }
+      - { motif: '^\s*fatigue: (?P<v>aucun_controle|controle)\b', attendu: "aucun_controle" }
+    divergences: []
+
+  # ---- Plafond d'enchère : trois règles appliquées par le code, une par motif d'achat. EN ATTENTE DE DÉCISION DE RÉMY : la règle
+  # « plafond jamais au-dessus de la médiane » du 02/12, écrite sans motif (regles-utilisateur.md:60, cartes basketvibe/achat.md:28),
+  # contredit le p75 des jeunes (04/12) et la revente nette / 1,25 (03/12). Rien n'est tranché ici.
+  - id: plafond_enchere_jeune
+    famille: plafond d'enchère (jeune)
+    valeur: "p75 des ventes comparables (repli : médiane de référence), au plus 25 % de la capacité"
+    depuis: 2026-12-04
+    remplace: "médiane de la tranche (règle du 02/12) pour les jeunes"
+    source: utilisateur
+    origine: "basketvibe.yaml offres.jeune (commentaire « 04/12 (utilisateur) ») ; docs/regles-utilisateur.md, 04/12"
+    lu_par: [pipelines/etat_jour.py:954, pipelines/etat_jour.py:957, docs/attentes/jeux/basketvibe.yaml:135]
+    en_attente_decision: true
+    copies:
+      - { motif: 'plafond d.enchère d.un jeune[^|\n]{0,140}?= (?P<v>p\d\d|médiane)', attendu: "p75" }
+      - { motif: 'plafond: (?P<v>p\d\d)_ventes_comparables', attendu: "p75" }
+    divergences: []
+    divergences_hors_controle:
+      - { fichier: docs/regles-utilisateur.md, ligne: 60, extrait: "jamais au-dessus de la médiane de la tranche", note: "tableau d'historique (02/12), sans motif d'achat" }
+      - { fichier: docs/decisions/cartes/basketvibe/achat.md, ligne: 28, extrait: "Enchère max ≤ médiane de la référence", note: "carte de décision, hors fichiers actifs du test" }
+
+  - id: plafond_enchere_revente
+    famille: plafond d'enchère (revente)
+    valeur: "(p25 × (1 − 0,05) − 2 semaines de salaire) / 1,25"
+    depuis: 2026-12-03
+    remplace: "plafond_revente du 25/11 : (médiane × 0,95 − salaire × revente_semaines) / revente_marge, gardé dans le code comme repli sans clé offres.revente"
+    source: code
+    origine: "règle de revente rétablie par l'utilisateur le 03/12, seuils (p25, 2 semaines, 1,25, marge 100 000) fixés par Claude (basketvibe.yaml offres.revente)"
+    lu_par: [pipelines/etat_jour.py:835, pipelines/etat_jour.py:836, docs/attentes/jeux/basketvibe.yaml:146]
+    en_attente_decision: true
+    copies:
+      - { motif: 'revente[^|\n]{0,80}?\(?(?P<v>médiane|p\d\d) × 0,95', attendu: "p25" }
+      - { motif: 'enchère max = revente nette / (?P<v>\d+,\d+)', attendu: "1,25" }
+    divergences:
+      - { fichier: .claude/agents/transferts.md, ligne: 41, extrait: "(médiane × 0,95 − salaire × `revente_semaines`) / `revente_marge`", note: "formule du 25/11 (plafond_revente), remplacée le 03/12" }
+    divergences_hors_controle:
+      - { fichier: docs/regles-utilisateur.md, ligne: 60, extrait: "jamais au-dessus de la médiane de la tranche", note: "tableau d'historique (02/12), sans motif d'achat" }
+      - { fichier: docs/decisions/cartes/basketvibe/achat.md, ligne: 28, extrait: "Enchère max ≤ médiane de la référence", note: "carte de décision, hors fichiers actifs du test" }
+
+  - id: plafond_enchere_amelioration
+    famille: plafond d'enchère (amélioration du cinq)
+    valeur: "médiane de la case (poste, tranche d'âge, palier de note)"
+    depuis: 2026-12-02
+    remplace: "plafond borné par la capacité (avant le 02/12)"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 02/12 (ligne 60) ; etat_jour.enchere_max"
+    lu_par: [pipelines/etat_jour.py:722, pipelines/etat_jour.py:1140]
+    en_attente_decision: true
+    copies:
+      - { motif: '(?:[Pp]lafond d.enchère|[Ee]nchère max(?:imale)?)[^|\n]{0,20}?(?:jamais au-dessus de la|≤|=)\s*(?P<v>médiane|p\d\d)', attendu: "médiane" }
+    divergences: []
+
+  - id: police_seuil_gros_montant
+    famille: seuil gros montant et police
+    valeur: 250000
+    unite: monnaie du jeu
+    depuis: 2026-11-07
+    remplace: "aucun seuil (tout transfert contrôlé)"
+    source: code
+    origine: "pipelines/police.py SEUIL_GROS_MONTANT (test_police.py : « seuil BasketVibe (2026-11-07) ») ; CLAUDE.md, agents"
+    lu_par: [pipelines/police.py:56, pipelines/etat_jour.py:1368, pipelines/plan_court.py:259]
+    copies:
+      - { motif: 'SEUIL_GROS_MONTANT[^|\n]{0,30}?(?P<v>\d{3}[  _]?000)\b', attendu: "250000" }
+      - { motif: '(?:[Pp]olice|gros montant)[^|\n]{0,60}?(?:au-dessus de|>|dépasse)\s*(?P<v>\d{3}[  ]000)', attendu: "250000" }
+    divergences: []
+
+  - id: police_max_par_passage
+    famille: seuil gros montant et police
+    valeur: 3
+    unite: polices par passage
+    depuis: 2026-11-19
+    remplace: "aucune police automatique"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 19/11 (police automatique, plafond de 3 polices par passage)"
+    lu_par: [pipelines/passage_quotidien.py:269]
+    copies:
+      - { motif: '(?:plafond de |au plus )(?P<v>\d+) polices?\b', attendu: "3" }
+      - { motif: '(?P<v>\d+) polices? par passage', attendu: "3" }
+    divergences: []
+
+  - id: passage_heures
+    famille: heures du passage
+    valeur: ["10:40"]
+    unite: heure de Paris, passages actifs
+    depuis: 2026-12-15
+    remplace: "passages de 08:40 et 18:30 (sql/core/034), second passage de 16:30 (22/11) : inactifs faute de preuve"
+    source: doc
+    origine: "docs/attentes/passages.yaml (tâche planifiée 40 9 * * * UTC) ; copies SQL core.rafraichir_bloque (sql/core/042, 043), contrôlées par test_sql_rafraichir.py"
+    lu_par: [pipelines/passage_quotidien.py:773, docs/attentes/passages.yaml:36]
+    exclure: [docs/attentes/passages.yaml]
+    copies:
+      - { motif: '[Pp]assage (?:quotidien )?(?:BasketVibe )?(?:de |à )(?P<v>\d{1,2}[:h]\d{2})', attendu: "10:40" }
+    divergences: []
+
+  - id: passage_creneau_bloque
+    famille: créneau bloqué
+    valeur: ["10:25-11:15"]
+    unite: heure de Paris (heure − 15 min à heure + 35 min)
+    depuis: 2026-12-15
+    remplace: "créneaux autour de 08:40 et 18:30 (sql/core/034)"
+    source: doc
+    origine: "docs/attentes/passages.yaml avant_min / apres_min (point D2, 15/12)"
+    lu_par: [pipelines/passage_quotidien.py:775, docs/attentes/passages.yaml:9, docs/attentes/passages.yaml:10]
+    exclure: [docs/attentes/passages.yaml]
+    copies:
+      - { motif: 'créneau(?: bloqué)?[^|\n]{0,20}?(?P<v>\d{1,2}:\d{2}-\d{1,2}:\d{2})', attendu: "10:25-11:15" }
+    divergences: []
+
+  - id: amical_verrou_min
+    famille: verrou des amicaux
+    valeur: 15
+    unite: minutes avant le coup d'envoi (défaut quand core.fixture n'a pas verrou_at)
+    depuis: null
+    remplace: null
+    source: doc
+    origine: "règle du jeu [M§1.3], skill basketvibe-saison 01-rythme ; core.fixture.extras.verrou_at (sql/adapters/basketvibe.sql)"
+    lu_par: [pipelines/fiche_amical_basketvibe.py:422, sql/adapters/basketvibe.sql:102]
+    copies:
+      - { motif: '[Aa]mical[^|\n]{0,12}?(?P<ce>\d{2}:\d{2})[^|\n\d]{0,40}?verrou\w*\W{1,4}(?P<v>\d{2}:\d{2})', attendu: "15", normaliser: ecart }
+      - { motif: '(?P<v>\d{2}:\d{2}) / (?P<ce>\d{2}:\d{2})[^\n]{0,40}?Verrouillage / coup d.envoi amical', attendu: "15", normaliser: ecart }
+      - { motif: '[Vv]errouill\w*[^|\n]{0,20}?(?P<v>\d+) min(?:utes)? avant', attendu: "15" }
+    divergences: []
+
+  - id: fiche_perimee_conditions
+    famille: conditions de fiche périmée
+    valeur:
+      - avant le verrou seulement
+      - (a) effectif de la fiche plus ancien que la dernière capture en base
+      - (b) un match joué après la génération de la fiche
+      - "(c) ligue et coupe : aperçu adverse en base plus récent que celui de la fiche"
+      - "(d) amical : test écrit différent du test à jouer aujourd'hui"
+    depuis: 2026-12-16
+    remplace: "aucune (une fiche n'était jamais périmée)"
+    source: code
+    origine: "pipelines/fiche_perimee.py (16/12, point 1) ; lu par etat_jour.fiche_perimee et passage_quotidien.a_saisir"
+    lu_par: [pipelines/fiche_perimee.py:73, pipelines/fiche_perimee.py:80, pipelines/fiche_perimee.py:84, pipelines/fiche_perimee.py:88, pipelines/fiche_perimee.py:90]
+    copies: []        # aucune copie chiffrée dans les fichiers actifs le 16/12
+    divergences: []
+
+  - id: e3_n_max_a_jouer
+    famille: expérience E3 A (amicaux)
+    valeur: 60
+    unite: amicaux (n requis restant au-delà duquel une expérience n'est pas proposée)
+    depuis: 2026-12-15
+    remplace: "aucun filtre"
+    source: code
+    origine: "décidé par Claude, délégué par l'utilisateur (docs/regles-utilisateur.md, 15/12) ; experiences-amicales-basketvibe.yaml"
+    lu_par: [pipelines/experiences_deduites.py:236, docs/attentes/experiences-amicales-basketvibe.yaml:29]
+    copies:
+      - { motif: 'N_MAX_A_JOUER\s*[=:]\s*(?P<v>\d+)', attendu: "60" }
+    divergences: []
+
+  - id: e3a_primary_quarts_min
+    famille: expérience E3 A (amicaux)
+    valeur: 4
+    unite: quarts avec un Primary
+    depuis: null
+    remplace: null
+    source: doc
+    origine: "experiences-amicales-basketvibe.yaml E3 joue.A"
+    lu_par: [pipelines/experiences_deduites.py:57, pipelines/fiche_amical_basketvibe.py:135, docs/attentes/experiences-amicales-basketvibe.yaml:97]
+    copies:
+      - { motif: 'primary_quarts_min:\s*(?P<v>\d+)', attendu: "4" }
+    divergences: []
+
+  - id: e3a_primary_max
+    famille: expérience E3 A (amicaux)
+    valeur: 2
+    unite: joueurs Primary au plus (jamais trois)
+    depuis: 2026-12-16
+    remplace: null
+    source: utilisateur
+    origine: "fiche_amical_basketvibe.primaires (16/12, « choix décidé avec l'utilisateur »)"
+    lu_par: [pipelines/fiche_amical_basketvibe.py:298, pipelines/fiche_amical_basketvibe.py:306]
+    copies: []
+    divergences: []
+
+  - id: e3a_primary_ecran
+    famille: expérience E3 A (amicaux)
+    valeur: 5
+    unite: Off. focus à l'écran
+    depuis: 2026-12-05
+    remplace: null
+    source: utilisateur
+    origine: "basketvibe.yaml fiche_ligue.reglages.off_focus.primary (utilisateur 05/12), repris pour E3 A le 16/12"
+    lu_par: [pipelines/fiche_amical_basketvibe.py:80, docs/attentes/jeux/basketvibe.yaml:421]
+    copies:
+      - { motif: 'Primary \((?:Off\. focus )?(?P<v>\d)\b', attendu: "5" }
+    divergences: []
+
+  - id: e3a_primary_min_minutes
+    famille: expérience E3 A (amicaux)
+    valeur: 60
+    unite: minutes de ligue dans la saison (en dessous, pts/36 inconnu)
+    depuis: 2026-12-05
+    remplace: null
+    source: code
+    origine: "seuil fixé par Claude le 05/12 (basketvibe.yaml fiche_ligue.reglages.off_focus.min_minutes)"
+    lu_par: [pipelines/fiche_amical_basketvibe.py:264, docs/attentes/jeux/basketvibe.yaml:424]
+    copies:
+      - { motif: 'pts/36[^|\n]{0,40}?(?:≥|au moins) (?P<v>\d+) min', attendu: "60" }
+    divergences: []
+
+  - id: taxe_vente
+    famille: taxe de vente
+    valeur: 0.05
+    unite: part du prix retenue au vendeur
+    depuis: null
+    remplace: null
+    source: doc
+    origine: "règle du jeu, skill basketvibe-transferts 01-vendre"
+    lu_par: [pipelines/etat_jour.py:835, docs/attentes/jeux/basketvibe.yaml:154]
+    copies:
+      - { motif: '[Tt]axe(?: de vente)?(?: de)?\s*:?\s*"?(?P<v>\d+(?:,\d+)?)\s*%', attendu: "5" }
+      - { motif: 'taxe_vente:\s*(?P<v>[\d.]+)', attendu: "0.05" }
+    divergences: []
+
+  - id: test_jeune_cout
+    famille: coût d'un test de jeune
+    valeur: 25000
+    unite: monnaie du jeu, perdue
+    depuis: null
+    remplace: null
+    source: doc
+    origine: "règle du jeu, skill basketvibe-academie"
+    lu_par: [pipelines/etat_jour.py:667, docs/attentes/jeux/basketvibe.yaml:257]
+    copies:
+      - { motif: '[Tt]est\w*(?: de potentiel| le potentiel)?\s*»?\s*(?:à|de|coûte|\()?\s*\(?(?P<v>\d{2}[  ]000)(?!\d)', attendu: "25000" }
+      - { motif: 'cout_test:\s*(?P<v>\d+)', attendu: "25000" }
+    divergences: []
+
+  - id: test_gain_multiple
+    famille: multiple de gain d'un test
+    valeur: 5
+    unite: (plafond − prix) ≥ multiple × coût du test
+    depuis: 2026-12-10
+    remplace: "« tester » par défaut"
+    source: utilisateur
+    origine: "docs/regles-utilisateur.md, 10/12 (règle) ; multiple 5 supposé par Claude (mesure du 10/12 pas assez solide)"
+    lu_par: [pipelines/etat_jour.py:919, docs/attentes/jeux/basketvibe.yaml:127]
+    copies:
+      - { motif: 'test_gain_multiple:\s*(?P<v>\d+)', attendu: "5" }
+      - { motif: '(?P<v>\d+) × (?:le )?(?:coût du test|cout_test)', attendu: "5" }
+      - { motif: '[Mm]ultiple (?P<v>\d+)\b', attendu: "5" }
+    divergences: []
