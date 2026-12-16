@@ -306,6 +306,53 @@ def cas_e3_validateur():
         regles(txt.replace("| Chester | PG | 3 | Perimeter (1) |", "| Chester | PG | 4 | Perimeter (1) |")) == ["focus_test"]
 
 
+def tactique_jouee(texte):
+    """Ligne de silver.bv_match_tactics telle que le jeu l'enregistre si la fiche est saisie à l'identique (crans = écran − 1,
+    docs/fiches/basketvibe/match.md:19) ; identifiant de joueur = nom."""
+    e1, e2, e3 = ecrans(texte)
+    zones = CFG["fiche"]["zones_ecran"]
+    return {"lineup_by_quarter": [[l[s] for s in fa.POSTES] for l in e1],
+            "player_directives": [{"player_id": l["Joueur"], "offensive_focus_tier": int(l["Off. focus"]) - 1,
+                                   "defense_tier": int(l["Agress."]) - 1, "shot_tier": int(l["Tir"]) - 1} for l in e2],
+            "defensive_focus": [{"area_step": zones[vf._zone(l["Zone"])]} for l in e3]}
+
+
+def reglage_073(t, fixture_id, match_day, opponent):
+    """Réplique ligne à ligne de sql/gold/073_bv_amical_reglage.sql pour une ligne de tactique (q, j, p, z puis select)."""
+    q = [(i, d) for i, ids in enumerate(t["lineup_by_quarter"], 1) for d in t["player_directives"] if i <= 4 and d["player_id"] in ids]
+    ag = [d["defense_tier"] for _, d in q]
+    primary_quarts = len({i for i, d in q if d["offensive_focus_tier"] == 4})
+    tir = len({d["player_id"] for _, d in q if d["shot_tier"] == 4})
+    steps = {f["area_step"] for f in t["defensive_focus"]}
+    zone = ["Perimeter", "Perimeter", "Middle", "Middle", "Rim"][min(steps) - 1] if len(steps) == 1 else "mixte"
+    return {"fixture_id": fixture_id, "match_day": match_day, "opponent": opponent, "agress_uniforme": min(ag) == max(ag),
+            "agress_cran": min(ag) if min(ag) == max(ag) else None, "zone": zone, "tir_cran4_joueurs": tir,
+            "primary_quarts": primary_quarts}
+
+
+def cas_e3_compteur():
+    """16/12 (point 3) : un amical joué selon la fiche E3 A sort de gold.bv_amical_reglage avec primary_quarts = 4 et
+    experiences_deduites.etats le compte E3 niveau A, sans aucune ligne de registre fait-*.md (registre vide)."""
+    import experiences_deduites as xd
+    h = avec_pts(charger("hannover-01-12-2202"))
+    _, txt = fa.generer(h, CFG, VRAI_YAML)
+    conf = yaml.safe_load(VRAI_YAML.read_text(encoding="utf-8"))
+    jour = h["match"]["day"][:10]
+    r = reglage_073(tactique_jouee(txt), "e3a", jour, h["match"]["opponent"])
+    yield "fiche E3 A jouée : primary_quarts 4, agressivité uniforme cran 2, zone Perimeter, aucun Tir 5", \
+        (r["primary_quarts"], r["agress_uniforme"], r["agress_cran"], r["zone"], r["tir_cran4_joueurs"]) == (4, True, 2, "Perimeter", 0)
+    st = xd.etats([r], conf, dt.date.fromisoformat(jour))
+    yield f"etats : E3 compté niveau A ({st['E3']['texte']}), registre vide", st["E3"]["etat"]["par_niveau"] == {"A": 1} \
+        and xd.compter([r], conf)[0]["comptes"].count(("E3", "A")) == 1
+    neutre = fa.generer(h, CFG)[1]  # test E1 A : Off. focus 3 partout
+    rn = reglage_073(tactique_jouee(neutre), "n", jour, h["match"]["opponent"])
+    yield "fiche neutre jouée : primary_quarts 0 → E3 niveau B (référence)", rn["primary_quarts"] == 0 \
+        and xd.etats([rn], conf, dt.date.fromisoformat(jour))["E3"]["etat"]["par_niveau"] == {"B": 1}
+    r3 = reglage_073(tactique_jouee(_case(txt, "Lefebvre", "Off. focus", 3)), "q3", jour, h["match"]["opponent"])
+    yield "Q4 sans Primary (saisie fautive) : primary_quarts 3 → ni E3 A ni E3 B", r3["primary_quarts"] == 3 \
+        and not any(i == "E3" for i, _ in xd.compter([r3], conf)[0]["comptes"])
+
+
 def cas_porte():
     c = charger("cordoba-29-11-2100")
     yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
@@ -326,7 +373,7 @@ def cas_cle():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_porte, cas_cle) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok
