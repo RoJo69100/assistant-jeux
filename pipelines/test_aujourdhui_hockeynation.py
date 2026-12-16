@@ -32,7 +32,10 @@ def modifier(d, nom, fonction):
     cols, rows = d[nom]
     lst = [dict(zip(cols, r)) for r in rows]
     fonction(lst)
-    d[nom] = (cols, [tuple(x[c] for c in cols) for x in lst])
+    cols = list(cols)
+    for x in lst:  # 16/12 : une colonne ajoutée par la fonction (equipe_nom) est gardée
+        cols += [c for c in x if c not in cols]
+    d[nom] = (cols, [tuple(x.get(c) for c in cols) for x in lst])
     return d
 
 
@@ -292,10 +295,29 @@ def news():
     yield "news : sans news en base, pas de section", "News depuis hier" not in base["temps1"]
 
 
+def coupe_ua(equipe, n, game_type="League"):
+    """16/12 : un match de coupe UA (ou de tournoi) porte le niveau de la compétition (UACUP) dans `equipe` ; le nom de notre
+    équipe (silver.hn_my_teams, colonne equipe_nom) dit laquelle. Les n premiers matchs joués de `equipe` passent en UACUP."""
+    def f(l):
+        for x in [x for x in l if x["equipe"] == equipe and x["game_type"] == game_type and x["my_result"]][:n]:
+            x["equipe"], x["equipe_nom"] = "UACUP", equipe
+    return f
+
+
+def ua_cup():
+    """Défaut 1 du 16/12 : les matchs de coupe UA de Chomelix Cows (PRO) sortaient « équipe inconnue », sans analyse."""
+    d = modifier(charger(), "jeux", coupe_ua("PRO", 1, "Friendly"))
+    tab, _, _, inc = hn.bloc_matchs(d, JOUR, dt.date(2026, 10, 25), dt.date(2026, 10, 25))
+    yield "coupe UA : un match PRO au niveau UACUP n'est pas « équipe inconnue »", not [r for r in tab if r[0] == "équipe inconnue"] and not inc
+    j = [x for x in hn.lignes(charger(), "jeux") if x["equipe"] == "PRO" and x["game_type"] == "Friendly" and x["my_result"]][0]
+    pro = [r for r in tab if r[0] == "PRO" and r[1] == f"amical n° 1 du {hn.vers_date(j['scheduled_at'])} contre {hn.adversaire(j)}"]
+    yield "coupe UA : il est analysé comme un match PRO (mérité ou non sur n matchs)", len(pro) == 1 and bool(re.search(r"sur \d+ matchs", pro[0][3]))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

@@ -72,7 +72,8 @@ Q_JEUX = """
 select g.game_id, coalesce(
  (select c.eq from (values """ + me._VALEURS + """) c(id, eq) where c.id in (g.teams->'home'->>'id', g.teams->'away'->>'id') limit 1),
  g.team_level, (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1)) as equipe,
- g.game_type, g.scheduled_at, g.my_result, g.home, g.away, g.home_is_mine, (d.game_id is not null) as detail
+ g.game_type, g.scheduled_at, g.my_result, g.home, g.away, g.home_is_mine, (d.game_id is not null) as detail,
+ (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1) as equipe_nom
 from silver.hn_games g left join silver.hn_game_detail d using (game_id)
 where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away)))
  and g.scheduled_at >= (select day1 from gold.hn_today) order by g.scheduled_at"""
@@ -112,6 +113,17 @@ def lignes(donnees, nom):
         return []
     cols, rows = d
     return [dict(zip(cols, r)) for r in rows]
+
+
+def jeux_de(donnees):
+    """Matchs de nos équipes (requête « jeux »). 16/12 : un match de coupe UA porte le niveau de la compétition (UACUP) et un id
+    d'équipe propre à la coupe ; `equipe` hors de EQUIPES prend alors l'équipe de notre nom (equipe_nom, silver.hn_my_teams) :
+    Chomelix Cows = PRO, Ben Ahmed Donkey = FRM (sortaient « équipe inconnue » et décalaient les numéros FRM)."""
+    out = lignes(donnees, "jeux")
+    for j in out:
+        if j.get("equipe") not in EQUIPES and j.get("equipe_nom") in EQUIPES:
+            j["equipe"] = j["equipe_nom"]
+    return out
 
 
 def divers(donnees, k):
@@ -249,7 +261,7 @@ def depuis_defaut(learnings, jour, base=BASE):
 def bloc_matchs(donnees, jour, depuis, debut_saison, par_match=None):
     """(lignes du tableau des matchs, lignes des défaites, lignes du registre, alerte matchs sans équipe).
     par_match (03/12) : dict rempli {game_id: {equipe, jour, ligne, defaite, scheduled_at}} pour les rapports de match."""
-    jeux = lignes(donnees, "jeux")
+    jeux = jeux_de(donnees)
     details = {d["game_id"]: d for d in lignes(donnees, "details")}
     gardiens = {}
     for g in lignes(donnees, "gardiens"):
@@ -365,7 +377,7 @@ def table(entetes, rows):
 
 def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     """Calcule les deux temps. Renvoie {'temps1', 'temps2', 'a_faire', 'inconnus'} (textes déjà rendus)."""
-    jeux = lignes(donnees, "jeux")
+    jeux = jeux_de(donnees)
     today = divers(donnees, "today")
     debut_saison = vers_date(today[0]["day1"]) if today and today[0].get("day1") else dt.date(2026, 10, 25)
     depuis = depuis or analyse_depuis(learnings, jour - dt.timedelta(days=2))
