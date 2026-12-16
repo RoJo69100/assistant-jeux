@@ -23,6 +23,7 @@ import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dan
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
 import liens  # noqa: E402
+import heure_paris  # noqa: E402  (16/12 : heure et jour de Paris, jamais ceux du conteneur)
 import sql as sqlmod  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -442,9 +443,14 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "a_faire": a_faire, "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
 
 
+def maintenant_paris():
+    """Heure de Paris sans fuseau (pipelines/heure_paris.py) ; 16/12 : « généré le », journal et jour par défaut étaient en UTC."""
+    return heure_paris.paris().replace(tzinfo=None)
+
+
 def journaliser(etiquette, secondes, requetes):
     with JOURNAL.open("a", encoding="utf-8") as f:
-        f.write(f"| {dt.datetime.now().strftime('%Y-%m-%d %H:%M')} | {etiquette} | {secondes:.1f} | {requetes} |\n")
+        f.write(f"| {maintenant_paris():%Y-%m-%d %H:%M} | {etiquette} | {secondes:.1f} | {requetes} |\n")
 
 
 def main() -> int:
@@ -453,7 +459,7 @@ def main() -> int:
     ap.add_argument("--jour", help="AAAA-MM-JJ (par défaut aujourd'hui)")
     ap.add_argument("--depuis", help="AAAA-MM-JJ : matchs joués après cette date (par défaut la veille du dernier passage, ou le dernier match analysé s'il est plus récent)")
     a = ap.parse_args()
-    jour = dt.date.fromisoformat(a.jour) if a.jour else dt.date.today()
+    jour = dt.date.fromisoformat(a.jour) if a.jour else maintenant_paris().date()
     debut = time.time()
     donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
@@ -470,7 +476,7 @@ def main() -> int:
         print("\nVues illisibles : " + " ; ".join(f"{k} ({v})" for k, v in erreurs.items()))
     fichier = BASE / f"aujourdhui-{jour.isoformat()}.md"
     fichier.parent.mkdir(parents=True, exist_ok=True)
-    fichier.write_text(f"<!-- généré le {dt.datetime.now():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
+    fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:

@@ -392,10 +392,48 @@ def source_unique():
         cc.fraicheur_jours("hockeynation", "staff", 8) == 8 and cc.fraicheur_jours("basketvibe", "standing", 8) == 8
 
 
+def executer_main(dossier, argv, maintenant_paris):
+    """16/12 : main() sur le relevé figé, sans base ni écriture dans le dépôt : BASE et JOURNAL dans `dossier`, heure de Paris
+    fixée (heure_paris.paris), rapports de match coupés. Renvoie la sortie imprimée."""
+    import contextlib
+    import io
+    sauve = (hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv)
+    hn.BASE, hn.JOURNAL = dossier, dossier / "journal.md"
+    hn.auj.lire_tout = lambda executer, requetes: (charger_frais(), {}, len(requetes))
+    hn.rmh.ecrire = lambda *a, **k: []
+    hn.heure_paris.paris = lambda utc=None: maintenant_paris
+    sys.argv = ["aujourdhui_hockeynation.py"] + argv
+    class Sortie(io.StringIO):
+        def reconfigure(self, **k):  # main() appelle sys.stdout.reconfigure
+            pass
+    sortie = Sortie()
+    try:
+        with contextlib.redirect_stdout(sortie):
+            hn.main()
+    finally:
+        hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv = sauve
+    return sortie.getvalue()
+
+
+def heure_de_paris():
+    """Défaut 5 du 16/12 : « généré le » (fichier) et la ligne du journal étaient à l'heure UTC du conteneur (12:04 pour 13:04)."""
+    import tempfile
+    paris = dt.datetime(2026, 12, 17, 0, 30, tzinfo=dt.timezone(dt.timedelta(hours=1)))  # 16/12 23:30 UTC
+    with tempfile.TemporaryDirectory() as t:
+        dossier = Path(t)
+        executer_main(dossier, ["--temps", "1"], paris)
+        f = dossier / "aujourdhui-2026-12-17.md"
+        yield "heure de Paris : sans --jour, le jour est celui de Paris (17/12 00:30 à Paris)", f.exists()
+        yield "heure de Paris : « généré le » à l'heure de Paris", f.exists() and f.read_text(encoding="utf-8").startswith("<!-- généré le 2026-12-17 00:30 -->")
+        journal = (dossier / "journal.md").read_text(encoding="utf-8") if (dossier / "journal.md").exists() else ""
+        yield "heure de Paris : ligne du journal à l'heure de Paris", journal.startswith("| 2026-12-17 00:30 | hockeynation temps 1 (2026-12-17)")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
+                   heure_de_paris):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
