@@ -78,10 +78,19 @@ select g.game_id, coalesce(
  (select c.eq from (values """ + me._VALEURS + """) c(id, eq) where c.id in (g.teams->'home'->>'id', g.teams->'away'->>'id') limit 1),
  g.team_level, (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1)) as equipe,
  g.game_type, g.scheduled_at, g.my_result, g.home, g.away, g.home_is_mine, (d.game_id is not null) as detail,
- (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1) as equipe_nom
+ (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1) as equipe_nom,
+ g.status, (g.scheduled_at < now() - interval '3 hours') as passe, (g.scheduled_at > now() + interval '1 hour') as modifiable
 from silver.hn_games g left join silver.hn_game_detail d using (game_id)
-where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away)))
+where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away))
+ or g.teams->'home'->>'id' in (""" + ", ".join(f"'{i}'" for i in me.EQUIPES_ID) + """)
+ or g.teams->'away'->>'id' in (""" + ", ".join(f"'{i}'" for i in me.EQUIPES_ID) + """))
  and g.scheduled_at >= (select day1 from gold.hn_today) order by g.scheduled_at"""
+# 16/12 : les matchs d'Islande et d'Islande U21 (WC) n'ont ni nom d'équipe ni côté « à nous » : lus par l'id de l'équipe.
+# status et passe (coup d'envoi il y a plus de 3 h) : un match passé encore « à venir » = programme pas réexporté.
+# modifiable : lineup encore saisissable (verrouillage au coup d'envoi − 1 h, skill hockeynation-aujourdhui bloc 4).
+NOMS = {"PRO": "PRO", "FRM": "FRM", "U21": "U21", "U17": "U17", "ISL": "Islande", "ISL21": "Islande U21", "HUA": "Huaraz Lamas"}
+EQUIPES_HORS_CLUB = ("ISL", "ISL21", "HUA")  # leur programme n'est pas dans « Matchs (programme) » : export par équipe
+SANS_FICHE = "vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4)"
 Q_PLAN = "select team_level, ordre, joueur, competence, coach from gold.hn_training_plan order by team_level, ordre"
 REQUETES = {"divers": Q_DIVERS, "scouts": Q_SCOUTS, "cibles": Q_CIBLES, "board": Q_BOARD, "details": me.Q_MATCHS,
             "jeux": Q_JEUX, "gardiens": me.Q_GARDIENS, "plan": Q_PLAN,
@@ -161,6 +170,36 @@ def etat_exports(donnees):
     return etat
 
 
+def est_passe(j, jour):
+    """Coup d'envoi il y a plus de 3 h (colonne passe de la requête « jeux ») ; sans la colonne : date d'avant `jour`."""
+    p = j.get("passe")
+    return bool(p) if p is not None else vers_date(j["scheduled_at"]) < jour
+
+
+def etat_equipe(jeux, eq, jour):
+    """(passés encore « à venir », terminés sans résultat, à venir) des matchs de `eq` cette saison (16/12)."""
+    mes = [j for j in jeux if j.get("equipe") == eq and not j.get("my_result")]
+    termines = [j for j in mes if j.get("status") == "ended"]
+    perimes = [j for j in mes if j.get("status") != "ended" and est_passe(j, jour)]
+    prochains = [j for j in mes if j.get("status") != "ended" and not est_passe(j, jour)]
+    return perimes, termines, prochains
+
+
+def de(nom):
+    """« de PRO », « d'Islande »."""
+    return ("d'" if nom[:1] in "AEIOUYaeiouy" else "de ") + nom
+
+
+def releve(progs, eq):
+    p = progs.get(eq)
+    return f"programme relevé le {str(p['dernier_paris'])[:16].replace('T', ' ')}" if p else "programme jamais relevé"
+
+
+def quand(j):
+    d = vers_dt(j["scheduled_at"])
+    return f"{d:%d/%m %H:%M}" if d else "?"
+
+
 def heure_fait(ligne, jour):
     """Heure de Paris d'une ligne du registre « [HH:MM UTC] … », None sinon."""
     m = re.search(r"\[(\d{2}):(\d{2}) utc\]", ligne)
@@ -211,6 +250,13 @@ def bloc_exports(donnees, fait, jour, jeux):
             if j and not j.get("detail"):
                 actions.append(("🟧 IMPORTANT", f"Exporte la page du match d'avant de {eq} ({vers_date(j['scheduled_at'])}, {adversaire(j)})"))
                 a_faire.append(f"page du match {eq}")
+    progs = programmes(donnees)  # 16/12 : Islande, Islande U21, Huaraz Lamas : programme par équipe, hors « Matchs (programme) »
+    for eq in EQUIPES_HORS_CLUB:
+        perimes = etat_equipe(jeux, eq, jour)[0]
+        if perimes:
+            actions.append(("🟧 IMPORTANT", f"Exporte le programme {de(NOMS[eq])} ({len(perimes)} match(s) passé(s) sans résultat "
+                                           f"depuis le {quand(perimes[0])} ; {releve(progs, eq)})"))
+            a_faire.append(f"programme {de(NOMS[eq])}")
     training = {t["team_level"]: t for t in divers(donnees, "training")}
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
     manque = [eq for eq in ("PRO", "FRM") if eq not in training]
@@ -405,6 +451,59 @@ def table(entetes, rows):
     return out + ["| " + " | ".join(str(c).replace("|", "/") for c in r) + " |" for r in rows]
 
 
+def scouts_vide(donnees):
+    """Ligne « Scouts — vide : <cause> » quand le bloc 2 n'a aucune ligne (16/12 : jamais effacé en silence)."""
+    e = next((x for x in etat_exports(donnees) if str(x.get("ecran", "")).startswith("Scouting staff")), None)
+    rel = f"Scouting staff relevé le {str(e['dernier_paris'])[:16].replace('T', ' ')}" if e else "Scouting staff jamais relevé"
+    return f"Scouts — vide : aucun scout dans gold.hn_scout_liste ni cible dans gold.hn_scout_targets ({rel})"
+
+
+def couverture(donnees, jour, depuis, jeux, matchs, porte, motifs):
+    """16/12 (point 7) : [(équipe, matchs, fiche tactique)] pour nos 7 équipes, chaque case avec son contenu ou « vide : <cause> »
+    (cause = une donnée : relevé du programme, aucun match prévu, lignes automatiques…), et {eq: match} des fiches à générer
+    (prochain match aujourd'hui ou demain, ou déclencheur PRO)."""
+    progs = programmes(donnees)
+    fiches = {eq: suffixe for eq, _, suffixe in FICHES_TACTIQUE}
+    rows, a_generer = [], {}
+    for eq in EQUIPES:
+        perimes, termines, prochains = etat_equipe(jeux, eq, jour)
+        joues = [m for m in matchs if str(m[0]).split(" — ")[0] == eq]
+        proch = prochains[0] if prochains else None
+        txt_proch = f"prochain le {quand(proch)} contre {adversaire(proch) or 'adversaire inconnu'}" if proch else "aucun match à venir en base"
+        notes = ([f"{len(perimes)} passé(s) sans résultat (encore « à venir ») depuis le {quand(perimes[0])}, {releve(progs, eq)}"] if perimes else []) + \
+                ([f"{len(termines)} terminé(s) sans résultat en base (le programme ne donne pas le score)"] if termines else [])
+        if joues:
+            v = sum(1 for m in joues if m[2] == "Victoire")
+            cell = f"{len(joues)} joué(s) depuis le {depuis:%d/%m} ({v} V, {len(joues) - v} D) ; " + " ; ".join([txt_proch] + notes)
+        elif notes:
+            cell = "vide : " + " ; ".join(notes + [txt_proch])
+        elif not [j for j in jeux if j.get("equipe") == eq]:
+            cell = f"vide : aucun match en base cette saison ({releve(progs, eq)})"
+        else:
+            cell = f"vide : aucun match joué depuis le {depuis:%d/%m} ; {txt_proch}"
+        if eq not in fiches:
+            fiche = SANS_FICHE
+        else:
+            chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{fiches[eq]}.md"
+            cible = next((j for j in prochains if j.get('modifiable') is not False), None)  # verrouillé = trop tard
+            proche = cible is not None and vers_date(cible['scheduled_at']) <= jour + dt.timedelta(days=1)
+            if eq == "PRO" and porte:
+                fiche = "vide : porte de fraîcheur fermée (" + ", ".join(p[0] for p in porte) + " au-delà du seuil, Étape 0)"
+            elif (RACINE / chemin).exists():
+                fiche = f"fiche du jour : {liens.md(chemin)}"
+            elif proche or (eq == "PRO" and motifs):
+                fiche = f"à générer : " + (f"match le {quand(cible)}" if proche else "déclencheur PRO") + " (ligne Tactique du temps 2)"
+                a_generer[eq] = cible
+            elif cible:
+                fiche = f"vide : prochain match le {quand(cible)}, après demain"
+            elif proch:
+                fiche = f"vide : match du {quand(proch)} déjà verrouillé (coup d'envoi − 1 h), aucun autre à venir en base"
+            else:
+                fiche = "vide : aucun match à venir en base"
+        rows.append((NOMS[eq], cell, fiche))
+    return rows, a_generer
+
+
 def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     """Calcule les deux temps. Renvoie {'temps1', 'temps2', 'a_faire', 'inconnus'} (textes déjà rendus)."""
     jeux = jeux_de(donnees)
@@ -427,27 +526,30 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t1 += ([base[0]["ligne"], ""] if base else [])
     t1 += ["## 1. Exports", ""]
     t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export au-delà de son seuil.", ""]
-    t1 += ["## 2. Scouts", ""] + table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) + [""]
+    t1 += ["## 2. Scouts", ""] + (table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) if scouts else [scouts_vide(donnees)]) + [""]
     nouvelles = bloc_news(donnees)   # 03/12 : News du club (scoutés retirés des cibles ci-dessus)
     if nouvelles:
         t1 += ["News depuis hier (joueurs scoutés retirés des cibles) :", ""] + table(["Quand", "Quoi", "Qui", "Détail"], nouvelles) + [""]
-    t1 += ["## 3. Matchs joués de nos 7 équipes", ""]
+    motifs = declencheurs(donnees, fait, jour, jeux)
+    # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
+    porte = fraicheur.perimes("hockeynation", "tactique_pro", etat_exports(donnees), lisible=bool(donnees.get("divers")))
+    cases, a_generer = couverture(donnees, jour, depuis, jeux, matchs, porte, motifs)   # 16/12 : aucun bloc vide en silence
+    entetes_cases = ["Équipe", f"Matchs (depuis le {depuis:%d/%m})", "Fiche tactique"]
+    t1 += ["## 3. Matchs joués de nos 7 équipes", ""] + table(entetes_cases, cases) + [""]
     t1 += table(["Équipe", "Match", "Résultat", "Mérité ou non", "Règle du registre"], matchs) + [""] if matchs else ["Aucun match joué depuis le dernier passage.", ""]
     if defaites:
         t1 += table(["Équipe", "Match perdu", "Échelle", "Pouvait-on gagner", "Changer la structure"], defaites) + [""]
     t1 += (["Registre du Match Engine :"] + [f"- {r}" for r in registre] + [""]) if registre else []
     t1 += ["Dis « actions » pour passer au temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    motifs = declencheurs(donnees, fait, jour, jeux)
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
-    # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
-    porte = fraicheur.perimes("hockeynation", "tactique_pro", etat_exports(donnees), lisible=bool(donnees.get("divers")))
+    # 16/12 : aussi quand l'équipe joue aujourd'hui ou demain sans fiche du jour (skill : fiche « dans tous les cas » pour ces 4 équipes)
     for eq, nom, suffixe in FICHES_TACTIQUE:
         if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
             continue
         chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{suffixe}.md"
-        if not (RACINE / chemin).exists() and not (eq == "PRO" and motifs):  # sans fiche du jour ni déclencheur : pas de ligne
+        if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
             continue
         quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
                 f"Génère la fiche {nom} (python -I pipelines/fiche_tactique_hockeynation.py {eq} --ecrire) puis saisis-la : {liens.md(chemin)}")
@@ -463,27 +565,26 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t2 += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         t2 += ["Autres actions (" + str(len(acts) - ACTIONS_MAX) + ") : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
-    if not motifs:
-        t2 += []
+    t2 += ["Fiches tactiques de nos 7 équipes :", ""] + table(entetes_cases, cases) + [""]
     for eq in EQUIPES_CLUB:
         if plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus)
+    qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus,
+                           (entetes_cases, cases), None if scouts else scouts_vide(donnees))
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
 
 
-def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus):
+def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus, cases=None, scouts_vides=None):
     """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py) :
     plan court du temps 1 (40 lignes au plus, consigne de l'utilisateur), 5 actions au plus. Les deux temps restent (décision de l'utilisateur, skill hockeynation-aujourdhui,
-    Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md."""
+    Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md.
+    16/12 (point 7) : les scouts (une ligne par scout, ou « vide : <cause> ») et la couverture de nos 7 équipes y figurent."""
     acts = list(urgent) + [(p, "Export", a) for p, a in exports]
     if matchs:
         v = sum(1 for m in matchs if m[2] == "Victoire")
         acts.append(("🟩 SUIVI", "Analyse", f"Lis l'analyse des {len(matchs)} matchs joués ({v} victoires, {len(matchs) - v} défaites) dans le plan complet"))
-    if scouts:
-        acts.append(("🟩 SUIVI", "Académie/Draft", f"Vérifie la cible de chacun des {len(scouts)} scouts dans le plan complet"))
     ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
     acts.sort(key=lambda a: ordre[a[0]])
     q = [f"# Hockey Nation — que faire ({jour:%d/%m/%Y}, jour de saison {jour_saison})", "",
@@ -491,6 +592,9 @@ def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, match
     q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
+    q += (table(["Scout", "Cible", "Poste"], [s[:3] for s in scouts]) if scouts else [scouts_vides or "Scouts — vide : cause inconnue"]) + [""]
+    if cases:
+        q += table(*cases) + [""]
     q += ([capture[0]["ligne"]] if capture else [])
     q += ([f"{sum(1 for m in matchs if m[0] == 'équipe inconnue')} match(s) d'une équipe inconnue : voir le plan complet"] if inconnus else [])
     q += [f"Plan complet : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md", "",

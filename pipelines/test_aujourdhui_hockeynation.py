@@ -492,11 +492,72 @@ def matchs_programme():
         "Matchs (programme)" in faire and any("30 h)" in x for _, x in a)
 
 
+NOMS_EQUIPES = ("PRO", "FRM", "U21", "U17", "Islande", "Islande U21", "Huaraz Lamas")
+
+
+def match_hors_club(eq, quand, passe, status="upcoming", resultat=None):
+    """16/12 : un match d'Islande, d'Islande U21 ou de Huaraz Lamas ajouté à la requête « jeux » (le relevé du 06/11 n'en a pas)."""
+    def f(l):
+        l.append({"game_id": f"essai-{eq}-{quand}", "equipe": eq, "game_type": "WC" if eq.startswith("ISL") else "Tournament",
+                  "scheduled_at": quand, "my_result": resultat, "home": None, "away": None, "home_is_mine": None, "detail": False,
+                  "status": status, "passe": passe})
+    return f
+
+
+def couverture_de(texte):
+    """{équipe: (matchs, fiche)} du tableau « Équipe | Matchs … | Fiche tactique »."""
+    return {r[0]: (r[1], r[2]) for r in lignes_table(texte, "Équipe | Matchs") if len(r) >= 3}
+
+
+def blocs_jamais_vides():
+    """Point 7 du 16/12 : rien sur le scouting, l'Islande, l'Islande U21 et Huaraz Lamas. Chaque bloc (Scouts ; matchs et fiche
+    tactique de nos 7 équipes) affiche son contenu ou « vide : <cause> », dans le temps 1, le temps 2 et le que-faire."""
+    p = plan(charger_frais(), fait=[])
+    for ou in ("temps1", "que_faire"):
+        c = couverture_de(p[ou])
+        yield f"couverture ({ou}) : une ligne par équipe, les 7, aucune case vide", \
+            set(c) == set(NOMS_EQUIPES) and all(m.strip() and f.strip() for m, f in c.values())
+    c = couverture_de(p["temps1"])
+    yield "couverture : Islande sans match en base = « vide : aucun match … »", c.get("Islande", ("",))[0].startswith("vide : aucun match")
+    yield "couverture : fiche FRM = « vide : » avec sa cause", c.get("FRM", ("", ""))[1].startswith("vide : ")
+    yield "couverture : le temps 2 dit la fiche de chacune des 7 équipes", set(couverture_de(p["temps2"])) == set(NOMS_EQUIPES)
+    yield "scouts : le que-faire montre le tableau des scouts (une ligne par scout)", len(lignes_table(p["que_faire"], "Scout")) == 6
+    yield "que-faire : 40 lignes au plus avec la couverture", len(p["que_faire"].splitlines()) <= 40
+    d = charger_frais()
+    d["scouts"], d["cibles"] = (["scout", "nb_total"], []), (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"], [])
+    p = plan(d, fait=[])
+    yield "scouts : aucun scout en base = ligne « vide : <cause> » (temps 1 et que-faire)", \
+        all(re.search(r"Scouts.*vide : ", p[ou]) for ou in ("temps1", "que_faire"))
+    d = ajoute_programmes(modifier(charger_frais(), "jeux", match_hors_club("HUA", "2026-11-05T18:00:00", True)), {"HUA": 170})
+    p = plan(d, fait=[])
+    yield "Huaraz : match passé encore « à venir » = export du programme de Huaraz Lamas dans les deux temps", \
+        "programme de Huaraz Lamas" in p["temps1"] and "programme de Huaraz Lamas" in p["temps2"].splitlines()[-1]
+    yield "Huaraz : la case matchs dit la cause (sans résultat, relevé du programme)", \
+        "sans résultat" in couverture_de(p["temps1"]).get("Huaraz Lamas", ("",))[0] and "relevé" in couverture_de(p["temps1"])["Huaraz Lamas"][0]
+    d = modifier(charger_frais(), "jeux", match_hors_club("ISL", "2026-11-04T18:00:00", True, status="ended"))
+    c = couverture_de(plan(d, fait=[])["temps1"])
+    yield "Islande : match terminé sans résultat en base = cause dite (pas d'export demandé)", \
+        "terminé" in c.get("Islande", ("",))[0] and "programme d'Islande" not in plan(d, fait=[])["temps1"]
+    d = modifier(charger_frais(), "jeux", match_hors_club("HUA", "2026-11-07T00:15:00", False))
+    p = plan(d, fait=[])
+    yield "Huaraz : match demain sans fiche du jour = ligne « Génère la fiche Huaraz Lamas » au temps 2", "Génère la fiche Huaraz Lamas" in p["temps2"]
+    yield "Huaraz : case fiche « à générer » avec la date du match", couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
+    d = modifier(charger_frais(), "jeux", match_hors_club("HUA", "2026-11-06T14:00:00", False))
+    modifier(d, "jeux", lambda l: l[-1].update(modifiable=False))
+    p = plan(d, fait=[])
+    yield "Huaraz : match déjà verrouillé (coup d'envoi − 1 h passé) = pas de fiche à générer", \
+        "Génère la fiche Huaraz Lamas" not in p["temps2"] and not couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
+    yield "accord : « programme d'Islande », jamais « de Islande »", "de Islande" not in plan(
+        modifier(charger_frais(), "jeux", match_hors_club("ISL", "2026-11-05T18:00:00", True)), fait=[])["temps1"]
+    yield "requête jeux : les matchs d'Islande et d'Islande U21 (ni à domicile ni à l'extérieur « à nous ») sont lus par leur id", \
+        all(hn.Q_JEUX.count(i) >= 2 for i in PROGRAMMES.values())
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris, que_faire, matchs_programme):
+                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
