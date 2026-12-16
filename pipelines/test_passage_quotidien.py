@@ -568,8 +568,8 @@ def cas_passage_fiable():
             return (["ok"], [(1,)])
         return run
     f = getattr(pq, "vues_en_attente", None)
-    yield "passage : vues_en_attente existe, lit les pages en attente des jeux des vues (id > last_page_id)", \
-        f is not None and sql is not None and "core.rafraichir_jeux()" in sql and "p.id > coalesce(e.last_page_id, 0)" in sql \
+    yield "passage : vues_en_attente existe, lit les pages BasketVibe en attente (id > last_page_id, 16/12)", \
+        f is not None and sql is not None and "lower(p.game) = 'basketvibe'" in sql and "p.id > coalesce(e.last_page_id, 0)" in sql \
         and "demande_passage_a" in sql
     if f is None or sql is None:
         return

@@ -33,7 +33,7 @@ Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » 
 long reste dans l'instantané `aujourdhui-AAAA-MM-JJ.md`, lié en dernière ligne (« Détail : »). Si ta routine garde l'ancienne
 « Réponse finale » (section « Aujourd'hui — état par événement »), remplace-la par celle ci-dessus.
 
-15/12 (correctif du passage, sql/core/043) : étape 0 ajoutée. Pour le passage, une seule page des jeux des vues en attente suffit à
+15/12 (correctif du passage, sql/core/043) : étape 0 ajoutée. Pour le passage, une seule page BasketVibe en attente (16/12, sql/core/044 ; avant : des jeux des vues) suffit à
 refuser le plan (« vues périmées », sans seuil d'âge) ; l'étape 0 demande le rafraîchissement (public.rafraichir_pour_passage, plage
 de demande et validité dans docs/attentes/passages.yaml) et l'attend, en appel séparé : l'attente plus le passage dépasseraient le
 délai d'outil de 600 s. Le passage ne rafraîchit pas lui-même. Mets à jour le prompt de ta routine avec l'étape 0 ci-dessus.

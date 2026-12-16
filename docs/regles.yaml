@@ -143,7 +143,7 @@ regles:
     remplace: "passages de 08:40 et 18:30 (sql/core/034), second passage de 16:30 (22/11) : inactifs faute de preuve"
     source: doc
     origine: "docs/attentes/passages.yaml (tâche planifiée 40 9 * * * UTC) ; copies SQL core.rafraichir_bloque (sql/core/042, 043), contrôlées par test_sql_rafraichir.py"
-    lu_par: [pipelines/passage_quotidien.py:773, docs/attentes/passages.yaml:36]
+    lu_par: [pipelines/passage_quotidien.py:776, docs/attentes/passages.yaml:41]
     exclure: [docs/attentes/passages.yaml]
     copies:
       - { motif: '[Pp]assage (?:quotidien )?(?:BasketVibe )?(?:de |à )(?P<v>\d{1,2}[:h]\d{2})', attendu: "10:40" }
@@ -157,10 +157,22 @@ regles:
     remplace: "créneaux autour de 08:40 et 18:30 (sql/core/034)"
     source: doc
     origine: "docs/attentes/passages.yaml avant_min / apres_min (point D2, 15/12)"
-    lu_par: [pipelines/passage_quotidien.py:775, docs/attentes/passages.yaml:9, docs/attentes/passages.yaml:10]
+    lu_par: [pipelines/passage_quotidien.py:778, docs/attentes/passages.yaml:9, docs/attentes/passages.yaml:10]
     exclure: [docs/attentes/passages.yaml]
     copies:
       - { motif: 'créneau(?: bloqué)?[^|\n]{0,20}?(?P<v>\d{1,2}:\d{2}-\d{1,2}:\d{2})', attendu: "10:25-11:15" }
+    divergences: []
+
+  - id: passage_critere_rafraichissement
+    famille: rafraîchissement du passage
+    valeur: basketvibe
+    unite: "jeu dont une page en attente (id > last_page_id et lower(p.game) = 'basketvibe') fait demander et attendre le rafraîchissement du passage"
+    depuis: 2026-12-16
+    remplace: "une page d'un des 6 jeux de core.rafraichir_jeux() (043, 15/12) ; le 14/12, 30 pages Hockey Nation ont lancé un rafraîchissement dans le créneau"
+    source: utilisateur
+    origine: "consigne de l'utilisateur du 16/12 ; sql/core/044_rafraichir_passage_basketvibe.sql ; le rafraîchissement automatique de l'heure garde les 6 jeux"
+    lu_par: [docs/attentes/passages.yaml:16, sql/core/044_rafraichir_passage_basketvibe.sql:30, sql/core/044_rafraichir_passage_basketvibe.sql:56, pipelines/passage_quotidien.py:716, pipelines/passage_quotidien.py:676]
+    copies: []        # copies SQL et Python contrôlées par test_sql_rafraichir.py (cas_critere_passage)
     divergences: []
 
   - id: amical_verrou_min
