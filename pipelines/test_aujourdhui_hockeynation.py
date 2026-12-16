@@ -458,11 +458,45 @@ def que_faire():
     yield "que-faire : les exports du temps 1 y sont, Roster en 🟥", "| 🟥 URGENT | Export | Exporte Roster" in q and "Exporte Matchs (programme)" in q
 
 
+PROGRAMMES = {"PRO": "50cf5f9e-4fb2-4469-9f57-e291fe5ce3cd", "FRM": "9c3df9ae-5e1b-4b3b-a9d3-3b593b5c18e9",
+              "U21": "e44a02bc-bc7a-42de-b853-2271d74a00bd", "U17": "02b15998-21ca-4b55-94d2-64d65037c83a",
+              "ISL": "b19873de-482d-431f-9cb8-f62aa7a16572", "ISL21": "e403da50-d117-4276-8554-2130789f460d",
+              "HUA": "18f5fa55-a9ae-4ece-ba1c-a2866ff8d280"}
+
+
+def ajoute_programmes(d, ages):
+    """16/12 : lignes « programme » de divers (dernière capture de /team/:id/schedule par équipe), âge en heures par équipe."""
+    for eq, age in ages.items():
+        quand = dt.datetime(2026, 11, 6, 18, 0) - dt.timedelta(hours=age)
+        d = ajoute_divers(d, "programme", {"team_id": PROGRAMMES[eq], "dernier_paris": quand.isoformat(), "age_h": age})
+    return d
+
+
+def matchs_programme():
+    """16/12 (relance sur données fraîches) : l'utilisateur a exporté les programmes de PRO, FRM, U21 et U17 (route
+    /team/:id/schedule, lue par silver.hn_games) ; gold.hn_exports_state ne regarde que /club/:id/game-overview et le plan
+    redemandait « Matchs (programme) » à 162 h."""
+    club = {"PRO": 1, "FRM": 1, "U21": 1, "U17": 1}
+    d = ajoute_programmes(modifier(charger_frais(), "divers", vieillir("Matchs (programme)", 162)), club)
+    _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
+    yield "programme : les 4 programmes du club exportés il y a 1 h = Matchs (programme) à jour", "Matchs (programme)" not in faire
+    p = plan(d, fait=[])
+    yield "programme : les deux temps ne demandent plus Matchs (programme)", \
+        "Matchs (programme)" not in p["temps1"] and "Matchs (programme)" not in p["temps2"]
+    d = ajoute_programmes(modifier(charger_frais(), "divers", vieillir("Matchs (programme)", 162)), {"PRO": 1, "FRM": 1, "U21": 1})
+    _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
+    yield "programme : un programme du club manquant (U17) = Matchs (programme) toujours demandé", "Matchs (programme)" in faire
+    d = ajoute_programmes(modifier(charger_frais(), "divers", vieillir("Matchs (programme)", 162)), {**club, "U17": 30})
+    a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
+    yield "programme : le plus vieux des 4 programmes (30 h) fait l'âge de Matchs (programme)", \
+        "Matchs (programme)" in faire and any("30 h)" in x for _, x in a)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris, que_faire):
+                   heure_de_paris, que_faire, matchs_programme):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

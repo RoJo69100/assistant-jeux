@@ -66,7 +66,10 @@ union all select 'declare', to_jsonb(d) from silver.hn_declared d where d.detail
 union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.game = 'hockeynation'
 union all select 'base', to_jsonb(b) from gold.base_taille b
 union all select 'news', to_jsonb(n) from (select quand, type, joueur, competence, niveau, scout, coach, ligue from silver.hn_club_news
- where type <> 'autre' and quand >= (date_trunc('day', now() at time zone 'Europe/Paris') - interval '1 day') at time zone 'Europe/Paris') n"""
+ where type <> 'autre' and quand >= (date_trunc('day', now() at time zone 'Europe/Paris') - interval '1 day') at time zone 'Europe/Paris') n
+union all select 'programme', jsonb_build_object('team_id', substring(endpoint from '/team/([0-9a-f-]{36})/'),
+ 'dernier_paris', max(captured_at) at time zone 'Europe/Paris', 'age_h', round(extract(epoch from now() - max(captured_at)) / 3600))
+ from silver.hn_api where route = '/team/:id/schedule' and captured_at > now() - interval '60 days' group by endpoint"""
 Q_SCOUTS = "select scout, nb_total from gold.hn_scout_liste order by scout"
 Q_CIBLES = "select scout, categorie, rang, joueur, poste, nation, rapports from gold.hn_scout_targets order by scout, categorie, rang"
 Q_BOARD = "select scout, poste, nation from gold.hn_scout_board where statut = 'embauché' order by scout"
@@ -133,6 +136,31 @@ def divers(donnees, k):
     return [json.loads(r["v"]) if isinstance(r["v"], str) else r["v"] for r in lignes(donnees, "divers") if r["k"] == k]
 
 
+def programmes(donnees):
+    """{équipe: {dernier_paris, age_h}} : dernière capture du programme de chaque équipe (route /team/:id/schedule, lue par
+    silver.hn_games ; ligne « programme » de divers, 16/12)."""
+    out = {}
+    for p in divers(donnees, "programme"):
+        eq = me.EQUIPES_ID.get(str(p.get("team_id")))
+        if eq and (eq not in out or float(p.get("age_h") or 0) < float(out[eq].get("age_h") or 0)):
+            out[eq] = p
+    return out
+
+
+def etat_exports(donnees):
+    """Lignes « export » (gold.hn_exports_state). 16/12 : « Matchs (programme) » est aussi rempli par les programmes des 4 équipes
+    du club (/team/:id/schedule, lus par silver.hn_games) ; la vue ne regarde que /club/:id/game-overview et redemandait les
+    matchs exportés le jour même. Âge retenu : le plus jeune des deux, l'âge des programmes étant celui du plus vieux des 4."""
+    etat = [dict(e) for e in divers(donnees, "export")]
+    progs = programmes(donnees)
+    if all(eq in progs for eq in EQUIPES_CLUB):
+        vieux = max((progs[eq] for eq in EQUIPES_CLUB), key=lambda p: float(p.get("age_h") or 0))
+        for e in etat:
+            if str(e.get("ecran", "")).startswith("Matchs (programme)") and float(vieux.get("age_h") or 0) < float(e.get("age_h") or 0):
+                e["dernier_paris"], e["age_h"] = vieux.get("dernier_paris"), vieux.get("age_h")
+    return etat
+
+
 def heure_fait(ligne, jour):
     """Heure de Paris d'une ligne du registre « [HH:MM UTC] … », None sinon."""
     m = re.search(r"\[(\d{2}):(\d{2}) utc\]", ligne)
@@ -172,7 +200,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
     # registre commun (aujourdhui.deja) : une ligne qui cite le mot et un verbe d'export
     texte = "\n".join(fait)
-    actions, a_faire = fraicheur.exports_utiles("hockeynation", divers(donnees, "export"), lambda mot: auj.deja(texte, mot, MOTS_FAIT))
+    actions, a_faire = fraicheur.exports_utiles("hockeynation", etat_exports(donnees), lambda mot: auj.deja(texte, mot, MOTS_FAIT))
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
@@ -328,7 +356,7 @@ def bloc_matchs(donnees, jour, depuis, debut_saison, par_match=None):
 def declencheurs(donnees, fait, jour, jeux):
     """Motifs qui déclenchent la tactique PRO (H4) ; liste vide = bloc absent."""
     motifs = []
-    etat = {e["ecran"]: e for e in divers(donnees, "export")}
+    etat = {e["ecran"]: e for e in etat_exports(donnees)}
     lineups = vers_dt(etat.get("Lineups PRO", {}).get("dernier_paris"))
     change = derniere_ligne(fait, jour, ("lineup",), ("changée", "modifiée", "changement"))
     if lineups and change and lineups < change:
@@ -414,7 +442,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     acts = list(urgent)
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
     # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
-    porte = fraicheur.perimes("hockeynation", "tactique_pro", divers(donnees, "export"), lisible=bool(donnees.get("divers")))
+    porte = fraicheur.perimes("hockeynation", "tactique_pro", etat_exports(donnees), lisible=bool(donnees.get("divers")))
     for eq, nom, suffixe in FICHES_TACTIQUE:
         if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
             continue
