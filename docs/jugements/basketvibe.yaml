@@ -3,3 +3,4 @@
 # Le passé n'est pas jugé : la première entrée est le premier jour saisi par l'utilisateur.
 jours:
   - {jour: 2026-12-15, lignes: 10, justes: 8, fausses: 0, manquantes: 5, inutiles: 2}
+  - {jour: 2026-12-16, lignes: 12, justes: 8, fausses: 3, manquantes: 1, inutiles: 1}
