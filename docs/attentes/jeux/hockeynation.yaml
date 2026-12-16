@@ -214,12 +214,21 @@ fraicheur:
   portes:
     tactique_pro:
       nom: saisie de la lineup PRO
-      texte: "Aucune saisie de lineup PRO tant que ces exports n'ont pas moins de 24 h (exports arrivés en base, pas déclarés)."
-      exports:
-        - { ecran: Roster, max_h: 24, au_dela: true, pourquoi: "forme, fatigue et effectif des 4 équipes", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
-        - { ecran: Lineups PRO, max_h: 24, au_dela: true, pourquoi: "lignes en place, base de la fiche tactique", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
-  exports_utiles:   # demandés en 🟧 quand la vue les dit « à refaire » (ou max_h dépassé), sauf export déjà dit dans le registre fait-*.md
-    - { ecran: Roster, mot: roster, source: "repris du code le 03/12 (EXPORTS_UTILES)" }
+      texte: "Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés)."
+      exports:   # 16/12 : seuil lu dans exports_utiles (source unique), jamais recopié ici
+        - { ecran: Roster, pourquoi: "forme, fatigue et effectif des 4 équipes", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
+        - { ecran: Lineups PRO, pourquoi: "lignes en place, base de la fiche tactique", source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 30/11 : fiche PRO calculée sur la lineup du 27/11)" }
+  # 16/12 (consigne de l'utilisateur) : SOURCE UNIQUE des seuils de fraîcheur Hockey Nation, lue par le temps 1 (bloc exports),
+  # le temps 2 (porte tactique_pro ci-dessus) et pipelines/contrat_core.py (clé entite, seuil en jours = max_h / 24 arrondi au-dessus).
+  # Âge lu dans gold.hn_exports_state (age_h) ; sa colonne statut (max_age_h de sql/gold/093) n'est plus lue.
+  # Demandé quand âge > max_h, en 🟥 si l'écran est dans une porte (le registre ne l'exempte pas : la base fait foi), en 🟧 sinon
+  # (un export déjà dit fait dans le registre fait-*.md n'est pas redemandé).
+  exports_utiles:
+    - { ecran: Roster, mot: roster, max_h: 24, au_dela: true, entite: player_daily, source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 24 h)" }
+    - { ecran: Lineups PRO, mot: lineups, max_h: 24, au_dela: true, source: "repris du code le 03/12 (PORTE_TACTIQUE_H, 24 h) ; demandé au temps 1 depuis le 16/12" }
+    - { ecran: Matchs (programme), mot: matchs, max_h: 24, au_dela: true, entite: fixture, source: "16/12, consigne de l'utilisateur : seuil de Matchs 1 jour" }
+    - { ecran: Training (journal), mot: training, max_h: 24, au_dela: true, entite: training_plan, source: "sql/gold/093_hn_exports_news.sql (max_age_h 24) ; demandé au temps 1 depuis le 16/12" }
+    - { ecran: Classement, mot: classement, max_h: 48, au_dela: true, entite: standing, source: "sql/gold/093_hn_exports_news.sql (max_age_h 48) ; demandé au temps 1 depuis le 16/12" }
     - { ecran: Scouting staff, mot: scouting staff, max_h: 24, au_dela: true, source: "repris du code le 03/12 (EXPORTS_UTILES, Scouting staff de plus de 24 h)" }
-    - { ecran: News du club, mot: news, source: "03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
+    - { ecran: News du club, mot: news, max_h: 24, au_dela: true, source: "03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
   verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)

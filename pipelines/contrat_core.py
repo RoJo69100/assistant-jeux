@@ -82,6 +82,19 @@ CONSTATS = {
 }
 
 
+def fraicheur_jours(jeu: str, entite: str, defaut: int) -> int:
+    """16/12 : seuil de fraîcheur (jours) d'une entité, lu dans fraicheur.exports_utiles du yaml du jeu (clé entite, max_h / 24
+    arrondi au-dessus ; source unique Hockey Nation, la même que le plan du jour) ; `defaut` (--fraicheur) sans seuil dans le yaml."""
+    import math
+    import fraicheur
+    try:
+        utiles = fraicheur.config(jeu).get("exports_utiles") or []
+    except (KeyError, FileNotFoundError):
+        return defaut
+    u = next((u for u in utiles if u.get("entite") == entite and u.get("max_h")), None)
+    return math.ceil(u["max_h"] / 24) if u else defaut
+
+
 def controle(cur, jeu: str, entite: str, limites: list[str], fraicheur: int) -> list[tuple[str, str, str]]:
     vue = f"adapt.{jeu}_{entite}"
     colonnes, cle = CONTRAT[entite]
@@ -152,7 +165,7 @@ def controle(cur, jeu: str, entite: str, limites: list[str], fraicheur: int) -> 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jeu")
-    ap.add_argument("--fraicheur", type=int, default=8, help="jours au-delà desquels une entité est périmée")
+    ap.add_argument("--fraicheur", type=int, default=8, help="jours au-delà desquels une entité est périmée (entité sans seuil dans le yaml du jeu)")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     jeux = branchements()
@@ -171,7 +184,7 @@ def main() -> int:
             if entite not in entites:
                 print(f"| {entite} | ⚪ | non branchée | |")
                 continue
-            for marque, nom, detail in controle(cur, jeu, entite, entites[entite], a.fraicheur):
+            for marque, nom, detail in controle(cur, jeu, entite, entites[entite], fraicheur_jours(jeu, entite, a.fraicheur)):
                 echec |= marque == "❌"
                 nb_ko += marque == "❌"
                 print(f"| {entite} | {marque} | {nom} | {detail} |")

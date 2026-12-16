@@ -32,7 +32,10 @@ def modifier(d, nom, fonction):
     cols, rows = d[nom]
     lst = [dict(zip(cols, r)) for r in rows]
     fonction(lst)
-    d[nom] = (cols, [tuple(x[c] for c in cols) for x in lst])
+    cols = list(cols)
+    for x in lst:  # 16/12 : une colonne ajoutée par la fonction (equipe_nom) est gardée
+        cols += [c for c in x if c not in cols]
+    d[nom] = (cols, [tuple(x.get(c) for c in cols) for x in lst])
     return d
 
 
@@ -60,16 +63,36 @@ def lignes_table(texte, debut):
     return out
 
 
+def vieillir(ecran, age, statut="🟧 à refaire"):
+    """Export `ecran` (préfixe) à `age` heures dans la ligne « export » de divers."""
+    def f(l):
+        for r in l:
+            if r["k"] == "export":
+                e = json.loads(r["v"])
+                if e["ecran"].startswith(ecran):
+                    e["age_h"], e["statut"] = age, statut
+                    r["v"] = json.dumps(e, ensure_ascii=False)
+    return f
+
+
+def charger_frais():
+    """16/12 : relevé où tous les exports du plan sont sous leur seuil (le Classement du 06/11 a 70 h, seuil 48 h du yaml)."""
+    return modifier(charger(), "divers", vieillir("Classement", 5, "🟩 à jour"))
+
+
 def h1():
-    base = charger()
+    base = charger_frais()
     a, faire = hn.bloc_exports(base, FAIT, JOUR, hn.lignes(base, "jeux"))
     yield "H1 : tout est à jour, aucun export demandé", a == [] and faire == []
-    d = modifier(charger(), "divers", lambda l: [x.update(v=x["v"].replace("🟩 à jour", "🟧 à refaire")) for x in l if x["k"] == "export" and "Roster" in x["v"]])
+    d = modifier(charger_frais(), "divers", vieillir("Roster", 30))
     a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "H1 : Roster à refaire et absent du registre = demandé", faire == ["Roster"] and "Exporte Roster" in a[0][1]
     a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
-    yield "H1 : Roster à refaire mais cité refait dans le registre = jamais redemandé", faire == []
-    d = modifier(charger(), "jeux", lambda l: [x for x in l if x["equipe"] == "PRO" and x["my_result"]][-1].update(detail=False))
+    yield "H1 : Roster cité refait dans le registre mais vieux en base = redemandé (porte : la base fait foi, 16/12)", faire == ["Roster"]
+    d = modifier(charger_frais(), "divers", vieillir("Scouting staff", 30))
+    a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
+    yield "H1 : Scouting staff à refaire mais cité refait dans le registre = jamais redemandé", faire == []
+    d = modifier(charger_frais(), "jeux", lambda l: [x for x in l if x["equipe"] == "PRO" and x["my_result"]][-1].update(detail=False))
     a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "H1 : page du dernier match PRO absente = demandée", any(f.startswith("page du match PRO") for f in faire)
     a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
@@ -192,7 +215,7 @@ def h5():
 
 
 def h6():
-    d = charger()
+    d = charger_frais()
     p = plan(d)
     texte = p["temps1"] + "\n" + p["temps2"]
     yield "H6 : le rendu passe forme.py", forme.fautes_de(texte, "hockeynation") == []
@@ -292,10 +315,154 @@ def news():
     yield "news : sans news en base, pas de section", "News depuis hier" not in base["temps1"]
 
 
+def coupe_ua(equipe, n, game_type="League"):
+    """16/12 : un match de coupe UA (ou de tournoi) porte le niveau de la compétition (UACUP) dans `equipe` ; le nom de notre
+    équipe (silver.hn_my_teams, colonne equipe_nom) dit laquelle. Les n premiers matchs joués de `equipe` passent en UACUP."""
+    def f(l):
+        for x in [x for x in l if x["equipe"] == equipe and x["game_type"] == game_type and x["my_result"]][:n]:
+            x["equipe"], x["equipe_nom"] = "UACUP", equipe
+    return f
+
+
+def ua_cup():
+    """Défaut 1 du 16/12 : les matchs de coupe UA de Chomelix Cows (PRO) sortaient « équipe inconnue », sans analyse."""
+    d = modifier(charger(), "jeux", coupe_ua("PRO", 1, "Friendly"))
+    tab, _, _, inc = hn.bloc_matchs(d, JOUR, dt.date(2026, 10, 25), dt.date(2026, 10, 25))
+    yield "coupe UA : un match PRO au niveau UACUP n'est pas « équipe inconnue »", not [r for r in tab if r[0] == "équipe inconnue"] and not inc
+    j = [x for x in hn.lignes(charger(), "jeux") if x["equipe"] == "PRO" and x["game_type"] == "Friendly" and x["my_result"]][0]
+    pro = [r for r in tab if r[0] == "PRO" and r[1] == f"amical n° 1 du {hn.vers_date(j['scheduled_at'])} contre {hn.adversaire(j)}"]
+    yield "coupe UA : il est analysé comme un match PRO (mérité ou non sur n matchs)", len(pro) == 1 and bool(re.search(r"sur \d+ matchs", pro[0][3]))
+
+
+def numeros_frm():
+    """Défaut 2 du 16/12 : FRM, deux matchs de coupe UA le 07/12 (niveau UACUP) puis deux le 09/12 numérotés « n° 1 et 2 »
+    au lieu de 3 et 4."""
+    d = modifier(charger(), "jeux", coupe_ua("FRM", 2))
+    frm = [j for j in hn.lignes(charger(), "jeux") if j["equipe"] == "FRM" and j["game_type"] == "League" and j["my_result"]]
+    tab, _, _, _ = hn.bloc_matchs(d, JOUR, dt.date(2026, 10, 25), dt.date(2026, 10, 25))
+    troisieme = f"match n° 3 du {hn.vers_date(frm[2]['scheduled_at'])} contre {hn.adversaire(frm[2])}"
+    yield "numéros FRM : le 3e match de ligue FRM est « match n° 3 » quand les deux premiers sont au niveau UACUP", \
+        any(r[0].startswith("FRM") and r[1] == troisieme for r in tab)
+
+
+def exports_temps2(t2):
+    """{écran: priorité} des exports du temps 2 : lignes de l'Étape 0 et dernière ligne « Exports à faire aujourd'hui »."""
+    out = {}
+    for l in t2.splitlines():
+        m = re.match(r"\| (🟥 URGENT|🟧 IMPORTANT|🟩 SUIVI) \| Export \| exporte (.+?) — ", l)
+        if m:
+            out[m.group(2)] = m.group(1)
+    fin = t2.splitlines()[-1].removeprefix("Exports à faire aujourd'hui : ")
+    for e in ([] if fin == "aucun" else fin.split(" ; ")):
+        out.setdefault(e, None)
+    return out
+
+
+def exports_temps1(t1):
+    """{écran: priorité} du bloc 1 du temps 1 (« Exporte <écran> (relevé … »)."""
+    bloc = t1.split("## 1. Exports", 1)[1].split("## 2.", 1)[0]
+    return {r[2].removeprefix("Exporte ").split(" (")[0]: r[0] for r in lignes_table(bloc, "Priorité")}
+
+
+def source_unique():
+    """Défaut 4 du 16/12 : le temps 1 oubliait Matchs, Lineups PRO, Training et Classement, le temps 2 mettait Roster et Lineups
+    en URGENT. Une seule source des seuils : fraicheur.exports_utiles de hockeynation.yaml (temps 1, temps 2, contrat_core)."""
+    cfg = hn.fraicheur.config("hockeynation")
+    utiles = {u["ecran"]: u for u in cfg["exports_utiles"]}
+    yield "source unique : chaque export utile a son seuil max_h dans le yaml", all("max_h" in u for u in utiles.values())
+    yield "source unique : seuil de Matchs (programme) = 1 jour (24 h)", utiles.get("Matchs (programme)", {}).get("max_h") == 24
+    yield "source unique : la porte tactique PRO n'a aucun seuil en double (lu dans exports_utiles)", \
+        all("max_h" not in s and s["ecran"] in utiles for p in cfg["portes"].values() for s in p["exports"])
+    d = charger_frais()
+    for ecran, age in (("Matchs (programme)", 30), ("Lineups PRO", 30), ("Training (journal)", 30), ("Classement", 50)):
+        d = modifier(d, "divers", vieillir(ecran, age))
+    _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
+    yield "temps 1 : Matchs, Lineups PRO, Training et Classement au-delà du seuil sont demandés", \
+        {"Matchs (programme)", "Lineups PRO", "Training (journal)", "Classement"} <= set(faire)
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
+    p = plan(d, fait=[])
+    t1, t2 = exports_temps1(p["temps1"]), exports_temps2(p["temps2"])
+    yield "cohérence : les deux temps listent les mêmes exports", set(t1) == set(t2) and {"Roster", "Lineups PRO"} <= set(t1)
+    yield "cohérence : Roster et Lineups PRO en 🟥 URGENT dans les deux temps", \
+        all(t1[e] == "🟥 URGENT" and t2[e] == "🟥 URGENT" for e in ("Roster", "Lineups PRO"))
+    import contrat_core as cc
+    yield "contrat_core lit le yaml : fixture 1 j, standing 2 j, training_plan 1 j, player_daily 1 j", \
+        [cc.fraicheur_jours("hockeynation", e, 8) for e in ("fixture", "standing", "training_plan", "player_daily")] == [1, 2, 1, 1]
+    yield "contrat_core : entité sans seuil dans le yaml ou autre jeu = seuil par défaut", \
+        cc.fraicheur_jours("hockeynation", "staff", 8) == 8 and cc.fraicheur_jours("basketvibe", "standing", 8) == 8
+
+
+def executer_main(dossier, argv, maintenant_paris):
+    """16/12 : main() sur le relevé figé, sans base ni écriture dans le dépôt : BASE et JOURNAL dans `dossier`, heure de Paris
+    fixée (heure_paris.paris), rapports de match coupés. Renvoie la sortie imprimée."""
+    import contextlib
+    import io
+    sauve = (hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv)
+    hn.BASE, hn.JOURNAL = dossier, dossier / "journal.md"
+    hn.auj.lire_tout = lambda executer, requetes: (charger_frais(), {}, len(requetes))
+    hn.rmh.ecrire = lambda *a, **k: []
+    hn.heure_paris.paris = lambda utc=None: maintenant_paris
+    sys.argv = ["aujourdhui_hockeynation.py"] + argv
+    class Sortie(io.StringIO):
+        def reconfigure(self, **k):  # main() appelle sys.stdout.reconfigure
+            pass
+    sortie = Sortie()
+    try:
+        with contextlib.redirect_stdout(sortie):
+            hn.main()
+    finally:
+        hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv = sauve
+    return sortie.getvalue()
+
+
+def heure_de_paris():
+    """Défaut 5 du 16/12 : « généré le » (fichier) et la ligne du journal étaient à l'heure UTC du conteneur (12:04 pour 13:04)."""
+    import tempfile
+    paris = dt.datetime(2026, 12, 17, 0, 30, tzinfo=dt.timezone(dt.timedelta(hours=1)))  # 16/12 23:30 UTC
+    with tempfile.TemporaryDirectory() as t:
+        dossier = Path(t)
+        executer_main(dossier, ["--temps", "1"], paris)
+        f = dossier / "aujourdhui-2026-12-17.md"
+        yield "heure de Paris : sans --jour, le jour est celui de Paris (17/12 00:30 à Paris)", f.exists()
+        yield "heure de Paris : « généré le » à l'heure de Paris", f.exists() and f.read_text(encoding="utf-8").startswith("<!-- généré le 2026-12-17 00:30 -->")
+        journal = (dossier / "journal.md").read_text(encoding="utf-8") if (dossier / "journal.md").exists() else ""
+        yield "heure de Paris : ligne du journal à l'heure de Paris", journal.startswith("| 2026-12-17 00:30 | hockeynation temps 1 (2026-12-17)")
+
+
+def que_faire():
+    """Défaut 6 du 16/12 : la porte P (avancement.porte_plan) compte outputs/hockeynation/que-faire-AAAA-MM-JJ.md ; le script
+    n'écrivait que aujourdhui-AAAA-MM-JJ.md. Il écrit aussi le que-faire du jour, plan court du temps 1 (deux temps : décision
+    de l'utilisateur, skill hockeynation-aujourdhui)."""
+    import tempfile
+    import avancement
+    paris = dt.datetime(2026, 11, 6, 18, 0)
+    with tempfile.TemporaryDirectory() as t:
+        dossier = Path(t)
+        executer_main(dossier, ["--temps", "1", "--jour", "2026-11-06"], paris)
+        f = dossier / "que-faire-2026-11-06.md"
+        yield "que-faire : le script écrit que-faire-AAAA-MM-JJ.md", f.exists()
+        ok, preuve = avancement.porte_plan(dossier, dt.date(2026, 11, 6))
+        yield "que-faire : la porte passage-7j compte 1 jour sur 7 après une exécution", "1/7 que-faire" in preuve
+        texte = f.read_text(encoding="utf-8") if f.exists() else ""
+        lignes = texte.splitlines()
+        yield "que-faire : 40 lignes au plus", 0 < len(lignes) <= 40
+        yield "que-faire : 5 actions au plus (tableau Priorité | Catégorie | Action)", 0 < len(lignes_table(texte, "Priorité")) <= hn.ACTIONS_MAX
+        yield "que-faire : cite la décision des deux temps (skill hockeynation-aujourdhui)", "hockeynation-aujourdhui" in texte
+        yield "que-faire : se termine par « dis « actions » » puis la ligne des exports", \
+            lignes[-2:] == ["Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : aucun"] if len(lignes) >= 2 else False
+        yield "que-faire : passe forme.py", texte != "" and forme.fautes_de(texte, "hockeynation") == []
+        aujourdhui = (dossier / "aujourdhui-2026-11-06.md").read_text(encoding="utf-8") if (dossier / "aujourdhui-2026-11-06.md").exists() else ""
+        yield "que-faire : renvoie au plan complet aujourdhui-AAAA-MM-JJ.md (toujours écrit)", "aujourdhui-2026-11-06.md" in texte and "temps 2" in aujourdhui
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
+    q = hn.plan_du_jour(d, JOUR, [], LEARNINGS, DEPUIS)["que_faire"]
+    yield "que-faire : les exports du temps 1 y sont, Roster en 🟥", "| 🟥 URGENT | Export | Exporte Roster" in q and "Exporte Matchs (programme)" in q
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
+                   heure_de_paris, que_faire):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

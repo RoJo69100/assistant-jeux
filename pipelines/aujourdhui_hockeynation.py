@@ -4,7 +4,8 @@ Même plan que le skill hockeynation-aujourdhui, qui fait foi : 5 blocs en deux 
 (executer() de sql.py), 60 secondes au plus. Réutilise match_engine_etat.py (registre des règles, intervalle de Wilson).
   --temps 1  Lire : exports (bloc 1), scouts (bloc 2), matchs joués de nos 7 équipes (bloc 3)
   --temps 2  Agir : tactique PRO si déclenchée (bloc 4), entraînement (bloc 5), 5 actions au plus
-Écrit outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md (les deux temps) et une ligne de durée dans le journal.
+Écrit outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md (les deux temps), que-faire-AAAA-MM-JJ.md (plan court du temps 1, compté
+par la porte P d'avancement.py, 16/12) et une ligne de durée dans le journal.
 Aucun code interne dans le rendu : les règles sont dites en mots.
 
 Usage : python -I pipelines/aujourdhui_hockeynation.py --temps 1|2 [--jour AAAA-MM-JJ] [--depuis AAAA-MM-JJ]
@@ -23,6 +24,7 @@ import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dan
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
 import liens  # noqa: E402
+import heure_paris  # noqa: E402  (16/12 : heure et jour de Paris, jamais ceux du conteneur)
 import sql as sqlmod  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -72,7 +74,8 @@ Q_JEUX = """
 select g.game_id, coalesce(
  (select c.eq from (values """ + me._VALEURS + """) c(id, eq) where c.id in (g.teams->'home'->>'id', g.teams->'away'->>'id') limit 1),
  g.team_level, (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1)) as equipe,
- g.game_type, g.scheduled_at, g.my_result, g.home, g.away, g.home_is_mine, (d.game_id is not null) as detail
+ g.game_type, g.scheduled_at, g.my_result, g.home, g.away, g.home_is_mine, (d.game_id is not null) as detail,
+ (select y.level from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away) limit 1) as equipe_nom
 from silver.hn_games g left join silver.hn_game_detail d using (game_id)
 where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away)))
  and g.scheduled_at >= (select day1 from gold.hn_today) order by g.scheduled_at"""
@@ -112,6 +115,17 @@ def lignes(donnees, nom):
         return []
     cols, rows = d
     return [dict(zip(cols, r)) for r in rows]
+
+
+def jeux_de(donnees):
+    """Matchs de nos équipes (requête « jeux »). 16/12 : un match de coupe UA porte le niveau de la compétition (UACUP) et un id
+    d'équipe propre à la coupe ; `equipe` hors de EQUIPES prend alors l'équipe de notre nom (equipe_nom, silver.hn_my_teams) :
+    Chomelix Cows = PRO, Ben Ahmed Donkey = FRM (sortaient « équipe inconnue » et décalaient les numéros FRM)."""
+    out = lignes(donnees, "jeux")
+    for j in out:
+        if j.get("equipe") not in EQUIPES and j.get("equipe_nom") in EQUIPES:
+            j["equipe"] = j["equipe_nom"]
+    return out
 
 
 def divers(donnees, k):
@@ -173,7 +187,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
     manque = [eq for eq in ("PRO", "FRM") if eq not in training]
     vieux = [eq for eq, t in training.items() if change and vers_dt(t["dernier"]) < change and eq in ("PRO", "FRM")]
-    if (manque or vieux) and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
+    if (manque or vieux) and "Training (journal)" not in a_faire and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
     return actions, a_faire
@@ -249,7 +263,7 @@ def depuis_defaut(learnings, jour, base=BASE):
 def bloc_matchs(donnees, jour, depuis, debut_saison, par_match=None):
     """(lignes du tableau des matchs, lignes des défaites, lignes du registre, alerte matchs sans équipe).
     par_match (03/12) : dict rempli {game_id: {equipe, jour, ligne, defaite, scheduled_at}} pour les rapports de match."""
-    jeux = lignes(donnees, "jeux")
+    jeux = jeux_de(donnees)
     details = {d["game_id"]: d for d in lignes(donnees, "details")}
     gardiens = {}
     for g in lignes(donnees, "gardiens"):
@@ -365,7 +379,7 @@ def table(entetes, rows):
 
 def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     """Calcule les deux temps. Renvoie {'temps1', 'temps2', 'a_faire', 'inconnus'} (textes déjà rendus)."""
-    jeux = lignes(donnees, "jeux")
+    jeux = jeux_de(donnees)
     today = divers(donnees, "today")
     debut_saison = vers_date(today[0]["day1"]) if today and today[0].get("day1") else dt.date(2026, 10, 25)
     depuis = depuis or analyse_depuis(learnings, jour - dt.timedelta(days=2))
@@ -384,7 +398,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     base = divers(donnees, "base")   # brique base (migration 078)
     t1 += ([base[0]["ligne"], ""] if base else [])
     t1 += ["## 1. Exports", ""]
-    t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export en retard parmi Roster, pages de match et Scouting.", ""]
+    t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export au-delà de son seuil.", ""]
     t1 += ["## 2. Scouts", ""] + table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) + [""]
     nouvelles = bloc_news(donnees)   # 03/12 : News du club (scoutés retirés des cibles ci-dessus)
     if nouvelles:
@@ -427,12 +441,43 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         if plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "a_faire": a_faire, "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+    qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus)
+    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
+            "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+
+
+def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus):
+    """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py) :
+    plan court du temps 1 (40 lignes au plus, consigne de l'utilisateur), 5 actions au plus. Les deux temps restent (décision de l'utilisateur, skill hockeynation-aujourdhui,
+    Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md."""
+    acts = list(urgent) + [(p, "Export", a) for p, a in exports]
+    if matchs:
+        v = sum(1 for m in matchs if m[2] == "Victoire")
+        acts.append(("🟩 SUIVI", "Analyse", f"Lis l'analyse des {len(matchs)} matchs joués ({v} victoires, {len(matchs) - v} défaites) dans le plan complet"))
+    if scouts:
+        acts.append(("🟩 SUIVI", "Académie/Draft", f"Vérifie la cible de chacun des {len(scouts)} scouts dans le plan complet"))
+    ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
+    acts.sort(key=lambda a: ordre[a[0]])
+    q = [f"# Hockey Nation — que faire ({jour:%d/%m/%Y}, jour de saison {jour_saison})", "",
+         "Plan en deux temps (décision de l'utilisateur, skill hockeynation-aujourdhui) : ici le temps 1, sans saisie.", ""]
+    q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
+    if acts[ACTIONS_MAX:]:
+        q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
+    q += ([capture[0]["ligne"]] if capture else [])
+    q += ([f"{sum(1 for m in matchs if m[0] == 'équipe inconnue')} match(s) d'une équipe inconnue : voir le plan complet"] if inconnus else [])
+    q += [f"Plan complet : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md", "",
+          "Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
+    return "\n".join(q)
+
+
+def maintenant_paris():
+    """Heure de Paris sans fuseau (pipelines/heure_paris.py) ; 16/12 : « généré le », journal et jour par défaut étaient en UTC."""
+    return heure_paris.paris().replace(tzinfo=None)
 
 
 def journaliser(etiquette, secondes, requetes):
     with JOURNAL.open("a", encoding="utf-8") as f:
-        f.write(f"| {dt.datetime.now().strftime('%Y-%m-%d %H:%M')} | {etiquette} | {secondes:.1f} | {requetes} |\n")
+        f.write(f"| {maintenant_paris():%Y-%m-%d %H:%M} | {etiquette} | {secondes:.1f} | {requetes} |\n")
 
 
 def main() -> int:
@@ -441,7 +486,7 @@ def main() -> int:
     ap.add_argument("--jour", help="AAAA-MM-JJ (par défaut aujourd'hui)")
     ap.add_argument("--depuis", help="AAAA-MM-JJ : matchs joués après cette date (par défaut la veille du dernier passage, ou le dernier match analysé s'il est plus récent)")
     a = ap.parse_args()
-    jour = dt.date.fromisoformat(a.jour) if a.jour else dt.date.today()
+    jour = dt.date.fromisoformat(a.jour) if a.jour else maintenant_paris().date()
     debut = time.time()
     donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
@@ -458,7 +503,9 @@ def main() -> int:
         print("\nVues illisibles : " + " ; ".join(f"{k} ({v})" for k, v in erreurs.items()))
     fichier = BASE / f"aujourdhui-{jour.isoformat()}.md"
     fichier.parent.mkdir(parents=True, exist_ok=True)
-    fichier.write_text(f"<!-- généré le {dt.datetime.now():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
+    fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
+    # 16/12 : que-faire du jour, celui que compte la porte P (avancement.porte_plan)
+    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(res["que_faire"] + "\n", encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:
