@@ -118,6 +118,26 @@ def cas_synthetiques():
         LIGUE, court, height_eff={j["nom"]: {s: 80.0 for s in R["emplacements"]} for j in d["joueurs"]}) if x["regle"] == "taille_emplacement")
     yield "fixtures sérialisables, sans base : 10 fiches et 10 jeux de données", \
         len(list(FIX.glob("*.md"))) == 10 and len(list(FIX.glob("*.json"))) == 10
+    yield from cas_jour_fiche(base)
+
+
+def cas_jour_fiche(base):
+    """16/12 : une fiche régénérée le lendemain sous le même nom (Águias, nom du 15/12, « généré le 2026-12-16 ») est jugée
+    avec le jour du commentaire « généré le », pas celui du nom ; sans commentaire, repli sur le nom du fichier."""
+    import tempfile
+    dossier = Path(tempfile.mkdtemp()) / "briefs"
+    dossier.mkdir()
+    sans_base = lambda sql: ([], [])  # noqa: E731
+    lignes = base.splitlines()
+    avec = dossier / "2026-12-15-tactique-aguias-do-guadiana-16-12.md"
+    avec.write_text("\n".join(lignes[:3] + ["<!-- généré le 2026-12-16 11:16 Paris ; effectif capturé 16/12 09:52 ; "
+                                           "aperçu adverse 16/12 09:51 -->"] + lignes[3:]) + "\n", encoding="utf-8")
+    d = v.lire_donnees(avec, executer=sans_base, horodatage=lambda p: "")
+    yield "nom du 15/12, commentaire « généré le 2026-12-16 » : jour 16/12", (d["jour_fiche"], d["avant"]) == ("2026-12-16", "2026-12-17")
+    sans = dossier / "2026-12-14-tactique-x-15-12.md"
+    sans.write_text(base, encoding="utf-8")
+    d = v.lire_donnees(sans, executer=sans_base, horodatage=lambda p: "")
+    yield "sans commentaire « généré le » : jour lu dans le nom (14/12)", d["jour_fiche"] == "2026-12-14"
 
 
 if __name__ == "__main__":

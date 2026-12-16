@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 BRIEF = re.compile(r"^(\d{4}-\d{2}-\d{2})-tactique(-amical|-coupe)?(?:-[a-z0-9]+)*\.md$")  # R8 : la coupe a son fichier ; 17/11 : suffixe adversaire (deux amicaux le même jour)
+GENERE_LE = re.compile(r"<!-- généré le (\d{4}-\d{2}-\d{2}) \d{2}:\d{2} Paris")
 SEUIL_VIEUX = 3  # jours : un brief plus ancien pour un match du jour est signalé (skill, étape 3)
 JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 CLAUSE = re.compile(r"([A-Za-zÉé]+\.?\s?\d)\s+pour\s+(.+?)(?=,\s*[A-Za-zÉé]+\.?\s?\d\s+pour|\s*$)")
@@ -31,6 +32,15 @@ def _nettoie(s: str) -> str:
 
 
 SUFFIXE_BRIEF = {"ligue": None, "coupe": "-coupe", "amical": "-amical"}
+
+
+def jour_fiche(fiche, texte=None):
+    """Jour d'une fiche : date du commentaire « <!-- généré le AAAA-MM-JJ HH:MM Paris … --> » (une fiche régénérée le lendemain
+    garde son nom, 16/12 Águias), sinon date AAAA-MM-JJ en tête du nom du fichier ; None si aucune des deux."""
+    fiche = Path(fiche)
+    texte = fiche.read_text(encoding="utf-8") if texte is None else texte
+    m = GENERE_LE.search(texte) or re.match(r"(\d{4}-\d{2}-\d{2})", fiche.name)
+    return dt.date.fromisoformat(m.group(1)) if m else None
 
 
 def dernier_brief(base, jour: dt.date, genre):

@@ -268,8 +268,8 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
         executer = sqlmod.executer
     fiche = Path(fiche)
     texte = fiche.read_text(encoding="utf-8")
-    m = re.match(r"(\d{4}-\d\d-\d\d)", fiche.name)
-    jour = jour or (dt.date.fromisoformat(m.group(1)) if m else dt.date.today())
+    import aujourdhui_sources as src
+    jour = jour or src.jour_fiche(fiche, texte) or dt.date.today()  # 16/12 : « généré le » d'abord, nom du fichier en repli
     t = _titre(texte, jour)
 
     def lignes(sql):
@@ -332,7 +332,6 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
         # Test que donne le code : file du YAML + registre fait-* (aujourdhui_sources.lire_experiences), alternance de
         # aujourdhui.test_en_cours sur les réglages joués (gold.bv_amical_reglage) avant ce match.
         import aujourdhui as auj
-        import aujourdhui_sources as src
         import experiences_deduites as xd
         joues = lignes(xd.REQUETE_REGLAGE + " "  # 15/12 : colonnes du compteur corrigé (agress_uniforme, zone)
                        f"where match_day >= {lit(jour - dt.timedelta(days=120))} and match_day < {lit(t['date_match'])}")
