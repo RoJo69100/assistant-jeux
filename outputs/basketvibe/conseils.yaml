@@ -2695,13 +2695,14 @@ conseils:
     Rôle, Tir 3 ; focus adverse 3, zone Perimeter) ; Baron, Leclerc, Bourdon, Legrand, Bernard 36 min, Boyer, Gimenez 24, Richard 12, Bonnet,
     Lefebvre, Fournier 0 — agent Tactique, brief `2026-12-01-tactique-amical-hannover-gamblers-03-12.md`'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-16'
   detail: []
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_amical_reglage` (match_day 2026-12-03) : `agress_cran` = 2 et `agress_uniforme` ; `gold.bv_match_player_lines` (friendly,
     2026-12-03) : `defense_tier` = 2 pour tout joueur avec `min` > 0, aucun `over_36`, Bonnet/Lefebvre/Fournier `min` = 0 ; faux si plan non sauvegardé'
   non_mesurable: 'remplacé par C-186 (même match 03/12, E1 niveau A) : jugé sur C-186'
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-176
   date: '2026-11-30'
   match: null
@@ -3464,3 +3465,261 @@ conseils:
   verdict: null
   detail: []
   source: fiche_ligue
+- id: C-202
+  date: '2026-12-16'
+  match:
+    competition: amical
+    jour: '2026-12-18'
+    adversaire: Washington Wiz
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-203
+  date: '2026-12-16'
+  match: null
+  reglage: 'Entraînement du 20/12 : garder les 11 réglages ; gain mesuré au traitement du 20/12 = attendu ± 0,15 (rapport_entrainement_basketvibe.py)'
+  critere:
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Baron
+    competence: three_point
+    semaine: '2026-12-20'
+    attendu: 1.6
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Baron
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.8
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Boyer
+    competence: passing
+    semaine: '2026-12-20'
+    attendu: 1.023
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Boyer
+    competence: ball_handling
+    semaine: '2026-12-20'
+    attendu: 0.512
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Richard
+    competence: passing
+    semaine: '2026-12-20'
+    attendu: 0.908
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Richard
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.457
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bonnet
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.735
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bonnet
+    competence: ball_handling
+    semaine: '2026-12-20'
+    attendu: 0.367
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Leclerc
+    competence: three_point
+    semaine: '2026-12-20'
+    attendu: 1.6
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Leclerc
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.8
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bourdon
+    competence: athleticism
+    semaine: '2026-12-20'
+    attendu: 1.35
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bourdon
+    competence: two_point
+    semaine: '2026-12-20'
+    attendu: 0.675
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Gimenez
+    competence: two_point
+    semaine: '2026-12-20'
+    attendu: 0.661
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Gimenez
+    competence: three_point
+    semaine: '2026-12-20'
+    attendu: 0.331
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Lefebvre
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.192
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Lefebvre
+    competence: athleticism
+    semaine: '2026-12-20'
+    attendu: 0.096
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Legrand
+    competence: rebounding
+    semaine: '2026-12-20'
+    attendu: 0.324
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Legrand
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.162
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bernard
+    competence: two_point
+    semaine: '2026-12-20'
+    attendu: 2.2
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Bernard
+    competence: athleticism
+    semaine: '2026-12-20'
+    attendu: 1.1
+  - type: g
+    mesure: '|gain − attendu| principale'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Fournier
+    competence: rebounding
+    semaine: '2026-12-20'
+    attendu: 0.384
+  - type: g
+    mesure: '|gain − attendu| secondaire'
+    vue: gold.bv_training_gains_exact
+    comparaison: <=
+    seuil: 0.15
+    fenetre: cycle suivant
+    joueur: Fournier
+    competence: defense
+    semaine: '2026-12-20'
+    attendu: 0.192
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: rapport_entrainement_basketvibe.py
+  echeance: '2026-12-20'
