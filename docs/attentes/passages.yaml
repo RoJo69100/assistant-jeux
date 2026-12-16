@@ -2,13 +2,18 @@
 # Créneau bloqué de chaque passage actif : de heure − avant_min à heure + apres_min (heure de Paris) ; aucun rafraîchissement
 # des vues n'y démarre, demande explicite comprise. Copies dérivées : core.rafraichir_bloque (sql/core/042, SQL) et
 # passage_quotidien.CRENEAUX_BLOQUES (Python, relu ici par creneaux_bloques()).
-# Demande avant passage : à heure − demande_avant_min, si des pages des jeux des vues sont en attente, core.rafraichir_si_demande
-# (job de chaque minute) pose une demande explicite, pour que les vues soient fraîches avant le passage.
+# Demande avant passage : à heure − demande_avant_min, si des pages BasketVibe sont en attente (jeu_du_passage, 16/12),
+# core.rafraichir_si_demande (job de chaque minute) pose une demande explicite, pour que les vues soient fraîches avant le passage.
 # Contrôle : python -I pipelines/test_sql_rafraichir.py (cas_coherence) échoue si une copie diverge de ce fichier.
 # Changer une heure ici = nouvelle migration qui recrée core.rafraichir_bloque et core.rafraichir_si_demande.
 avant_min: 15
 apres_min: 35
 demande_avant_min: 30
+# Critère de la demande d'un passage et de son attente (16/12, sql/core/044) : une page de ce jeu en attente (id > last_page_id
+# et lower(p.game) = '<jeu>'). Le plan de 10:40 ne lit que des données BasketVibe ; le rafraîchissement automatique de l'heure
+# garde les 6 jeux de core.rafraichir_jeux(). Copies : public.rafraichir_pour_passage et core.rafraichir_si_demande (044),
+# passage_quotidien.SQL_ATTENTE et SQL_FRAICHEUR, docs/regles.yaml ; contrôle : test_sql_rafraichir.py (cas_critere_passage).
+jeu_du_passage: basketvibe
 # Demande d'un passage (correctif du 15/12, sql/core/043) : public.rafraichir_pour_passage n'accepte une demande que de
 # heure − plage_demande_avant_min à heure + plage_demande_apres_min (passages actifs, heure de Paris) ; la demande forcée qui en
 # résulte lève le créneau bloqué ci-dessus si demande_passage_a a moins de demande_passage_valide_min et n'a pas encore été servie

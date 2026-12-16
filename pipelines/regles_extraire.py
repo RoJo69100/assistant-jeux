@@ -167,6 +167,17 @@ def r_creneau(r=RACINE):
                  ligne(PASSAGES, r"^avant_min:", r), ligne(PASSAGES, r"^apres_min:", r)]
 
 
+def r_passage_critere(r=RACINE):
+    """16/12 (sql/core/044) : jeu dont une page en attente fait demander et attendre le rafraîchissement du passage."""
+    jeu = cle(PASSAGES, "jeu_du_passage", racine=r)
+    m = re.escape(f"lower(p.game) = '{jeu}'")
+    return jeu, [ligne(PASSAGES, r"^jeu_du_passage:", r),
+                 ligne("sql/core/044_rafraichir_passage_basketvibe.sql", r"^   where p\.id > coalesce\(e\.last_page_id, 0\) and " + m, r),
+                 ligne("sql/core/044_rafraichir_passage_basketvibe.sql", r"^                  where p\.id > coalesce\(e\.last_page_id, 0\) and " + m, r),
+                 ligne("pipelines/passage_quotidien.py", r"^_EN_ATTENTE = .*" + m, r),
+                 ligne("pipelines/passage_quotidien.py", r"^SQL_FRAICHEUR = .*" + m, r)]
+
+
 def r_verrou_amical(r=RACINE):
     l = ligne("pipelines/fiche_amical_basketvibe.py", r'verrou = _dt\(m\.get\("verrou"\)\) or ce - dt\.timedelta\(minutes=\d+\)', r)
     n = int(re.search(r"minutes=(\d+)", _texte(l.split(":")[0], r)[int(l.split(":")[1]) - 1]).group(1))
@@ -244,6 +255,7 @@ REGLES = {
     "police_max_par_passage": r_police_max,
     "passage_heures": r_passage_heure,
     "passage_creneau_bloque": r_creneau,
+    "passage_critere_rafraichissement": r_passage_critere,
     "amical_verrou_min": r_verrou_amical,
     "fiche_perimee_conditions": r_fiche_perimee,
     "e3_n_max_a_jouer": r_n_max,

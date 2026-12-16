@@ -145,16 +145,17 @@ def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq):
         all(f"créneau du passage de {p['heure']}" in creneau for p in actifs)
     for nom, corps in (("core.rafraichir_creneau", creneau), ("core.rafraichir_passage_decision", decision)):
         yield f"décision pure : {nom} ne lit aucune table", bool(corps) and not re.search(r"\bfrom\s+[a-z_]+\.", corps)
-    rpc = corps_fonction(s043, SIG_RPC)
+    s_rpc = derniere_def(SIG_RPC)  # 16/12 : redéfinie par 044 (critère BasketVibe, cas_critere_passage)
+    rpc = corps_fonction(s_rpc, SIG_RPC)
     yield "RPC : écrit demande_a et demande_passage_a seulement sur « demandé : »", \
         "if rep like 'demandé :%' then\n    update core.rafraichi_etat set demande_a = now(), demande_passage_a = now() where id = 1;" in rpc \
         and rpc.count("update ") == 1
-    yield "RPC : pages en attente des jeux des vues (id > last_page_id), verrou 7140001, décision pure", \
-        "p.id > coalesce(e.last_page_id, 0) and lower(p.game) = any (core.rafraichir_jeux())" in rpc and "objid = 7140001" in rpc \
+    yield "RPC : pages en attente (id > last_page_id), verrou 7140001, décision pure", \
+        "p.id > coalesce(e.last_page_id, 0) and lower(p.game) = " in rpc and "objid = 7140001" in rpc \
         and "core.rafraichir_passage_decision(now()," in rpc
     yield "RPC : réservée à la clé de service", \
-        "revoke all on function public.rafraichir_pour_passage() from public, anon, authenticated;" in s043 \
-        and re.findall(r"grant execute on function public\.rafraichir_pour_passage\(\) to (\w+)", s043) == ["service_role"]
+        "revoke all on function public.rafraichir_pour_passage() from public, anon, authenticated;" in s_rpc \
+        and re.findall(r"grant execute on function public\.rafraichir_pour_passage\(\) to (\w+)", s_rpc) == ["service_role"]
     yield "043 : colonne ajoutée sans perte (add column if not exists)", \
         "alter table core.rafraichi_etat add column if not exists demande_passage_a timestamptz;" in s043
     yield "043 : ligne d'annulation en en-tête", "RETOUR EN ARRIÈRE" in s043.split("\n\n", 1)[0]
@@ -299,8 +300,10 @@ def cas_coherence():
     s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("043_*.sql"))), "")
     yield "042 : migration présente", bool(s042)
     yield "043 : migration présente", bool(s043)
-    yield "042 : dernière définition de core.rafraichir_si_demande", bool(s042) and derniere_def(SIG_DEMANDE) == s042
-    for sig in (SIG_VUES, SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION, SIG_RPC):
+    s044 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("044_*.sql"))), "")
+    for sig in (SIG_DEMANDE, SIG_RPC):  # 16/12 : redéfinies par 044 (critère BasketVibe du passage)
+        yield f"044 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s044) and derniere_def(sig) == s044
+    for sig in (SIG_VUES, SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION):
         yield f"043 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s043) and derniere_def(sig) == s043
     creneau = corps_fonction(s043, SIG_CRENEAU)
     creneaux = tuple(sorted(tuple(dt.time.fromisoformat(h) for h in m)
@@ -316,14 +319,14 @@ def cas_coherence():
         "d.end_time > p_maintenant - interval '60 minutes'" in corps_fonction(s043, SIG_ECHEC)
     yield from cas_coherence_passage(conf, actifs, s043, pq)
 
-    demande = corps_fonction(s042, SIG_DEMANDE)
+    demande = corps_fonction(s044, SIG_DEMANDE)
     avant = tuple(sorted(_decale(p["heure"], -30) for p in actifs))
     trouves = tuple(sorted(dt.time.fromisoformat(m) for m in
                            re.findall(r"h >= time '(\d\d:\d\d)' and h < time '\d\d:\d\d' then avant", demande)))
     yield "demande avant passage : passage − 30 min pour chaque passage actif, sur l'heure de Paris", \
         bool(avant) and trouves == avant and "at time zone 'Europe/Paris'" in demande
-    yield "demande avant passage : seulement si des pages des jeux des vues sont en attente", \
-        "core.rafraichir_jeux()" in demande and "p.id > coalesce(e.last_page_id, 0)" in demande
+    yield "demande avant passage : seulement si des pages sont en attente (critère : cas_critere_passage)", \
+        "p.id > coalesce(e.last_page_id, 0)" in demande
 
     pure = corps_fonction(s042, SIG_PURE)
     yield "décision : fonction pure à 5 arguments (heures en arguments, aucune table lue)", \
@@ -376,7 +379,36 @@ def cas_coherence():
         yield f"skill {skill} : si la réponse n'est pas « à jour », relancer la même commande", "relance la même commande" in texte
 
 
-JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql())
+def cas_critere_passage():
+    """16/12 (044) : un seul contrôle des copies du critère « page en attente » de la demande d'un passage et de son attente.
+    Source : docs/attentes/passages.yaml (jeu_du_passage). Copies : public.rafraichir_pour_passage et core.rafraichir_si_demande
+    (dernières définitions), passage_quotidien.SQL_ATTENTE et SQL_FRAICHEUR, docs/regles.yaml (passage_critere_rafraichissement).
+    Le rafraîchissement automatique (core.rafraichir_vues) garde les 6 jeux de core.rafraichir_jeux()."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import yaml
+    import passage_quotidien as pq
+    conf = yaml.safe_load((RACINE / "docs/attentes/passages.yaml").read_text(encoding="utf-8")) or {}
+    jeu = conf.get("jeu_du_passage")
+    yield "critère du passage : passages.yaml jeu_du_passage = basketvibe", jeu == "basketvibe"
+    critere = f"p.id > coalesce(e.last_page_id, 0) and lower(p.game) = '{jeu}'"
+    for nom, sig in (("public.rafraichir_pour_passage", SIG_RPC), ("core.rafraichir_si_demande", SIG_DEMANDE)):
+        corps = corps_fonction(derniere_def(sig), sig)
+        yield f"critère du passage : {nom} (dernière définition) = passages.yaml", \
+            critere in corps and "rafraichir_jeux" not in corps
+    yield "critère du passage : passage_quotidien.SQL_ATTENTE = passages.yaml", \
+        critere in pq.SQL_ATTENTE and "rafraichir_jeux" not in pq.SQL_ATTENTE
+    yield "critère du passage : passage_quotidien.SQL_FRAICHEUR (rapport de match) = passages.yaml", \
+        f"(select max(p.id) from bronze.raw_pages p where lower(p.game) = '{jeu}') as max_page" in pq.SQL_FRAICHEUR
+    regle = next((r for r in yaml.safe_load((RACINE / "docs/regles.yaml").read_text(encoding="utf-8"))["regles"]
+                  if r["id"] == "passage_critere_rafraichissement"), {})
+    yield "critère du passage : docs/regles.yaml = passages.yaml", regle.get("valeur") == jeu
+    vues = corps_fonction(derniere_def(SIG_VUES), SIG_VUES)
+    yield "critère automatique inchangé : core.rafraichir_vues garde les jeux de core.rafraichir_jeux()", \
+        "p.id > coalesce(e.last_page_id, 0) and lower(p.game) = any (core.rafraichir_jeux())" in vues
+
+
+JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
+    + list(cas_critere_passage())
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
