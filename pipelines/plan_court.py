@@ -21,7 +21,62 @@ def ligne_prochain_match(m, jour) -> str:
     genre = "ligue" if str(m.get("kind", "")).lower() in ("league", "ligue") else str(m.get("kind", "match"))
     manche = f" J{m['manche']}" if m.get("manche") not in (None, "") and genre == "ligue" else ""
     quand = "aujourd'hui" if m["jour"] == jour else f"le {m['jour']:%d/%m}"
-    return f"Prochain match : {genre}{manche} {quand} contre {m['adv']}"
+    heure = f" {m['coup_envoi']:%H:%M}" if m.get("coup_envoi") else ""  # 16/12 : heure du calendrier quand elle est connue
+    sans_preset = " (preset adverse non exporté)" if m.get("sans_apercu") else ""
+    return f"Prochain match : {genre}{manche} {quand}{heure} contre {m['adv']}{sans_preset}"
+
+
+def matchs_a_venir(donnees, maintenant, heures=None) -> list:
+    """16/12 (point 3) : LA lecture du calendrier du plan court — matchs non joués de gold.bv_etat_match (requête etat_match de
+    etat_jour) dont le coup d'envoi (sinon le jour à 23:59) n'est pas passé, dans les `heures` à venir si donné, par coup d'envoi.
+    Lue par matchs_24h, fiches_24h et ligne_prochain. Le 16/12, « Prochain match » lisait les aperçus (requête en échec) et disait
+    « inconnu » alors que « Matchs des 24 h » listait la ligue Águias 16/12 20:00."""
+    import fraicheur as fr
+    out = []
+    for r in _rows(donnees, "etat_match"):
+        if r.get("played"):
+            continue
+        d, ce = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris"))
+        quand = ce or (dt.datetime.combine(d, dt.time(23, 59)) if d else None)
+        if quand is None or quand < maintenant or (heures is not None and quand > maintenant + dt.timedelta(hours=heures)):
+            continue
+        out.append({"kind": r.get("competition_kind"), "adv": r.get("opponent"), "jour": d, "coup_envoi": ce, "quand": quand,
+                    "apercu": fr._dt(r.get("apercu_paris")), "fixture_id": r.get("fixture_id")})
+    return sorted(out, key=lambda m: (m["quand"], str(m["adv"])))
+
+
+def _ligne_prochain_ancienne(donnees, jour, maintenant):
+    """Ancienne lecture (aperçus de que_faire_blocs), gardée comme repli du garde-fou du passage."""
+    try:
+        import que_faire_blocs as qfb
+        ms = qfb._matchs_ligue_coupe(donnees, jour, maintenant)
+    except Exception:  # noqa: BLE001
+        ms = []
+    return (ligne_prochain_match(ms[0], jour), ms[0]) if ms else ("Prochain match : inconnu (aperçu adverse absent de la base)", None)
+
+
+def prochain(donnees, jour, maintenant):
+    """(ligne « Prochain match : … », match ou None). Ligue ou coupe d'abord, sinon le prochain match du calendrier ; « inconnu »
+    seulement si le calendrier n'a aucun match à venir ; calendrier non lu : ancienne lecture. Erreur : ancienne lecture + 🟥."""
+    try:
+        if (donnees or {}).get("etat_match") in (None, "rejeu"):
+            return _ligne_prochain_ancienne(donnees, jour, maintenant)
+        tous = matchs_a_venir(donnees, maintenant)
+        ms = [m for m in tous if m["kind"] in ("ligue", "coupe")] or tous
+        if not ms:
+            return "Prochain match : inconnu (aucun match à venir au calendrier)", None
+        m = dict(ms[0])
+        m["manche"] = next((r.get("round_no") for r in _rows(donnees, "apercus_matchs")
+                            if str(r.get("fixture_id")) == str(m["fixture_id"])), None)
+        m["sans_apercu"] = m["kind"] in ("ligue", "coupe") and m["apercu"] is None
+        return ligne_prochain_match(m, jour), m
+    except Exception as x:  # noqa: BLE001 — garde-fou du passage : ancienne ligne, dite en rouge
+        l, m = _ligne_prochain_ancienne(donnees, jour, maintenant)
+        return f"{l} — 🟥 calendrier non relu ({type(x).__name__}) : vérifie la page des matchs", m
+
+
+def ligne_prochain(donnees, jour, maintenant) -> str:
+    return prochain(donnees, jour, maintenant)[0]
 
 
 def fiche_du_match(m, jour):
@@ -115,21 +170,14 @@ def matchs_24h(donnees, jour, maintenant) -> list:
     import fraicheur as fr
     manq = fr.verifier(donnees, maintenant) if donnees else []
     L = []
-    for r in _rows(donnees, "etat_match"):
-        if r.get("played"):
-            continue
-        d, ce = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris"))
-        quand = ce or (dt.datetime.combine(d, dt.time(23, 59)) if d else None)
-        if quand is None or not (maintenant <= quand <= maintenant + dt.timedelta(hours=24)):
-            continue
-        g = r.get("competition_kind")
+    for m in matchs_a_venir(donnees, maintenant, heures=24):  # 16/12 : même lecture que « Prochain match »
+        g, d, ce = m["kind"], m["jour"], m["coup_envoi"]
         porte = "tactique_amical" if g == "amical" else "tactique_ligue"
-        m = {"kind": g, "adv": r.get("opponent"), "jour": d}
         fiche, cmd = fiche_du_match(m, jour)
         bloque = fr.raison(manq, porte) if fr.porte_agent("tactique", g) in fr.portes_fermees(manq) else None
         h = f"{ce:%d/%m %H:%M}" if ce else f"{d:%d/%m}"
         import liens
-        L.append(f"- {g} {h} {r.get('opponent')} : " + (f"fiche {liens.md(fiche)}" if fiche else
+        L.append(f"- {g} {h} {m['adv']} : " + (f"fiche {liens.md(fiche)}" if fiche else
                                                         f"bloquée — {bloque}" if bloque else f"fiche à générer — {cmd}"))
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
 
@@ -157,16 +205,11 @@ VENTE_NOM = re.compile(r"^(?:Vendre (.+?) :|Mets (.+?) en vente)")
 
 def fiches_24h(donnees, jour, maintenant) -> list:
     """[(coup d'envoi, texte de la fiche)] des matchs non joués des 24 h dont la fiche existe (mêmes matchs que matchs_24h)."""
-    import fraicheur as fr
     out = []
-    for r in _rows(donnees, "etat_match"):
-        d, ce = fr._date(r.get("day")), fr._dt(r.get("coup_envoi_paris"))
-        quand = ce or (dt.datetime.combine(d, dt.time(23, 59)) if d else None)
-        if r.get("played") or quand is None or not (maintenant <= quand <= maintenant + dt.timedelta(hours=24)):
-            continue
-        fiche, _ = fiche_du_match({"kind": r.get("competition_kind"), "adv": r.get("opponent"), "jour": d}, jour)
+    for m in matchs_a_venir(donnees, maintenant, heures=24):  # 16/12 : même lecture que matchs_24h et « Prochain match »
+        fiche, _ = fiche_du_match(m, jour)
         if fiche:
-            out.append((quand, (RACINE / fiche).read_text(encoding="utf-8")))
+            out.append((m["quand"], (RACINE / fiche).read_text(encoding="utf-8")))
     return out
 
 
@@ -565,18 +608,14 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     except Exception as x:  # noqa: BLE001
         L.append(f"Match Engine : non évalué — {type(x).__name__} : {str(x)[:120]}")
     L.append("")
-    try:
-        import que_faire_blocs as qfb
-        ms = qfb._matchs_ligue_coupe(donnees, jour, maintenant)
-    except Exception:  # aperçu absent ou vue illisible : dit tel quel
-        ms = []
-    if ms:
-        m = ms[0]
-        L.append(ligne_prochain_match(m, jour))
-        fiche, cmd = fiche_du_match(m, jour)
-        L.append(f"Fiche : {liens.md(fiche)}" if fiche else f"Fiche : à générer — {cmd}")
-    else:
-        L.append("Prochain match : inconnu (aperçu adverse absent de la base)")
+    ligne, m = prochain(donnees, jour, maintenant)  # 16/12 (point 3) : calendrier, même source que « Matchs des 24 h »
+    L.append(ligne)
+    if m:
+        try:
+            fiche, cmd = fiche_du_match(m, jour)
+            L.append(f"Fiche : {liens.md(fiche)}" if fiche else f"Fiche : à générer — {cmd}")
+        except Exception as x:  # noqa: BLE001
+            L.append(f"Fiche : 🟥 non relue ({type(x).__name__})")
     if detail:
         L.append("")
         L.append(f"Détail : {liens.md(detail)} (option --detail)")

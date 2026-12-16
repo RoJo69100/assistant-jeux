@@ -224,6 +224,62 @@ def cas_match_engine():
     yield "rejeu sans fichier du jour écrit (outputs/basketvibe inchangé)", sorted(p.name for p in pc.SORTIE.iterdir()) == sortie, ""
 
 
+COLS_EM = ["fixture_id", "competition_kind", "day", "opponent", "home", "played", "my_result", "coup_envoi_paris", "verrou_paris",
+           "apercu_paris", "page_paris", "sauvegarde", "saisie_export_paris", "joueurs_saisis"]
+M16 = dt.datetime(2026, 12, 16, 10, 40)
+
+
+def em(*lignes):
+    return {"etat_match": (COLS_EM, list(lignes))}
+
+
+AGUIAS = ("l1", "ligue", "2026-12-16", "Águias do Guadiana", False, False, None, "2026-12-16T20:00:00", "2026-12-16T19:45:00",
+          None, None, None, None, None)
+NOBLES = ("a1", "amical", "2026-12-16", "New York Nobles", True, True, "W", "2026-12-16T08:00:00", "2026-12-16T07:45:00",
+          "2026-12-16T09:48:51", "2026-12-16T09:48:51", None, None, None)
+BENYO = ("a2", "amical", "2026-12-17", "Benyo Fighters", True, False, None, "2026-12-17T08:00:00", "2026-12-17T07:45:00",
+         None, None, None, None, None)
+
+
+def cas_prochain_match():
+    """16/12 (point 3) : « Prochain match : inconnu (aperçu adverse absent de la base) » alors que « Matchs des 24 h » listait la
+    ligue Águias 16/12 20:00. Copies comparées : plan_court.matchs_a_venir (seule lecture du calendrier, gold.bv_etat_match),
+    lue par matchs_24h, fiches_24h et la ligne « Prochain match »."""
+    d = em(NOBLES, AGUIAS, BENYO)
+    l = pc.ligne_prochain(d, M16.date(), M16)
+    yield "16/12 : ligue au calendrier sans aperçu → adversaire, heure et « preset adverse non exporté », jamais « inconnu »", \
+        l == "Prochain match : ligue aujourd'hui 20:00 contre Águias do Guadiana (preset adverse non exporté)", l
+    rond = (["fixture_id", "competition_kind", "round_no", "day", "opponent", "capture_paris", "adverse"],
+            [("l1", "ligue", 20, "2026-12-16", "Águias do Guadiana", None, None)])
+    l = pc.ligne_prochain(dict(d, apercus_matchs=rond), M16.date(), M16)
+    yield "numéro de journée connu → « ligue J20 aujourd'hui 20:00 contre … »", \
+        l == "Prochain match : ligue J20 aujourd'hui 20:00 contre Águias do Guadiana (preset adverse non exporté)", l
+    avec = tuple("2026-12-16T09:51:54" if i == 9 else x for i, x in enumerate(AGUIAS))
+    l = pc.ligne_prochain(em(NOBLES, avec, BENYO), M16.date(), M16)
+    yield "aperçu présent → pas de mention", l == "Prochain match : ligue aujourd'hui 20:00 contre Águias do Guadiana", l
+    l = pc.ligne_prochain(dict(d, apercus_matchs=None), M16.date(), M16)
+    yield "requête des aperçus en échec (délai, cas du 16/12) → la ligne vient quand même du calendrier", "Águias do Guadiana" in l, l
+    l = pc.ligne_prochain(em(NOBLES, BENYO), M16.date(), M16)
+    yield "pas de ligue ni de coupe à venir → le prochain amical, jamais « inconnu »", \
+        l == "Prochain match : amical le 17/12 08:00 contre Benyo Fighters", l
+    l = pc.ligne_prochain(em(NOBLES), M16.date(), M16)
+    yield "« inconnu » seulement si le calendrier n'a aucun match à venir", l.startswith("Prochain match : inconnu") and "aucun match à venir" in l, l
+    texte = pc.construire({"actions": [], "achats": {"inconnu": None, "decisions": {}}}, d, M16.date(), M16, police="", fiches=[])
+    m24 = texte.split("Matchs des 24 h :", 1)[1].split("\n\n", 1)[0]
+    pm = next(x for x in texte.splitlines() if x.startswith("Prochain match"))
+    yield "cohérence : le prochain match est celui que « Matchs des 24 h » liste (même source)", \
+        "Águias do Guadiana" in m24 and "Águias do Guadiana" in pm and "inconnu" not in pm, texte
+    yield "cohérence : matchs_24h et fiches_24h lisent matchs_a_venir", \
+        [m["adv"] for m in pc.matchs_a_venir(d, M16, heures=24)] == ["Águias do Guadiana", "Benyo Fighters"], ""
+    vrai = pc.matchs_a_venir
+    try:
+        pc.matchs_a_venir = lambda *a, **k: 1 / 0
+        l = pc.ligne_prochain(d, M16.date(), M16)
+        yield "repli : exception → ancienne ligne et mention rouge, jamais d'exception", l.startswith("Prochain match") and "🟥" in l, l
+    finally:
+        pc.matchs_a_venir = vrai
+
+
 def cas_reel():
     """Base réelle : la lecture des annonces du Marché (annonces_actives) répond dans le délai et donne le joueur de chaque annonce
     comme core.market_listing (15/12 : sous-requête corrélée sur une vue, 18,8 s seule, « statement timeout » en parallèle)."""
@@ -247,7 +303,7 @@ def cas_reel():
     yield f"joueur de chaque annonce = core.market_listing ({len(r)} annonces)", not faux and not absents, f"{faux} {absents}"
 
 
-CAS = [cas_transferts, cas_tester, cas_finances, cas_entrainement, cas_match_engine]
+CAS = [cas_transferts, cas_tester, cas_prochain_match, cas_finances, cas_entrainement, cas_match_engine]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
