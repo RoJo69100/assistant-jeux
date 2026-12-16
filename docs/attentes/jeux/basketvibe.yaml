@@ -334,6 +334,10 @@ tactique:
     agressivite_niveau:  { bloquante: true,  source: "décision de l'utilisateur du 09/11 (niveau du test : écran 3 ou 5)" }
     zone_test:           { bloquante: true,  source: "décision de l'utilisateur du 09/11 (zone constante pendant le test)" }
     focus_test:          { bloquante: true,  source: "décision de l'utilisateur du 09/11 (focus constant pendant le test)" }
+    primary_quart:       { bloquante: true,  source: "décision de l'utilisateur du 16/12 (test E3 A : un Primary sur le terrain à chaque quart)" }
+    primary_zero_minute: { bloquante: true,  source: "décision de l'utilisateur du 16/12 (un joueur à 0 minute n'est jamais Primary)" }
+    primary_nombre:      { bloquante: true,  source: "décision de l'utilisateur du 16/12 (deux Primary au plus, jamais trois)" }
+    reglage_non_neutre:  { bloquante: true,  source: "décision de l'utilisateur du 16/12 (test E3 A : tout le reste neutre, Rôle 3)" }
     ordre_joueurs:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (ordre exact de l'écran)" }
     ordre_adversaires:   { bloquante: true,  source: "décision de l'utilisateur : R-10 (ordre exact de l'écran)" }
     nombre_lignes:       { bloquante: true,  source: "décision de l'utilisateur : R-10 (une ligne par joueur et par adversaire)" }

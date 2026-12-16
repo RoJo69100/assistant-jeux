@@ -263,6 +263,49 @@ def cas_e3():
         [n for n, _ in p["primary"]] == ["A", "B"]
 
 
+def _case(texte, nom, colonne, valeur):
+    """Fiche avec la case `colonne` de la ligne `nom` de l'écran 2 remplacée par `valeur`."""
+    lignes = texte.splitlines()
+    tete = next(l for l in lignes if l.startswith("| Joueur | Poste"))
+    cols = [c.strip() for c in tete.strip("|").split("|")]
+    i = cols.index(colonne)
+    res = []
+    for l in lignes:
+        c = l.strip("|").split("|")
+        if l.startswith(f"| {nom} |") and len(c) == len(cols):
+            c[i] = f" {valeur} "
+            l = "|" + "|".join(c) + "|"
+        res.append(l)
+    return "\n".join(res) + "\n"
+
+
+def cas_e3_validateur():
+    """16/12 (point 2) : le validateur accepte la fiche E3 A du générateur ; il refuse un quart sans Primary, un Primary à 0 min,
+    trois Primary et tout autre réglage non neutre (Rôle, Tir, Agress., zone, focus)."""
+    h = avec_pts(charger("hannover-01-12-2202"))
+    _, txt = fa.generer(h, CFG, VRAI_YAML)
+
+    def regles(texte):
+        d = donnees_validateur(h, texte)
+        d["test_attendu"] = {"id": "E3", "niveau": "A", "deja_saisi": False}
+        e = vf.verifier(texte, vf.completer_test(d, REGLES), REGLES)
+        return sorted({x["regle"] for x in e if x["bloquante"]})
+    yield "validateur : fiche E3 A du générateur acceptée (aucun écart bloquant)", regles(txt) == []
+    yield "validateur : Lefebvre remis à 3 → Q4 sans Primary refusé (primary_quart)", \
+        regles(_case(txt, "Lefebvre", "Off. focus", 3)) == ["primary_quart"]
+    yield "validateur : Gimenez (0 min) à Off. focus 5 → refusé (primary_zero_minute, primary_nombre)", \
+        regles(_case(txt, "Gimenez", "Off. focus", 5)) == ["primary_nombre", "primary_zero_minute"]
+    yield "validateur : Rôle 5 pour Bernard (Primary) → refusé (reglage_non_neutre)", \
+        regles(_case(txt, "Bernard", "Rôle", 5)) == ["reglage_non_neutre"]
+    yield "validateur : Tir 4 pour Leclerc → refusé", regles(_case(txt, "Leclerc", "Tir", 4)) == ["reglage_non_neutre"]
+    yield "validateur : Agress. 5 pour Baron → refusé", regles(_case(txt, "Baron", "Agress.", 5)) == ["reglage_non_neutre"]
+    yield "validateur : Off. focus 1 (Low) pour Boyer → refusé", regles(_case(txt, "Boyer", "Off. focus", 1)) == ["reglage_non_neutre"]
+    yield "validateur : zone Rim sur un adversaire → refusé (zone_test)", \
+        regles(txt.replace("| Chester | PG | 3 | Perimeter (1) |", "| Chester | PG | 3 | Rim (5) |")) == ["zone_test"]
+    yield "validateur : focus 4 sur un adversaire → refusé (focus_test)", \
+        regles(txt.replace("| Chester | PG | 3 | Perimeter (1) |", "| Chester | PG | 4 | Perimeter (1) |")) == ["focus_test"]
+
+
 def cas_porte():
     c = charger("cordoba-29-11-2100")
     yield "porte : page de LA TreePlanter capturée le 30/11 11:46, après 29/11 21:00 : fermée", \
@@ -283,7 +326,7 @@ def cas_cle():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_porte, cas_cle) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok

@@ -179,6 +179,27 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
             if v != test["focus"]:
                 ecart("focus_test", f"Écran 3 {n} Focus", v, f"{test['focus']} (test {test['id']})")
 
+    # 16/12 : test E3 niveau A (Primary à chaque quart) : un Primary sur le terrain à chaque quart Q1-Q4, aucun Primary à 0 min,
+    # au plus deux Primary, tout le reste neutre (Off. focus des autres, Rôle, Tir, Agress.)
+    if test.get("primary_quarts_min"):
+        n, P = test["neutre"], test["primary_ecran"]
+        off = {va.col(l, "Joueur").strip(): va.entier(va.col(l, "Off")) for l in lignes2}
+        prims = [nom for nom, v in off.items() if v == P]
+        for q in quarts:
+            if not set(prims) & set(cinq.get(q, {}).values()):
+                ecart("primary_quart", f"Écran 1 {q}", "aucun Primary sur le terrain", f"un joueur à Off. focus {P} (test {test['id']})")
+        for nom in prims:
+            if not any(nom in cinq.get(q, {}).values() for q in quarts):
+                ecart("primary_zero_minute", f"Écran 2 {nom} Off. focus", f"{P} à 0 min", f"{n['off_focus']} (jamais Primary à 0 min)")
+        if len(prims) > 2:
+            ecart("primary_nombre", "Écran 2 Off. focus", f"{len(prims)} Primary ({', '.join(prims)})", "au plus 2")
+        for l in lignes2:
+            nom = va.col(l, "Joueur").strip()
+            for c, k in (("Off", "off_focus"), ("Rôle", "role"), ("Tir", "tir"), ("Agress", "agress")):
+                v = va.entier(va.col(l, c))
+                if v != n[k] and not (k == "off_focus" and v == P):
+                    ecart("reglage_non_neutre", f"Écran 2 {nom} {c}", v, f"{n[k]} (test {test['id']} : seul le focus offensif change)")
+
     # Ordre de l'écran et nombre de lignes
     if joueurs:
         ordre = [j["nom"] for j in donnees["joueurs"]]
@@ -344,6 +365,12 @@ def completer_test(donnees: dict, regles: dict) -> dict:
             t["agress_ecran"] = joue["agress_cran"] + 1
         t["zone"] = (e.get("zone") or {}).get(t["niveau"]) or (e.get("constants") or {}).get("zone")
         t["focus"] = (e.get("constants") or {}).get("focus")
+        if "primary_quarts_min" in joue:  # 16/12 : E3 A, tout le reste au neutre de fiche_amical (écran 3 compris)
+            y = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+            t["primary_quarts_min"] = int(joue["primary_quarts_min"])
+            t["neutre"] = y["fiche_amical"]["neutre"]
+            t["primary_ecran"] = int(y["fiche_ligue"]["reglages"]["off_focus"]["primary"])
+            t["zone"], t["focus"] = t["zone"] or t["neutre"]["zone"], t["focus"] or t["neutre"]["focus"]
     donnees["test_ref"] = t
     return donnees
 
