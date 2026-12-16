@@ -244,10 +244,54 @@ INCONNU_CLAIR = {"annonces_actives": "les annonces du Marché n'ont pas pu être
                  "rotation": "les minutes de ligue n'ont pas pu être lues, titulaires inconnus, aucune annonce jugée"}
 
 
-def ligne_transferts(res) -> str:
+ACHAT = ("acheter", "enchère", "décidé")
+TESTER = "tester"
+
+
+def actions_transferts(res) -> list:
+    """16/12 (point 2) : LA liste des actions du Marché du jour — décisions de res["achats"] (etat_jour.decisions_achat, moteur
+    unique) au verdict acheter, enchère, décidé ou tester —, triées par fin d'enchère. Lue par ligne_transferts (compte et détail)
+    et par la section Décisions de construire (toute action absente du texte y reçoit sa ligne). Le 16/12, la ligne disait « rien »
+    alors que Décisions portait « Kwiatkowski : tester » (la ligne ne comptait que acheter, enchère, décidé)."""
+    a = (res or {}).get("achats") or {}
+    if a.get("inconnu"):
+        return []
+    d = [x for x in (a.get("decisions") or {}).values() if x.get("decision") in ACHAT + (TESTER,)]
+    return sorted(d, key=lambda x: (x.get("fin") is None, x.get("fin") or dt.datetime.max, str(x.get("nom"))))
+
+
+def _quand(fin, maintenant) -> str:
+    if maintenant is not None and fin.date() == maintenant.date():
+        return f"{fin:%H:%M}"
+    return f"{fin:%d/%m %H:%M}"
+
+
+def texte_tester(x, maintenant=None, o=None) -> str:
+    """« Nom (18 ans), jusqu'à 17:10, si le prix reste sous 312 116 (plafond 445 880) » ; seuil = offres.jeunes.marche_part_plafond
+    × plafond (la règle de jeunes_d_abord.fenetre_jeune) ; fin absente → « heure de fin inconnue » ; fin passée → « trop tard »."""
+    import etat_jour as ej
+    o = o or ej.charger_offres()
+    age = f" ({int(float(x['age']))} ans)" if x.get("age") is not None else ""
+    fin = x.get("fin")
+    if fin is None:
+        quand = "heure de fin inconnue"
+    elif maintenant is not None and fin <= maintenant:
+        return f"{x['nom']}{age}, trop tard (fin {_quand(fin, maintenant)})"
+    else:
+        quand = f"jusqu'à {_quand(fin, maintenant)}"
+    p = x.get("plafond")
+    if p is None:
+        return f"{x['nom']}{age}, {quand}, seuil de prix inconnu (plafond inconnu)"
+    seuil = float(o["jeunes"]["marche_part_plafond"]) * float(p)
+    return f"{x['nom']}{age}, {quand}, si le prix reste sous {_fr(seuil)} (plafond {_fr(p)})"
+
+
+def ligne_transferts(res, maintenant=None) -> str:
     """15/12 (utilisateur : « Décisions : aucune » sans rien montrer du marché) : UNE ligne Transferts, toujours, avec la preuve de ce
     qui a été examiné. Source unique : res["achats"] (etat_jour.decisions_achat, le moteur des achats, règle N51) — « non évalué »
     avec sa raison en clair, sinon le nombre d'annonces examinées, les achats (détaillés sous Décisions) et les motifs comptés.
+    16/12 (point 2) : actions = actions_transferts (acheter, enchère, décidé ET tester) ; « 1 à tester — Nom (âge), jusqu'à HH:MM, si
+    le prix reste sous S (plafond P) ; N annonces examinées ». Erreur du nouveau calcul : ancienne ligne + mention 🟥.
     Ventes : aucune ligne tant que la règle « vente remplaçable » n'est pas validée (règle de l'utilisateur du 10/12)."""
     import etat_jour as ej
     a = (res or {}).get("achats")
@@ -261,19 +305,31 @@ def ligne_transferts(res) -> str:
             clair = f"Marché {brut.split(', à refaire')[0].replace('export de', 'exporté il y a')}, périmé dès 6 h : exporte le Marché"
         return f"Transferts : non évalué — {clair}" + ventes
     d = list((a.get("decisions") or {}).values())
-    achats = [x for x in d if x.get("decision") in ("acheter", "enchère", "décidé")]
+    rouge = ""
+    try:
+        acts = actions_transferts(res)
+        achats = [x for x in acts if x.get("decision") in ACHAT]
+        testes = [texte_tester(x, maintenant) for x in acts if x.get("decision") == TESTER]
+    except Exception as x:  # noqa: BLE001 — repli : ancienne ligne (acheter, enchère, décidé), dite en rouge
+        achats, testes = [x for x in d if x.get("decision") in ACHAT], []
+        rouge = f" — 🟥 annonces à tester non calculées ({type(x).__name__}) : relis la section Décisions"
     motifs = {}
     for x in d:
-        if x not in achats:
+        if x not in achats and x.get("decision") != TESTER:
             r = str(x.get("raison") or x.get("decision") or "?").split(" (")[0]
             motifs[r] = motifs.get(r, 0) + 1
     top = " ; ".join(f"{n} × {r}" for r, n in sorted(motifs.items(), key=lambda m: -m[1])[:3])
+    if testes:
+        parts = ([f"{len(achats)} à acheter (Décisions)"] if achats else []) \
+            + [f"{len(testes)} à tester — " + " ; ".join(testes)]
+        return (f"Transferts : " + " ; ".join(parts) + f" ; {len(d)} annonces examinées"
+                + (f" ; autres : {top}" if top else "") + ventes + rouge)
     if achats:
         return f"Transferts : {len(d)} annonces du Marché examinées — {len(achats)} à acheter (Décisions)" \
-               + (f" ; autres : {top}" if top else "") + ventes
+               + (f" ; autres : {top}" if top else "") + ventes + rouge
     if not d:
-        return "Transferts : rien — aucune annonce ouverte dans le dernier export du Marché" + ventes
-    return f"Transferts : rien — {len(d)} annonces du Marché examinées, aucune ne passe la barre ({top})" + ventes
+        return "Transferts : rien — aucune annonce ouverte dans le dernier export du Marché" + ventes + rouge
+    return f"Transferts : rien — {len(d)} annonces du Marché examinées, aucune ne passe la barre ({top})" + ventes + rouge
 
 
 def _fr(x) -> str:
@@ -487,12 +543,21 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
         L.append(f"- {quand} {action}" if quand else f"- {action}")
     textes = " ".join(a[2] for a in decisions)
     jeunes = lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
+    manquantes = []
+    try:  # 16/12 (point 2) : toute action de actions_transferts (même liste que la ligne Transferts) a sa ligne sous Décisions
+        deja = " ".join(L) + " " + " ".join(jeunes)
+        manquantes = [f"- {x['nom']}" + (f" ({int(float(x['age']))} ans)" if x.get("age") is not None else "")
+                      + f" : {x['decision']} — {texte_tester(x, maintenant).split(', ', 1)[-1]}"
+                      for x in actions_transferts(res) if str(x.get("nom")) not in deja]
+    except Exception as x:  # noqa: BLE001
+        manquantes = [f"- 🟥 actions du Marché non relues ({type(x).__name__}) : la ligne Transferts peut en compter d'autres"]
     # 10/12 (utilisateur) : un jeune à tester ou à signer est une décision ; « aucune » seulement s'il n'y a ni décision ni jeune
-    if not decisions and not any(JEUNE_DECIDE.search(t) for t in jeunes):
+    if not decisions and not manquantes and not any(JEUNE_DECIDE.search(t) for t in jeunes):
         L.append("- aucune")
+    L += manquantes
     L += jeunes
     L.append("")
-    L.append(ligne_transferts(res))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
+    L.append(ligne_transferts(res, maintenant))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
     L.append(ligne_finances(res, donnees))
     L.append(ligne_entrainement(donnees, jour, maintenant, base))
     try:  # 15/12 (point 3) : une ligne Match Engine, toujours ; une lecture en échec est dite, jamais tue

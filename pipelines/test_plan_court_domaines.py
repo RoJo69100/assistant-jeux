@@ -44,6 +44,76 @@ def cas_transferts():
     yield "le plan court porte toujours une ligne Transferts", any(x.startswith("Transferts : ") for x in texte.splitlines()), texte
 
 
+def _kw(fin=dt.datetime(2026, 12, 15, 17, 10), plafond=445880):
+    return {"nom": "Mirosław Kwiatkowski", "poste": "SF", "age": 18.0, "note": 40.0, "prix": 150000.0, "fin": fin, "decision": "tester",
+            "plafond": plafond, "motif": "jeune", "raison": None, "gain_fit": None}
+
+
+def texte_seuil_ok(o):
+    """Le seuil de la ligne Transferts suit la même part du plafond que la ligne de jeune (offres.jeunes.marche_part_plafond)."""
+    return "si le prix reste sous 600 (plafond 1 000)" in pc.texte_tester(_kw(plafond=1000.0), MAINT, o)
+
+
+def cas_tester():
+    """16/12 (point 2) : « Transferts : rien — 115 annonces examinées » alors que Décisions disait « Kwiatkowski : tester ». Copies
+    comparées : plan_court.actions_transferts (seule liste), ligne_transferts et la section Décisions de construire."""
+    d = {str(i): dec(f"J{i}", "ignorer", "prix au-dessus de la capacité") for i in range(114)}
+    d["kw"] = _kw()
+    res = {"actions": [], "achats": {"inconnu": None, "decisions": d}}
+    l = pc.ligne_transferts(res, MAINT)
+    yield "16/12 : une décision « tester » ne donne jamais « rien »", not l.startswith("Transferts : rien"), l
+    yield "16/12 : ligne « 1 à tester — joueur (âge), jusqu'à fin, si le prix reste sous seuil (plafond) ; N annonces examinées »", \
+        l.startswith("Transferts : 1 à tester — Mirosław Kwiatkowski (18 ans), jusqu'à 17:10, si le prix reste sous 312 116 "
+                     "(plafond 445 880) ; 115 annonces examinées"), l
+    o = __import__("etat_jour").charger_offres()
+    yield "seuil = offres.jeunes.marche_part_plafond × plafond (une seule source, le yaml)", \
+        f"{round(float(o['jeunes']['marche_part_plafond']) * 445880):,}".replace(",", " ") in l, l
+    d["kw"] = _kw(fin=None)
+    l = pc.ligne_transferts(res, MAINT)
+    yield "fin d'enchère absente → « heure de fin inconnue », rien deviné", "heure de fin inconnue" in l and "jusqu'à" not in l, l
+    d["kw"] = _kw(fin=dt.datetime(2026, 12, 15, 15, 0))
+    l = pc.ligne_transferts(res, MAINT)
+    yield "fin d'enchère passée → « trop tard »", "trop tard" in l and "1 à tester" in l, l
+    d["kw"] = _kw(fin=dt.datetime(2026, 12, 16, 9, 5))
+    l = pc.ligne_transferts(res, MAINT)
+    yield "fin un autre jour → datée (JJ/MM HH:MM)", "jusqu'à 16/12 09:05" in l, l
+    d["kw"] = _kw()
+    d["ach"] = dec("Achat", "acheter", "amélioration", plafond=60000)
+    l = pc.ligne_transferts(res, MAINT)
+    yield "achat et test : les deux comptés", "1 à acheter (Décisions)" in l and "1 à tester — Mirosław" in l and "116 annonces" in l, l
+    del d["ach"]
+    # cohérence : la section Décisions et la ligne Transferts lisent la même liste
+    jeune = "Mirosław Kwiatkowski (18 ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond, plafond 445 880 (médiane de référence)"
+    for nom, jeunes in (("ligne de jeune présente", [jeune]), ("ligne de jeune absente", [])):
+        texte = pc.construire(dict(res, jeunes=jeunes), {}, JOUR, MAINT, police="", fiches=[])
+        sec = texte.split("Décisions :", 1)[1].split("\n\n", 1)[0]
+        n_dec = sum(1 for x in pc.actions_transferts(res) if x["nom"] in sec)
+        lt = next(x for x in texte.splitlines() if x.startswith("Transferts : "))
+        yield f"cohérence ({nom}) : nombre d'actions de la ligne Transferts = nombre dans la section Décisions", \
+            n_dec == len(pc.actions_transferts(res)) == 1 and lt.startswith("Transferts : 1 à tester") and sec.count("Kwiatkowski") == 1, texte
+    import copy
+    import jeunes_d_abord as jd
+    o2 = copy.deepcopy(o)
+    o2["jeunes"].update(marche_heures=4, marche_part_plafond=0.6)
+    sauve = dict(jd.ETAT)
+    try:
+        jd.ETAT.update(offres=[], ignores=[], academie=[], tests=[{"nom": "Kw", "age": 18, "prix": 1.0, "plafond": 1000.0, "tsp_max": 1, "cout": 25000.0}])
+        lj = jd.lignes_du_jour(o2, 10 ** 9)
+    finally:
+        jd.ETAT.update(sauve)
+    yield "ligne de jeune : 3 h et 70 % lus dans le yaml (une seule source), jamais en dur", \
+        any("4 dernières heures" in x and "60 %" in x for x in lj) and texte_seuil_ok(o2), lj
+    vrai = pc.actions_transferts
+    try:
+        pc.actions_transferts = lambda *a, **k: 1 / 0
+        l = pc.ligne_transferts(res, MAINT)
+        yield "repli : exception → ancienne ligne et mention rouge, jamais d'exception", "🟥" in l and l.startswith("Transferts : "), l
+        texte = pc.construire(res, {}, JOUR, MAINT, police="", fiches=[])
+        yield "repli : le plan court se construit quand même", "Transferts : " in texte, texte
+    finally:
+        pc.actions_transferts = vrai
+
+
 FH = (["weekly_salaries", "weekly_result_est"], [(251939, 170056)])
 PROJ = (["season_end", "balance_end_projected", "tickets_left", "sponsor_left", "costs_left"], [("2026-12-21", 2125522, 262000, 80000, 411939)])
 
@@ -177,7 +247,7 @@ def cas_reel():
     yield f"joueur de chaque annonce = core.market_listing ({len(r)} annonces)", not faux and not absents, f"{faux} {absents}"
 
 
-CAS = [cas_transferts, cas_finances, cas_entrainement, cas_match_engine]
+CAS = [cas_transferts, cas_tester, cas_finances, cas_entrainement, cas_match_engine]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
