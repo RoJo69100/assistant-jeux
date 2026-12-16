@@ -90,6 +90,9 @@ where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_te
 # modifiable : lineup encore saisissable (verrouillage au coup d'envoi − 1 h, skill hockeynation-aujourdhui bloc 4).
 NOMS = {"PRO": "PRO", "FRM": "FRM", "U21": "U21", "U17": "U17", "ISL": "Islande", "ISL21": "Islande U21", "HUA": "Huaraz Lamas"}
 EQUIPES_HORS_CLUB = ("ISL", "ISL21", "HUA")  # leur programme n'est pas dans « Matchs (programme) » : export par équipe
+# 16/12 : rang compté par compétition (rangs de bloc_matchs) : la compétition est dite, sinon deux « match n° 7 » le même jour.
+COMPETITIONS = {"League": "match", "Playoffs": "match de playoffs", "UA Cup": "match de coupe UA", "FriendlyCup": "match de coupe amicale",
+                "Tournament": "match de tournoi", "WC": "match de sélection"}
 SANS_FICHE = "vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4)"
 Q_PLAN = "select team_level, ordre, joueur, competence, coach from gold.hn_training_plan order by team_level, ordre"
 REQUETES = {"divers": Q_DIVERS, "scouts": Q_SCOUTS, "cibles": Q_CIBLES, "board": Q_BOARD, "details": me.Q_MATCHS,
@@ -373,7 +376,7 @@ def bloc_matchs(donnees, jour, depuis, debut_saison, par_match=None):
             continue
         d = details.get(j["game_id"])
         etiquette = eq + (" — expérience sans notre choix" if eq in ("FRM", "U21", "U17") else "")
-        numero = (f"amical n° {amicaux.get(j['game_id'], '?')}" if j["game_type"] == "Friendly" else f"match n° {rangs.get(j['game_id'], '?')}") + f" du {vers_date(j['scheduled_at'])} contre {adversaire(j)}"
+        numero = (f"amical n° {amicaux.get(j['game_id'], '?')}" if j["game_type"] == "Friendly" else f"{COMPETITIONS.get(j['game_type'], 'match de ' + str(j['game_type']))} n° {rangs.get(j['game_id'], '?')}") + f" du {vers_date(j['scheduled_at'])} contre {adversaire(j)}"
         res = "Victoire" if j["my_result"] == "W" else "Défaite"
         if not d:
             tableau.append((etiquette, numero, res, "détail absent : exporte la page du match", "aucune règle concernée"))

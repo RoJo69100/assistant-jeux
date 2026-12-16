@@ -492,6 +492,22 @@ def matchs_programme():
         "Matchs (programme)" in faire and any("30 h)" in x for _, x in a)
 
 
+def numeros_par_competition():
+    """Relance du 16/12 : U21 avait deux « match n° 7 » (coupe amicale le 09/12, playoffs le 15/12) et PRO un « match n° 3 » le
+    10/12 (coupe UA) après 13 matchs de ligue : le rang est compté par compétition, la compétition doit être dite."""
+    def f(l):
+        u21 = [x for x in l if x["equipe"] == "U21" and x["game_type"] == "League" and x["my_result"]]
+        for x in u21[-2:]:
+            x["game_type"] = "Playoffs"
+        pro = [x for x in l if x["equipe"] == "PRO" and x["game_type"] == "League" and x["my_result"]]
+        pro[-1]["game_type"] = "UA Cup"
+    d = modifier(charger(), "jeux", f)
+    tab, _, _, _ = hn.bloc_matchs(d, JOUR, dt.date(2026, 10, 25), dt.date(2026, 10, 25))
+    yield "numéros : un match de playoffs est « match de playoffs n° k »", any(r[0].startswith("U21") and r[1].startswith("match de playoffs n° 1 ") for r in tab)
+    yield "numéros : un match de coupe UA est « match de coupe UA n° k »", any(r[0] == "PRO" and r[1].startswith("match de coupe UA n° 1 ") for r in tab)
+    yield "numéros : un match de ligue reste « match n° k »", any(r[0] == "PRO" and r[1].startswith("match n° 1 ") for r in tab)
+
+
 NOMS_EQUIPES = ("PRO", "FRM", "U21", "U17", "Islande", "Islande U21", "Huaraz Lamas")
 
 
@@ -557,7 +573,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides):
+                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
