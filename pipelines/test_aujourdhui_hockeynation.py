@@ -429,11 +429,40 @@ def heure_de_paris():
         yield "heure de Paris : ligne du journal à l'heure de Paris", journal.startswith("| 2026-12-17 00:30 | hockeynation temps 1 (2026-12-17)")
 
 
+def que_faire():
+    """Défaut 6 du 16/12 : la porte P (avancement.porte_plan) compte outputs/hockeynation/que-faire-AAAA-MM-JJ.md ; le script
+    n'écrivait que aujourdhui-AAAA-MM-JJ.md. Il écrit aussi le que-faire du jour, plan court du temps 1 (deux temps : décision
+    de l'utilisateur, skill hockeynation-aujourdhui)."""
+    import tempfile
+    import avancement
+    paris = dt.datetime(2026, 11, 6, 18, 0)
+    with tempfile.TemporaryDirectory() as t:
+        dossier = Path(t)
+        executer_main(dossier, ["--temps", "1", "--jour", "2026-11-06"], paris)
+        f = dossier / "que-faire-2026-11-06.md"
+        yield "que-faire : le script écrit que-faire-AAAA-MM-JJ.md", f.exists()
+        ok, preuve = avancement.porte_plan(dossier, dt.date(2026, 11, 6))
+        yield "que-faire : la porte passage-7j compte 1 jour sur 7 après une exécution", "1/7 que-faire" in preuve
+        texte = f.read_text(encoding="utf-8") if f.exists() else ""
+        lignes = texte.splitlines()
+        yield "que-faire : 40 lignes au plus", 0 < len(lignes) <= 40
+        yield "que-faire : 5 actions au plus (tableau Priorité | Catégorie | Action)", 0 < len(lignes_table(texte, "Priorité")) <= hn.ACTIONS_MAX
+        yield "que-faire : cite la décision des deux temps (skill hockeynation-aujourdhui)", "hockeynation-aujourdhui" in texte
+        yield "que-faire : se termine par « dis « actions » » puis la ligne des exports", \
+            lignes[-2:] == ["Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : aucun"] if len(lignes) >= 2 else False
+        yield "que-faire : passe forme.py", texte != "" and forme.fautes_de(texte, "hockeynation") == []
+        aujourdhui = (dossier / "aujourdhui-2026-11-06.md").read_text(encoding="utf-8") if (dossier / "aujourdhui-2026-11-06.md").exists() else ""
+        yield "que-faire : renvoie au plan complet aujourdhui-AAAA-MM-JJ.md (toujours écrit)", "aujourdhui-2026-11-06.md" in texte and "temps 2" in aujourdhui
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
+    q = hn.plan_du_jour(d, JOUR, [], LEARNINGS, DEPUIS)["que_faire"]
+    yield "que-faire : les exports du temps 1 y sont, Roster en 🟥", "| 🟥 URGENT | Export | Exporte Roster" in q and "Exporte Matchs (programme)" in q
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris):
+                   heure_de_paris, que_faire):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

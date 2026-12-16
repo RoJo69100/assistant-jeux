@@ -4,7 +4,8 @@ Même plan que le skill hockeynation-aujourdhui, qui fait foi : 5 blocs en deux 
 (executer() de sql.py), 60 secondes au plus. Réutilise match_engine_etat.py (registre des règles, intervalle de Wilson).
   --temps 1  Lire : exports (bloc 1), scouts (bloc 2), matchs joués de nos 7 équipes (bloc 3)
   --temps 2  Agir : tactique PRO si déclenchée (bloc 4), entraînement (bloc 5), 5 actions au plus
-Écrit outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md (les deux temps) et une ligne de durée dans le journal.
+Écrit outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md (les deux temps), que-faire-AAAA-MM-JJ.md (plan court du temps 1, compté
+par la porte P d'avancement.py, 16/12) et une ligne de durée dans le journal.
 Aucun code interne dans le rendu : les règles sont dites en mots.
 
 Usage : python -I pipelines/aujourdhui_hockeynation.py --temps 1|2 [--jour AAAA-MM-JJ] [--depuis AAAA-MM-JJ]
@@ -440,7 +441,33 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         if plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "a_faire": a_faire, "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+    qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus)
+    return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
+            "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+
+
+def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus):
+    """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py) :
+    plan court du temps 1 (40 lignes au plus, consigne de l'utilisateur), 5 actions au plus. Les deux temps restent (décision de l'utilisateur, skill hockeynation-aujourdhui,
+    Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md."""
+    acts = list(urgent) + [(p, "Export", a) for p, a in exports]
+    if matchs:
+        v = sum(1 for m in matchs if m[2] == "Victoire")
+        acts.append(("🟩 SUIVI", "Analyse", f"Lis l'analyse des {len(matchs)} matchs joués ({v} victoires, {len(matchs) - v} défaites) dans le plan complet"))
+    if scouts:
+        acts.append(("🟩 SUIVI", "Académie/Draft", f"Vérifie la cible de chacun des {len(scouts)} scouts dans le plan complet"))
+    ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
+    acts.sort(key=lambda a: ordre[a[0]])
+    q = [f"# Hockey Nation — que faire ({jour:%d/%m/%Y}, jour de saison {jour_saison})", "",
+         "Plan en deux temps (décision de l'utilisateur, skill hockeynation-aujourdhui) : ici le temps 1, sans saisie.", ""]
+    q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
+    if acts[ACTIONS_MAX:]:
+        q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
+    q += ([capture[0]["ligne"]] if capture else [])
+    q += ([f"{sum(1 for m in matchs if m[0] == 'équipe inconnue')} match(s) d'une équipe inconnue : voir le plan complet"] if inconnus else [])
+    q += [f"Plan complet : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md", "",
+          "Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
+    return "\n".join(q)
 
 
 def maintenant_paris():
@@ -477,6 +504,8 @@ def main() -> int:
     fichier = BASE / f"aujourdhui-{jour.isoformat()}.md"
     fichier.parent.mkdir(parents=True, exist_ok=True)
     fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
+    # 16/12 : que-faire du jour, celui que compte la porte P (avancement.porte_plan)
+    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(res["que_faire"] + "\n", encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:
