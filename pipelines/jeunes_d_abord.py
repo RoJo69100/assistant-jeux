@@ -153,7 +153,9 @@ def lignes_du_jour(o, capacite):
         if t["source"] == "académie":
             L.append(f"{t['nom']} ({t['poste']}, {t['age']} ans) : tester — TSP max {t['tsp_max']:g}, besoin de poste {t['besoin']:g}")
         else:
-            L.append(f"{t['nom']} ({t['age']} ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond, {_plaf(t)}")
+            j = o["jeunes"]  # 16/12 (point 2) : heures et part du plafond lues dans le yaml (règle de fenetre_jeune), plus en dur
+            L.append(f"{t['nom']} ({t['age']} ans) : tester — dans les {float(j['marche_heures']):g} dernières heures, prix sous "
+                     f"{float(j['marche_part_plafond']) * 100:g} % du plafond, {_plaf(t)}")
     for t in cands:
         if (t["source"], t["nom"]) not in pris:
             L.append(f"{t['nom']} ({t['age']} ans) : ignorer — {len(retenus)} tests du jour déjà pris, {_plaf(t)}")

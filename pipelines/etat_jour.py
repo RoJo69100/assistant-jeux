@@ -56,7 +56,8 @@ def _match_ok(ev, etat, maintenant, cfg) -> bool:
     if etat == "apercu":
         return ev.get("apercu_at") is not None and ev.get("adv_connus") is not False  # phase A : joueurs adverses vus (preset fait)
     if etat == "fiche":
-        return bool(ev.get("fiche")) and ev["fiche"].get("ok", True) and not ev["fiche"].get("defauts")
+        return bool(ev.get("fiche")) and ev["fiche"].get("ok", True) and not ev["fiche"].get("defauts") \
+            and not ev["fiche"].get("perimee")  # 16/12 (point 1) : fiche périmée (fiche_perimee.perimee) = à régénérer
     if etat == "ecran":
         return bool(ev.get("ecran")) and ev["ecran"].get("sauvegarde") is True and not ev["ecran"].get("defauts")
     if etat == "verrou":
@@ -82,6 +83,9 @@ def _match_gabarit(ev, etat, maintenant, cfg):
         return ev.get("verrou"), etape, True
     if etat == "fiche":
         defauts = (ev.get("fiche") or {}).get("defauts")
+        if (ev.get("fiche") or {}).get("perimee"):  # 16/12 (point 1) : régénérée à la même place (corrige aussi ses défauts)
+            return ev.get("verrou"), (f"fiche du {quoi} périmée ({ev['fiche']['perimee']}) : régénère-la à la même place : "
+                                      f"{_commande_ev(ev)} --sortie outputs/basketvibe/{ev['fiche']['fichier']}"), True
         if defauts:
             return ev.get("verrou"), _avec_fiche(f"corrige la fiche du {quoi} : " + " ; ".join(d["correction"] for d in defauts), ev.get("fiche")), True
         return ev.get("verrou"), f"génère la fiche du {quoi} : {_commande_ev(ev)}", True
@@ -247,14 +251,49 @@ def etat_evenement(ev, cfg, maintenant) -> dict:
             "echeance": echeance, "consigne": consigne, "age_h": age, "priorite": prio, "action": action, "defauts": defauts,
             "infos": [] if ev["type"] != "match" else (ev.get("fiche") or {}).get("infos", []),
             "genre": ev.get("genre"), "fiche": (ev.get("fiche") or {}).get("fichier"), "cle": _cle_fichier(ev), "titre": _titre(ev), "test": ev.get("test"),
+            # 16/12 (point 1) : fiche périmée (raison), contrôle en échec (erreur), effectif écrit dans la fiche (en-tête « refaite »)
+            "perimee": (ev.get("fiche") or {}).get("perimee"), "perimee_erreur": (ev.get("fiche") or {}).get("perimee_erreur"),
+            "effectif_fiche": (ev.get("fiche") or {}).get("effectif"),
             "arrivee": ev.get("maj_at") or ev.get("rapport_at") or ev.get("page_at")}  # 22/11 : arrivée du prérequis (passage de relance)
+
+
+def test_attendu(experiences, r, joues=()):
+    """(expérience, niveau, déjà saisi) de aujourdhui.test_en_cours pour l'amical `r` (ligne de gold.bv_etat_match) ; None sans
+    expérience. Lu par texte_test_fiche et par le contrôle « fiche périmée » (d) (16/12)."""
+    import aujourdhui as auj
+    return auj.test_en_cours(experiences, {"match": r["opponent"], "date": _date(r["day"])}, joues) if experiences else None
+
+
+def fiche_perimee(fiche, r, rows_match, donnees, S, maintenant, ev, base, cfg) -> None:
+    """16/12 (point 1) : pose fiche["perimee"] (raison ou None) par fiche_perimee.perimee, seule règle ; une exception laisse la
+    fiche non périmée (ancien comportement) et pose fiche["perimee_erreur"], écrite en rouge par passage_quotidien.a_saisir."""
+    import fiche_perimee as fp
+    try:
+        texte = (Path(base) / fiche["fichier"]).read_text(encoding="utf-8")
+        cap = None
+        if donnees.get("roster_capture") not in (None, "rejeu"):
+            cap = max((_dt(x.get("dernier_paris")) for x in _rows(donnees, "roster_capture") if x.get("dernier_paris")), default=None)
+        matchs = [{"genre": x["competition_kind"], "adversaire": x["opponent"], "coup_envoi": _dt(x["coup_envoi_paris"]),
+                   "joue": bool(x["played"])} for x in rows_match if x["fixture_id"] != r["fixture_id"]]
+        attendu = fp.INCONNU
+        if ev["genre"] == "amical" and S.get("experiences"):
+            t = test_attendu(S["experiences"], r, _rows(donnees, "amical_reglage"))
+            attendu = (t[0]["id"], t[1]) if t else None
+        e = fp.entete(texte)
+        fiche["effectif"] = e["effectif_txt"] if e else None
+        fiche["perimee"] = fp.perimee(texte, ev["genre"], maintenant, ev.get("verrou"), roster_capture=cap, matchs=matchs,
+                                      apercu_base=ev.get("apercu_at"), test_attendu=attendu,
+                                      duree=dt.timedelta(hours=cfg.get("duree_match_h", 2)))
+    except Exception as x:  # noqa: BLE001 — le passage de 10:40 ne tombe jamais sur ce contrôle
+        fiche["perimee"] = None
+        fiche["perimee_erreur"] = f"{type(x).__name__} : {str(x)[:120]}"
 
 
 def texte_test_fiche(experiences, r, joues=()) -> str:
     """18/11 : test de la file d'expériences pour la fiche de cet amical (niveau alterné, aujourdhui.test_en_cours), à porter
     tel quel dans la fiche ; « » si aucune expérience en cours."""
     import aujourdhui as auj
-    t = auj.test_en_cours(experiences, {"match": r["opponent"], "date": _date(r["day"])}, joues) if experiences else None
+    t = test_attendu(experiences, r, joues)
     if not t:
         return ""
     return (f"réglage de test à écrire dans la fiche : {auj.texte_test(t[0], t[1])} ; tout le reste au réglage neutre de "
@@ -1446,17 +1485,22 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
             continue
         champs = _Champs(l, jour=jour.isoformat())
         sortie = r["sortie"].format_map(champs)
+        perimee = r["agent"] == "tactique" and l.get("perimee") and l.get("fiche")  # 16/12 (point 1) : régénérée à la même place
+        if perimee:
+            sortie = l["fiche"]
         # 02/12 (étape 1b) : type, genre et clé portés par l'entrée (passage_quotidien : validation des fiches, amical par le code)
         e = {"agent": r["agent"], "id": l.get("id"), "type": l.get("type"), "genre": l.get("genre"), "cle": l.get("cle"),
              "evenement": l.get("evenement"), "sortie": sortie,
              "consigne": " ; ".join(x for x in (l.get("consigne"), l.get("test"), r.get("consigne", "").format_map(champs)) if x),
              "avant": r.get("avant"), "statut": "a_lancer", "raison": None}
+        if perimee:
+            e.update(perimee=l["perimee"], effectif_avant=l.get("effectif_fiche"))
         f = base / sortie
         brief_a = dernier_brief_academie(base) if r["agent"] == "academie" else None
         if brief_a and l.get("arrivee") is not None and brief_a[0] >= l["arrivee"].date():  # 22/11 : rapport plus récent que le dernier brief ?
             e.update(statut="deja_fait", sortie=f"briefs/{brief_a[1]}",  # 25/11 : cite le fichier existant, jamais la sortie du jour
                      raison=f"brief académie du {brief_a[0]:%d/%m} postérieur au rapport ({brief_a[1]})")
-        elif f.is_file() and f.stat().st_size > 0:
+        elif not perimee and f.is_file() and f.stat().st_size > 0:  # 16/12 : la fiche périmée présente est celle à remplacer
             e.update(statut="deja_fait", raison=f"sortie déjà présente ({sortie})")
         elif r["agent"] == "rapport_entrainement" and l.get("fiche"):  # 15/12 : un rapport par traitement, pas un par jour (jours_decision 7)
             e.update(statut="deja_fait", sortie=l["fiche"], raison=f"rapport de la semaine déjà écrit ({l['fiche']})")
@@ -1774,6 +1818,8 @@ def construire(donnees, S, base, jour, maintenant, cfg) -> list:
               "juge": a_evaluer == 0 or (S.get("brief_match") is not None and d is not None and S["brief_match"] >= d),  # 30/11
               "maj_at": max(dates) if dates else None}
         ev["fiche"] = lire_fiche(base, jour, ev) if d and d >= jour else None
+        if ev["fiche"] and ev["fiche"].get("fichier"):  # 16/12 (point 1) : fiche périmée → repasse à lancer (fiche_perimee.perimee)
+            fiche_perimee(ev["fiche"], r, matchs, donnees, S, maintenant, ev, base, cfg)
         if genre == "amical" and d and d >= jour:
             ev["test"] = texte_test_fiche(S.get("experiences"), r, _rows(donnees, "amical_reglage")) or None
         evs.append(appliquer_controles(ev, {"blessures": blessures.get(r["fixture_id"], {}), "fatigue": fatigue, "seuil_fatigue": seuil,

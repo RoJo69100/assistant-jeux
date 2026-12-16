@@ -154,7 +154,8 @@ def generer_amical(e: dict, jour, executer=subprocess.run, base=BASE) -> tuple:
     """(écrite ?, raison) : python -I pipelines/<générateur du genre> <jour> <clé> ; porte fermée = raison « Étape 0 : … »."""
     genre = e.get("genre", "amical")
     cmd = [sys.executable, "-I", str(RACINE / "pipelines" / GENERATEURS[genre]), jour.isoformat(), str(e.get("cle"))]
-    if genre != "amical" and e.get("sortie"):  # 03/12 (étape 1c) : même chemin que la sortie prévue par etat_jour
+    # 03/12 (étape 1c) : même chemin que la sortie prévue par etat_jour ; 16/12 : fiche périmée régénérée à la même place (amical aussi)
+    if (genre != "amical" or e.get("perimee")) and e.get("sortie"):
         cmd += ["--sortie", str(Path(base) / e["sortie"])]
     try:
         r = executer(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
@@ -255,7 +256,8 @@ def filtrer_relance(prevus: list, etats: list, depuis) -> list:
     res = []
     for e in prevus:
         a = arrivee.get(e["id"])
-        if e["statut"] == "a_lancer" and not (a is not None and a > depuis):
+        # 16/12 (point 1) : une fiche périmée l'est par une donnée arrivée (effectif, match joué, aperçu, test) : jamais écartée
+        if e["statut"] == "a_lancer" and not e.get("perimee") and not (a is not None and a > depuis):
             e = dict(e, statut="inchange", raison=f"aucun prérequis arrivé depuis le passage de {depuis:%H:%M}")
         res.append(e)
     return res
@@ -450,36 +452,79 @@ def lignes_composition(rendu: str) -> list:
     return [l for l in rendu.splitlines() if re.match(r"\|[^|]*\|\s*Composition\s*\|", l)]
 
 
-GENERE = re.compile(r"<!-- généré le \d{4}-(\d\d)-(\d\d) (\d\d:\d\d) Paris ; effectif capturé (.+?) ; aperçu adverse (.+?) -->")
+def refaites_du_passage(res: list) -> dict:
+    """16/12 (point 1) : {fiche: {ok, raison, avant}} des fiches périmées que ce passage a voulu régénérer (entrées tactique
+    « perimee » d'etat_jour.agents_a_lancer) : ok = régénérée ET validée. Entrée illisible : ignorée, jamais d'exception."""
+    out = {}
+    for e in res or []:
+        try:
+            if e.get("agent") == "tactique" and e.get("perimee") and e.get("sortie") and e.get("statut", "a_lancer") == "a_lancer":
+                out[e["sortie"]] = {"ok": bool(e.get("lance")), "raison": None if e.get("lance") else (e.get("raison") or "raison inconnue"),
+                                    "avant": e.get("effectif_avant")}
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
-def a_saisir(etats: list, maintenant, base=BASE) -> str:
+def _bloc_saisie(e, ech, texte, maintenant, refaite):
+    """Bloc d'un match de « À saisir aujourd'hui » ; None si la fiche n'a pas d'Écran 1. Fiche périmée (fiche_perimee.perimee, lue
+    par etat_jour) ou régénération en échec : ligne rouge, jamais le tableau (16/12, point 1)."""
+    import fiche_perimee as fp
+    tete = f"### {e['evenement']} — échéance {ech:%d/%m %H:%M}"
+    if refaite is not None and not refaite["ok"]:
+        raison = (e.get("perimee") or "fiche périmée") + f" ; régénération en échec : {refaite['raison']}"
+        return f"{tete}\n\n🟥 Fiche périmée, ne pas la saisir : {raison}"
+    if e.get("perimee") and refaite is None:
+        return f"{tete}\n\n🟥 Fiche périmée, ne pas la saisir : {e['perimee']}"
+    m = re.search(r"^### Écran 1.*?(?=^## |\Z)", texte, re.S | re.M)
+    if not m:
+        return None
+    g = fp.entete(texte)
+    quand = f"{g['genere']:%d/%m %H:%M}" if g else "?"
+    if refaite is not None:  # régénérée et validée par ce passage
+        tete += f" — fiche refaite le {quand} (effectif du {g['effectif_txt'] if g else 'inconnu'} au lieu du {refaite.get('avant') or 'inconnu'}"
+        tete += (f", aperçu adverse {g['apercu_txt']})" if g and e.get("genre") in ("ligue", "coupe") else ")")
+    elif e.get("genre") in ("ligue", "coupe") and g:
+        tete += f" — fiche faite le {quand} après tes exports (effectif {g['effectif_txt']}, aperçu adverse {g['apercu_txt']})"
+    if e.get("genre") in ("ligue", "coupe"):
+        tete += f" — après la saisie, exporte la page du match sauvegardé avant {ech:%H:%M}"
+    if e.get("perimee"):  # régénérée mais encore signalée périmée (donnée de la base incohérente) : dit, pas caché
+        tete += f"\n\n🟥 Fiche refaite mais encore signalée périmée : {e['perimee']}"
+    if e.get("perimee_erreur"):  # contrôle en échec : ancien comportement (recopiée) + ligne rouge
+        tete += f"\n\n🟥 Contrôle « fiche périmée » en échec ({e['perimee_erreur']}) : fiche recopiée sans ce contrôle"
+    return tete + "\n\n" + m.group(0).strip()
+
+
+def a_saisir(etats: list, maintenant, base=BASE, refaites=None) -> str:
     """Section « À saisir aujourd'hui » : tableaux Écran 1, 2 et 3 de chaque brief à saisir aujourd'hui (horizon_saisie, copie
     unique de la règle, la même que la mention de la fiche), par échéance, recopiés tels quels (23/11 : l'utilisateur n'ouvre rien
     d'autre). 15/12 (utilisateur) : la ligue et la coupe disent que la fiche est faite après ses exports (commentaire « généré le »
-    de la fiche) et demandent l'export de la page du match sauvegardé avant le verrou (règle du 24/11)."""
+    de la fiche) et demandent l'export de la page du match sauvegardé avant le verrou (règle du 24/11).
+    16/12 (point 1) : fiche périmée (e["perimee"], etat_jour ← fiche_perimee.perimee) ou régénération en échec (`refaites`, de
+    refaites_du_passage) → « 🟥 Fiche périmée, ne pas la saisir : <raison> » à la place du tableau ; fiche refaite → « fiche refaite
+    le JJ/MM HH:MM (effectif du … au lieu du …) ». Une erreur sur un match : ligne rouge, les autres matchs restent."""
     import horizon_saisie
+    refaites = refaites or {}
     blocs, vus = [], set()
-    for e in sorted(etats, key=lambda e: e.get("echeance") or dt.datetime.max):
-        f, ech = e.get("fiche"), e.get("echeance")
-        if e.get("type") != "match" or not f or not horizon_saisie.a_saisir_aujourdhui(ech, maintenant) or f in vus:
-            continue
-        chemin = Path(base) / f
-        if not chemin.is_file():
-            continue
-        vus.add(f)
-        texte = chemin.read_text(encoding="utf-8")
-        m = re.search(r"^### Écran 1.*?(?=^## |\Z)", texte, re.S | re.M)
-        if not m:
-            continue
-        tete = f"### {e['evenement']} — échéance {ech:%d/%m %H:%M}"
-        if e.get("genre") in ("ligue", "coupe"):
-            g = GENERE.search(texte)
-            if g:
-                tete += (f" — fiche faite le {g.group(2)}/{g.group(1)} {g.group(3)} après tes exports (effectif {g.group(4)}, "
-                         f"aperçu adverse {g.group(5)})")
-            tete += f" — après la saisie, exporte la page du match sauvegardé avant {ech:%H:%M}"
-        blocs.append(tete + "\n\n" + m.group(0).strip())
+    try:
+        ordre = sorted(etats, key=lambda e: e.get("echeance") if isinstance(e.get("echeance"), dt.datetime) else dt.datetime.max)
+    except Exception:  # noqa: BLE001
+        ordre = list(etats or [])
+    for e in ordre:
+        try:
+            f, ech = e.get("fiche"), e.get("echeance")
+            if e.get("type") != "match" or not f or not horizon_saisie.a_saisir_aujourdhui(ech, maintenant) or f in vus:
+                continue
+            chemin = Path(base) / f
+            if not chemin.is_file():
+                continue
+            vus.add(f)
+            b = _bloc_saisie(e, ech, chemin.read_text(encoding="utf-8"), maintenant, refaites.get(f))
+            if b:
+                blocs.append(b)
+        except Exception as x:  # noqa: BLE001 — le passage ne tombe jamais sur la section
+            blocs.append(f"### {e.get('evenement', 'match')}\n\n🟥 Section « À saisir » illisible pour ce match "
+                         f"({type(x).__name__} : {str(x)[:100]}) : ouvre la fiche {e.get('fiche')} et vérifie-la avant de saisir")
     return ("## À saisir aujourd'hui\n\n" + "\n\n".join(blocs) + "\n") if blocs else ""
 
 
@@ -910,7 +955,8 @@ def main() -> int:
                for x, n in fiches_avec_vendus(BASE, [e["fiche"] for e in etats if e.get("fiche")], joueurs_en_vente(rendu))]
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
     court = plan_court_du_passage(ctx, jour, maintenant, S)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
-    f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, a_saisir(etats, maintenant))), encoding="utf-8")
+    saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
+    f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)), encoding="utf-8")
     print(statut_agents(res))
     for l in lignes_composition(rendu):
         print(l)
