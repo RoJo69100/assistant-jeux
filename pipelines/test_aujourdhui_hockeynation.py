@@ -314,10 +314,21 @@ def ua_cup():
     yield "coupe UA : il est analysé comme un match PRO (mérité ou non sur n matchs)", len(pro) == 1 and bool(re.search(r"sur \d+ matchs", pro[0][3]))
 
 
+def numeros_frm():
+    """Défaut 2 du 16/12 : FRM, deux matchs de coupe UA le 07/12 (niveau UACUP) puis deux le 09/12 numérotés « n° 1 et 2 »
+    au lieu de 3 et 4."""
+    d = modifier(charger(), "jeux", coupe_ua("FRM", 2))
+    frm = [j for j in hn.lignes(charger(), "jeux") if j["equipe"] == "FRM" and j["game_type"] == "League" and j["my_result"]]
+    tab, _, _, _ = hn.bloc_matchs(d, JOUR, dt.date(2026, 10, 25), dt.date(2026, 10, 25))
+    troisieme = f"match n° 3 du {hn.vers_date(frm[2]['scheduled_at'])} contre {hn.adversaire(frm[2])}"
+    yield "numéros FRM : le 3e match de ligue FRM est « match n° 3 » quand les deux premiers sont au niveau UACUP", \
+        any(r[0].startswith("FRM") and r[1] == troisieme for r in tab)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
-    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup):
+    for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
