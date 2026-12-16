@@ -1,7 +1,7 @@
 Amical contre Benyo Fighters (17/12)
-Verrou : jeu. 17/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 15/12
-Adversaire : Benyo Fighters (aucun aperçu en base) — test E1 niveau A : agressivité 3 à l'écran (cran 2, équilibrée) sur tous les joueurs ; tout le reste au neutre
-<!-- généré le 2026-12-15 11:48 Paris ; effectif capturé 14/12 08:58 ; aperçu adverse absent -->
+Verrou : jeu. 17/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 16/12
+Adversaire : Benyo Fighters (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
+<!-- généré le 2026-12-16 12:37 Paris ; effectif capturé 16/12 12:02 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -21,8 +21,8 @@ Adversaire : Benyo Fighters (aucun aperçu en base) — test E1 niveau A : agres
 | Leclerc | SG | — | SF | SG | SG | — | 36 | 3 | 3 | 3 | 3 |
 | Bourdon | SF | SF | — | SF | SF | — | 36 | 3 | 3 | 3 | 3 |
 | Gimenez | SF | — | — | — | — | SF | 0 | 3 | 3 | 3 | 3 |
-| Lefebvre | PF | — | — | — | PF | PF | 12 | 3 | 3 | 3 | 3 |
-| Legrand | PF | PF | PF | PF | — | — | 36 | 3 | 3 | 3 | 3 |
+| Lefebvre | PF | — | — | — | PF | PF | 12 | 5 | 3 | 3 | 3 |
+| Legrand | PF | PF | PF | PF | — | — | 36 | 5 | 3 | 3 | 3 |
 | Bernard | C | C | C | C | — | — | 36 | 3 | 3 | 3 | 3 |
 | Fournier | C | — | — | — | C | C | 12 | 3 | 3 | 3 | 3 |
 ### Écran 3 — Adversaires
@@ -31,7 +31,8 @@ Adversaire : Benyo Fighters (aucun aperçu en base) — test E1 niveau A : agres
 | Tous les joueurs de Benyo Fighters | tous | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
-- [ ] Agress. = 3 pour les 11 ; Off. focus 3, Rôle 3, Tir 3 pour les 11
+- [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
+- [ ] Primary (Off. focus 5) : Lefebvre (Q4), Legrand (Q1-Q3) ; les autres à 3
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
 - [ ] Adversaires : focus 3 et zone Perimeter (1) pour tous
 ## À exporter ensuite
@@ -42,8 +43,15 @@ La page du match amical Benyo Fighters (17/12) après le match (~08:55), pour li
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
 
 ### Test (donné par le code)
-test E1 niveau A : agressivité 3 à l'écran (cran 2, équilibrée) sur tous les joueurs — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
-Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Perimeter ; ici : Agress. 3, focus 3, zone Perimeter (1).
+test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
+Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Perimeter ; ici : Agress. 3, focus 3, zone Perimeter (1), Off. focus 5 pour Lefebvre, Legrand.
+
+### Primary du test E3 niveau A (choix décidé avec l'utilisateur le 16/12)
+- Candidats : les joueurs sur le terrain en Q1-Q4 de cette composition (0 min : jamais Primary) ; classement : pts/36 de la saison de ligue (au moins 60 min, même source que la règle de ligue du 05/12), égalité ou inconnu : le plus de minutes de ligue, puis le nom. Même classement d'un jour à l'autre tant que l'effectif et les données ne bougent pas.
+- Classement : Lefebvre (pts/36 25,3, 656 min de ligue) ; Legrand (pts/36 18,1, 378 min de ligue) ; Bernard (pts/36 13,0, 300 min de ligue) ; Boyer (pts/36 10,7, 324 min de ligue) ; Fournier (pts/36 10,5, 576 min de ligue) ; Bourdon (pts/36 10,3, 168 min de ligue) ; Leclerc (pts/36 inconnu, 24 min de ligue) ; Baron (pts/36 inconnu, 12 min de ligue).
+- Premier Primary : Lefebvre, tête du classement, sur le terrain en Q4.
+- Second Primary : Legrand, le joueur qui couvre le plus de quarts sans Primary (Q1, Q2, Q3) ; sur le terrain en Q1-Q3.
+- Rôle reste à 3 : le focus offensif bouge seul (trou H5, `docs/etudes/2026-12-16-ligue-v5-hypotheses.md`, corrélation 0,88 entre focus offensif et rôle en ligue).
 
 ### Composition (règles `fiche_amical`)
 - Jeunes (21 ans ou moins) d'abord : Bourdon (16), Baron (17), Leclerc (17), Bernard (18), Boyer (20).
@@ -54,17 +62,17 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 4, fatigue 3,3 (relevé 14/12 08:58)
-- Boyer : forme 7, fatigue 17,4 (relevé 14/12 08:58)
-- Richard : forme 7, fatigue 17,4 (relevé 14/12 08:58)
-- Bonnet : forme 7, fatigue 22,8 (relevé 14/12 08:58)
-- Leclerc : forme 5, fatigue 2,7 (relevé 14/12 08:58)
-- Bourdon : forme 6, fatigue 14,0 (relevé 14/12 08:58)
-- Gimenez : forme 10, fatigue 22,6 (relevé 14/12 08:58)
-- Lefebvre : forme 5, fatigue 25,8 (relevé 14/12 08:58)
-- Legrand : forme 9, fatigue 12,7 (relevé 14/12 08:58)
-- Bernard : forme 7, fatigue 22,2 (relevé 14/12 08:58)
-- Fournier : forme 9, fatigue 18,2 (relevé 14/12 08:58)
+- Baron : forme 4, fatigue 5,6 (relevé 16/12 12:02)
+- Boyer : forme 7, fatigue 16,7 (relevé 16/12 12:02)
+- Richard : forme 7, fatigue 17,0 (relevé 16/12 12:02)
+- Bonnet : forme 7, fatigue 22,4 (relevé 16/12 12:02)
+- Leclerc : forme 5, fatigue 4,8 (relevé 16/12 12:02)
+- Bourdon : forme 6, fatigue 14,3 (relevé 16/12 12:02)
+- Gimenez : forme 10, fatigue 23,8 (relevé 16/12 12:02)
+- Lefebvre : forme 5, fatigue 26,1 (relevé 16/12 12:02)
+- Legrand : forme 9, fatigue 14,4 (relevé 16/12 12:02)
+- Bernard : forme 7, fatigue 23,1 (relevé 16/12 12:02)
+- Fournier : forme 9, fatigue 16,1 (relevé 16/12 12:02)
 
 ### Adversaires
 Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Benyo Fighters » ; focus 3, zone Perimeter (1).
