@@ -3438,9 +3438,11 @@ conseils:
     joueur: Azevedo
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-17'
+  detail:
+  - 'focus saisi sur Azevedo = intense (attendu = intense) : oui'
+  - 'Azevedo : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = 2,8 (attendu < 0) : non'
   source: fiche_ligue
 - id: C-201
   date: '2026-12-15'
@@ -3462,9 +3464,11 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-17'
+  detail:
+  - 'marge Q3 = 4 (attendu ≥ −3) : oui'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-202
   date: '2026-12-16'
