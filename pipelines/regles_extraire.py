@@ -178,6 +178,47 @@ def r_passage_critere(r=RACINE):
                  ligne("pipelines/passage_quotidien.py", r"^SQL_FRAICHEUR = .*" + m, r)]
 
 
+PQ, SQL_PY = "pipelines/passage_quotidien.py", "pipelines/sql.py"
+
+
+def r_coupure(r=RACINE):
+    """03/12 (sql/core/041) : les deux jobs pg_cron coupent le rafraîchissement à statement_timeout = COUPURE_MIN."""
+    v, l = constante(PQ, "COUPURE_MIN", r)
+    f = "sql/core/041_rafraichir_par_jeu.sql"
+    jobs = [int(m) for m in re.findall(r"statement_timeout = '(\d+)min'; select (?:\* from core\.rafraichir_vues\(false\)|core\.rafraichir_si_demande\(\))",
+                                        "\n".join(_texte(f, r)))]
+    if len(jobs) != 2:
+        raise RegleIntrouvable(f"{f} : commandes des deux jobs introuvables")
+    return _meme("rafraichissement_coupure_min", {"py": v, "job_vues": jobs[0], "job_demande": jobs[1]}), [
+        l, ligne(f, r"set statement_timeout = '\d+min'; select \* from core\.rafraichir_vues\(false\)", r),
+        ligne(f, r"set statement_timeout = '\d+min'; select core\.rafraichir_si_demande\(\)", r)]
+
+
+def r_intervalle_auto(r=RACINE):
+    """11/12 (041), décision pure du 15/12 (042) : sans demande explicite, au plus un rafraîchissement par INTERVALLE_AUTO_MIN."""
+    v, l = constante(PQ, "INTERVALLE_AUTO_MIN", r)
+    f = "sql/core/042_rafraichir_passages.sql"
+    l2 = ligne(f, r"when p_debut_a > p_maintenant - interval '\d+ minutes'", r)
+    s = int(re.search(r"interval '(\d+) minutes'", _texte(f, r)[int(l2.split(":")[1]) - 1]).group(1))
+    return _meme("rafraichissement_auto_intervalle_min", {"py": v, "sql": s}), [l, l2]
+
+
+def r_relances_requete(r=RACINE):
+    """16/12 : relances HTTPS de sql.py par requête = nombre d'attentes de ATTENTES_RELANCE."""
+    v, l = constante(SQL_PY, "ATTENTES_RELANCE", r)
+    return len(v), [l, ligne(SQL_PY, r"essai >= len\(ATTENTES_RELANCE\)", r)]
+
+
+def r_relances_processus(r=RACINE):
+    v, l = constante(SQL_PY, "BUDGET_RELANCES", r)
+    return v, [l, ligne(SQL_PY, r"^RELANCES_RESTANTES = \[BUDGET_RELANCES\]", r)]
+
+
+def r_delai_essai(r=RACINE):
+    v, l = constante(SQL_PY, "DELAI_ESSAI_S", r)
+    return v, [l, ligne(SQL_PY, r"timeout=DELAI_ESSAI_S", r)]
+
+
 def r_verrou_amical(r=RACINE):
     l = ligne("pipelines/fiche_amical_basketvibe.py", r'verrou = _dt\(m\.get\("verrou"\)\) or ce - dt\.timedelta\(minutes=\d+\)', r)
     n = int(re.search(r"minutes=(\d+)", _texte(l.split(":")[0], r)[int(l.split(":")[1]) - 1]).group(1))
@@ -256,6 +297,11 @@ REGLES = {
     "passage_heures": r_passage_heure,
     "passage_creneau_bloque": r_creneau,
     "passage_critere_rafraichissement": r_passage_critere,
+    "rafraichissement_coupure_min": r_coupure,
+    "rafraichissement_auto_intervalle_min": r_intervalle_auto,
+    "sql_relances_par_requete": r_relances_requete,
+    "sql_relances_par_processus": r_relances_processus,
+    "sql_delai_essai_s": r_delai_essai,
     "amical_verrou_min": r_verrou_amical,
     "fiche_perimee_conditions": r_fiche_perimee,
     "e3_n_max_a_jouer": r_n_max,

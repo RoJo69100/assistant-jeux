@@ -162,6 +162,72 @@ regles:
     copies: []        # copies SQL et Python contrôlées par test_sql_rafraichir.py (cas_critere_passage)
     divergences: []
 
+  # ---- Rafraîchissement automatique et relances HTTPS de sql.py (étape 2, 17/12) : copie écrite dans docs/attentes/passages.yaml.
+  - id: rafraichissement_coupure_min
+    famille: rafraîchissement automatique
+    valeur: 15
+    unite: minutes (statement_timeout des deux jobs pg_cron ; une coupure annule la transaction, les vues restent périmées)
+    depuis: 2026-12-03
+    remplace: "8 min jusqu'au 03/12 (sql/core/037)"
+    source: code
+    origine: "sql/core/037 puis 041 (commandes des jobs réécrites à l'identique) ; passage_quotidien.COUPURE_MIN ; test_sql_rafraichir.py contrôle les jobs"
+    lu_par: [pipelines/passage_quotidien.py:756, sql/core/041_rafraichir_par_jeu.sql:149, sql/core/041_rafraichir_par_jeu.sql:151]
+    copies:
+      - { motif: '[Cc]oupure du rafraîchissement des vues\s*:?\s*(?P<v>\d+) min', attendu: "15" }
+    divergences: []
+
+  - id: rafraichissement_auto_intervalle_min
+    famille: rafraîchissement automatique
+    valeur: 60
+    unite: minutes au moins entre deux rafraîchissements automatiques (sans demande explicite), mesuré sur core.rafraichi_etat.debut_a
+    depuis: 2026-12-11
+    remplace: "un rafraîchissement à chaque passage du job de 10 min dès qu'une page arrivait"
+    source: utilisateur
+    origine: "accord écrit de l'utilisateur du 11/12 (point A, sql/core/041) ; décision pure core.rafraichir_bloque du 15/12 (042)"
+    lu_par: [pipelines/passage_quotidien.py:759, sql/core/042_rafraichir_passages.sql:67]
+    copies:
+      - { motif: '[Rr]afraîchissement automatique[^|\n]{0,40}?au plus un toutes les (?P<v>\d+) min', attendu: "60" }
+    divergences: []
+
+  - id: sql_relances_par_requete
+    famille: relances HTTPS de sql.py
+    valeur: 2
+    unite: relances par requête (attentes 2 s puis 5 s) sur erreur transitoire (délai dépassé, connexion coupée, HTTP 5xx, 429)
+    depuis: 2026-12-16
+    remplace: "aucune relance"
+    source: code
+    origine: "pipelines/sql.py (ATTENTES_RELANCE) ; test_sql.py"
+    lu_par: [pipelines/sql.py:96, pipelines/sql.py:120]
+    copies:
+      - { motif: '(?P<v>\d+) relances? (?:HTTPS )?par requête', attendu: "2" }
+    divergences: []
+
+  - id: sql_relances_par_processus
+    famille: relances HTTPS de sql.py
+    valeur: 8
+    unite: relances par processus, puis l'échec d'avant
+    depuis: 2026-12-16
+    remplace: "aucune relance"
+    source: code
+    origine: "pipelines/sql.py (BUDGET_RELANCES) ; test_sql.py"
+    lu_par: [pipelines/sql.py:97, pipelines/sql.py:98]
+    copies:
+      - { motif: '(?P<v>\d+) relances? (?:HTTPS )?par processus', attendu: "8" }
+    divergences: []
+
+  - id: sql_delai_essai_s
+    famille: relances HTTPS de sql.py
+    valeur: 22
+    unite: secondes par essai (public.sql_ro coupe à 20 s)
+    depuis: 2026-12-16
+    remplace: "30 s"
+    source: code
+    origine: "pipelines/sql.py (DELAI_ESSAI_S) ; test_sql.py"
+    lu_par: [pipelines/sql.py:95, pipelines/sql.py:142]
+    copies:
+      - { motif: '[Dd]élai (?:HTTPS )?par essai\s*(?:de\s*)?(?P<v>\d+) s\b', attendu: "22" }
+    divergences: []
+
   - id: amical_verrou_min
     famille: verrou des amicaux
     valeur: 15

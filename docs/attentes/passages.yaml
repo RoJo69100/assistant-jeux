@@ -14,6 +14,10 @@ demande_avant_min: 30
 # garde les 6 jeux de core.rafraichir_jeux(). Copies : public.rafraichir_pour_passage et core.rafraichir_si_demande (044),
 # passage_quotidien.SQL_ATTENTE et SQL_FRAICHEUR, docs/regles.yaml ; contrôle : test_sql_rafraichir.py (cas_critere_passage).
 jeu_du_passage: basketvibe
+# Rafraîchissement automatique et lecture de la base (socle de règles, 17/12 ; valeurs du code, docs/regles.yaml) :
+# coupure du rafraîchissement des vues : 15 min (statement_timeout des deux jobs pg_cron, sql/core/041 ; passage_quotidien.COUPURE_MIN) ;
+# rafraîchissement automatique (sans demande explicite) : au plus un toutes les 60 min (core.rafraichir_bloque, 042 ; INTERVALLE_AUTO_MIN) ;
+# relances HTTPS de pipelines/sql.py : 2 relances par requête, 8 relances par processus, délai par essai 22 s.
 # Demande d'un passage (correctif du 15/12, sql/core/043) : public.rafraichir_pour_passage n'accepte une demande que de
 # heure − plage_demande_avant_min à heure + plage_demande_apres_min (passages actifs, heure de Paris) ; la demande forcée qui en
 # résulte lève le créneau bloqué ci-dessus si demande_passage_a a moins de demande_passage_valide_min et n'a pas encore été servie
