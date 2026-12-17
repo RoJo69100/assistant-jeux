@@ -1721,7 +1721,7 @@ def main() -> int:
         print(liens.lier(affichage))
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
-        print(plan_court.construire(res, donnees, jour, maintenant, detail), end="")  # 10/12 : jeunes lus dans res["jeunes"]
+        print(plan_court.construire(res, donnees, jour, maintenant, detail, S=S), end="")  # 10/12 : jeunes lus dans res["jeunes"]
     code = 2 if echec_massif(erreurs, n) else 0
     if not a.jour and not a.maintenant:  # instantané quotidien (écrasé si relancé le même jour) : ni rejeu ni simulation d'heure
         code = ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md",

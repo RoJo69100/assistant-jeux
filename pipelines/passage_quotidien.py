@@ -861,7 +861,7 @@ def plan_court_du_passage(ctx, jour, maintenant, S, plan=None, construire=None) 
     res = (plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S)
     detail = (BASE / f"aujourdhui-{jour.isoformat()}.md")
     detail = detail.relative_to(RACINE).as_posix() if detail.is_relative_to(RACINE) else None
-    return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail)  # 10/12 : jeunes lus dans res["jeunes"]
+    return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail, S=S)  # 10/12 : jeunes lus dans res["jeunes"]
 
 
 def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, plan_cands=None):
