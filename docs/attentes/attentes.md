@@ -50,7 +50,7 @@ Ce qui est propre à un jeu va dans `docs/attentes/jeux/<jeu>.yaml` (gabarit : `
 | **Tactique** | Réglages de l'écran pour chaque compétition avec saisie ; entrées : blessés, forme, fatigue, séries, adversaire | Saisie complète (R-4) |
 | **Entraînement** | Ce que chaque réglage (`entrainement.dimensions`) fait progresser, talent ou potentiel, progression | Le réglage par joueur après chaque export d'entraînement |
 | **Jeunes / académie** | Fonctionnement, coût et dépense suivie, valeur des jeunes, choix proposés | Scouter / signer / monter / vendre / ignorer, par jeune, raison chiffrée |
-| **Transferts** | Base des transferts passés (prix selon âge, poste, niveau), marché du jour (plus de 24 h = « exporte le marché ») | A-4 |
+| **Transferts** | Base des transferts passés (prix selon âge, poste, niveau), marché du jour (plus de 6 h pour BasketVibe, seuil du jeu pour les autres = « exporte le marché ») | A-4 |
 | **Finances** | Solde, entrées, dépenses, salaires, sponsor | A-3 ; sponsor au moment du choix |
 | **Personnel / infrastructures** | Rôle, coût, rapport de chaque poste ou bâtiment | A-5 |
 

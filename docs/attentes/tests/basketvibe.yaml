@@ -125,7 +125,7 @@ chaque_jour:
     couvre: [31]
   - id: Q6
     quoi: "Leviers : une cible d'achat nommée avec prix max et gain chiffré, ou la raison chiffrée de n'en faire aucune ; un candidat à la vente"
-    critere: "carte achat + carte vente ; capacite_invest vérifiée avant toute cible ; marché de plus de 24 h = « exporte le marché » en première ligne"
+    critere: "carte achat + carte vente ; capacite_invest vérifiée avant toute cible ; marché de plus de 6 h = « exporte le marché » en première ligne"
     vues: [gold.bv_market_bargains, gold.bv_market_candidates, gold.bv_sell_candidates, gold.bv_market_price_ref, gold.bv_price_ref_ps, gold.bv_resale_stats]
     couvre: [36, 37, 38, "+21", "+22", "+19"]
   - id: Q7
@@ -203,7 +203,7 @@ jours:
     doit_contenir: [academie, amical, solde]
   ven:
     evenements: [amical 08:00, coupe si encore qualifié]
-    exports: ["marché (transfers + transfers_global-history) si plus de 24 h", match de coupe]
+    exports: ["marché (transfers + transfers_global-history) si plus de 6 h", match de coupe]
     a_faire:
       - "Marché frais : achat ou vente nommé avec prix max et finançable, sinon raison chiffrée"
       - "Tactique de la ligue de samedi complète, à enregistrer aujourd'hui"

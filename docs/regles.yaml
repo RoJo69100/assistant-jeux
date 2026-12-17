@@ -2,8 +2,8 @@
 # Valeur et « lu_par » : python -I pipelines/regles_extraire.py (lecture seule ; les numéros de ligne sont ceux du 16/12, le test
 # ne compare que la valeur et les fichiers). Source : utilisateur (règle écrite par lui), doc (manuel, skill, fichier de config
 # sans décision de l'utilisateur), code (valeur décidée par Claude ou posée dans le code).
-# Un document qui écrit autre chose est noté dans `divergences` (fichier actif, toléré par le test tant qu'il est listé) ou dans
-# `divergences_hors_controle` (fichier hors du périmètre du test) ; rien n'est tranché ici.
+# Un fichier actif qui écrit autre chose est noté dans `divergences` (toléré par le test tant qu'il est listé) ; étape 2 (17/12) :
+# copies tolérées corrigées, plafond d'enchère réécrit par motif.
 # `copies` : motifs (regex, groupe v) qui repèrent une copie de la valeur dans un fichier ACTIF ; `attendu` = valeur écrite
 # attendue ; `normaliser` : negation (« aucun » si le groupe v est pris, « oui » sinon) ou ecart (minutes entre les groupes ce et v).
 # Contrôle : python -I pipelines/test_regles_copies.py (échoue si une copie active diverge et n'est pas listée, ou si une valeur
@@ -21,11 +21,7 @@ regles:
     copies:
       - { motif: '[Mm]arch[ée][^|\n]{0,60}?(?:<|>|plus de|moins de|après)\s*(?P<v>\d+)\s*h\b', attendu: "6" }
       - { motif: 'page: transfers,\s+quand: si plus de (?P<v>\d+) h', attendu: "6" }
-    divergences:
-      - { fichier: docs/attentes/attentes.md, ligne: 53, extrait: "marché du jour (plus de 24 h", note: "tableau des attentes, texte commun à tous les jeux (Team Soccer 24 h, Six Zero League 12 h)" }
-      - { fichier: .claude/agents/transferts.md, ligne: 50, extrait: "le marché en base a plus de 24 h", note: "agent multi-jeux, seuil BasketVibe non distingué" }
-      - { fichier: docs/attentes/tests/basketvibe.yaml, ligne: 128, extrait: "marché de plus de 24 h", note: "critère de test du plan" }
-      - { fichier: docs/attentes/tests/basketvibe.yaml, ligne: 206, extrait: "si plus de 24 h", note: "exports du vendredi (scénario de test)" }
+    divergences: []
 
   - id: fatigue_seuil_ligue
     famille: seuil de fatigue (ligue et coupe)
@@ -56,9 +52,8 @@ regles:
       - { motif: '^\s*fatigue: (?P<v>aucun_controle|controle)\b', attendu: "aucun_controle" }
     divergences: []
 
-  # ---- Plafond d'enchère : trois règles appliquées par le code, une par motif d'achat. EN ATTENTE DE DÉCISION DE RÉMY : la règle
-  # « plafond jamais au-dessus de la médiane » du 02/12, écrite sans motif (regles-utilisateur.md:60, cartes basketvibe/achat.md:28),
-  # contredit le p75 des jeunes (04/12) et la revente nette / 1,25 (03/12). Rien n'est tranché ici.
+  # ---- Plafond d'enchère : un plafond par motif d'achat (amélioration = médiane, revente = revente nette / 1,25, jeune = p75) ;
+  # textes réécrits avec leur motif le 17/12 (regles-utilisateur.md hors tableau, cartes basketvibe/achat.md:28).
   - id: plafond_enchere_jeune
     famille: plafond d'enchère (jeune)
     valeur: "p75 des ventes comparables (repli : médiane de référence), au plus 25 % de la capacité"
@@ -67,14 +62,11 @@ regles:
     source: utilisateur
     origine: "basketvibe.yaml offres.jeune (commentaire « 04/12 (utilisateur) ») ; docs/regles-utilisateur.md, 04/12"
     lu_par: [pipelines/etat_jour.py:954, pipelines/etat_jour.py:957, docs/attentes/jeux/basketvibe.yaml:135]
-    en_attente_decision: true
     copies:
       - { motif: 'plafond d.enchère d.un jeune[^|\n]{0,140}?= (?P<v>p\d\d|médiane)', attendu: "p75" }
       - { motif: 'plafond: (?P<v>p\d\d)_ventes_comparables', attendu: "p75" }
+      - { motif: '[Jj]eune de 16 à 18 ans testé High\s*=\s*(?P<v>p\d\d|médiane) des ventes', attendu: "p75" }
     divergences: []
-    divergences_hors_controle:
-      - { fichier: docs/regles-utilisateur.md, ligne: 60, extrait: "jamais au-dessus de la médiane de la tranche", note: "tableau d'historique (02/12), sans motif d'achat" }
-      - { fichier: docs/decisions/cartes/basketvibe/achat.md, ligne: 28, extrait: "Enchère max ≤ médiane de la référence", note: "carte de décision, hors fichiers actifs du test" }
 
   - id: plafond_enchere_revente
     famille: plafond d'enchère (revente)
@@ -84,15 +76,10 @@ regles:
     source: code
     origine: "règle de revente rétablie par l'utilisateur le 03/12, seuils (p25, 2 semaines, 1,25, marge 100 000) fixés par Claude (basketvibe.yaml offres.revente)"
     lu_par: [pipelines/etat_jour.py:835, pipelines/etat_jour.py:836, docs/attentes/jeux/basketvibe.yaml:146]
-    en_attente_decision: true
     copies:
       - { motif: 'revente[^|\n]{0,80}?\(?(?P<v>médiane|p\d\d) × 0,95', attendu: "p25" }
       - { motif: 'enchère max = revente nette / (?P<v>\d+,\d+)', attendu: "1,25" }
-    divergences:
-      - { fichier: .claude/agents/transferts.md, ligne: 41, extrait: "(médiane × 0,95 − salaire × `revente_semaines`) / `revente_marge`", note: "formule du 25/11 (plafond_revente), remplacée le 03/12" }
-    divergences_hors_controle:
-      - { fichier: docs/regles-utilisateur.md, ligne: 60, extrait: "jamais au-dessus de la médiane de la tranche", note: "tableau d'historique (02/12), sans motif d'achat" }
-      - { fichier: docs/decisions/cartes/basketvibe/achat.md, ligne: 28, extrait: "Enchère max ≤ médiane de la référence", note: "carte de décision, hors fichiers actifs du test" }
+    divergences: []
 
   - id: plafond_enchere_amelioration
     famille: plafond d'enchère (amélioration du cinq)
@@ -102,9 +89,9 @@ regles:
     source: utilisateur
     origine: "docs/regles-utilisateur.md, 02/12 (ligne 60) ; etat_jour.enchere_max"
     lu_par: [pipelines/etat_jour.py:722, pipelines/etat_jour.py:1140]
-    en_attente_decision: true
     copies:
       - { motif: '(?:[Pp]lafond d.enchère|[Ee]nchère max(?:imale)?)[^|\n]{0,20}?(?:jamais au-dessus de la|≤|=)\s*(?P<v>médiane|p\d\d)', attendu: "médiane" }
+      - { motif: '[Aa]mélioration du cinq\s*=\s*(?P<v>médiane|p\d\d)', attendu: "médiane" }
     divergences: []
 
   - id: police_seuil_gros_montant
@@ -173,6 +160,72 @@ regles:
     origine: "consigne de l'utilisateur du 16/12 ; sql/core/044_rafraichir_passage_basketvibe.sql ; le rafraîchissement automatique de l'heure garde les 6 jeux"
     lu_par: [docs/attentes/passages.yaml:16, sql/core/044_rafraichir_passage_basketvibe.sql:30, sql/core/044_rafraichir_passage_basketvibe.sql:56, pipelines/passage_quotidien.py:716, pipelines/passage_quotidien.py:676]
     copies: []        # copies SQL et Python contrôlées par test_sql_rafraichir.py (cas_critere_passage)
+    divergences: []
+
+  # ---- Rafraîchissement automatique et relances HTTPS de sql.py (étape 2, 17/12) : copie écrite dans docs/attentes/passages.yaml.
+  - id: rafraichissement_coupure_min
+    famille: rafraîchissement automatique
+    valeur: 15
+    unite: minutes (statement_timeout des deux jobs pg_cron ; une coupure annule la transaction, les vues restent périmées)
+    depuis: 2026-12-03
+    remplace: "8 min jusqu'au 03/12 (sql/core/037)"
+    source: code
+    origine: "sql/core/037 puis 041 (commandes des jobs réécrites à l'identique) ; passage_quotidien.COUPURE_MIN ; test_sql_rafraichir.py contrôle les jobs"
+    lu_par: [pipelines/passage_quotidien.py:756, sql/core/041_rafraichir_par_jeu.sql:149, sql/core/041_rafraichir_par_jeu.sql:151]
+    copies:
+      - { motif: '[Cc]oupure du rafraîchissement des vues\s*:?\s*(?P<v>\d+) min', attendu: "15" }
+    divergences: []
+
+  - id: rafraichissement_auto_intervalle_min
+    famille: rafraîchissement automatique
+    valeur: 60
+    unite: minutes au moins entre deux rafraîchissements automatiques (sans demande explicite), mesuré sur core.rafraichi_etat.debut_a
+    depuis: 2026-12-11
+    remplace: "un rafraîchissement à chaque passage du job de 10 min dès qu'une page arrivait"
+    source: utilisateur
+    origine: "accord écrit de l'utilisateur du 11/12 (point A, sql/core/041) ; décision pure core.rafraichir_bloque du 15/12 (042)"
+    lu_par: [pipelines/passage_quotidien.py:759, sql/core/042_rafraichir_passages.sql:67]
+    copies:
+      - { motif: '[Rr]afraîchissement automatique[^|\n]{0,40}?au plus un toutes les (?P<v>\d+) min', attendu: "60" }
+    divergences: []
+
+  - id: sql_relances_par_requete
+    famille: relances HTTPS de sql.py
+    valeur: 2
+    unite: relances par requête (attentes 2 s puis 5 s) sur erreur transitoire (délai dépassé, connexion coupée, HTTP 5xx, 429)
+    depuis: 2026-12-16
+    remplace: "aucune relance"
+    source: code
+    origine: "pipelines/sql.py (ATTENTES_RELANCE) ; test_sql.py"
+    lu_par: [pipelines/sql.py:96, pipelines/sql.py:120]
+    copies:
+      - { motif: '(?P<v>\d+) relances? (?:HTTPS )?par requête', attendu: "2" }
+    divergences: []
+
+  - id: sql_relances_par_processus
+    famille: relances HTTPS de sql.py
+    valeur: 8
+    unite: relances par processus, puis l'échec d'avant
+    depuis: 2026-12-16
+    remplace: "aucune relance"
+    source: code
+    origine: "pipelines/sql.py (BUDGET_RELANCES) ; test_sql.py"
+    lu_par: [pipelines/sql.py:97, pipelines/sql.py:98]
+    copies:
+      - { motif: '(?P<v>\d+) relances? (?:HTTPS )?par processus', attendu: "8" }
+    divergences: []
+
+  - id: sql_delai_essai_s
+    famille: relances HTTPS de sql.py
+    valeur: 22
+    unite: secondes par essai (public.sql_ro coupe à 20 s)
+    depuis: 2026-12-16
+    remplace: "30 s"
+    source: code
+    origine: "pipelines/sql.py (DELAI_ESSAI_S) ; test_sql.py"
+    lu_par: [pipelines/sql.py:95, pipelines/sql.py:142]
+    copies:
+      - { motif: '[Dd]élai (?:HTTPS )?par essai\s*(?:de\s*)?(?P<v>\d+) s\b', attendu: "22" }
     divergences: []
 
   - id: amical_verrou_min
