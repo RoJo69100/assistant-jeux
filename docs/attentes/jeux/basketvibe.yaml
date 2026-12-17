@@ -382,9 +382,10 @@ fiche_amical:
   postes_voisins: { PG: [SG], SG: [PG, SF], SF: [SG, PF], PF: [SF, C], C: [PF] }
   blesses: exclus                # [M§6.2.2] ; injury_return_on postérieur au jour du match
   fatigue: aucun_controle        # amical : docs/regles-utilisateur.md 24/11 ; M§1.2 (affichée pour information seulement)
-  # Porte : pas de fiche tant que la page du dernier amical joué (coup d'envoi + etat_jour.duree_match_h passé) n'est pas en base
-  # (consigne 02/12) ; le plan dit « Étape 0 : exporte la page de l'amical <adversaire> (<date>) ».
-  porte_page_amical_precedent: oui
+  # Porte de la page du dernier amical joué (coup d'envoi + etat_jour.duree_match_h passé) : 17/12 (utilisateur) blocage → avertissement.
+  # La fiche est générée, avec en annexe « page de l'amical <adversaire> (<date>) pas en base : le compteur E3 ne le compte pas encore » ;
+  # plus d'Étape 0 pour ça. Valeurs : avertissement | blocage (ancien : « Étape 0 : exporte la page de l'amical … », consigne 02/12) | non.
+  porte_page_amical_precedent: avertissement
 
 # ---- Fiche de ligue et de coupe générée par le code (étape 1c, 03/12/2026) ------------------------------------------------
 # Lu par pipelines/fiche_ligue_basketvibe.py ; l'agent tactique ne fait plus ces matchs. Quarts, minutes, taille, fatigue, focus :

@@ -363,8 +363,12 @@ def _minutes_groupees(mins: dict) -> str:
 
 def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     """(code, texte) : code 0 et la fiche ; PORTE et la ligne d'Étape 0 ; IMPOSSIBLE et la raison. Fonction pure."""
-    e0 = porte(donnees, cfg["duree_match_h"]) if cfg["fiche"].get("porte_page_amical_precedent") else None
-    if e0:
+    mode = cfg["fiche"].get("porte_page_amical_precedent")  # 17/12 : « avertissement » (fiche générée + ligne d'annexe) ; oui/blocage = Étape 0
+    e0 = porte(donnees, cfg["duree_match_h"]) if mode else None
+    avert = None
+    if e0 and str(mode).lower() == "avertissement":
+        avert = f"page de l'amical {e0.split("l'amical ", 1)[-1]} pas en base : le compteur E3 ne le compte pas encore"
+    elif e0:
         return PORTE, e0
     try:
         test = test_du_match(donnees, fichier_experiences)
@@ -373,7 +377,7 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
         prim = primaires(donnees, cinq, cfg) if reg.get("primary") else None  # 16/12 : E3 niveau A
     except Impossible as x:
         return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
-    return 0, rendre(donnees, cfg, test, reg, cinq, prim)
+    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert)
 
 
 def criteres_test(reg: dict, cfg: dict, prim=None) -> list:
@@ -411,7 +415,7 @@ def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
 
 
-def rendre(donnees, cfg, test, reg, cinq, prim=None) -> str:
+def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None) -> str:
     import aujourdhui as auj
     noms_p = [n for n, _ in prim["primary"]] if prim else []
     off = lambda nom: cfg["off_focus_ligue"]["primary"] if nom in noms_p else reg["off_focus"]  # noqa: E731
@@ -461,6 +465,7 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None) -> str:
           "---", "## Annexe — pourquoi", "",
           "Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
           "(`fiche_amical`, `tactique`).", ""]
+    L += [f"⚠ {avertissement}", ""] if avertissement else []  # 17/12 : porte de la page de l'amical précédent = avertissement
     L += ["### Test (donné par le code)",
           (f"{auj.texte_test(test[0], test[1])} — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` "
            f"+ registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre." if test
