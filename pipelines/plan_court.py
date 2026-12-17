@@ -164,6 +164,25 @@ def lignes_pages_manquantes(donnees, maintenant, conseils=None) -> list:
     return L
 
 
+def _perimee(fiche, m, donnees, maintenant):
+    """Raison de fiche_perimee.perimee (même règle que le plan détaillé : effectif, match joué depuis, aperçu adverse) pour la fiche
+    du match `m` ; verrou = coup d'envoi ; test du jour non relu ici (INCONNU). Erreur de lecture : None (lien conservé)."""
+    import fiche_perimee as fp
+    import fraicheur as fr
+    ce = m.get("coup_envoi")
+    if ce is None:
+        return None
+    try:
+        texte = (RACINE / fiche).read_text(encoding="utf-8")
+        cap = max((fr._dt(x.get("dernier_paris")) for x in _rows(donnees, "roster_capture") if x.get("dernier_paris")), default=None)
+        matchs = [{"genre": x.get("competition_kind"), "adversaire": x.get("opponent"), "coup_envoi": fr._dt(x.get("coup_envoi_paris")),
+                   "joue": bool(x.get("played"))} for x in _rows(donnees, "etat_match") if x.get("fixture_id") != m.get("fixture_id")]
+        genre = "ligue" if str(m["kind"]).lower() in ("league", "ligue") else str(m["kind"])
+        return fp.perimee(texte, genre, maintenant, ce, roster_capture=cap, matchs=matchs, apercu_base=m.get("apercu"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def matchs_24h(donnees, jour, maintenant) -> list:
     """09/12 : une ligne par match (ligue, coupe, amical) des 24 h à venir : sa fiche, sinon la porte qui la bloque, sinon la
     commande du générateur."""
@@ -177,6 +196,10 @@ def matchs_24h(donnees, jour, maintenant) -> list:
         bloque = fr.raison(manq, porte) if fr.porte_agent("tactique", g) in fr.portes_fermees(manq) else None
         h = f"{ce:%d/%m %H:%M}" if ce else f"{d:%d/%m}"
         import liens
+        per = _perimee(fiche, m, donnees, maintenant) if fiche else None  # 17/12 : jamais le lien d'une fiche périmée
+        if per:
+            L.append(f"- {g} {h} {m['adv']} : fiche périmée ({per}) — à régénérer, ne pas la saisir")
+            continue
         L.append(f"- {g} {h} {m['adv']} : " + (f"fiche {liens.md(fiche)}" if fiche else
                                                         f"bloquée — {bloque}" if bloque else f"fiche à générer — {cmd}"))
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
@@ -550,7 +573,7 @@ def ligne_match_engine(res, fiches, jour) -> str:
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None) -> str:
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None, S=None) -> str:
     import liens
     if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
         lignes_jeunes = res.get("jeunes") or []
@@ -561,6 +584,14 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
     exports = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
     exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
+    if donnees:  # 17/12 : une seule liste d'exports pour les deux plans, sans coupe (que_faire_blocs.exports_etat : Académie du jeudi, classements, onglets, matchs de ligue…)
+        import que_faire_blocs as qfb
+        try:
+            cle = lambda e: re.split(r" [—:] ", e)[0][:40]  # noqa: E731
+            exports += [e for e in qfb.exports_etat(donnees, S or {}, base or qfb.BASE, jour, maintenant, res.get("capacite"))
+                        if not any(cle(e) in x for x in exports)]
+        except Exception as x:  # noqa: BLE001
+            exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
     # 15/12 : plus de coupe à 6 — le 11/12 et le 13/12, la page Personnel (206 h puis 254 h, seuil 168 h) était le 7e export et disparaissait
     L.append("Exports à faire : " + (" ; ".join(exports) if exports else "aucun"))
     L.append("")

@@ -1002,10 +1002,26 @@ CAT_ETAT = {"export_periodique": "export", "apercu": "export","joue": "export", 
 TITRE_ETAT = "## Aujourd'hui — état par événement"
 
 
+def exports_etat(donnees, S, base, jour: dt.date, maintenant: dt.datetime, capacite=None) -> list:
+    """17/12 : les rangées Export du bloc d'état, sans pastille ni « exporte » en tête, sans coupe : la liste d'exports unique,
+    lue par le plan détaillé (bloc_etat) et par le plan court (plan_court.construire)."""
+    rangs, _ = rangs_etat(donnees, S, base, jour, maintenant, capacite)
+    return [t.removeprefix("exporte ") for _, cat, t in rangs if cat == AFFICHAGE["export"]]
+
+
 def bloc_etat(donnees, S, base, jour: dt.date, maintenant: dt.datetime, capacite=None) -> tuple:
     """(lignes, consignes) : une rangée par événement des 48 h (ou match joué non analysé) dont la prochaine transition est à faire
     (pipelines/etat_jour.py) ; les attentes n'ont pas de rangée. Une consigne d'agent ou de commande part dans les consignes de
     session et la rangée dit seulement ce qui est à lancer. Les blocs 0 à 10 restent (doublons supprimés seulement à parité prouvée)."""
+    rangs, consignes = rangs_etat(donnees, S, base, jour, maintenant, capacite)
+    rangs = [f"| {PASTILLE[p]} | {cat} | {t.replace('|', '/')} |" for p, cat, t in rangs]
+    if not rangs:
+        return ["toutes les transitions des 48 h sont faites ou attendent leur échéance", ""], consignes
+    return ["| Priorité | Catégorie | Action |", "|---|---|---|"] + rangs + [""], consignes
+
+
+def rangs_etat(donnees, S, base, jour: dt.date, maintenant: dt.datetime, capacite=None) -> tuple:
+    """([(priorité, catégorie affichée, texte)], consignes) : source unique des rangées d'état (plan détaillé et liste d'exports)."""
     import etat_jour as ej
     cfg = ej.charger_config()
     toutes = ej.lignes(ej.construire(donnees, S, base, jour, maintenant, cfg), cfg, maintenant)
@@ -1030,11 +1046,9 @@ def bloc_etat(donnees, S, base, jour: dt.date, maintenant: dt.datetime, capacite
             texte += f" — échéance {l['echeance']:%d/%m %H:%M}"
         if l["age_h"] is not None:
             texte += f" — données de {l['age_h']:g} h".replace(".", ",")
-        rangs.append(f"| {PASTILLE[l['priorite']]} | {AFFICHAGE[CAT_ETAT.get(l['prochain'], 'question')]} | {texte.replace('|', '/')} |")
-    rangs += [f"| {PASTILLE[3]} | {AFFICHAGE['composition']} | {i.replace('|', '/')} |" for i in infos]
-    if not rangs:
-        return ["toutes les transitions des 48 h sont faites ou attendent leur échéance", ""], consignes
-    return ["| Priorité | Catégorie | Action |", "|---|---|---|"] + rangs + [""], consignes
+        rangs.append((l["priorite"], AFFICHAGE[CAT_ETAT.get(l["prochain"], "question")], texte))
+    rangs += [(3, AFFICHAGE["composition"], i) for i in infos]
+    return rangs, consignes
 
 
 def rendre_blocs(res, donnees, erreurs, jour: dt.date, maintenant: dt.datetime, S, etudes=None, base=None, fait: str = "") -> tuple:

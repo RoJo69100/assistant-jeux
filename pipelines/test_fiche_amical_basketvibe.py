@@ -64,14 +64,18 @@ def avec_fait(d, exp, niveau, adversaire, jour, jour_registre):
 
 
 def cas_fixtures():
-    for cas, code_attendu, e0 in [("cordoba-29-11-2100", fa.PORTE, "Étape 0 : exporte la page de l'amical LA TreePlanter (29/11)"),
-                                  ("hannover-01-12-1049", fa.PORTE, "Étape 0 : exporte la page de l'amical Cordoba Knicks (01/12)"),
+    # 17/12 (utilisateur) : porte_page_amical_precedent = avertissement : fiche générée + ligne d'annexe, plus d'Étape 0
+    for cas, code_attendu, e0 in [("cordoba-29-11-2100", 0, "page de l'amical LA TreePlanter (29/11) pas en base : le compteur E3 ne le compte pas encore"),
+                                  ("hannover-01-12-1049", 0, "page de l'amical Cordoba Knicks (01/12) pas en base : le compteur E3 ne le compte pas encore"),
                                   ("cordoba-30-11-1332", 0, None), ("benyo-30-11-1155", 0, None), ("hannover-01-12-2202", 0, None)]:
         d = charger(cas)
         code, texte = fa.generer(d, CFG)
         yield f"{cas} : code {code_attendu}", code == code_attendu
         if e0:
-            yield f"{cas} : porte fermée, « {e0} »", texte == e0
+            yield f"{cas} : fiche générée avec l'avertissement « {e0} »", f"⚠ {e0}" in texte and "Étape 0" not in texte
+            yield f"{cas} : forme de la fiche avec avertissement", qfb.controle_forme_fiche(texte) == []
+            bloque = fa.generer(d, {**CFG, "fiche": {**CFG["fiche"], "porte_page_amical_precedent": "blocage"}})
+            yield f"{cas} : mode blocage = ancienne porte", bloque == (fa.PORTE, "Étape 0 : exporte la page de l'amical " + e0.split("amical ")[1].split(" pas en base")[0])
             continue
         yield f"{cas} : fiche identique à la fiche figée", texte == (ESSAI / f"{cas}.md").read_text(encoding="utf-8")
         yield f"{cas} : forme (que_faire_blocs.controle_forme_fiche)", qfb.controle_forme_fiche(texte) == []
