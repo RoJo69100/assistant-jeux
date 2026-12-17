@@ -50,4 +50,4 @@ Classe mes joueurs : **vendre maintenant**, **vendre en fin de saison**, **garde
 
 ## Sortie propre au jeu
 - En tête du brief : les **actions à faire** (enchère, montant maximum, heure limite ; mise en vente, prix de départ).
-- Si l'export du marché date de plus de 24 h, demande un nouvel export (les enchères bougent vite).
+- Si l'export du marché date de plus de 6 h, demande un nouvel export (les enchères bougent vite).

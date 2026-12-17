@@ -13,7 +13,7 @@ Sources lues : commit fa4743a (2026-10-31)
 | :168 | beaucoup d'argent | var. 8 |
 
 ## Rendu (figé)
-1. Si le dernier export du marché a plus de 24 h : première ligne « 🟥 URGENT · Export · exporte le marché » (`gold.bv_exports_state`).
+1. Si le dernier export du marché a plus de 6 h : première ligne « 🟥 URGENT · Export · exporte le marché » (`gold.bv_exports_state`).
 2. `| Priorité | Cible | Poste | Âge | PS | Emplacement / fit | Gain vs notre n°2 | Prix actuel | Enchère max proposée | Salaire/sem. | Fin (Paris) | Finançable |`.
 3. Une ligne par cible : pourquoi, et ce qui prouvera l'erreur. Rien n'est lancé sans l'accord de l'utilisateur.
 4. (30/11, règle de l'utilisateur) Sous chaque cible au motif amélioration : `| Sort du cinq | Âge | Salaire/sem. | Prix attendu (n, p25–médiane) | Net après taxe 5 % | Effectif restant | Vente |` — la vente qui suit l'achat (variable 13), faite quand l'acheté est dans le Roster.
@@ -25,7 +25,7 @@ Sources lues : commit fa4743a (2026-10-31)
 | 2 | Bonnes affaires (revente) — remplacé le 09/12 : décision et plafond = `etat_jour.decisions_achat` (règle « Un seul calcul du prix d'achat, lu partout », docs/regles-utilisateur.md) ; requête gardée pour l'historique | `select name, age, ps, price_now, ref_median, discount_pct, bid_ceiling_resale, resale_margin_median, ends_paris, ref_reliable from gold.bv_market_bargains where ref_reliable order by discount_pct desc limit 10` | Marge nette après taxe 5 % ; revente après 7 jours | skill transferts § Vendre [M§11.1] | |
 | 3 | Âge et progression | `age` + `gold.bv_age_factor` | ≥ 30 ans : 0 progression ; ≥ 31 : déclin chaque dimanche | [M§8.5] | |
 | 4 | Potentiel | test 25 000 (Low / Decent / High), une fois par club et par joueur | Potentiel 7 ≈ 8 en progression (×1,50 contre ×1,60) mais moins cher | [M§8.3] ; avis dcarra 2026-10-14 | |
-| 5 | Prix de référence | `select age_band, position, n, p25, median, p75 from gold.bv_market_price_ref` ; `gold.bv_price_ref_ps` ; `gold.bv_transfer_history` | Enchère max ≤ médiane de la référence sauf gain sportif chiffré, **sauf SG / SF PS 56-62 : bas des ventes des 7 derniers jours (L-028)** ; 3 étoiles de 16 ans : 3,5-4 M (avis) | connaissance 2026-10-29 ; skill transferts § Prix constatés | |
+| 5 | Prix de référence | `select age_band, position, n, p25, median, p75 from gold.bv_market_price_ref` ; `gold.bv_price_ref_ps` ; `gold.bv_transfer_history` | Plafond par motif (`etat_jour.motif_achat`) : amélioration du cinq = médiane de la référence (02/12) ; revente : enchère max = revente nette / 1,25, revente nette = p25 × 0,95 − 2 semaines de salaire (03/12, seuils fixés par Claude) ; jeune de 16 à 18 ans testé High = p75 des ventes comparables, repli sur la médiane (04/12) ; **sauf SG / SF PS 56-62 : bas des ventes des 7 derniers jours (L-028)** ; 3 étoiles de 16 ans : 3,5-4 M (avis) | connaissance 2026-10-29 ; skill transferts § Prix constatés | |
 | 6 | Salaire | `est_weekly_salary` ; `gold.bv_salary_scale` | Salaire = moyenne des 8 compétences ; recalculé en fin de saison | [M§10.2] | |
 | 7 | Règles d'enchère | skill transferts § Acheter | Enchère max automatique ; anti-snipe 3 min ; phase finale à l'aveugle ; somme des maximums ≤ solde | [M§11.3, §10.3] | |
 | 8 | Argent disponible | `select balance, transfer_available, transfer_committed from gold.bv_finance_health` + `gold.bv_finance_s2_projection.investable_now_end_s1` − dépenses déjà décidées (`outputs/basketvibe/fait-*.md`) | Prix max > capacité restante = cible abandonnée | CLAUDE.md § Horizon | |
