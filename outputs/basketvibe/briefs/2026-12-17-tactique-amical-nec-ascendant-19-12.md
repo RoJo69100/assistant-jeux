@@ -1,7 +1,7 @@
 Amical contre NEC | Ascendant (19/12)
-Verrou : sam. 19/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 19/12 07:45)
+Verrou : sam. 19/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 18/12
 Adversaire : NEC | Ascendant (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-17 16:07 Paris ; effectif capturé 16/12 20:54 ; aperçu adverse absent -->
+<!-- généré le 2026-12-18 10:41 Paris ; effectif capturé 18/12 09:30 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -42,7 +42,7 @@ La page du match amical NEC | Ascendant (19/12) après le match (~08:55), pour l
 
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
 
-⚠ page de l'amical Benyo Fighters (17/12) pas en base : le compteur E3 ne le compte pas encore
+⚠ page de l'amical Washington Wiz (18/12) pas en base : le compteur E3 ne le compte pas encore
 
 ### Test (donné par le code)
 test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
@@ -64,17 +64,17 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 4, fatigue 19,4 (relevé 16/12 20:54)
-- Boyer : forme 7, fatigue 24,3 (relevé 16/12 20:54)
-- Richard : forme 7, fatigue 24,1 (relevé 16/12 20:54)
-- Bonnet : forme 7, fatigue 22,4 (relevé 16/12 20:54)
-- Leclerc : forme 5, fatigue 13,3 (relevé 16/12 20:54)
-- Bourdon : forme 6, fatigue 26,3 (relevé 16/12 20:54)
-- Gimenez : forme 10, fatigue 23,8 (relevé 16/12 20:54)
-- Lefebvre : forme 5, fatigue 26,1 (relevé 16/12 20:54)
-- Legrand : forme 9, fatigue 25,9 (relevé 16/12 20:54)
-- Bernard : forme 7, fatigue 23,1 (relevé 16/12 20:54)
-- Fournier : forme 9, fatigue 23,1 (relevé 16/12 20:54)
+- Baron : forme 4, fatigue 16,4 (relevé 18/12 09:30)
+- Boyer : forme 7, fatigue 20,2 (relevé 18/12 09:30)
+- Richard : forme 7, fatigue 18,6 (relevé 18/12 09:30)
+- Bonnet : forme 7, fatigue 17,7 (relevé 18/12 09:30)
+- Leclerc : forme 5, fatigue 11,3 (relevé 18/12 09:30)
+- Bourdon : forme 6, fatigue 21,0 (relevé 18/12 09:30)
+- Gimenez : forme 10, fatigue 18,6 (relevé 18/12 09:30)
+- Lefebvre : forme 5, fatigue 20,7 (relevé 18/12 09:30)
+- Legrand : forme 9, fatigue 21,4 (relevé 18/12 09:30)
+- Bernard : forme 7, fatigue 19,3 (relevé 18/12 09:30)
+- Fournier : forme 9, fatigue 18,3 (relevé 18/12 09:30)
 
 ### Adversaires
 Aucun aperçu en base avant la génération : ligne « Tous les joueurs de NEC | Ascendant » ; focus 3, zone Perimeter (1).
