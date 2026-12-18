@@ -1654,6 +1654,8 @@ def rendre_jour(res, donnees, erreurs, jour, maintenant, S, etudes=None, base=No
     elif manquants:
         texte = fraicheur.etape0(manquants)
         consignes = fraicheur.filtrer_consignes(consignes, fraicheur.portes_fermees(manquants))
+    # 18/12 (étape 1) : dernière ligne de contenu, avant les consignes de session ; même fonction que le plan court
+    texte += "\n" + fraicheur.ligne_exports_prochain_passage(donnees, maintenant) + "\n"
     if not consignes:
         return texte, texte
     return texte + "\n" + SEPARATEUR + "\n" + "\n".join(f"- {c}" for c in consignes) + "\n", texte
