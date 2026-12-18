@@ -1291,6 +1291,15 @@ def boucle(donnees, refs, ajoute):
            "gold.decisions_a_evaluer, registres fait-<jour>.md")
 
 
+def fiche_amical_a_jour(t, donnees, maintenant) -> bool:
+    """18/12 (étape 2, G5) : le brief tactique-amical `t` est-il à jour ? Même règle que le plan court (plan_court._perimee, donc
+    fiche_perimee.perimee) et brief pas plus vieux que SEUIL_VIEUX ; amical absent du calendrier : non."""
+    import plan_court as pc
+    m = next((x for x in pc.matchs_a_venir(donnees, maintenant) if x["kind"] == "amical" and x["jour"] == t["date"]
+              and meme_match(x["adv"], t["match"])), None)
+    return bool(m) and not t["vieux"] and pc._perimee(f"{pc.SORTIE.relative_to(pc.RACINE).as_posix()}/{t['fichier']}", m, donnees, maintenant) is None
+
+
 def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     """{'actions': [(limite|None, priorité 1-3, action, détail, source)], 'exports': [texte], 'garder': [texte],
     'infos': [texte]} ; infos = enchères terminées, une ligne chacune, rangées dans « Autres points »."""
@@ -1340,6 +1349,10 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             titre = f"Coupe contre {t['match']}"
         else:
             titre = f"Amical contre {t['match']}"
+        if t["type"] == "amical" and not amical_auto.actif():  # 18/12 (étape 2, G5) : fiche d'amical déjà écrite = information, jamais une action
+            if fiche_amical_a_jour(t, donnees, maintenant):
+                infos.append(f"{titre} ({quand}) : fiche d'amical déjà écrite : saisie facultative ({t['fichier']})")
+            continue
         if reste and reste["reglages"]:
             etat, prio = f"corrige à l'écran {len(reste['reglages'])} réglages ({regrouper(reste['reglages'])})", 1
         elif deja(fait, t["type"]) or saisie or cle_match(cles, t["match"], t["date"]):
@@ -1452,6 +1465,8 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
             continue  # la ligne du brief est plus complète
         if r["category"] == "export" and d != jour:
             continue  # export d'après-match de demain : pas une action d'aujourd'hui
+        if r["category"] == "amical" and not amical_auto.actif():
+            continue  # 18/12 (étape 2, G5) : plus de preset ni de saisie d'amical demandés
         if r["category"] in ("ligue", "amical", "coupe") and h and dt.datetime.combine(d, dt.time.fromisoformat(h)) < maintenant:
             continue  # verrou de saisie passé (PB9)
         if declare(fait, cles, jour, r["category"]):

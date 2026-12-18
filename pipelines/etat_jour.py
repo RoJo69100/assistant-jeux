@@ -107,6 +107,8 @@ def _match_gabarit(ev, etat, maintenant, cfg):
         fini = ev.get("coup_envoi") is not None and maintenant >= ev["coup_envoi"] + dt.timedelta(hours=cfg.get("duree_match_h", 2))
         if not ev.get("joue") and not fini:
             return ev.get("coup_envoi"),f"rien avant la fin du {quoi} (coup d'envoi {_hh(ev.get('coup_envoi'))})", False
+        if ev["genre"] == "amical" and not amical_auto.actif():  # 18/12 (étape 2, G5) : rien ne lit la page d'un amical, aucun export demandé
+            return None, f"page du {quoi} : facultative, aucun export demandé", False
         return None, f"exporte la page du {quoi}", True
     if etat == "analyse":
         return None, f"lance l'agent analyste : défaite, {quoi}", True

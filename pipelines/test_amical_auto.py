@@ -20,6 +20,7 @@ import fraicheur as fr  # noqa: E402
 import passage_quotidien as pq  # noqa: E402
 import plan_court as pc  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
+import test_aujourdhui as taj  # noqa: E402
 import test_etat_jour as tej  # noqa: E402
 aa.actif = ACCESSEUR_REEL  # le vrai accesseur est testé par cas_accesseur ; mode() le remplace cas par cas
 
@@ -199,6 +200,67 @@ def cas_matchs_24h_fiche_perimee():
         and any("à régénérer" in x for x in faux if " ligue " in x), faux
 
 
+def plan_detaille(valeur, perimee=None, vieux=False, tactique=True, etat_match=True):
+    """aujourdhui.plan du soir du 06/11 (jeu de test_aujourdhui), amical demain 07:45 : brief tactique-amical (`tactique`), calendrier
+    (`etat_match`), fiche jugée périmée (`perimee` : raison ou None)."""
+    d = taj.figees()
+    if etat_match:
+        d["etat_match"] = (tej.COLS_EM, [ligne_em("fK", "amical", (taj.JOUR + dt.timedelta(days=1)).isoformat(), "Knight Jays",
+                                                  "2026-11-07T08:00:00", "2026-11-07T07:45:00")])
+    brief = [{"type": "amical", "match": "Knight Jays", "manche": None, "lieu": "domicile", "date": taj.JOUR + dt.timedelta(days=1),
+              "verrou": "07:45", "preuves": [], "fichier": "briefs/2026-11-06-tactique-amical-knight-jays-07-11.md", "age": 0,
+              "vieux": vieux}] if tactique else []
+    ancien = pc._perimee
+    pc._perimee = lambda fiche, m, donnees, maintenant: perimee
+    try:
+        with mode(valeur):
+            return auj.plan(d, {}, taj.JOUR, taj.SOIR, "", {"tactique": brief})
+    finally:
+        pc._perimee = ancien
+
+
+def lignes_amical(p):
+    return [a for a in p["actions"] if "Knight Jays" in a[2] or "preset amical" in a[2] or "amical" in a[2].lower()]
+
+
+def cas_restes_amical_plan_detaille():
+    vrai = plan_detaille(True)
+    faux_ajour = plan_detaille(False)
+    faux_perimee = plan_detaille(False, perimee="Roster plus récent")
+    faux_vieux = plan_detaille(False, vieux=True)
+    sans_brief_vrai = plan_detaille(True, tactique=False)
+    sans_brief_faux = plan_detaille(False, tactique=False)
+    yield "vrai : « Amical contre Knight Jays : saisis la tactique maintenant » priorité 1 (comme main)", \
+        any(a[1] == 1 and "Amical contre Knight Jays" in a[2] and "saisis la tactique maintenant" in a[2] for a in vrai["actions"]), vrai["actions"]
+    yield "faux : aucune action d'amical avec un brief d'amical à jour", lignes_amical(faux_ajour) == [], lignes_amical(faux_ajour)
+    yield "faux, fiche à jour : « fiche d'amical déjà écrite : saisie facultative » dans les autres points, jamais une action", \
+        any("Knight Jays" in i and "fiche d'amical déjà écrite : saisie facultative" in i for i in faux_ajour["infos"]), faux_ajour["infos"]
+    yield "faux, fiche périmée : rien (ni action ni ligne d'information)", \
+        lignes_amical(faux_perimee) == [] and not any("Knight Jays" in i for i in faux_perimee["infos"]), (faux_perimee["actions"], faux_perimee["infos"])
+    yield "faux, brief vieux : rien", lignes_amical(faux_vieux) == [] and not any("Knight Jays" in i for i in faux_vieux["infos"])
+    yield "vrai : « Avant 07:45 : preset amical » est une action de l'agenda (comme main)", \
+        any("preset amical" in a[2] for a in sans_brief_vrai["actions"]), sans_brief_vrai["actions"]
+    yield "faux : « Avant 07:45 : preset amical » est ignorée", not any("preset amical" in a[2] for a in sans_brief_faux["actions"]), sans_brief_faux["actions"]
+    yield "faux : aucune action rouge (priorité 1) à cause de l'amical", not any(a[1] == 1 and "mical" in a[2] for a in faux_ajour["actions"] + sans_brief_faux["actions"])
+    yield "la ligue du soir est identique dans les deux modes", [a for a in vrai["actions"] if "Póvoa" in a[2]] == [a for a in faux_ajour["actions"] if "Póvoa" in a[2]]
+
+
+def cas_page_amical_joue_etat_jour():
+    apres = dt.datetime(2026, 11, 18, 22, 0)
+    ev = tej.match(genre="amical", adversaire="Adv B", joue=True, page_at=None, fiche=tej.FICHE, ecran=tej.ECRAN)
+    with mode(True):
+        vrai = ej.etat_evenement(ev, tej.CFG, apres)
+    with mode(False):
+        faux = ej.etat_evenement(ev, tej.CFG, apres)
+        ligue = ej.etat_evenement(tej.match(genre="ligue", joue=True, page_at=None, fiche=tej.FICHE, ecran=tej.ECRAN), tej.CFG, apres)
+    yield "vrai : « exporte la page du match amical contre Adv B » est une action (comme main)", \
+        vrai["prochain"] == "joue" and vrai["action"] and vrai["consigne"].startswith("exporte la page du match amical contre Adv B"), vrai
+    yield "faux : la page de l'amical est facultative, aucune action, aucun export", \
+        faux["prochain"] == "joue" and not faux["action"] and "facultative" in faux["consigne"] and "exporte" not in faux["consigne"], faux
+    yield "faux : aucune rangée d'export pour cet amical", ej.exports([faux]) == [] and ej.exports([vrai]) != [], faux
+    yield "la page d'un match de ligue reste une action dans le mode faux", ligue["action"] and ligue["consigne"].startswith("exporte la page du match de ligue"), ligue
+
+
 def cas_ligne_match_engine():
     with mode(False):
         faux = pc.ligne_match_engine({"moteur": None}, [], JOUR)
@@ -244,7 +306,7 @@ def cas_bloc_2_et_exports():
 
 
 CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h, cas_matchs_24h_fiche_perimee,
-       cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports]
+       cas_restes_amical_plan_detaille, cas_page_amical_joue_etat_jour, cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports]
 
 
 def main():
