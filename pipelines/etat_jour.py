@@ -587,8 +587,9 @@ def texte_calendrier_inconnu(donnees) -> str:
 
 
 def calendrier_a_refaire(donnees, maintenant) -> list:
-    """22/11 : aucun amical connu pour demain -> une ligne d'export « exporte le calendrier » (jamais « aucun amical programmé »)."""
-    if amical_connu(donnees, maintenant.date() + dt.timedelta(days=1)):
+    """22/11 : aucun amical connu pour demain -> une ligne d'export « exporte le calendrier » (jamais « aucun amical programmé »).
+    18/12 (étape 2) : amical_auto faux, aucun export à cause d'un amical."""
+    if not amical_auto.actif() or amical_connu(donnees, maintenant.date() + dt.timedelta(days=1)):
         return []
     h = age_calendrier(donnees)
     quoi = "jamais exporté" if h is None else f"export de {h} h"

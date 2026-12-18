@@ -10,7 +10,7 @@ docs/attentes/jeux/<jeu>.yaml, chacun avec sa source (porte(jeu, etape)) ; Hocke
 - tactique_ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue
   joué présente en base ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
-- tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain) ;
+- tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain, et si amical_auto est vrai : 18/12) ;
 - transferts (police, achat, vente) : Marché de moins de 6 h (01/12) et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
 - entrainement : page Entraînement postérieure au dernier dimanche 04:00.
 
@@ -20,6 +20,8 @@ etat_match) ; `maintenant` = heure de Paris sans fuseau.
 import datetime as dt
 import functools
 from pathlib import Path
+
+import amical_auto  # 18/12 : interrupteur de l'amical (module sans autre dépendance)
 
 RACINE = Path(__file__).resolve().parent.parent
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -282,7 +284,7 @@ def verifier(donnees, maintenant) -> list:
                             "quoi": f"exporte l'aperçu du match contre {r['opponent']} ({_date(r['day']):%d/%m})",
                             "age": "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})",
                             "pourquoi": "fiche de ligue : joueurs adverses du jour"})
-    if _a_jouer(donnees, maintenant, ("amical",)):
+    if amical_auto.actif() and _a_jouer(donnees, maintenant, ("amical",)):  # 18/12 (étape 2) : sans fiche d'amical automatique, aucun Roster à exiger
         h = _AMICAL["roster"]["max_h"]
         trop_vieux("tactique_amical", ROSTER, f"fiche d'amical : forme et fatigue (Roster de moins de {h} h)", h)
     # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)

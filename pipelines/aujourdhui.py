@@ -27,6 +27,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import aujourdhui_sources as src  # noqa: E402
 import experiences_deduites as xd  # noqa: E402  (15/12 : compteur corrigé des expériences, même que la porte matchengine)
 
@@ -1064,8 +1065,9 @@ def lecteurs_page_amical(donnees, r, conseils=None):
     if "quarts" not in str(r.get("manque") or ""):
         return None, None
     d = en_date(r["day"])
-    if not any(x.get("competition_kind") == "amical" and vrai(x.get("played")) and en_date(x["day"]) > d
-               for x in lignes_de(donnees, "etat_match")):
+    # 18/12 (étape 2) : sans fiche d'amical automatique, aucune page d'amical n'est « besoin » (jamais obligatoire)
+    if amical_auto.actif() and not any(x.get("competition_kind") == "amical" and vrai(x.get("played")) and en_date(x["day"]) > d
+                                       for x in lignes_de(donnees, "etat_match")):
         return "besoin", "porte de la fiche d'amical : dernier amical joué (fiche_amical_basketvibe.porte)"
     if conseils is None:
         import conseils_basketvibe as cb
@@ -1305,7 +1307,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     # 1 bis (5d, H3) : test de la file d'expériences sur le prochain amical (aujourd'hui ou demain, core.fixture)
     am = prochain_amical(donnees, jour, maintenant)
     joues = lignes_de(donnees, "amical_reglage")
-    test = test_en_cours(S.get("experiences"), am, joues)
+    test = test_en_cours(S.get("experiences"), am, joues) if amical_auto.actif() else None  # 18/12 : aucun test d'amical à saisir en pause
     # 15/12 (point 3) : décision du prochain amical (demain s'il n'y en a pas dans le calendrier lu) pour la ligne « Match Engine »
     # du plan court : experiences_deduites.choix, la même fonction que test_en_cours (amicaux joués avant lui)
     jour_am = am["date"] if am else jour + dt.timedelta(days=1)
@@ -1496,7 +1498,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     for r in etat.values():
         if r["ecran"] == "Mes enchères" and not encheres_en_cours:
             continue
-        if r["ecran"] in ECRANS_AMICAL and not amical_proche:
+        if r["ecran"] in ECRANS_AMICAL and (not amical_proche or not amical_auto.actif()):  # 18/12 : ni liste ni tactique d'amical sans fiche automatique
             continue
         statut = str(r["statut"])
         if r["ecran"] == "Mes enchères" and statut.endswith("optionnel"):
