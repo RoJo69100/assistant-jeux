@@ -75,6 +75,10 @@
   "version": "1.1.0",
   "sha256": "f66730ee382e75ca561ca5be427cdcd25d5b73092505fcec6acc8be204ed05ed"
  },
+ "tenniswebmanager": {
+  "version": "1.0.0",
+  "sha256": "acc950ed6a90567bee47da6a7230fa15ba025b6e9e18ba5bbc83b8f4538c1aa1"
+ },
  "trophymanager": {
   "version": "1.1.0",
   "sha256": "9ff4551341565bd32d0842d4cb1e53781b67d89f1c7b7656daa34d95418d0a42"
