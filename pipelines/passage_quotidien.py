@@ -41,8 +41,26 @@ from police import SEUIL_GROS_MONTANT  # noqa: E402
 
 SEUIL = SEUIL_GROS_MONTANT[JEU]
 _CLAUDE = object()  # sentinelle : chercher la CLI dans le PATH
-SOMME = re.compile(r"(?<![\d\-/:.])(\d{1,3}(?:[  ]\d{3})+)(?![\d\-/:])")
 OUTILS = "Read,Grep,Glob,Write,Edit,Bash(python:*),Bash(python3:*)"
+
+
+# 18/12 (étape 2, R3 puis contrôle adverse G2) : le 18/12, 800 000 (coût de 8 semaines d'investissement) et 2 215 611 (solde de
+# trésorerie), lus dans un brief d'académie, ont donné « n'enchéris pas sur ces montants ». Règle CONSERVATRICE : toute somme au-dessus
+# de SEUIL alerte, sauf si sa phrase (ou sa ligne de tableau) parle clairement de solde, trésorerie, coût, investissement, salaire,
+# budget ou capacité ET ne contient aucun mot de proposition. Un vrai achat passé sans alerte coûte plus cher qu'une alerte en trop :
+# au moindre doute (aucun mot, mot de proposition, phrase coupée), on alerte.
+HORS_TRANSFERT = re.compile(r"solde|tr[ée]sorerie|\bco[ûu]ts?\b|investissement|salaire|budget|capacit[ée]", re.I)
+PROPOSITION = re.compile(
+    r"ench[eèé]r|offr|prix|plafond|\bach[eè]t|\bachat|\bmax|\bmis[eé]|\bmises?\b|\bbids?\b|\bbidd|\bsign|\bpay|\bpaie|d[ée]pens|\bd[ée]pass|"
+    r"\brevend|\bvend|\b(?:re)?vente|montant|jusqu|co[ûu]t(?:e|er|ent)\b|propos|transfert|recrut|acqu[ée]|rachat|\bverse|limite|"
+    r"\boffer|\bprice|\bbuy|\bsell|ceiling", re.I)
+# Formats de nombre : « 1,2 M », « 1.2M », « 1,2 million », « 900 k » ; « 800 000 » (espace, insécable ou fine), « 800.000 »,
+# « 800,000 » ; « 800000 ». Mêmes bornes que main (ni date, ni heure, ni plage) ; « 100 000/sem. » (un rythme) reste exclu.
+_ABREGE = re.compile(r"(?<![\w.,\-/:])(\d+(?:[.,]\d+)?)[   ]?(M|Mio|[Mm]illions?|[kK])\b(?![\-/:])")
+_GROUPE = re.compile(r"(?<![\d\-/:.,])(\d{1,3}(?:[   .,]\d{3})+)(?![\d\-/:])")
+_PLEIN = re.compile(r"(?<![\w\-/:.,])(\d{6,9})(?![\w\-/:])")
+_PUCE = re.compile(r"\s*(?:[-*•+]|\d+[.)]|#+)\s")
+_FIN_DE_PHRASE = re.compile(r"(?<=[.!?;])\s+")
 
 
 def _fr(n: int) -> str:
@@ -59,45 +77,63 @@ def texte_garde(res: list, base=BASE) -> tuple:
     return "\n".join((Path(base) / s).read_text(encoding="utf-8") for s in sorties), sorties
 
 
-# 18/12 (étape 2, R3) : le 18/12, 800 000 (coût de 8 semaines d'investissement) et 2 215 611 (solde de trésorerie), lus dans un brief
-# d'académie, ont donné « n'enchéris pas sur ces montants ». Une somme ne compte que si le mot le plus proche (40 signes avant, 25 après ;
-# en tableau, l'en-tête de sa colonne) est un mot de proposition de transfert ; à égalité de distance, le mot d'exclusion l'emporte.
-PROPOSITION = re.compile(r"ench[èe]re|offre|prix|plafond|achat|acheter|maximum|\bmax\b|vendre|vente", re.I)
-HORS_TRANSFERT = re.compile(r"investissement|solde|tr[ée]sorerie|salaire|budget|co[ûu]t", re.I)
-PORTEE_AVANT, PORTEE_APRES = 40, 25
+def montants(texte: str) -> list:
+    """Valeur entière de chaque somme de `texte`, tous formats (_ABREGE, _GROUPE, _PLEIN), sans compter deux fois le même texte."""
+    valeurs, pris = [], []
+    for motif in (_ABREGE, _GROUPE, _PLEIN):
+        for m in motif.finditer(texte):
+            if any(m.start() < fin and debut < m.end() for debut, fin in pris):
+                continue
+            pris.append((m.start(), m.end()))
+            if motif is _ABREGE:
+                valeurs.append(round(float(m.group(1).replace(",", ".")) * (1000 if m.group(2) in "kK" else 1_000_000)))
+            else:
+                valeurs.append(int(re.sub(r"\D", "", m.group(1))))
+    return valeurs
 
 
-def _vise_un_transfert(avant: str, apres: str) -> bool:
-    """Le mot (proposition ou exclusion) le plus proche d'une somme dit-il « proposition de transfert » ? Aucun mot : non."""
-    avant, apres = avant[-PORTEE_AVANT:], apres[:PORTEE_APRES]
-    mots = [(len(avant) - m.end(), True) for m in PROPOSITION.finditer(avant)] + [(len(avant) - m.end(), False) for m in HORS_TRANSFERT.finditer(avant)]         + [(m.start(), True) for m in PROPOSITION.finditer(apres)] + [(m.start(), False) for m in HORS_TRANSFERT.finditer(apres)]
-    return bool(mots) and min(mots)[1]
+def _ignoree(propre: str, large: str) -> bool:
+    """Une somme est ignorée seulement si `propre` (sa ligne ou sa ligne de tableau) parle de solde, coût, etc. ET si `large` (sa phrase
+    en entier, lignes voisines comprises) ne contient aucun mot de proposition."""
+    return bool(HORS_TRANSFERT.search(propre)) and not PROPOSITION.search(large)
 
 
 def sommes_de_proposition(texte: str) -> set:
-    """Sommes (entiers) de `texte` qui ressemblent à une proposition de transfert (_vise_un_transfert), ligne par ligne ; une cellule de
-    tableau Markdown est précédée de l'en-tête de sa colonne."""
-    sommes, entete, tableau = set(), [], False
+    """Sommes (entiers) de `texte` qui ne sont pas clairement hors transfert (_ignoree). Texte courant : par phrase (finie par `.`, `;`,
+    `!` ou `?` ; les lignes d'un même paragraphe forment une phrase, une puce ou un titre en ouvre une autre). Tableau Markdown : la
+    ligne entière, avec l'en-tête de la colonne de la somme."""
+    sommes, paragraphe, entete, tableau = set(), [], [], False
+
+    def vider():
+        for phrase in _FIN_DE_PHRASE.split("\n".join(paragraphe)):
+            for ligne in phrase.split("\n"):
+                sommes.update(v for v in montants(ligne) if not _ignoree(ligne, phrase))
+        paragraphe.clear()
+
     for ligne in texte.splitlines():
-        cellules = [c.strip() for c in ligne.strip().strip("|").split("|")] if ligne.strip().startswith("|") else None
-        if cellules is None:
-            tableau = False
-            morceaux = [("", ligne)]
-        else:
+        if ligne.strip().startswith("|"):
+            vider()
+            cellules = [c.strip() for c in ligne.strip().strip("|").split("|")]
             if not tableau:
                 entete, tableau = cellules, True
-            morceaux = [(entete[i] + " : " if i < len(entete) else "", c) for i, c in enumerate(cellules)]
-        for titre, morceau in morceaux:
-            for m in SOMME.finditer(morceau):
-                if _vise_un_transfert(titre + morceau[:m.start()], morceau[m.end():]):
-                    sommes.add(int(re.sub(r"\D", "", m.group(1))))
+            for i, cellule in enumerate(cellules):
+                contexte = f"{entete[i] if i < len(entete) else ''} {' '.join(cellules)}"
+                sommes.update(v for v in montants(cellule) if not _ignoree(contexte, contexte))
+            continue
+        tableau = False
+        if not ligne.strip() or _PUCE.match(ligne):
+            vider()
+        if ligne.strip():
+            paragraphe.append(ligne)
+    vider()
     return sommes
 
 
 def garde_fous(texte: str, police_du_jour: str, sources=()) -> list:
     """UNE ligne 🟥 (25/11 : lignes regroupées) quand une sortie d'agent du passage écrit une somme au-dessus du seuil de gros
-    montant qui ressemble à une proposition de transfert (sommes_de_proposition ; 18/12 : ni coût d'investissement, ni solde, ni
-    trésorerie, ni salaires) et que l'agent police n'a laissé aucune trace aujourd'hui ; 15/12 : en clair (quoi, où, action attendue)."""
+    montant (sommes_de_proposition : 18/12, ni solde, ni trésorerie, ni coût d'investissement, ni salaire, ni budget, ni capacité
+    quand la phrase ne propose rien) et que l'agent police n'a laissé aucune trace aujourd'hui ; 15/12 : en clair (quoi, où, action
+    attendue)."""
     if police_du_jour.strip():
         return []
     sommes = sorted(s for s in sommes_de_proposition(texte) if s > SEUIL)
