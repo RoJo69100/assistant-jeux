@@ -29,6 +29,9 @@ Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » 
 « Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
 ```
 
+18/12 : le plan court porte, avant « Détail : » et dans les 40 lignes copiées, la ligne « À exporter pour le plan de demain (10:40) : … »
+(4 exports au plus, le reste dans le plan détaillé) : les exports à refaire pour que la porte de fraîcheur soit ouverte au passage suivant.
+
 09/12 : le que-faire porte le plan court (`plan_court.construire`, comme `python -I pipelines/aujourdhui.py basketvibe`) ; le plan
 long reste dans l'instantané `aujourdhui-AAAA-MM-JJ.md`, lié en dernière ligne (« Détail : »). Si ta routine garde l'ancienne
 « Réponse finale » (section « Aujourd'hui — état par événement »), remplace-la par celle ci-dessus.

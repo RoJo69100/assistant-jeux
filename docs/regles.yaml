@@ -365,3 +365,16 @@ regles:
       - { motif: '(?P<v>\d+) × (?:le )?(?:coût du test|cout_test)', attendu: "5" }
       - { motif: '[Mm]ultiple (?P<v>\d+)\b', attendu: "5" }
     divergences: []
+
+  - id: exports_prochain_passage_max
+    famille: exports avant le prochain passage
+    valeur: 4
+    unite: exports listés dans la ligne « À exporter pour le plan de demain » du plan court
+    depuis: 2026-12-18
+    remplace: null
+    source: utilisateur
+    origine: "plan d'action du 18/12, étape 1 (fermer la boucle des exports) ; le plan détaillé les liste tous"
+    lu_par: [pipelines/fraicheur.py:302]
+    copies:
+      - { motif: '(?P<v>\d+) exports? au plus', attendu: "4" }
+    divergences: []
