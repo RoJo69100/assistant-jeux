@@ -36,6 +36,7 @@ RACINE = ICI.parent
 BASE = RACINE / "outputs" / "basketvibe"
 JEU = "basketvibe"
 
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 from police import SEUIL_GROS_MONTANT  # noqa: E402
 
 SEUIL = SEUIL_GROS_MONTANT[JEU]
@@ -625,7 +626,10 @@ PUSH_403 = "403 même sur claude/ — droits d'écriture de l'application GitHub
 
 def etiqueter_experiences(executer=subprocess.run) -> str:
     """18/11 : `experiences_deduites.py --ecrire` avant le plan ; les lignes écrites dans outputs/basketvibe/fait-*.md partent
-    avec les autres sorties de la routine (commit_push sur claude/passage-quotidien, jamais main). Échec : une ligne, jamais un arrêt."""
+    avec les autres sorties de la routine (commit_push sur claude/passage-quotidien, jamais main). Échec : une ligne, jamais un arrêt.
+    18/12 (étape 2) : amical_auto faux, en pause (ces étiquettes ne servent qu'aux tests d'amical)."""
+    if not amical_auto.actif():
+        return "étiquettes d'expérience : en pause (tests d'amical en pause)"
     try:
         r = executer([sys.executable, "-I", str(ICI / "experiences_deduites.py"), "--ecrire"], cwd=RACINE,
                      capture_output=True, text=True, timeout=300)
@@ -889,7 +893,10 @@ def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, pla
 
 def etude_match_engine(cfg, jour, rendu, lancer=True, passer=None) -> list:
     """02/12 (règle de l'utilisateur) : le lundi, étude du Match Engine par l'agent data-scientist si un déclencheur est atteint
-    (pipelines/me_veille.py, seuils `etude_match_engine` du yaml) ; sinon « rien de neuf ». Sans agents : jamais lancée."""
+    (pipelines/me_veille.py, seuils `etude_match_engine` du yaml) ; sinon « rien de neuf ». Sans agents : jamais lancée.
+    18/12 (étape 2) : amical_auto faux, en pause (ses compteurs E1 à E5 viennent des amicaux)."""
+    if not amical_auto.actif():
+        return ["étude du Match Engine : en pause (tests d'amical en pause)"]
     import me_veille
     passer = passer or me_veille.passer
     c = me_veille.config(cfg)

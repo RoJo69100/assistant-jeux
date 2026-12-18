@@ -13,6 +13,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
 RACINE = ICI.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux"
@@ -1483,6 +1484,8 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
         r = next((r for r in cfg.get("agents", []) if all(l.get(k) == r[k] for k in ("type", "genre", "prochain") if k in r)), None)
         if not r or not r.get("agent"):
             continue
+        if r["agent"] == "tactique" and l.get("type") == "match" and l.get("genre") == "amical" and not amical_auto.actif():
+            continue  # 18/12 (étape 2) : aucune fiche d'amical automatique, donc aucun agent « non lancé » à cause d'un amical
         champs = _Champs(l, jour=jour.isoformat())
         sortie = r["sortie"].format_map(champs)
         perimee = r["agent"] == "tactique" and l.get("perimee") and l.get("fiche")  # 16/12 (point 1) : régénérée à la même place
