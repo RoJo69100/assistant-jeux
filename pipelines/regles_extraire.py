@@ -285,6 +285,12 @@ def r_multiple(r=RACINE):
         ligne("pipelines/etat_jour.py", r'k = float\(o\["jeunes"\]\["test_gain_multiple"\]\)', r), ligne(BV, r"^    test_gain_multiple:", r)]
 
 
+def r_exports_prochain_passage_max(r=RACINE):
+    """18/12 : exports listés dans la ligne « À exporter pour le plan de demain » du plan court (fraicheur.EXPORTS_PROCHAIN_PASSAGE_MAX)."""
+    v, l = constante("pipelines/fraicheur.py", "EXPORTS_PROCHAIN_PASSAGE_MAX", r)
+    return v, [l]
+
+
 REGLES = {
     "marche_fraicheur_h": r_marche,
     "fatigue_seuil_ligue": r_fatigue_ligue,
@@ -312,6 +318,7 @@ REGLES = {
     "taxe_vente": r_taxe,
     "test_jeune_cout": r_cout_test,
     "test_gain_multiple": r_multiple,
+    "exports_prochain_passage_max": r_exports_prochain_passage_max,
 }
 
 

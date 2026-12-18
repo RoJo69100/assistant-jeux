@@ -44,8 +44,8 @@ def basketvibe():
     res = {"actions": [(None, 1, "Composition J5 contre Naked Spartans : lance l'agent tactique (aperçu du 10/11 en base)", "", "s")],
            "exports": [], "garder": [], "infos": [], "capacite": None}
     jour, maint = dt.date(2026, 11, 10), dt.datetime(2026, 11, 10, 15, 50)
-    # 18/12 : la ligne « À exporter avant … » (dernière ligne, test_exports_prochain_passage.py) n'est pas figée : elle dépend de passages.yaml
-    sans_ligne = [re.sub(r"\nÀ exporter avant [^\n]*\n", "", t) for t in auj.rendre_jour(res, {}, {}, jour, maint, {}, etudes=[], base=ta.ESSAI)]
+    # 18/12 : la ligne « À exporter pour le plan de … » (dernière ligne, test_exports_prochain_passage.py) n'est pas figée : elle dépend de passages.yaml
+    sans_ligne = [re.sub(r"\n(?:À exporter pour|Aucun export à refaire|Exports à refaire pour)[^\n]*\n", "", t) for t in auj.rendre_jour(res, {}, {}, jour, maint, {}, etudes=[], base=ta.ESSAI)]
     out["bv_rendre_jour_porte_fermee"] = "\n=====\n".join(sans_ligne)
     import fraicheur as fr
     tf = {}

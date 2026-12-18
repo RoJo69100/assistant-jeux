@@ -647,12 +647,17 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
             L.append(f"Fiche : {liens.md(fiche)}" if fiche else f"Fiche : à générer — {cmd}")
         except Exception as x:  # noqa: BLE001
             L.append(f"Fiche : 🟥 non relue ({type(x).__name__})")
+    # 18/12 (étape 1) : la routine de 10:40 copie « de # BasketVibe — à Détail : », LIGNES_MAX lignes au plus (docs/routine-quotidienne.md) :
+    # le pied (ligne vide, exports à refaire avant le prochain passage, et si le détail existe ligne vide + « Détail : ») est réservé,
+    # c'est le corps qui est coupé. Même fonction que le plan détaillé (aujourdhui.rendre_jour).
+    pied = ["", fraicheur.ligne_exports_prochain_passage(donnees, maintenant)]
     if detail:
-        L.append("")
-        L.append(f"Détail : {liens.md(detail)} (option --detail)")
-    # 18/12 (étape 1) : dernière ligne, hors plafond de LIGNES_MAX (aucune ligne existante coupée) : les exports à refaire avant le
-    # prochain passage ; même fonction que le plan détaillé (aujourdhui.rendre_jour)
-    return "\n".join(L[:LIGNES_MAX] + ["", fraicheur.ligne_exports_prochain_passage(donnees, maintenant)]) + "\n"
+        pied += ["", f"Détail : {liens.md(detail)} (option --detail)"]
+    place = LIGNES_MAX - len(pied)
+    corps = L[:place]
+    while len(L) > place and corps and not corps[-1]:  # corps coupé : pas de ligne vide qui double celle du pied
+        corps.pop()
+    return "\n".join(corps + pied) + "\n"
 
 
 def ecrire(jour, rendu, session):
