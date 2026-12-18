@@ -10,6 +10,8 @@ from pathlib import Path
 
 DOSSIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOSSIER))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 import aujourdhui_hockeynation as hn  # noqa: E402
 import test_aujourdhui as ta  # noqa: E402
 

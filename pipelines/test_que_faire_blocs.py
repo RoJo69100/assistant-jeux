@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo
 
 DOSSIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOSSIER))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 import forme  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
 from test_ventes_a_valider import regle_validee  # noqa: E402
