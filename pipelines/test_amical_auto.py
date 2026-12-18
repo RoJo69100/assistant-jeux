@@ -309,6 +309,35 @@ def cas_ligne_match_engine():
     yield "vrai : la ligne détaillée de main", l.startswith("Match Engine : fiches du jour — "), l
 
 
+def cas_ligne_match_engine_faux_sans_compteurs():
+    """H2 (18/12) : en mode faux, la ligne n'appelle pas compteurs_amicaux (calcul inutile, risque d'exception) ; la sortie ne change pas."""
+    moteur = {"moteur": {"choix": {"fichier": {}}}}
+    ancien = pc.compteurs_amicaux
+
+    def leve(_m):
+        raise RuntimeError("compteurs_amicaux appelé en mode faux")
+
+    try:
+        pc.compteurs_amicaux = lambda _m: "compteurs"
+        with mode(False):
+            attendu = pc.ligne_match_engine(moteur, [], JOUR)
+        pc.compteurs_amicaux = leve
+        with mode(False):
+            try:
+                faux = pc.ligne_match_engine(moteur, [], JOUR)
+            except RuntimeError as x:
+                faux = f"exception : {x}"
+        with mode(True):
+            try:
+                vrai = pc.ligne_match_engine(moteur, [], JOUR)
+            except RuntimeError:
+                vrai = None
+    finally:
+        pc.compteurs_amicaux = ancien
+    yield "faux : un compteurs_amicaux qui lève ne fait pas tomber la ligne, sortie identique", faux == attendu and "compteurs" not in faux, faux
+    yield "vrai : la ligne appelle toujours compteurs_amicaux (l'exception remonte)", vrai is None
+
+
 def cas_plan_court_complet():
     d = donnees_amical_demain()
     with mode(True):
@@ -372,7 +401,7 @@ def cas_bloc_6_information():
 
 
 CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h, cas_matchs_24h_fiche_perimee,
-       cas_restes_amical_plan_detaille, cas_page_amical_joue_etat_jour, cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports,
+       cas_restes_amical_plan_detaille, cas_page_amical_joue_etat_jour, cas_ligne_match_engine, cas_ligne_match_engine_faux_sans_compteurs, cas_plan_court_complet, cas_bloc_2_et_exports,
        cas_ecrans_amical_exports, cas_bloc_6_information]
 
 

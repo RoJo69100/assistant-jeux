@@ -576,11 +576,9 @@ def ligne_match_engine(res, fiches, jour) -> str:
         if app else ("aucune fiche du jour" if not fiches else "aucune règle d'étude appliquée")
     m = (res or {}).get("moteur")
     if not m:
-        b = "expériences amicales : fichier d'expériences illisible"
         etudes = sorted({str(r["etude"]) for r, _ in app})
     else:
         ch = m["choix"]
-        b = compteurs_amicaux(m)
         etudes = sorted({str(r["etude"]) for r, _ in app} | {str((x.get("n_requis") or {}).get("etude"))
                                                           for x in ch["fichier"].values() if (x.get("n_requis") or {}).get("etude")})
     import etude_evenements_basketvibe as ev
@@ -593,6 +591,7 @@ def ligne_match_engine(res, fiches, jour) -> str:
         + f" ; nos matchs de ligue : {v_ligue or 'version inconnue'} (moteur-versions.yaml{preuve})"
     if not amical_auto.actif():  # 18/12 (étape 2, G3) : seule la partie amical est remplacée ; la partie ligue (c) reste celle de main
         return f"{LIGNE_ME_EN_PAUSE} · {c}"  # (les compteurs E1 à E5 restent dans le plan détaillé, bloc 6, sans jamais bloquer)
+    b = compteurs_amicaux(m) if m else "expériences amicales : fichier d'expériences illisible"  # 18/12 : calculé seulement en mode vrai
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
