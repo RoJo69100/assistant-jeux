@@ -75,6 +75,27 @@ def cas_accesseur():
         aa.CONFIG = ancien
         aa.actif.cache_clear()
     yield "clé à vrai : vrai ; clé absente : faux", vrai is True and absent is False
+    # 18/12 (étape 2, G7) : un yaml illisible ne fait jamais tomber le plan : faux (le défaut), sans exception
+    illisibles = {"fichier absent": None, "YAML invalide": "amical_auto: [true\n  : :", "racine en liste": "- amical_auto: true\n",
+                  "racine en texte": "amical_auto", "fichier vide": "", "octets invalides": b"\xff\xfe\x00amical_auto: true",
+                  "valeur « true » entre guillemets": "amical_auto: 'true'\n"}
+    for nom, contenu in illisibles.items():
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "b.yaml"
+            if isinstance(contenu, bytes):
+                f.write_bytes(contenu)
+            elif contenu is not None:
+                f.write_text(contenu, encoding="utf-8")
+            ancien, aa.CONFIG = aa.CONFIG, f
+            aa.actif.cache_clear()
+            try:
+                r = aa.actif()
+            except Exception as x:  # noqa: BLE001
+                r = f"exception {type(x).__name__}"
+            finally:
+                aa.CONFIG = ancien
+                aa.actif.cache_clear()
+        yield f"yaml illisible ({nom}) : faux, sans exception", r is False, r
     sources = [p.name for p in ICI.glob("*.py") if not p.name.startswith("test_") and "amical_auto" in p.read_text(encoding="utf-8")
                and "amical_auto: " in p.read_text(encoding="utf-8")]
     yield "une seule lecture de la clé : aucun autre module ne lit « amical_auto: »", sources == [], sources
