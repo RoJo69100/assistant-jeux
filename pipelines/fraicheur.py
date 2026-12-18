@@ -210,13 +210,18 @@ def seuil_h(porte_nom: str, export: str):
     return (_BV["portes"].get(porte_nom, {}).get(export) or {}).get("max_h")
 
 
+def seuil_de(manquant):
+    """Seuil d'âge en heures de l'export d'un manquant de verifier() (même lecture que lignes_exports) ; None : pas de seuil d'âge."""
+    cle = {ROSTER: "roster", MARCHE: "marche", FINANCES: "finances", ENTRAINEMENT: "entrainement"}
+    return seuil_h(manquant["porte"], cle.get(manquant["ecran"], "apercu" if str(manquant["ecran"]).startswith("aperçu") else ""))
+
+
 def lignes_exports(manquants) -> list:
     """Lignes « Exports à faire » du plan court, depuis verifier() (même liste que les portes des fiches) :
     « la page Équipe (Roster …) : export de 39 h (capture du 02/12 23:28), seuil 24 h »."""
-    cle = {ROSTER: "roster", MARCHE: "marche", FINANCES: "finances", ENTRAINEMENT: "entrainement"}
     out = []
     for x in manquants:
-        h = seuil_h(x["porte"], cle.get(x["ecran"], "apercu" if str(x["ecran"]).startswith("aperçu") else ""))
+        h = seuil_de(x)
         out.append(f"{x['quoi'].removeprefix('exporte ')} : {x['age']}" + (f", seuil {h:g} h" if h is not None else ""))
     return out
 
@@ -293,7 +298,6 @@ def verifier(donnees, maintenant) -> list:
 # ---- Exports à refaire avant le prochain passage (18/12, étape 1 du plan : fermer la boucle des exports) ---------------------------
 # Le passage demande « exporte le Marché » après son heure, mais veut un Marché de moins de 6 h au passage SUIVANT : sans cette ligne,
 # un plan suivi à la lettre laissait la ligne Transferts « non évalué » (Marché de 30 h puis 49 h, 17 et 18/12).
-PREFIXE_PROCHAIN_PASSAGE = "À exporter avant "
 PASSAGES = RACINE / "docs" / "attentes" / "passages.yaml"  # heure du passage actif et demande_avant_min : source unique
 EXPORTS_PROCHAIN_PASSAGE_MAX = 4  # exports listés par le plan court (docs/regles.yaml) ; le plan détaillé les liste tous (max_exports=None)
 _ORDRE_PROCHAIN_PASSAGE = (MARCHE, FINANCES, ROSTER, "aperçu", ENTRAINEMENT)
@@ -305,9 +309,11 @@ class ExportsIllisibles(RuntimeError):
 
 def prochain_passage(maintenant, chemin=None) -> tuple:
     """(instant du prochain passage actif, demande_avant_min) lus dans docs/attentes/passages.yaml (heure de Paris, sans fuseau).
-    Plan écrit avant l'heure du passage du jour : aujourd'hui ; à l'heure exacte ou après : le jour suivant où le passage a lieu."""
+    Premier passage dont l'heure LIMITE (heure − demande_avant_min) est encore dans le futur : un plan écrit à 10:20 (limite 10:10) vise
+    demain, pas un 10:10 déjà passé ; à la minute de la limite exacte : demain aussi."""
     import yaml
     conf = yaml.safe_load(Path(chemin or PASSAGES).read_text(encoding="utf-8")) or {}
+    demande = dt.timedelta(minutes=int(conf["demande_avant_min"]))
     candidats = []
     for p in conf["passages"]:
         if not p.get("actif"):
@@ -316,7 +322,7 @@ def prochain_passage(maintenant, chemin=None) -> tuple:
         for k in range(8):
             jour = maintenant.date() + dt.timedelta(days=k)
             instant = dt.datetime.combine(jour, heure)
-            if instant > maintenant and (p["jours"] == "tous" or JOURS[jour.weekday()] in p["jours"]):
+            if instant - demande > maintenant and (p["jours"] == "tous" or JOURS[jour.weekday()] in p["jours"]):
                 candidats.append(instant)
                 break
     if not candidats:
@@ -324,22 +330,46 @@ def prochain_passage(maintenant, chemin=None) -> tuple:
     return min(candidats), int(conf["demande_avant_min"])
 
 
+def _jour_mot(jour, aujourdhui) -> str:
+    """« aujourd'hui », « demain » ou « le 21/12 » : jamais une date nue quand c'est aujourd'hui ou demain."""
+    ecart = (jour - aujourdhui).days
+    return "aujourd'hui" if ecart == 0 else "demain" if ecart == 1 else f"le {jour:%d/%m}"
+
+
+def _plan_mot(jour, aujourdhui) -> str:
+    """« d'aujourd'hui », « de demain » ou « du 21/12 » : le jour du plan visé, pour « plan … »."""
+    ecart = (jour - aujourdhui).days
+    return "d'aujourd'hui" if ecart == 0 else "de demain" if ecart == 1 else f"du {jour:%d/%m}"
+
+
+def _fenetre(debut, avant, aujourdhui) -> str:
+    """Quand exporter : « avant demain 10:10 » (déjà utile) ou « demain entre 04:40 et 10:10 » (avant 04:40 l'export serait périmé)."""
+    if debut is None:
+        return f"avant {_jour_mot(avant.date(), aujourdhui)} {avant:%H:%M}"
+    if debut.date() == avant.date():
+        return f"{_jour_mot(avant.date(), aujourdhui)} entre {debut:%H:%M} et {avant:%H:%M}"
+    return f"entre {_jour_mot(debut.date(), aujourdhui)} {debut:%H:%M} et {_jour_mot(avant.date(), aujourdhui)} {avant:%H:%M}"
+
+
 def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports=EXPORTS_PROCHAIN_PASSAGE_MAX) -> str:
-    """« À exporter avant 10:10 le 19/12 (prochain passage 10:40) : le Marché … ; la page Finances … » : les exports dont la porte de
-    fraîcheur serait fermée à l'instant du prochain passage s'ils ne sont pas refaits, au plus `max_exports`, dans l'ordre Marché,
-    Finances, Roster, aperçus de match, Entraînement. Une seule fonction pour le plan court et le plan détaillé.
+    """« À exporter pour le plan de demain (10:40) : demain entre 04:40 et 10:10 : le Marché … ; avant demain 10:10 : la page Finances … » :
+    les exports dont la porte de fraîcheur serait fermée à l'instant du prochain passage s'ils ne sont pas refaits, au plus `max_exports`,
+    dans l'ordre Marché, Finances, Roster, aperçus de match, Entraînement. Une seule fonction pour le plan court et le plan détaillé.
     Le calcul est verifier(donnees, instant du passage) : aucun seuil recopié. Seules les portes qui dépendent de l'âge d'un export
     ou du dernier dimanche 04:00 comptent ; « page du dernier match de ligue absente » est écartée : l'état de ces matchs au prochain
-    passage n'est pas connu aujourd'hui. Jamais de silence : une erreur donne « non calculé (<type>) » et le plan est écrit quand même.
+    passage n'est pas connu aujourd'hui. Heure utile d'un export : instant du passage − seuil d'âge de sa porte (seuil_de) ; si elle est
+    postérieure à maintenant, l'export est « entre » cette heure et l'heure limite de la demande (un Marché exporté plus tôt serait
+    périmé au passage), sinon « avant » l'heure limite ; sans seuil d'âge (Entraînement, dimanche 04:00) : « avant ».
+    Heure d'été : le passage est calculé en heure locale sans fuseau ; le changement du 28/03/2027 n'est pas géré (décision avant le
+    14/03/2027, test_sql_rafraichir). Jamais de silence : une erreur donne « calcul impossible (<type>) » et le plan est écrit quand même.
     Au-delà de `max_exports` la ligne se termine par « (+N autre(s) : voir le plan détaillé) » ; None : tous les exports, sans « + » ;
     0 ou moins : ValueError (jamais une ligne vide)."""
     if max_exports is not None and max_exports < 1:
         raise ValueError(f"max_exports doit valoir au moins 1 (ou None pour tous les exports) : {max_exports}")
-    heure = "le prochain passage"
     try:
         instant, demande_avant_min = prochain_passage(maintenant, chemin)
         avant = instant - dt.timedelta(minutes=demande_avant_min)
-        heure = f"{avant:%H:%M}"
+        aujourdhui = maintenant.date()
         if not donnees:
             raise ExportsIllisibles("aucune donnée lue")
         manquants = verifier(donnees, instant)
@@ -350,13 +380,21 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
         for m in sorted((m for m in manquants if rang(m) is not None), key=rang):
             if m["ecran"] not in vus:
                 vus.add(m["ecran"])
-                retenus.append(m["quoi"].removeprefix("exporte "))
-        tete = f"{PREFIXE_PROCHAIN_PASSAGE}{heure} le {avant:%d/%m} (prochain passage {instant:%H:%M}) : "
+                seuil = seuil_de(m)
+                debut = instant - dt.timedelta(hours=seuil) if seuil is not None else None
+                retenus.append((m["quoi"].removeprefix("exporte "), _fenetre(debut if debut and debut > maintenant else None, avant, aujourdhui)))
+        if not retenus:
+            return (f"Aucun export à refaire avant {_jour_mot(avant.date(), aujourdhui)} {avant:%H:%M} "
+                    f"(plan {_plan_mot(instant.date(), aujourdhui)} {instant:%H:%M}).")
+        groupes = {}
+        for texte, fenetre in retenus[:max_exports]:
+            groupes.setdefault(fenetre, []).append(texte)
         reste = 0 if max_exports is None else max(0, len(retenus) - max_exports)
         suite = f" (+{reste} autre(s) : voir le plan détaillé)" if reste else ""
-        return tete + (" ; ".join(retenus[:max_exports]) + suite if retenus else "aucun")
+        corps = " ; ".join(f"{fenetre} : " + " ; ".join(textes) for fenetre, textes in groupes.items())
+        return f"À exporter pour le plan {_plan_mot(instant.date(), aujourdhui)} ({instant:%H:%M}) : {corps}{suite}"
     except Exception as x:  # noqa: BLE001 - jamais de silence : la ligne dit que le calcul a échoué
-        return f"{PREFIXE_PROCHAIN_PASSAGE}{heure} : non calculé ({type(x).__name__})"
+        return f"Exports à refaire pour le prochain passage : calcul impossible ({type(x).__name__}) — voir « Exports à faire » plus haut."
 
 
 def portes_fermees(manquants) -> set:
