@@ -20,7 +20,8 @@ Contrôles sur la réponse finale de la session principale :
                 `outputs/<jeu>/fait-<jour>.md` dans le tour (N10, rétro du 2026-11-06).
   l  catégories « que faire » rendu en plan sans l'une des catégories S1 (Composition, Tactique, Entraînement,
                 Transferts, Finances, Analyse) : ni ligne du plan, ni nommée dans le commentaire après une
-                requête sur la base ; BasketVibe : Composition toujours en ligne (amical du jour, S1).
+                requête sur la base ; BasketVibe : Composition toujours en ligne (amical du jour, S1)
+                sauf amical_auto faux (18/12, défaut) : Composition n'est alors plus obligatoire en ligne.
 Le texte entre « », "", `` ou ``` est ignoré. Une seule relance (stop_hook_active), qui ne demande jamais
 de relancer dossier ni police. Tests : test_controle.py.
 """
@@ -31,6 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical, lu sans PyYAML garanti)
 import forme  # noqa: E402
 import police  # noqa: E402
 
@@ -209,7 +211,8 @@ def categories_manquantes(text: str, prouve: bool, jeu: str | None) -> list[str]
         if c in en_ligne:
             continue
         if c == "composition" and jeu == "basketvibe":
-            manque.append("Composition (amical du jour, toujours une ligne en BasketVibe)")
+            if amical_auto.actif():  # 18/12 (étape 2, G8) : sans fiche d'amical automatique, la ligne Composition n'est plus obligatoire
+                manque.append("Composition (amical du jour, toujours une ligne en BasketVibe)")
         elif c not in hors_tableau or not prouve:
             manque.append(c.capitalize())
     return manque
