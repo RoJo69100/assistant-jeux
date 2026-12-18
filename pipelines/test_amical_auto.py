@@ -18,6 +18,7 @@ import etat_jour as ej  # noqa: E402
 import fraicheur as fr  # noqa: E402
 import passage_quotidien as pq  # noqa: E402
 import plan_court as pc  # noqa: E402
+import que_faire_blocs as qfb  # noqa: E402
 import test_etat_jour as tej  # noqa: E402
 
 MAINT = dt.datetime(2026, 11, 17, 18, 0)
@@ -91,16 +92,18 @@ def cas_portes_fraicheur():
 def cas_agents():
     d = donnees_amical_demain()
     with tempfile.TemporaryDirectory() as tmp:
-        etats = ej.lignes(ej.construire(d, S, tmp, JOUR, MAINT, tej.CFG), tej.CFG, MAINT)
         with mode(True):
-            vrai = ej.agents_a_lancer(etats, tej.CFG, tmp, JOUR)
+            vrai = ej.agents_a_lancer(ej.lignes(ej.construire(d, S, tmp, JOUR, MAINT, tej.CFG), tej.CFG, MAINT), tej.CFG, tmp, JOUR)
         with mode(False):
+            etats = ej.lignes(ej.construire(d, S, tmp, JOUR, MAINT, tej.CFG), tej.CFG, MAINT)
             faux = ej.agents_a_lancer(etats, tej.CFG, tmp, JOUR)
+            rangs, consignes = qfb.rangs_etat(d, S, tmp, JOUR, MAINT)
     genre = lambda l, g: [e for e in l if e.get("genre") == g]  # noqa: E731
     yield "vrai : l'agent tactique de l'amical est prévu (comme main)", len(genre(vrai, "amical")) == 1, [(e["genre"], e["statut"]) for e in vrai]
     yield "faux : aucun agent tactique d'amical prévu (ni lancé, ni non lancé)", genre(faux, "amical") == [], faux
     yield "ligue et coupe : mêmes agents prévus dans les deux modes", genre(vrai, "ligue") == genre(faux, "ligue") and len(genre(faux, "ligue")) == 1,         [(e["genre"], e["statut"]) for e in faux]
     yield "faux : tous les autres agents sont inchangés", [e for e in vrai if e.get("genre") != "amical"] == faux
+    yield "faux : aucune rangée ni consigne de session ne demande la fiche de l'amical",         not any("Adv B" in t or "fiche_amical" in t for _, _, t in rangs) and not any("fiche_amical" in c for c in consignes), (rangs, consignes)
 
 
 def cas_calendrier():
@@ -186,7 +189,6 @@ def cas_plan_court_complet():
 
 
 def cas_bloc_2_et_exports():
-    import que_faire_blocs as qfb
     d = donnees_amical_demain()
     d["calendrier"] = (["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"],
                        [("2026-11-18", "amical", "Adv B", "2026-11-18T08:00:00", "2026-11-18T07:45:00")])

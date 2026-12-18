@@ -233,6 +233,10 @@ def etat_evenement(ev, cfg, maintenant) -> dict:
         prochain = e
         break
     echeance, consigne, action = gabarit(ev, prochain, maintenant, cfg) if prochain else (None, "rien à faire", False)
+    if ev["type"] == "match" and ev["genre"] == "amical" and prochain == "fiche" and not amical_auto.actif():
+        # 18/12 (étape 2) : la fiche d'un amical n'est plus une action (ni agent à lancer, ni rangée du plan, ni consigne de session) ;
+        # elle se génère sur demande. Source unique : agents_a_lancer et le plan lisent `action`.
+        echeance, consigne, action = None, "rien à faire (fiche d'amical sur demande)", False
     age = round((maintenant - ev["maj_at"]).total_seconds() / 3600, 1) if ev.get("maj_at") else None
     prio = 3 if not action else 1 if echeance is not None and echeance - maintenant <= dt.timedelta(hours=cfg["urgent_h"]) else 2
     if age is not None and age > cfg["donnee_perimee_h"]:
@@ -1485,8 +1489,6 @@ def agents_a_lancer(etats, cfg=None, base=None, jour=None, dossier_agents=None, 
         r = next((r for r in cfg.get("agents", []) if all(l.get(k) == r[k] for k in ("type", "genre", "prochain") if k in r)), None)
         if not r or not r.get("agent"):
             continue
-        if r["agent"] == "tactique" and l.get("type") == "match" and l.get("genre") == "amical" and not amical_auto.actif():
-            continue  # 18/12 (étape 2) : aucune fiche d'amical automatique, donc aucun agent « non lancé » à cause d'un amical
         champs = _Champs(l, jour=jour.isoformat())
         sortie = r["sortie"].format_map(champs)
         perimee = r["agent"] == "tactique" and l.get("perimee") and l.get("fiche")  # 16/12 (point 1) : régénérée à la même place
