@@ -168,11 +168,15 @@ def cas_matchs_24h():
 
 def cas_ligne_match_engine():
     with mode(False):
-        l = pc.ligne_match_engine({"moteur": None}, [], JOUR)
-    yield "faux : UNE ligne courte « tests d'amical en pause — fiche sur demande »", \
-        l == "Match Engine : tests d'amical en pause — fiche sur demande", l
+        faux = pc.ligne_match_engine({"moteur": None}, [], JOUR)
     with mode(True):
         l = pc.ligne_match_engine({"moteur": None}, [], JOUR)
+    ligue_main = l.rsplit(" · ", 1)[1]  # partie ligue produite par main (mode vrai = main), sans amical : « chiffres des études… ; nos matchs de ligue : … »
+    yield "faux : commence par la phrase courte « tests d'amical en pause — fiche sur demande »", \
+        faux.startswith("Match Engine : tests d'amical en pause — fiche sur demande"), faux
+    yield "faux, ligue seule : la partie ligue est celle de main, caractère par caractère (R2 : sans amical, aucune différence)", \
+        faux == f"Match Engine : tests d'amical en pause — fiche sur demande · {ligue_main}" and "nos matchs de ligue : " in faux, (faux, ligue_main)
+    yield "faux : UNE seule ligne", "\n" not in faux
     yield "vrai : la ligne détaillée de main", l.startswith("Match Engine : fiches du jour — "), l
 
 

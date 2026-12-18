@@ -564,8 +564,6 @@ def ligne_match_engine(res, fiches, jour) -> str:
     (experiences_deduites.choix → etats, aucun recomptage ici), « non concluable par amicaux » ; (c) dates des études et version
     du moteur de nos matchs de ligue (moteur-versions.yaml)."""
     import amical_auto
-    if not amical_auto.actif():  # 18/12 (étape 2) : les compteurs E1 à E5 restent dans le plan détaillé (bloc 6), sans jamais bloquer
-        return LIGNE_ME_EN_PAUSE
     import yaml
     regles = (yaml.safe_load(CONFIG_JEU.read_text(encoding="utf-8")) or {}).get("match_engine_regles") or []
     app = regles_appliquees(fiches or [], regles)
@@ -588,6 +586,8 @@ def ligne_match_engine(res, fiches, jour) -> str:
     preuve = (f", début {_date_fr(vl['debut'])}" + ("" if vl.get("prouvee") else " non prouvé")) if vl else ""
     c = (f"chiffres des études du {', '.join(_date_fr(d) for d in etudes)}" if etudes else "aucune étude citée") \
         + f" ; nos matchs de ligue : {v_ligue or 'version inconnue'} (moteur-versions.yaml{preuve})"
+    if not amical_auto.actif():  # 18/12 (étape 2, G3) : seule la partie amical est remplacée ; la partie ligue (c) reste celle de main
+        return f"{LIGNE_ME_EN_PAUSE} · {c}"  # (les compteurs E1 à E5 restent dans le plan détaillé, bloc 6, sans jamais bloquer)
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
