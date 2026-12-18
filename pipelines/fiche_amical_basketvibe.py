@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 import experiences_deduites as xd  # noqa: E402  (15/12 : colonnes du compteur corrigé)
 import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
+import validateur as va  # noqa: E402  (18/12 : echapper, « | » dans un nom de tableau)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs" / "basketvibe"
@@ -441,18 +442,18 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None) -> str:
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse "
          f"{_hm(adv[0]['export']) if adv else 'absent'} -->",
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
-    L += [f"| {q} | " + " | ".join(cinq[q][s] for s in POSTES) + " |" for q in quarts + [prol]]
+    L += [f"| {q} | " + " | ".join(va.echapper(cinq[q][s]) for s in POSTES) + " |" for q in quarts + [prol]]
     L += ["### Écran 2 — Consignes",
           "| Joueur | Poste | " + " | ".join(quarts) + f" | {prol} | Min | Off. focus | Rôle | Tir | Agress. |", "|---" * 12 + "|"]
     mins = {}
     for j in joueurs:
         cases = [next((s for s, x in cinq[q].items() if x == j["nom"]), "—") for q in quarts + [prol]]
         mins[j["nom"]] = sum(c != "—" for c in cases[:len(quarts)]) * mpq
-        L.append(f"| {j['nom']} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {off(j['nom'])} | {reg['role']} | "
+        L.append(f"| {va.echapper(j['nom'])} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {off(j['nom'])} | {reg['role']} | "
                  f"{reg['tir']} | {reg['agress']} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
-    L += ([f"| {a['nom']} | {a['poste']} | {reg['focus']} | {zone_txt} |" for a in adv] if adv
-          else [f"| Tous les joueurs de {m['opponent']} | tous | {reg['focus']} | {zone_txt} |"])
+    L += ([f"| {va.echapper(a['nom'])} | {a['poste']} | {reg['focus']} | {zone_txt} |" for a in adv] if adv
+          else [f"| Tous les joueurs de {va.echapper(m['opponent'])} | tous | {reg['focus']} | {zone_txt} |"])
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {_minutes_groupees(mins)}",
           (f"- [ ] Agress. = {reg['agress']} pour les {n} ; Rôle {reg['role']}, Tir {reg['tir']} pour les {n}" if prim else
