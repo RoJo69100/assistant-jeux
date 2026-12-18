@@ -90,6 +90,16 @@ def cas_portes_fraicheur():
     yield "faux : aucune porte tactique_amical, aucun export demandé à cause de l'amical", "tactique_amical" not in portes(faux), portes(faux)
     yield "ligue et coupe : mêmes manquants dans les deux modes", [m for m in vrai if m["porte"] != "tactique_amical"] == faux
     yield "faux : « Exports à faire » ne cite plus la fiche d'amical", not any("amical" in x for x in fr.lignes_exports(faux)), fr.lignes_exports(faux)
+    nom_amical = fr.NOMS["tactique_amical"]
+    with mode(True):
+        legende_vrai = fr.etape0(vrai)
+    with mode(False):
+        legende_faux = fr.etape0(vrai)
+    yield "vrai : la légende « Seuils de fraîcheur » cite le seuil de la fiche d'amical (comme main)", \
+        f"- {nom_amical} : " in legende_vrai.split("Seuils de fraîcheur")[1], legende_vrai
+    yield "faux : la légende ne cite plus le seuil de la fiche d'amical, les autres seuils restent", \
+        nom_amical not in legende_faux.split("Seuils de fraîcheur")[1] and "Roster de moins de 72 h" not in legende_faux.split("Seuils de fraîcheur")[1] \
+        and all(f"- {n} : " in legende_faux for k, n, _ in fr.SEUILS if k != "tactique_amical"), legende_faux
 
 
 def cas_agents():

@@ -435,7 +435,7 @@ def etape0(manquants) -> str:
          "Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.", "",
          "| Priorité | Catégorie | Action |", "|---|---|---|"]
     t += [f"| 🟥 URGENT | Export | {m['quoi']} — {m['age']} — pourquoi : {' ; '.join(m['pourquoi'])} |" for m in lignes]
-    t += ["", "**Seuils de fraîcheur**", ""] + [f"- {n} : {s}" for _, n, s in SEUILS]
+    t += ["", "**Seuils de fraîcheur**", ""] + [f"- {n} : {s}" for k, n, s in SEUILS if k != "tactique_amical" or amical_auto.actif()]  # 18/12 : pas de seuil d'amical sans fiche d'amical
     return "\n".join(t) + "\n"
 
 
