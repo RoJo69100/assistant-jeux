@@ -186,6 +186,7 @@ def _perimee(fiche, m, donnees, maintenant):
 def matchs_24h(donnees, jour, maintenant) -> list:
     """09/12 : une ligne par match (ligue, coupe, amical) des 24 h à venir : sa fiche, sinon la porte qui la bloque, sinon la
     commande du générateur."""
+    import amical_auto
     import fraicheur as fr
     manq = fr.verifier(donnees, maintenant) if donnees else []
     L = []
@@ -200,7 +201,9 @@ def matchs_24h(donnees, jour, maintenant) -> list:
         if per:
             L.append(f"- {g} {h} {m['adv']} : fiche périmée ({per}) — à régénérer, ne pas la saisir")
             continue
+        sur_demande = g == "amical" and not fiche and not amical_auto.actif()  # 18/12 (étape 2) : amical listé, jamais bloqué ni « à générer »
         L.append(f"- {g} {h} {m['adv']} : " + (f"fiche {liens.md(fiche)}" if fiche else
+                                                        f"pas de fiche automatique — sur demande : {cmd}" if sur_demande else
                                                         f"bloquée — {bloque}" if bloque else f"fiche à générer — {cmd}"))
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
 
@@ -519,13 +522,50 @@ def regles_appliquees(fiches, regles) -> list:
     return out
 
 
+LIGNE_ME_EN_PAUSE = "Match Engine : tests d'amical en pause — fiche sur demande"
+
+
+def compteurs_amicaux(m) -> str:
+    """E1 à E5 : « amicaux (prochain amical JJ/MM, version, comptés/requis par niveau) — E1 … → test … », lus dans m = res["moteur"]
+    (experiences_deduites.choix → etats, aucun recomptage ici). Partagée par la ligne du plan court (amical_auto vrai) et par le bloc 6 du
+    plan détaillé (18/12 : amical_auto faux, information seule)."""
+    import math
+
+    ch = m["choix"]
+    import experiences_deduites as xd
+    parts = []
+    for i, s in ch["statuts"].items():
+        et = ch["etats"][i]["etat"]
+        e = ch["fichier"][i]
+        req = e.get("n_requis") or {}
+        niveaux = [str(n) for n in (e.get("niveaux") or {})]
+        if req.get("n") is not None:
+            par = f"{'>' if req.get('plus_de') else ''}{math.ceil(int(req['n']) / 2)}"
+            cpt = ", ".join(f"{n} {et['par_niveau'].get(n, 0)}/{par}" for n in niveaux)
+        else:
+            b_ = xd.besoin(e)
+            cpt = ", ".join(f"{n} {et['par_niveau'].get(n, 0)}/{b_.get(n, 0)}" for n in niveaux)
+        if s["statut"] == "non_concluable":
+            cpt += f" (non concluable par amicaux : {xd.texte_requis(e)})"
+        elif req.get("n") is None:
+            cpt += " (n requis non estimé)"
+        elif s["statut"] == "a_conclure":
+            cpt += " (n requis atteint : à conclure)"
+        parts.append(f"{i} {cpt}")
+    p = ch["propose"]
+    b = (f"amicaux (prochain amical {_date_fr(m['jour_amical'])}, {ch['version']}, comptés/requis par niveau) — "
+         + " ; ".join(parts) + (f" → test {p[0]} niveau {p[1]}" if p else " → aucun test"))
+    return b
+
+
 def ligne_match_engine(res, fiches, jour) -> str:
     """15/12 (point 3) : UNE ligne « Match Engine ». (a) règles d'étude appliquées dans les fiches du jour (chiffre, IC, date de
     l'étude) ; (b) E1 à E5 : comptés / requis par niveau dans la version du prochain amical, lus dans res["moteur"]
     (experiences_deduites.choix → etats, aucun recomptage ici), « non concluable par amicaux » ; (c) dates des études et version
     du moteur de nos matchs de ligue (moteur-versions.yaml)."""
-    import math
-
+    import amical_auto
+    if not amical_auto.actif():  # 18/12 (étape 2) : les compteurs E1 à E5 restent dans le plan détaillé (bloc 6), sans jamais bloquer
+        return LIGNE_ME_EN_PAUSE
     import yaml
     regles = (yaml.safe_load(CONFIG_JEU.read_text(encoding="utf-8")) or {}).get("match_engine_regles") or []
     app = regles_appliquees(fiches or [], regles)
@@ -537,29 +577,7 @@ def ligne_match_engine(res, fiches, jour) -> str:
         etudes = sorted({str(r["etude"]) for r, _ in app})
     else:
         ch = m["choix"]
-        import experiences_deduites as xd
-        parts = []
-        for i, s in ch["statuts"].items():
-            et = ch["etats"][i]["etat"]
-            e = ch["fichier"][i]
-            req = e.get("n_requis") or {}
-            niveaux = [str(n) for n in (e.get("niveaux") or {})]
-            if req.get("n") is not None:
-                par = f"{'>' if req.get('plus_de') else ''}{math.ceil(int(req['n']) / 2)}"
-                cpt = ", ".join(f"{n} {et['par_niveau'].get(n, 0)}/{par}" for n in niveaux)
-            else:
-                b_ = xd.besoin(e)
-                cpt = ", ".join(f"{n} {et['par_niveau'].get(n, 0)}/{b_.get(n, 0)}" for n in niveaux)
-            if s["statut"] == "non_concluable":
-                cpt += f" (non concluable par amicaux : {xd.texte_requis(e)})"
-            elif req.get("n") is None:
-                cpt += " (n requis non estimé)"
-            elif s["statut"] == "a_conclure":
-                cpt += " (n requis atteint : à conclure)"
-            parts.append(f"{i} {cpt}")
-        p = ch["propose"]
-        b = (f"amicaux (prochain amical {_date_fr(m['jour_amical'])}, {ch['version']}, comptés/requis par niveau) — "
-             + " ; ".join(parts) + (f" → test {p[0]} niveau {p[1]}" if p else " → aucun test"))
+        b = compteurs_amicaux(m)
         etudes = sorted({str(r["etude"]) for r, _ in app} | {str((x.get("n_requis") or {}).get("etude"))
                                                           for x in ch["fichier"].values() if (x.get("n_requis") or {}).get("etude")})
     import etude_evenements_basketvibe as ev

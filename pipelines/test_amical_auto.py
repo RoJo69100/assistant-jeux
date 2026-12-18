@@ -40,12 +40,13 @@ def ligne_em(fid, genre, jour, adv, coup_envoi, verrou):
     return (fid, genre, jour, adv, True, False, None, coup_envoi, verrou, None, None, None, None, None)
 
 
-def donnees_amical_demain():
-    """Amical demain 08:00 (verrou 07:45), ligue demain 17:30 (dans les 24 h), coupe après-demain : Roster jamais exporté."""
-    d = tej.donnees()
+def donnees_amical_demain(roster_frais=True):
+    """Amical demain 08:00 (verrou 07:45), ligue demain 17:30 (dans les 24 h, aperçu exporté), coupe après-demain. Roster frais ou jamais
+    exporté : sans Roster, seule la porte de l'amical dépend du mode."""
+    d = tej.donnees(**({"roster_capture": (["dernier_paris"], [("2026-11-17T12:00:00",)])} if roster_frais else {}))
     d["etat_match"] = (tej.COLS_EM, [
         ligne_em("f2", "amical", "2026-11-18", "Adv B", "2026-11-18T08:00:00", "2026-11-18T07:45:00"),
-        ligne_em("f1", "ligue", "2026-11-18", "Adv A", "2026-11-18T17:30:00", "2026-11-18T17:15:00"),
+        ligne_em("f1", "ligue", "2026-11-18", "Adv A", "2026-11-18T17:30:00", "2026-11-18T17:15:00")[:9] + ("2026-11-17T12:00:00",) + (None,) * 4,
         ligne_em("f5", "coupe", "2026-11-19", "Adv E", "2026-11-19T20:00:00", "2026-11-19T19:45:00")])
     return d
 
@@ -76,7 +77,7 @@ def cas_accesseur():
 
 
 def cas_portes_fraicheur():
-    d = donnees_amical_demain()
+    d = donnees_amical_demain(roster_frais=False)
     with mode(True):
         vrai = fr.verifier(d, MAINT)
     with mode(False):
@@ -96,9 +97,9 @@ def cas_agents():
         with mode(False):
             faux = ej.agents_a_lancer(etats, tej.CFG, tmp, JOUR)
     genre = lambda l, g: [e for e in l if e.get("genre") == g]  # noqa: E731
-    yield "vrai : l'agent tactique de l'amical est prévu (comme main)", len(genre(vrai, "amical")) == 1, vrai
+    yield "vrai : l'agent tactique de l'amical est prévu (comme main)", len(genre(vrai, "amical")) == 1, [(e["genre"], e["statut"]) for e in vrai]
     yield "faux : aucun agent tactique d'amical prévu (ni lancé, ni non lancé)", genre(faux, "amical") == [], faux
-    yield "ligue et coupe : mêmes agents prévus dans les deux modes", genre(vrai, "ligue") == genre(faux, "ligue") and len(genre(faux, "ligue")) == 1
+    yield "ligue et coupe : mêmes agents prévus dans les deux modes", genre(vrai, "ligue") == genre(faux, "ligue") and len(genre(faux, "ligue")) == 1,         [(e["genre"], e["statut"]) for e in faux]
     yield "faux : tous les autres agents sont inchangés", [e for e in vrai if e.get("genre") != "amical"] == faux
 
 
