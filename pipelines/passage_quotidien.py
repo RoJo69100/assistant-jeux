@@ -46,14 +46,19 @@ OUTILS = "Read,Grep,Glob,Write,Edit,Bash(python:*),Bash(python3:*)"
 
 # 18/12 (étape 2, R3 puis contrôle adverse G2) : le 18/12, 800 000 (coût de 8 semaines d'investissement) et 2 215 611 (solde de
 # trésorerie), lus dans un brief d'académie, ont donné « n'enchéris pas sur ces montants ». Règle CONSERVATRICE : toute somme au-dessus
-# de SEUIL alerte, sauf si sa phrase (ou sa ligne de tableau) parle clairement de solde, trésorerie, coût, investissement, salaire,
-# budget ou capacité ET ne contient aucun mot de proposition. Un vrai achat passé sans alerte coûte plus cher qu'une alerte en trop :
-# au moindre doute (aucun mot, mot de proposition, phrase coupée), on alerte.
-HORS_TRANSFERT = re.compile(r"solde|tr[ée]sorerie|\bco[ûu]ts?\b|investissement|salaire|budget|capacit[ée]", re.I)
+# de SEUIL alerte, sauf si un mot de finance (HORS_TRANSFERT) la PRÉCÈDE directement (PORTEE_FINANCE caractères au plus, dans la même
+# phrase ou la même cellule de tableau, sans nom, poste, virgule ni « à / pour / sur / de » entre le mot et la somme) ET si la phrase
+# ne contient aucun mot de proposition. Un mot de finance placé APRÈS la somme (« 900 000 (solde OK) ») ne suffit jamais : le contrôle
+# du 18/12 en a trouvé 11 vraies propositions passées sans alerte. Un vrai achat passé sans alerte coûte plus cher qu'une alerte en
+# trop : au moindre doute (aucun mot, mot de proposition, phrase coupée), on alerte.
+HORS_TRANSFERT = re.compile(r"solde|tr[ée]sorerie|\bco[ûu]ts?\b|investissement|salaire|\bcharges?\b|budget|capacit[ée]|\br[ée]serves?\b", re.I)
+PORTEE_FINANCE = 25
+_NOM_OU_POSTE = re.compile(r"\b[A-ZÀ-ÖØ-Þ]")  # sensible à la casse : tout mot à majuscule (joueur, club, PG, SF...) rompt le lien
+_SEPARE_OU_PREPOSE = re.compile(r"[,;]|(?:^|[\s(])(?:à|pour|sur|de|d['’]|du|des|au|aux|vers|jusqu['’]à|jusqu['’]au)[\s≥≤<>≈~=:]*$", re.I)
 PROPOSITION = re.compile(
     r"ench[eèé]r|offr|prix|plafond|\bach[eè]t|\bachat|\bmax|\bmis[eé]|\bmises?\b|\bbids?\b|\bbidd|\bsign|\bpay|\bpaie|d[ée]pens|\bd[ée]pass|"
     r"\brevend|\bvend|\b(?:re)?vente|montant|jusqu|co[ûu]t(?:e|er|ent)\b|propos|transfert|recrut|acqu[ée]|rachat|\bverse|limite|"
-    r"\boffer|\bprice|\bbuy|\bsell|ceiling", re.I)
+    r"\boffer|\bprice|\bbuy|\bsell|ceiling|\bau plus\b", re.I)
 # Formats de nombre : « 1,2 M », « 1.2M », « 1,2 million », « 900 k » ; « 800 000 » (espace, insécable ou fine), « 800.000 »,
 # « 800,000 » ; « 800000 ». Mêmes bornes que main (ni date, ni heure, ni plage) ; « 100 000/sem. » (un rythme) reste exclu.
 _ABREGE = re.compile(r"(?<![\w.,\-/:])(\d+(?:[.,]\d+)?)[   ]?(M|Mio|[Mm]illions?|[kK])\b(?![\-/:])")
@@ -78,24 +83,36 @@ def texte_garde(res: list, base=BASE) -> tuple:
 
 
 def montants(texte: str) -> list:
-    """Valeur entière de chaque somme de `texte`, tous formats (_ABREGE, _GROUPE, _PLEIN), sans compter deux fois le même texte."""
-    valeurs, pris = [], []
+    """(début, valeur entière) de chaque somme de `texte`, tous formats (_ABREGE, _GROUPE, _PLEIN), sans compter deux fois le même texte."""
+    sommes, pris = [], []
     for motif in (_ABREGE, _GROUPE, _PLEIN):
         for m in motif.finditer(texte):
             if any(m.start() < fin and debut < m.end() for debut, fin in pris):
                 continue
             pris.append((m.start(), m.end()))
             if motif is _ABREGE:
-                valeurs.append(round(float(m.group(1).replace(",", ".")) * (1000 if m.group(2) in "kK" else 1_000_000)))
+                sommes.append((m.start(), round(float(m.group(1).replace(",", ".")) * (1000 if m.group(2) in "kK" else 1_000_000))))
             else:
-                valeurs.append(int(re.sub(r"\D", "", m.group(1))))
-    return valeurs
+                sommes.append((m.start(), int(re.sub(r"\D", "", m.group(1)))))
+    return sommes
 
 
-def _ignoree(propre: str, large: str) -> bool:
-    """Une somme est ignorée seulement si `propre` (sa ligne ou sa ligne de tableau) parle de solde, coût, etc. ET si `large` (sa phrase
-    en entier, lignes voisines comprises) ne contient aucun mot de proposition."""
-    return bool(HORS_TRANSFERT.search(propre)) and not PROPOSITION.search(large)
+def _precedee_par_finance(avant: str) -> bool:
+    """Vrai si un mot de finance (HORS_TRANSFERT) précède directement la somme : `avant` est le texte qui la précède, le mot finit à
+    PORTEE_FINANCE caractères au plus de la somme, et rien entre les deux (virgule, point-virgule, nom, poste, « à / pour / sur / de »
+    juste avant la somme) ne la rattache à un joueur."""
+    for mot in HORS_TRANSFERT.finditer(avant):
+        entre = avant[mot.end():]
+        if len(entre) <= PORTEE_FINANCE and not _NOM_OU_POSTE.search(entre) and not _SEPARE_OU_PREPOSE.search(entre):
+            return True
+    return False
+
+
+def _ignoree(avants: tuple, large: str) -> bool:
+    """Une somme est ignorée seulement si l'un des textes `avants` qui la précèdent (dans sa phrase, sa cellule, la cellule d'à côté ou
+    l'en-tête de sa colonne) se termine par un mot de finance proche (_precedee_par_finance) ET si `large` (sa phrase en entier, lignes
+    voisines comprises) ne contient aucun mot de proposition. Un mot de finance après la somme n'est jamais lu."""
+    return any(_precedee_par_finance(a) for a in avants) and not PROPOSITION.search(large)
 
 
 def sommes_de_proposition(texte: str) -> set:
@@ -106,8 +123,7 @@ def sommes_de_proposition(texte: str) -> set:
 
     def vider():
         for phrase in _FIN_DE_PHRASE.split("\n".join(paragraphe)):
-            for ligne in phrase.split("\n"):
-                sommes.update(v for v in montants(ligne) if not _ignoree(ligne, phrase))
+            sommes.update(v for debut, v in montants(phrase) if not _ignoree((phrase[:debut],), phrase))
         paragraphe.clear()
 
     for ligne in texte.splitlines():
@@ -118,7 +134,10 @@ def sommes_de_proposition(texte: str) -> set:
                 entete, tableau = cellules, True
             for i, cellule in enumerate(cellules):
                 contexte = f"{entete[i] if i < len(entete) else ''} {' '.join(cellules)}"
-                sommes.update(v for v in montants(cellule) if not _ignoree(contexte, contexte))
+                for debut, v in montants(cellule):
+                    avants = (f"{entete[i] if i < len(entete) else ''} ", f"{cellules[i - 1] if i else ''} {cellule[:debut]}")
+                    if not _ignoree(avants, contexte):
+                        sommes.add(v)
             continue
         tableau = False
         if not ligne.strip() or _PUCE.match(ligne):
