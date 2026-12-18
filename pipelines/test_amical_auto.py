@@ -13,6 +13,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import amical_auto as aa  # noqa: E402
+ACCESSEUR_REEL = aa.actif  # test_etat_jour (importé plus bas) remplace aa.actif par un lambda : on garde le vrai accesseur
 import aujourdhui as auj  # noqa: E402
 import etat_jour as ej  # noqa: E402
 import fraicheur as fr  # noqa: E402
@@ -20,6 +21,7 @@ import passage_quotidien as pq  # noqa: E402
 import plan_court as pc  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
 import test_etat_jour as tej  # noqa: E402
+aa.actif = ACCESSEUR_REEL  # le vrai accesseur est testé par cas_accesseur ; mode() le remplace cas par cas
 
 MAINT = dt.datetime(2026, 11, 17, 18, 0)
 JOUR = MAINT.date()
