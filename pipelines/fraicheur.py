@@ -295,7 +295,7 @@ def verifier(donnees, maintenant) -> list:
 # un plan suivi à la lettre laissait la ligne Transferts « non évalué » (Marché de 30 h puis 49 h, 17 et 18/12).
 PREFIXE_PROCHAIN_PASSAGE = "À exporter avant "
 PASSAGES = RACINE / "docs" / "attentes" / "passages.yaml"  # heure du passage actif et demande_avant_min : source unique
-EXPORTS_PROCHAIN_PASSAGE_MAX = 4
+EXPORTS_PROCHAIN_PASSAGE_MAX = 4  # exports listés par le plan court (docs/regles.yaml) ; le plan détaillé les liste tous (max_exports=None)
 _ORDRE_PROCHAIN_PASSAGE = (MARCHE, FINANCES, ROSTER, "aperçu", ENTRAINEMENT)
 
 
@@ -330,7 +330,11 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
     Finances, Roster, aperçus de match, Entraînement. Une seule fonction pour le plan court et le plan détaillé.
     Le calcul est verifier(donnees, instant du passage) : aucun seuil recopié. Seules les portes qui dépendent de l'âge d'un export
     ou du dernier dimanche 04:00 comptent ; « page du dernier match de ligue absente » est écartée : l'état de ces matchs au prochain
-    passage n'est pas connu aujourd'hui. Jamais de silence : une erreur donne « non calculé (<type>) » et le plan est écrit quand même."""
+    passage n'est pas connu aujourd'hui. Jamais de silence : une erreur donne « non calculé (<type>) » et le plan est écrit quand même.
+    Au-delà de `max_exports` la ligne se termine par « (+N autre(s) : voir le plan détaillé) » ; None : tous les exports, sans « + » ;
+    0 ou moins : ValueError (jamais une ligne vide)."""
+    if max_exports is not None and max_exports < 1:
+        raise ValueError(f"max_exports doit valoir au moins 1 (ou None pour tous les exports) : {max_exports}")
     heure = "le prochain passage"
     try:
         instant, demande_avant_min = prochain_passage(maintenant, chemin)
@@ -348,7 +352,9 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
                 vus.add(m["ecran"])
                 retenus.append(m["quoi"].removeprefix("exporte "))
         tete = f"{PREFIXE_PROCHAIN_PASSAGE}{heure} le {avant:%d/%m} (prochain passage {instant:%H:%M}) : "
-        return tete + (" ; ".join(retenus[:max_exports]) if retenus else "aucun")
+        reste = 0 if max_exports is None else max(0, len(retenus) - max_exports)
+        suite = f" (+{reste} autre(s) : voir le plan détaillé)" if reste else ""
+        return tete + (" ; ".join(retenus[:max_exports]) + suite if retenus else "aucun")
     except Exception as x:  # noqa: BLE001 - jamais de silence : la ligne dit que le calcul a échoué
         return f"{PREFIXE_PROCHAIN_PASSAGE}{heure} : non calculé ({type(x).__name__})"
 
