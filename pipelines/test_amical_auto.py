@@ -20,8 +20,11 @@ import fraicheur as fr  # noqa: E402
 import passage_quotidien as pq  # noqa: E402
 import plan_court as pc  # noqa: E402
 import que_faire_blocs as qfb  # noqa: E402
+import aujourdhui_sources as src  # noqa: E402
+import experiences_deduites as xd  # noqa: E402
 import test_aujourdhui as taj  # noqa: E402
 import test_etat_jour as tej  # noqa: E402
+import test_que_faire_blocs as tqfb  # noqa: E402
 aa.actif = ACCESSEUR_REEL  # le vrai accesseur est testé par cas_accesseur ; mode() le remplace cas par cas
 
 MAINT = dt.datetime(2026, 11, 17, 18, 0)
@@ -332,12 +335,45 @@ def cas_bloc_2_et_exports():
     yield "vrai : consigne de session « générer la fiche de l'amical » (comme main)", any("générer la fiche de l'amical" in c for c in cv), cv
     yield "faux : aucune consigne de session pour l'amical, la commande est dite « sur demande »", \
         cf == [] and any("sur demande" in l and "fiche_amical_basketvibe.py" in l for l in lf), (lf, cf)
-    exports = lambda: [x for x in auj.ECRANS_AMICAL]  # noqa: E731
-    yield "les écrans d'amical restent déclarés (code exécutable à la demande)", len(exports()) == 2
+    yield "les écrans d'amical restent déclarés (code exécutable à la demande)", len(auj.ECRANS_AMICAL) == 2
+
+
+def cas_ecrans_amical_exports():
+    """Le filtre ECRANS_AMICAL d'aujourdhui.plan : liste et tactique d'amical jamais exportés, amical à l'agenda de demain."""
+    d = taj.figees()
+    d["gold.bv_exports_state"] = (["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"],
+                                  [(3, auj.ECRANS_AMICAL[0], "amicaux", None, None, "🟥 jamais"), (4, auj.ECRANS_AMICAL[1], "tactique", None, None, "🟥 jamais"),
+                                   (13, "Personnel", "staff", None, None, "🟥 jamais")])
+    with mode(True):
+        vrai = auj.plan(d, {}, taj.JOUR, taj.SOIR, "", {})["exports"]
+    with mode(False):
+        faux = auj.plan(d, {}, taj.JOUR, taj.SOIR, "", {})["exports"]
+    yield "vrai : « Amicaux (liste) » et « Amical : tactique du match » sont des exports (amical à l'agenda, comme main)", \
+        all(any(e.startswith(nom) for e in vrai) for nom in auj.ECRANS_AMICAL), vrai
+    yield "faux : aucun des deux écrans d'amical n'est un export", not any(e.startswith(nom) for e in faux for nom in auj.ECRANS_AMICAL), faux
+    yield "faux : les autres exports restent (Personnel)", any(e.startswith("Personnel") for e in faux) and [e for e in vrai if e.startswith("Personnel")] \
+        == [e for e in faux if e.startswith("Personnel")], faux
+
+
+def cas_bloc_6_information():
+    with tempfile.TemporaryDirectory() as tmp:
+        exp = src.lire_experiences(tmp, JOUR)
+        moteur = {"jour_amical": JOUR + dt.timedelta(days=1), "choix": xd.choix([], exp, JOUR + dt.timedelta(days=1))}
+        with mode(True):
+            lv, _ = qfb.bloc_6(tqfb.donnees_t5(), [], JOUR, exp, "", moteur=moteur)
+        with mode(False):
+            lf, _ = qfb.bloc_6(tqfb.donnees_t5(), [], JOUR, exp, "", moteur=moteur)
+    info = [l for l in lf if l.startswith("Tests d'amical en pause (information, aucun blocage) : ")]
+    yield "faux : le bloc 6 porte UNE ligne « Tests d'amical en pause (information, aucun blocage) : » avec les compteurs", \
+        len(info) == 1 and "amicaux (prochain amical " in info[0] and "E1 " in info[0], lf
+    yield "faux : la ligne d'information est la dernière, jamais une action ni « obligatoire »", \
+        lf[-1] == info[0] and "obligatoire" not in info[0] and "exporte" not in info[0], lf
+    yield "vrai : aucune ligne « Tests d'amical en pause »", not any("Tests d'amical en pause" in l for l in lv), lv
 
 
 CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h, cas_matchs_24h_fiche_perimee,
-       cas_restes_amical_plan_detaille, cas_page_amical_joue_etat_jour, cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports]
+       cas_restes_amical_plan_detaille, cas_page_amical_joue_etat_jour, cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports,
+       cas_ecrans_amical_exports, cas_bloc_6_information]
 
 
 def main():
