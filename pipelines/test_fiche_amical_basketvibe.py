@@ -433,9 +433,26 @@ def cas_cle():
     yield "clé de match = etat_jour._cle_fichier", fa.cle_de("Real Clube Garça e Laço", dt.date(2026, 11, 30)) == "real-clube-garca-e-laco-30-11"
 
 
+def cas_barre_adversaire():
+    """18/12 (fiche NEC | Ascendant du 19/12 refusée : Focus None, Zone None) : une barre « | » dans le nom de l'adversaire est
+    échappée (\\|) dans les tableaux ; le validateur relit le nom entier et accepte la fiche."""
+    d = charger("benyo-30-11-1155")
+    d["match"]["opponent"] = "NEC | Ascendant"
+    code, texte = fa.generer(d, CFG)
+    yield "barre : fiche générée", code == 0
+    yield "barre : ligne d'Écran 3 échappée", "| Tous les joueurs de NEC \\| Ascendant | tous |" in texte
+    _, _, e3 = ecrans(texte)
+    yield "barre : Écran 3 relu (Adversaire, Focus, Zone)", \
+        [(l["Adversaire"], l["Focus défensif (1-5)"], vf._zone(l["Zone"])) for l in e3] == [("Tous les joueurs de NEC | Ascendant", "3", "Perimeter")]
+    ecarts = vf.verifier(texte, donnees_validateur(d, texte), REGLES)
+    yield f"barre : validateur sans écart bloquant ({[(e['regle'], e['case']) for e in ecarts if e['bloquante']]})", \
+        not [e for e in ecarts if e["bloquante"]]
+    yield "barre : forme de la fiche", qfb.controle_forme_fiche(texte) == []
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle) for c in f()]
+    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle, cas_barre_adversaire) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok

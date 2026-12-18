@@ -28,6 +28,11 @@ def commun():
         [{"case": "L1 C", "cle": ("L1", "C"), "valeur": "A"}], [{"regle": "saisie", "type": "egal_reference", "champ": "valeur"}],
         {("L1", "C"): "B"})[0]["trouve"] == "B" and va.valider([{"case": "L1 C", "cle": ("L1", "C"), "valeur": "A"}], [
             {"regle": "saisie", "type": "egal_reference", "champ": "valeur"}]) == []
+    yield "cellules : « \\| » est une barre dans la cellule, pas un séparateur (18/12, NEC | Ascendant)", \
+        va.cellules("| Tous les joueurs de NEC \\| Ascendant | tous | 3 | Perimeter (1) |") == [
+            "Tous les joueurs de NEC | Ascendant", "tous", "3", "Perimeter (1)"]
+    yield "echapper : barre échappée, aller-retour avec cellules", va.echapper("NEC | Ascendant") == "NEC \\| Ascendant" \
+        and va.cellules("| " + va.echapper("A|B") + " | x |") == ["A|B", "x"] and va.echapper("Baron") == "Baron"
     yield "statuer : statut du YAML BasketVibe (valeur_ecran bloquante)", va.statuer([{"regle": "valeur_ecran"}], vf.charger_regles()[
         "regles_ecarts"])[0]["bloquante"] is True
 

@@ -18,8 +18,17 @@ RACINE = Path(__file__).resolve().parent.parent
 
 # ---- Lecture de la fiche (texte → tableaux) --------------------------------------------------------------------------------
 
+def echapper(texte) -> str:
+    """Valeur prête pour une cellule de tableau Markdown : « | » → « \\| » (18/12 : nom d'adversaire « NEC | Ascendant »)."""
+    return str(texte).replace("|", "\\|")
+
+
 def cellules(ligne: str) -> list:
-    return [c.strip() for c in ligne.strip().strip("|").split("|")]
+    """Cellules d'une ligne de tableau ; « \\| » est une barre dans la cellule, pas un séparateur (inverse de echapper)."""
+    s = ligne.strip()
+    s = s[1:] if s.startswith("|") else s
+    s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
 
 
 def tableau(lignes: list, titre: str) -> list:

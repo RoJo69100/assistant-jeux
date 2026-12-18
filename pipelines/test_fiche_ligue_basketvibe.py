@@ -252,9 +252,26 @@ def cas_verif_et_jeunes():
     yield "sans zone hors Middle : Middle pour tous", "- [ ] Zones : Middle (3) pour tous" in v2, v2
 
 
+def cas_barre_adversaire():
+    """18/12 (fiche NEC | Ascendant du 19/12 refusée) : barre « | » dans le nom de l'adversaire et d'un joueur adverse, en ligue
+    et en coupe : échappée (\\|) dans les tableaux ; le validateur relit les noms entiers et accepte la fiche."""
+    for kind in ("ligue", "coupe"):
+        d = charger("eindhoven-wizards-30-11-2026-11-30-1521")
+        d["match"]["kind"], d["match"]["opponent"] = kind, "NEC | Ascendant"
+        d["apercu"][0]["nom"] = "Bez | Jak"
+        code, texte = fl.generer(d, CFG)
+        yield f"barre {kind} : fiche générée", code == 0, texte[:200]
+        yield f"barre {kind} : nom échappé dans l'Écran 3", "| Bez \\| Jak | PG |" in texte
+        e3 = vf.va.lire_fiche(texte, vf.ECRANS)["ecran3"]
+        yield f"barre {kind} : Écran 3 relu", (e3[0]["Adversaire"], e3[0]["Poste"], vf._zone(e3[0]["Zone"])) == ("Bez | Jak", "PG", "Middle"), e3[:1]
+        ecarts = vf.verifier(texte, donnees_validateur(d), REGLES)
+        yield f"barre {kind} : validateur sans écart", not ecarts, ecarts[:3]
+        yield f"barre {kind} : forme", qfb.controle_forme_fiche(texte) == []
+
+
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun, cas_verif_et_jeunes):
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun, cas_verif_et_jeunes, cas_barre_adversaire):
         for nom, res, *detail in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
