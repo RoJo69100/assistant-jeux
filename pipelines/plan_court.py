@@ -198,6 +198,11 @@ def matchs_24h(donnees, jour, maintenant) -> list:
         h = f"{ce:%d/%m %H:%M}" if ce else f"{d:%d/%m}"
         import liens
         per = _perimee(fiche, m, donnees, maintenant) if fiche else None  # 17/12 : jamais le lien d'une fiche périmée
+        if per and g == "amical" and not amical_auto.actif():  # 18/12 (étape 2, G4) : une ancienne fiche d'amical périmée n'est pas à régénérer
+            import etat_jour as ej
+            L.append(f"- {g} {h} {m['adv']} : pas de fiche automatique (l'ancienne est périmée) — sur demande : "
+                     f"{ej.commande_fiche_match(g, m['adv'], m['jour'])}")
+            continue
         if per:
             L.append(f"- {g} {h} {m['adv']} : fiche périmée ({per}) — à régénérer, ne pas la saisir")
             continue

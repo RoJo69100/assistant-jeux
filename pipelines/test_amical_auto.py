@@ -166,6 +166,39 @@ def cas_matchs_24h():
         and any(" ligue " in l for l in faux)
 
 
+@contextlib.contextmanager
+def ancienne_fiche(perimee):
+    """Une fiche existe déjà pour chaque match ; plan_court._perimee dit `perimee` (None : à jour)."""
+    f_ancien, p_ancien = pc.fiche_du_match, pc._perimee
+    pc.fiche_du_match = lambda m, jour: ("outputs/basketvibe/briefs/ancienne.md", None)
+    pc._perimee = lambda fiche, m, donnees, maintenant: perimee
+    try:
+        yield
+    finally:
+        pc.fiche_du_match, pc._perimee = f_ancien, p_ancien
+
+
+def cas_matchs_24h_fiche_perimee():
+    d = donnees_amical_demain()
+    cmd = "python -I pipelines/fiche_amical_basketvibe.py 2026-11-18 adv-b-18-11"
+    with ancienne_fiche("Roster plus récent"):
+        with mode(False):
+            faux = pc.matchs_24h(d, JOUR, MAINT)
+        with mode(True):
+            vrai = pc.matchs_24h(d, JOUR, MAINT)
+    with ancienne_fiche(None):
+        with mode(False):
+            a_jour = pc.matchs_24h(d, JOUR, MAINT)
+    am = lambda l: next(x for x in l if " amical " in x)  # noqa: E731
+    yield "faux, ancienne fiche périmée : « pas de fiche automatique (l'ancienne est périmée) — sur demande : <commande> »", \
+        am(faux) == f"- amical 18/11 08:00 Adv B : pas de fiche automatique (l'ancienne est périmée) — sur demande : {cmd}", am(faux)
+    yield "faux : jamais « à régénérer » pour un amical", not any("régénérer" in x for x in faux if " amical " in x), faux
+    yield "faux, ancienne fiche à jour : le lien reste", am(a_jour).startswith("- amical 18/11 08:00 Adv B : fiche ") and "ancienne.md" in am(a_jour), a_jour
+    yield "vrai : « fiche périmée — à régénérer » comme main", "fiche périmée (Roster plus récent) — à régénérer, ne pas la saisir" in am(vrai), am(vrai)
+    yield "ligue périmée : « à régénérer » dans les deux modes", [x for x in faux if " ligue " in x] == [x for x in vrai if " ligue " in x] \
+        and any("à régénérer" in x for x in faux if " ligue " in x), faux
+
+
 def cas_ligne_match_engine():
     with mode(False):
         faux = pc.ligne_match_engine({"moteur": None}, [], JOUR)
@@ -210,7 +243,7 @@ def cas_bloc_2_et_exports():
     yield "les écrans d'amical restent déclarés (code exécutable à la demande)", len(exports()) == 2
 
 
-CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h,
+CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h, cas_matchs_24h_fiche_perimee,
        cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports]
 
 
