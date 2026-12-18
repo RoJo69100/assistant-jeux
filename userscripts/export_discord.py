@@ -1,10 +1,33 @@
+"""Export Discord incrémental de tous les jeux de GAMES_CONFIG (sauf Perso) vers data/discord/<slug>/.
+
+Usage : python userscripts/export_discord.py [--jeux BasketVibe,HockeyNation]   (Perso : seulement avec --jeux Perso)
+18/12 : chaque lancement ne prend que les messages postés depuis le dernier (tracker), dans un fichier daté qui n'en
+écrase jamais un autre ; rien n'est importé en base (python pipelines/import_discord.py <slug> s'en charge, jeu par jeu).
+"""
+import argparse
 import requests
 import json
 import os
 import time
 from datetime import datetime
 
-GAMES_TO_RUN = ["BasketVibe","Hardwood","DerbyManager","SixZeroLeague","HockeyNation"]
+# Dossier de sortie = slug de docs/jeux-lite/registre.yaml (celui qu'attend pipelines/import_discord.py)
+SLUGS = {
+    "BasketVibe": "basketvibe",
+    "WorldAces": "worldaces",
+    "DerbyManager": "derbymanager",
+    "SixZeroLeague": "sixzeroleague",
+    "KickOffBoss": "kickoffboss",
+    "VM": "vmmanager",
+    "FinalWhistle": "finalwhistle",
+    "BuzzerBeater": "buzzerbeater",
+    "RedZoneAction": "redzoneaction",
+    "Hardwood": "hardwood",
+    "FromThePavillon": "fromthepavilion",
+    "FMP": "fmp",
+    "HockeyNation": "hockeynation",
+    "Perso": "perso",
+}
 
 # --- CONFIGURATION ---
 def _load_token():
@@ -35,7 +58,7 @@ MAX_FILE_SIZE_BYTES = 2.5 * 1024 * 1024
 GAMES_CONFIG = {
     "BasketVibe": {
         "base_filename": "discord_BasketVibe",
-        "force_reset": True,
+        "force_reset": False,
         "channels": [
             "1510571166857953352",
             "1539663351292887090",
@@ -234,7 +257,7 @@ GAMES_CONFIG = {
     },
     "Perso": {
         "base_filename": "discord_Perso",
-        "force_reset": False,  # 👈Passe cette valeur à True
+        "force_reset": False,
         "channels": [
             "1461389039419658435",
             "1422297287769587766",
@@ -242,6 +265,9 @@ GAMES_CONFIG = {
         ]
     },
 }
+
+# Par défaut tous les jeux ; Perso (salons personnels, pas un jeu) seulement avec --jeux Perso
+GAMES_TO_RUN = [g for g in GAMES_CONFIG if g != "Perso"]
 
 headers = {
     "Authorization": TOKEN,
@@ -299,25 +325,43 @@ def get_channel_name(channel_id):
         return res.json().get("name", channel_id)
     return channel_id
 
-def save_chunks_to_files(game_name, base_name, messages_list):
-    """Découpe les messages en fichiers de 2.5 Mo max dans le dossier du jeu."""
-    # Création automatique du dossier du jeu : C:\dev\assistant-jeux\data\discord\<game_name>
-    game_dir = os.path.join(DISCORD_DATA_DIR, game_name)
-    os.makedirs(game_dir, exist_ok=True)
+def dossier_jeu(game_name, data_dir=None):
+    """data/discord/<slug> du jeu, créé au besoin. L'ancien dossier au nom du jeu (VM, FromThePavillon...) est renommé
+    s'il existe et que le nouveau n'existe pas ; si les deux existent, rien n'est déplacé (message d'avertissement)."""
+    base = data_dir or DISCORD_DATA_DIR
+    nouveau = os.path.join(base, SLUGS.get(game_name, game_name.lower()))
+    ancien = os.path.join(base, game_name)
+    if ancien != nouveau and os.path.isdir(ancien):
+        if not os.path.exists(nouveau):
+            os.rename(ancien, nouveau)
+        elif not os.path.samefile(ancien, nouveau):
+            print(f"  ⚠️ Les dossiers {ancien} et {nouveau} existent : déplace à la main les fichiers de l'ancien dans le nouveau.")
+    os.makedirs(nouveau, exist_ok=True)
+    return nouveau
+
+
+def save_chunks_to_files(game_name, base_name, messages_list, now=None, data_dir=None):
+    """Découpe les messages en fichiers de 2.5 Mo max dans data/discord/<slug>/.
+    Le nom commence par l'instant du lancement (AAAA-MM-JJ_HHMM_<base>_partNN.txt) : un export n'en écrase jamais un autre
+    (mode "x"), et le tri alphabétique de l'import lit les exports dans l'ordre des lancements."""
+    game_dir = dossier_jeu(game_name, data_dir)
+    horodatage = (now or datetime.now()).strftime("%Y-%m-%d_%H%M")
 
     part_number = 1
     current_chunk = []
     current_size = 0
     generated_files = []
 
+    def ecrire():
+        file_path = os.path.join(game_dir, f"{horodatage}_{base_name}_part{part_number:02d}.txt")
+        with open(file_path, "x", encoding="utf-8") as f:
+            f.write("\n".join(current_chunk))
+        generated_files.append(file_path)
+
     for msg in messages_list:
         msg_bytes = len(msg.encode('utf-8')) + 1  # +1 pour le saut de ligne
         if current_size + msg_bytes > MAX_FILE_SIZE_BYTES and current_chunk:
-            file_path = os.path.join(game_dir, f"{base_name}_part{part_number}.txt")
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write("\n".join(current_chunk))
-            generated_files.append(file_path)
-            
+            ecrire()
             part_number += 1
             current_chunk = []
             current_size = 0
@@ -326,12 +370,21 @@ def save_chunks_to_files(game_name, base_name, messages_list):
         current_size += msg_bytes
 
     if current_chunk:
-        file_path = os.path.join(game_dir, f"{base_name}_part{part_number}.txt")
-        with open(file_path, "w", encoding="utf-8") as f:
-            f.write("\n".join(current_chunk))
-        generated_files.append(file_path)
+        ecrire()
 
     return generated_files
+
+
+def cle_tracker(config_games, game_name, channel_id):
+    """Clé du tracker : l'identifiant du salon ; si le salon figure dans plusieurs jeux, `<salon>@<jeu>` (sinon le 1er jeu
+    lancé prendrait les nouveaux messages et les suivants n'auraient plus rien)."""
+    partage = sum(channel_id in c["channels"] for c in config_games.values()) > 1
+    return f"{channel_id}@{game_name}" if partage else channel_id
+
+
+def dernier_vu(tracker, cle, channel_id):
+    """Dernier message exporté pour cette clé ; à défaut, l'ancienne valeur du tracker (clé = identifiant du salon seul)."""
+    return tracker.get(cle) or tracker.get(channel_id)
 
 def export_game_data(game_name, config, tracker):
     print(f"\n==========================================")
@@ -340,9 +393,12 @@ def export_game_data(game_name, config, tracker):
     
     full_export = []
     
-    for channel_id in config["channels"]:
+    dates, nb_messages, nb_salons = [], 0, 0
+
+    for channel_id in dict.fromkeys(config["channels"]):  # un salon listé deux fois n'est lu qu'une fois
         channel_name = get_channel_name(channel_id)
-        last_seen_id = None if config.get("force_reset", False) else tracker.get(channel_id, None)
+        cle = cle_tracker(GAMES_CONFIG, game_name, channel_id)
+        last_seen_id = None if config.get("force_reset", False) else dernier_vu(tracker, cle, channel_id)
         
         print(f"\n📥 Canal #{channel_name} ({channel_id})...")
         limit = 100
@@ -385,6 +441,7 @@ def export_game_data(game_name, config, tracker):
                 
                 if content.strip():
                     channel_messages.append(f"[{formatted_time}] {author} : {content}")
+                    dates.append(formatted_time)
 
             before = messages[-1]["id"]
             print(f"  -> {len(channel_messages)} messages récupérés...")
@@ -395,10 +452,13 @@ def export_game_data(game_name, config, tracker):
             full_export.append(f"=== CANAL : #{channel_name} ===")
             full_export.append(f"==========================================")
             full_export.extend(channel_messages)
-            
-            if newest_msg_id:
-                tracker[channel_id] = newest_msg_id
+            nb_salons += 1
+            nb_messages += len(channel_messages)
 
+            if newest_msg_id:
+                tracker[cle] = newest_msg_id
+
+    files = []
     if full_export:
         files = save_chunks_to_files(game_name, config["base_filename"], full_export)
         print(f"\n✅ Export terminé ! Fichier(s) découpé(s) généré(s) :")
@@ -406,11 +466,41 @@ def export_game_data(game_name, config, tracker):
             print(f"  👉 {f}")
     else:
         print(f"\nℹ️ Aucun nouveau message à ajouter pour {game_name}.")
+    return {"jeu": game_name, "salons": nb_salons, "messages": nb_messages,
+            "du": min(dates) if dates else None, "au": max(dates) if dates else None, "fichiers": files}
+
+
+def choisir_jeux(demande=None):
+    """Jeux à lancer : GAMES_TO_RUN, ou la liste --jeux A,B (sans tenir compte des majuscules). Un nom inconnu arrête tout."""
+    if not demande:
+        return list(GAMES_TO_RUN)
+    par_nom = {g.lower(): g for g in GAMES_CONFIG}
+    noms = [n.strip() for n in demande.split(",") if n.strip()]
+    inconnus = [n for n in noms if n.lower() not in par_nom]
+    if inconnus:
+        raise SystemExit(f"Jeu(x) inconnu(s) : {', '.join(inconnus)}. Jeux possibles : {', '.join(GAMES_CONFIG)}")
+    return [par_nom[n.lower()] for n in noms]
+
+
+def afficher_bilan(bilans):
+    """Une ligne par jeu : salons, messages, du -> au, fichiers écrits."""
+    print("\n==========================================")
+    print("📊 BILAN PAR JEU")
+    print("==========================================")
+    for b in bilans:
+        periode = f"{b['du']} -> {b['au']}" if b["du"] else "aucun nouveau message"
+        print(f"{b['jeu']:16} {b['salons']:3} salons  {b['messages']:7} messages  {periode}  {len(b['fichiers'])} fichier(s)")
+    print(f"{'TOTAL':16} {sum(b['salons'] for b in bilans):3} salons  {sum(b['messages'] for b in bilans):7} messages")
+
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jeux", help="liste séparée par des virgules (défaut : tous sauf Perso)")
+    args = ap.parse_args()
     tracker = load_tracker()
-    for game_name in GAMES_TO_RUN:
-        if game_name in GAMES_CONFIG:
-            export_game_data(game_name, GAMES_CONFIG[game_name], tracker)
-    save_tracker(tracker)
+    bilans = []
+    for game_name in choisir_jeux(args.jeux):
+        bilans.append(export_game_data(game_name, GAMES_CONFIG[game_name], tracker))
+        save_tracker(tracker)  # fichiers du jeu écrits : on retient où on s'est arrêté, même si le jeu suivant échoue
+    afficher_bilan(bilans)
     print("\n🎉 Terminé !")
