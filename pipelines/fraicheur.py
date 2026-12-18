@@ -290,6 +290,69 @@ def verifier(donnees, maintenant) -> list:
     return res
 
 
+# ---- Exports à refaire avant le prochain passage (18/12, étape 1 du plan : fermer la boucle des exports) ---------------------------
+# Le passage demande « exporte le Marché » après son heure, mais veut un Marché de moins de 6 h au passage SUIVANT : sans cette ligne,
+# un plan suivi à la lettre laissait la ligne Transferts « non évalué » (Marché de 30 h puis 49 h, 17 et 18/12).
+PREFIXE_PROCHAIN_PASSAGE = "À exporter avant "
+PASSAGES = RACINE / "docs" / "attentes" / "passages.yaml"  # heure du passage actif et demande_avant_min : source unique
+EXPORTS_PROCHAIN_PASSAGE_MAX = 4
+_ORDRE_PROCHAIN_PASSAGE = (MARCHE, FINANCES, ROSTER, "aperçu", ENTRAINEMENT)
+
+
+class ExportsIllisibles(RuntimeError):
+    """La lecture des exports a échoué : la liste des exports à refaire ne peut pas être calculée."""
+
+
+def prochain_passage(maintenant, chemin=None) -> tuple:
+    """(instant du prochain passage actif, demande_avant_min) lus dans docs/attentes/passages.yaml (heure de Paris, sans fuseau).
+    Plan écrit avant l'heure du passage du jour : aujourd'hui ; à l'heure exacte ou après : le jour suivant où le passage a lieu."""
+    import yaml
+    conf = yaml.safe_load(Path(chemin or PASSAGES).read_text(encoding="utf-8")) or {}
+    candidats = []
+    for p in conf["passages"]:
+        if not p.get("actif"):
+            continue
+        heure = dt.time.fromisoformat(str(p["heure"]))
+        for k in range(8):
+            jour = maintenant.date() + dt.timedelta(days=k)
+            instant = dt.datetime.combine(jour, heure)
+            if instant > maintenant and (p["jours"] == "tous" or JOURS[jour.weekday()] in p["jours"]):
+                candidats.append(instant)
+                break
+    if not candidats:
+        raise LookupError("aucun passage actif dans passages.yaml")
+    return min(candidats), int(conf["demande_avant_min"])
+
+
+def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports=EXPORTS_PROCHAIN_PASSAGE_MAX) -> str:
+    """« À exporter avant 10:10 le 19/12 (prochain passage 10:40) : le Marché … ; la page Finances … » : les exports dont la porte de
+    fraîcheur serait fermée à l'instant du prochain passage s'ils ne sont pas refaits, au plus `max_exports`, dans l'ordre Marché,
+    Finances, Roster, aperçus de match, Entraînement. Une seule fonction pour le plan court et le plan détaillé.
+    Le calcul est verifier(donnees, instant du passage) : aucun seuil recopié. Seules les portes qui dépendent de l'âge d'un export
+    ou du dernier dimanche 04:00 comptent ; « page du dernier match de ligue absente » est écartée : l'état de ces matchs au prochain
+    passage n'est pas connu aujourd'hui. Jamais de silence : une erreur donne « non calculé (<type>) » et le plan est écrit quand même."""
+    heure = "le prochain passage"
+    try:
+        instant, demande_avant_min = prochain_passage(maintenant, chemin)
+        avant = instant - dt.timedelta(minutes=demande_avant_min)
+        heure = f"{avant:%H:%M}"
+        if not donnees:
+            raise ExportsIllisibles("aucune donnée lue")
+        manquants = verifier(donnees, instant)
+        if any(str(m["age"]).startswith("lecture impossible") for m in manquants):
+            raise ExportsIllisibles("vue des exports illisible")
+        rang = lambda m: next((i for i, e in enumerate(_ORDRE_PROCHAIN_PASSAGE) if str(m["ecran"]).startswith(e)), None)  # noqa: E731
+        vus, retenus = set(), []
+        for m in sorted((m for m in manquants if rang(m) is not None), key=rang):
+            if m["ecran"] not in vus:
+                vus.add(m["ecran"])
+                retenus.append(m["quoi"].removeprefix("exporte "))
+        tete = f"{PREFIXE_PROCHAIN_PASSAGE}{heure} le {avant:%d/%m} (prochain passage {instant:%H:%M}) : "
+        return tete + (" ; ".join(retenus[:max_exports]) if retenus else "aucun")
+    except Exception as x:  # noqa: BLE001 - jamais de silence : la ligne dit que le calcul a échoué
+        return f"{PREFIXE_PROCHAIN_PASSAGE}{heure} : non calculé ({type(x).__name__})"
+
+
 def portes_fermees(manquants) -> set:
     return {m["porte"] for m in manquants}
 

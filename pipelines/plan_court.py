@@ -650,7 +650,9 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     if detail:
         L.append("")
         L.append(f"Détail : {liens.md(detail)} (option --detail)")
-    return "\n".join(L[:LIGNES_MAX]) + "\n"
+    # 18/12 (étape 1) : dernière ligne, hors plafond de LIGNES_MAX (aucune ligne existante coupée) : les exports à refaire avant le
+    # prochain passage ; même fonction que le plan détaillé (aujourdhui.rendre_jour)
+    return "\n".join(L[:LIGNES_MAX] + ["", fraicheur.ligne_exports_prochain_passage(donnees, maintenant)]) + "\n"
 
 
 def ecrire(jour, rendu, session):
