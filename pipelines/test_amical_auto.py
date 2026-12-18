@@ -1,0 +1,227 @@
+"""18/12/2026 (plan d'action, étape 2) : l'amical sort du chemin critique. Clé amical_auto de docs/attentes/jeux/basketvibe.yaml
+(défaut faux), lue par UN accesseur (amical_auto.actif) ; faux : aucune fiche d'amical automatique, aucun export, aucune porte, aucune
+ligne rouge ni « obligatoire » à cause d'un amical ; vrai : comportement de main ; ligue et coupe identiques dans les deux modes.
+  python -I pipelines/test_amical_auto.py   (code 1 si un cas se trompe ; sans base)
+"""
+import contextlib
+import datetime as dt
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import amical_auto as aa  # noqa: E402
+import aujourdhui as auj  # noqa: E402
+import etat_jour as ej  # noqa: E402
+import fraicheur as fr  # noqa: E402
+import passage_quotidien as pq  # noqa: E402
+import plan_court as pc  # noqa: E402
+import test_etat_jour as tej  # noqa: E402
+
+MAINT = dt.datetime(2026, 11, 17, 18, 0)
+JOUR = MAINT.date()
+S = {"analyste": dt.date(2026, 11, 10), "cles": [], "cibles": [], "police": ""}
+
+
+@contextlib.contextmanager
+def mode(valeur):
+    """Force amical_auto pour un cas : tous les consommateurs appellent amical_auto.actif()."""
+    ancien = aa.actif
+    aa.actif = lambda: valeur
+    try:
+        yield
+    finally:
+        aa.actif = ancien
+
+
+def ligne_em(fid, genre, jour, adv, coup_envoi, verrou):
+    return (fid, genre, jour, adv, True, False, None, coup_envoi, verrou, None, None, None, None, None)
+
+
+def donnees_amical_demain():
+    """Amical demain 08:00 (verrou 07:45), ligue demain 17:30 (dans les 24 h), coupe après-demain : Roster jamais exporté."""
+    d = tej.donnees()
+    d["etat_match"] = (tej.COLS_EM, [
+        ligne_em("f2", "amical", "2026-11-18", "Adv B", "2026-11-18T08:00:00", "2026-11-18T07:45:00"),
+        ligne_em("f1", "ligue", "2026-11-18", "Adv A", "2026-11-18T17:30:00", "2026-11-18T17:15:00"),
+        ligne_em("f5", "coupe", "2026-11-19", "Adv E", "2026-11-19T20:00:00", "2026-11-19T19:45:00")])
+    return d
+
+
+def portes(manquants):
+    return sorted({m["porte"] for m in manquants})
+
+
+def cas_accesseur():
+    yield "la clé amical_auto est dans basketvibe.yaml et vaut faux (défaut)", \
+        re.search(r"^amical_auto: false\b", (ICI.parent / "docs/attentes/jeux/basketvibe.yaml").read_text(encoding="utf-8"), re.M) is not None
+    yield "l'accesseur lit le yaml : faux", aa.actif() is False
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "b.yaml"
+        f.write_text("amical_auto: true\n", encoding="utf-8")
+        ancien, aa.CONFIG = aa.CONFIG, f
+        aa.actif.cache_clear()
+        vrai = aa.actif()
+        f.write_text("autre: 1\n", encoding="utf-8")
+        aa.actif.cache_clear()
+        absent = aa.actif()
+        aa.CONFIG = ancien
+        aa.actif.cache_clear()
+    yield "clé à vrai : vrai ; clé absente : faux", vrai is True and absent is False
+    sources = [p.name for p in ICI.glob("*.py") if not p.name.startswith("test_") and "amical_auto" in p.read_text(encoding="utf-8")
+               and "amical_auto: " in p.read_text(encoding="utf-8")]
+    yield "une seule lecture de la clé : aucun autre module ne lit « amical_auto: »", sources == [], sources
+
+
+def cas_portes_fraicheur():
+    d = donnees_amical_demain()
+    with mode(True):
+        vrai = fr.verifier(d, MAINT)
+    with mode(False):
+        faux = fr.verifier(d, MAINT)
+    yield "vrai : le Roster est exigé pour l'amical (porte tactique_amical, comme main)", "tactique_amical" in portes(vrai), portes(vrai)
+    yield "faux : aucune porte tactique_amical, aucun export demandé à cause de l'amical", "tactique_amical" not in portes(faux), portes(faux)
+    yield "ligue et coupe : mêmes manquants dans les deux modes", [m for m in vrai if m["porte"] != "tactique_amical"] == faux
+    yield "faux : « Exports à faire » ne cite plus la fiche d'amical", not any("amical" in x for x in fr.lignes_exports(faux)), fr.lignes_exports(faux)
+
+
+def cas_agents():
+    d = donnees_amical_demain()
+    with tempfile.TemporaryDirectory() as tmp:
+        etats = ej.lignes(ej.construire(d, S, tmp, JOUR, MAINT, tej.CFG), tej.CFG, MAINT)
+        with mode(True):
+            vrai = ej.agents_a_lancer(etats, tej.CFG, tmp, JOUR)
+        with mode(False):
+            faux = ej.agents_a_lancer(etats, tej.CFG, tmp, JOUR)
+    genre = lambda l, g: [e for e in l if e.get("genre") == g]  # noqa: E731
+    yield "vrai : l'agent tactique de l'amical est prévu (comme main)", len(genre(vrai, "amical")) == 1, vrai
+    yield "faux : aucun agent tactique d'amical prévu (ni lancé, ni non lancé)", genre(faux, "amical") == [], faux
+    yield "ligue et coupe : mêmes agents prévus dans les deux modes", genre(vrai, "ligue") == genre(faux, "ligue") and len(genre(faux, "ligue")) == 1
+    yield "faux : tous les autres agents sont inchangés", [e for e in vrai if e.get("genre") != "amical"] == faux
+
+
+def cas_calendrier():
+    d = tej.donnees()
+    d["calendrier"] = (["day", "competition_kind", "opponent"], [])
+    with mode(True):
+        vrai = ej.calendrier_a_refaire(d, MAINT)
+    with mode(False):
+        faux = ej.calendrier_a_refaire(d, MAINT)
+    yield "vrai : aucun amical connu pour demain → ligne « exporte le calendrier »", len(vrai) == 1
+    yield "faux : pas d'export du calendrier à cause d'un amical", faux == []
+
+
+def cas_passage():
+    appels = []
+    with mode(False):
+        t = pq.etiqueter_experiences(executer=lambda *a, **k: appels.append("xd"))
+        e = pq.etude_match_engine({}, JOUR, "", passer=lambda *a: appels.append("me") or ["x"])
+    yield "faux : ni étiquetage des expériences ni étude Match Engine dans le passage", appels == [], appels
+    yield "faux : chacune dit qu'elle est en pause", "en pause" in t and e and "en pause" in e[0], (t, e)
+    with mode(True):
+        pq.etiqueter_experiences(executer=lambda *a, **k: appels.append("xd") or type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})())
+        pq.etude_match_engine({}, JOUR, "", passer=lambda *a: appels.append("me") or ["x"])
+    yield "vrai : étiquetage et étude tournent comme sur main", appels == ["xd", "me"], appels
+    yield "le générateur d'amical reste exécutable à la demande (fonction et script présents)", \
+        callable(pq.generer_amical) and (ICI / "fiche_amical_basketvibe.py").is_file()
+
+
+def cas_pages_manquantes():
+    d = {"etat_match": (tej.COLS_EM, [])}
+    r = {"manque": "quarts", "day": dt.date(2026, 11, 16), "libelle": "Adv B"}
+    with mode(True):
+        vrai = auj.lecteurs_page_amical(d, r, [])
+        phrase_vrai = pc.phrase_page(d, "amical", dt.date(2026, 11, 16), "Adv B", "quarts", [])
+    with mode(False):
+        faux = auj.lecteurs_page_amical(d, r, [])
+        phrase_faux = pc.phrase_page(d, "amical", dt.date(2026, 11, 16), "Adv B", "quarts", [])
+        ligue = pc.phrase_page(d, "ligue", dt.date(2026, 11, 16), "Adv A", "quarts", [])
+    yield "vrai : la page du dernier amical joué est « besoin » (obligatoire, comme main)", vrai[0] == "besoin" and "obligatoire" in phrase_vrai
+    yield "faux : la page d'amical reste proposée, facultative, sans le mot « obligatoire »", \
+        faux == (None, None) and "facultative" in phrase_faux and "obligatoire" not in phrase_faux, phrase_faux
+    yield "la page d'un match de ligue reste obligatoire dans les deux modes", "obligatoire" in ligue, ligue
+
+
+def cas_matchs_24h():
+    d = donnees_amical_demain()
+    with mode(True):
+        vrai = pc.matchs_24h(d, JOUR, MAINT)
+    with mode(False):
+        faux = pc.matchs_24h(d, JOUR, MAINT)
+    am_v = next(l for l in vrai if " amical " in l)
+    am_f = next(l for l in faux if " amical " in l)
+    cmd = "python -I pipelines/fiche_amical_basketvibe.py 2026-11-18 adv-b-18-11"
+    yield "vrai : « fiche à générer — <commande> » comme main", am_v == f"- amical 18/11 08:00 Adv B : fiche à générer — {cmd}", am_v
+    yield "faux : ligne neutre, l'amical reste listé avec la commande à la demande", \
+        am_f == f"- amical 18/11 08:00 Adv B : pas de fiche automatique — sur demande : {cmd}", am_f
+    yield "ligue : lignes identiques dans les deux modes", [l for l in vrai if " ligue " in l] == [l for l in faux if " ligue " in l] \
+        and any(" ligue " in l for l in faux)
+
+
+def cas_ligne_match_engine():
+    with mode(False):
+        l = pc.ligne_match_engine({"moteur": None}, [], JOUR)
+    yield "faux : UNE ligne courte « tests d'amical en pause — fiche sur demande »", \
+        l == "Match Engine : tests d'amical en pause — fiche sur demande", l
+    with mode(True):
+        l = pc.ligne_match_engine({"moteur": None}, [], JOUR)
+    yield "vrai : la ligne détaillée de main", l.startswith("Match Engine : fiches du jour — "), l
+
+
+def cas_plan_court_complet():
+    d = donnees_amical_demain()
+    with mode(True):
+        vrai = pc.construire({"actions": []}, d, JOUR, MAINT, S=S, police="", base="/nonexistent")
+    with mode(False):
+        faux = pc.construire({"actions": []}, d, JOUR, MAINT, S=S, police="", base="/nonexistent")
+    yield "faux : le plan court ne contient ni « obligatoire » ni export causés par l'amical", \
+        "tactique_amical" not in faux and not any("amical" in l and "obligatoire" in l for l in faux.splitlines())
+    yield "faux : la ligne Match Engine est la ligne courte", "Match Engine : tests d'amical en pause — fiche sur demande" in faux
+    yield "vrai et faux ne diffèrent que par l'amical (exports, Match Engine, matchs des 24 h)", \
+        [l for l in vrai.splitlines() if "amical" not in l.lower() and "Match Engine" not in l and "Roster" not in l and "Équipe" not in l] \
+        == [l for l in faux.splitlines() if "amical" not in l.lower() and "Match Engine" not in l and "Roster" not in l and "Équipe" not in l]
+
+
+def cas_bloc_2_et_exports():
+    import que_faire_blocs as qfb
+    d = donnees_amical_demain()
+    d["calendrier"] = (["day", "competition_kind", "opponent", "coup_envoi_paris", "verrou_paris"],
+                       [("2026-11-18", "amical", "Adv B", "2026-11-18T08:00:00", "2026-11-18T07:45:00")])
+    with tempfile.TemporaryDirectory() as tmp:
+        with mode(True):
+            lv, cv = qfb.bloc_2(d, S, JOUR, MAINT, tmp)
+        with mode(False):
+            lf, cf = qfb.bloc_2(d, S, JOUR, MAINT, tmp)
+    yield "vrai : consigne de session « générer la fiche de l'amical » (comme main)", any("générer la fiche de l'amical" in c for c in cv), cv
+    yield "faux : aucune consigne de session pour l'amical, la commande est dite « sur demande »", \
+        cf == [] and any("sur demande" in l and "fiche_amical_basketvibe.py" in l for l in lf), (lf, cf)
+    exports = lambda: [x for x in auj.ECRANS_AMICAL]  # noqa: E731
+    yield "les écrans d'amical restent déclarés (code exécutable à la demande)", len(exports()) == 2
+
+
+CAS = [cas_accesseur, cas_portes_fraicheur, cas_agents, cas_calendrier, cas_passage, cas_pages_manquantes, cas_matchs_24h,
+       cas_ligne_match_engine, cas_plan_court_complet, cas_bloc_2_et_exports]
+
+
+def main():
+    ok = ko = 0
+    for cas in CAS:
+        try:
+            for r in cas():
+                nom, vrai = r[0], r[1]
+                if vrai:
+                    ok += 1
+                else:
+                    ko += 1
+                    print(f"ÉCHEC {nom} {r[2] if len(r) > 2 else ''}"[:600])
+        except Exception as x:  # noqa: BLE001
+            ko += 1
+            print(f"ÉCHEC {cas.__name__} : {type(x).__name__} {x}"[:600])
+    print(f"{ok}/{ok + ko}")
+    return 1 if ko else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
