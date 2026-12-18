@@ -300,6 +300,7 @@ def verifier(donnees, maintenant) -> list:
 # un plan suivi à la lettre laissait la ligne Transferts « non évalué » (Marché de 30 h puis 49 h, 17 et 18/12).
 PASSAGES = RACINE / "docs" / "attentes" / "passages.yaml"  # heure du passage actif et demande_avant_min : source unique
 EXPORTS_PROCHAIN_PASSAGE_MAX = 4  # exports listés par le plan court (docs/regles.yaml) ; le plan détaillé les liste tous (max_exports=None)
+JOURS_RECHERCHE_PASSAGE = 8  # aujourd'hui + 7 jours : un passage hebdomadaire est toujours trouvé
 _ORDRE_PROCHAIN_PASSAGE = (MARCHE, FINANCES, ROSTER, "aperçu", ENTRAINEMENT)
 
 
@@ -319,7 +320,7 @@ def prochain_passage(maintenant, chemin=None) -> tuple:
         if not p.get("actif"):
             continue
         heure = dt.time.fromisoformat(str(p["heure"]))
-        for k in range(8):
+        for k in range(JOURS_RECHERCHE_PASSAGE):
             jour = maintenant.date() + dt.timedelta(days=k)
             instant = dt.datetime.combine(jour, heure)
             if instant - demande > maintenant and (p["jours"] == "tous" or JOURS[jour.weekday()] in p["jours"]):
@@ -372,6 +373,8 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
         aujourdhui = maintenant.date()
         if not donnees:
             raise ExportsIllisibles("aucune donnée lue")
+        if "gold.bv_exports_state" not in donnees:  # clé absente (≠ None) : sans elle tout export serait « jamais fait »
+            raise ExportsIllisibles("vue des exports absente des données")
         manquants = verifier(donnees, instant)
         if any(str(m["age"]).startswith("lecture impossible") for m in manquants):
             raise ExportsIllisibles("vue des exports illisible")
