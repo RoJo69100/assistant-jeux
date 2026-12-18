@@ -19,7 +19,7 @@ def cas():
     domaines = [d for j in jeux for d in j["domaines"]]
     yield "registre : aucun domaine en double", len(domaines) == len(set(domaines))
     yield "registre : valider() ne rend aucun écart", jl.valider(reg) == []
-    yield "registre : 16 jeux lite", sum(j["niveau"] == "lite" for j in jeux) == 16
+    yield "registre : 17 jeux lite (18/12 : tenniswebmanager)", sum(j["niveau"] == "lite" for j in jeux) == 17
     yield "registre : existants = hardwood, derbymanager, teamsoccer, sixzeroleague", \
         sorted(j["slug"] for j in jeux if j["niveau"] == "existant") == ["derbymanager", "hardwood", "sixzeroleague", "teamsoccer"]
     faux = {"jeux": [dict(jeux[6]), dict(jeux[6])]}
@@ -54,7 +54,7 @@ def cas():
     discord = {"hattrick": (250, "2026-11-01", "2026-12-01", 3), "Hockey Nation HQ": (40, "2026-10-01", "2026-10-02", 1)}
     lignes, hors = jl.lignes_etat(reg, captures, discord)
     ht = next(l for l in lignes if l["slug"] == "hattrick")
-    yield "état : une ligne par jeu existant ou lite", len(lignes) == 20 and "basketvibe" not in [l["slug"] for l in lignes]
+    yield "état : une ligne par jeu existant ou lite", len(lignes) == 21 and "basketvibe" not in [l["slug"] for l in lignes]
     yield "état : comptes de hattrick lus", ht["captures"] == 12 and ht["regles"] == 4 and ht["discord"] == 250
     yield "état : game normalisé en minuscules (BasketVibe = registre)", "basketvibe" not in hors
     yield "état : valeurs hors registre listées", sorted(hors) == ["hockey nation hq", "inconnu"]

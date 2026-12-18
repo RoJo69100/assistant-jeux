@@ -200,3 +200,12 @@ jeux:
   domaine_preuve: {url: 'https://cyclingsimulator.com/', titre: Cycling Simulator - Online Cycling Manager, lu_le: '2026-12-10'}
   rythme: []
   pages_regles: []
+- slug: tenniswebmanager
+  nom: Tennis Web Manager
+  famille: sport-individuel
+  niveau: lite
+  domaines: [tenniswebmanager.com]
+  domaine_preuve: {url: 'https://www.tenniswebmanager.com/', titre: Tennis Web Manager — jeu de gestion de tennis en ligne, lu_le: '2026-12-18'}
+  rythme: []
+  pages_regles:
+  - 'https://www.tenniswebmanager.com/regles.html'
