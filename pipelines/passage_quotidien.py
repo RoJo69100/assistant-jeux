@@ -59,12 +59,48 @@ def texte_garde(res: list, base=BASE) -> tuple:
     return "\n".join((Path(base) / s).read_text(encoding="utf-8") for s in sorties), sorties
 
 
+# 18/12 (étape 2, R3) : le 18/12, 800 000 (coût de 8 semaines d'investissement) et 2 215 611 (solde de trésorerie), lus dans un brief
+# d'académie, ont donné « n'enchéris pas sur ces montants ». Une somme ne compte que si le mot le plus proche (40 signes avant, 25 après ;
+# en tableau, l'en-tête de sa colonne) est un mot de proposition de transfert ; à égalité de distance, le mot d'exclusion l'emporte.
+PROPOSITION = re.compile(r"ench[èe]re|offre|prix|plafond|achat|acheter|maximum|\bmax\b|vendre|vente", re.I)
+HORS_TRANSFERT = re.compile(r"investissement|solde|tr[ée]sorerie|salaire|budget|co[ûu]t", re.I)
+PORTEE_AVANT, PORTEE_APRES = 40, 25
+
+
+def _vise_un_transfert(avant: str, apres: str) -> bool:
+    """Le mot (proposition ou exclusion) le plus proche d'une somme dit-il « proposition de transfert » ? Aucun mot : non."""
+    avant, apres = avant[-PORTEE_AVANT:], apres[:PORTEE_APRES]
+    mots = [(len(avant) - m.end(), True) for m in PROPOSITION.finditer(avant)] + [(len(avant) - m.end(), False) for m in HORS_TRANSFERT.finditer(avant)]         + [(m.start(), True) for m in PROPOSITION.finditer(apres)] + [(m.start(), False) for m in HORS_TRANSFERT.finditer(apres)]
+    return bool(mots) and min(mots)[1]
+
+
+def sommes_de_proposition(texte: str) -> set:
+    """Sommes (entiers) de `texte` qui ressemblent à une proposition de transfert (_vise_un_transfert), ligne par ligne ; une cellule de
+    tableau Markdown est précédée de l'en-tête de sa colonne."""
+    sommes, entete, tableau = set(), [], False
+    for ligne in texte.splitlines():
+        cellules = [c.strip() for c in ligne.strip().strip("|").split("|")] if ligne.strip().startswith("|") else None
+        if cellules is None:
+            tableau = False
+            morceaux = [("", ligne)]
+        else:
+            if not tableau:
+                entete, tableau = cellules, True
+            morceaux = [(entete[i] + " : " if i < len(entete) else "", c) for i, c in enumerate(cellules)]
+        for titre, morceau in morceaux:
+            for m in SOMME.finditer(morceau):
+                if _vise_un_transfert(titre + morceau[:m.start()], morceau[m.end():]):
+                    sommes.add(int(re.sub(r"\D", "", m.group(1))))
+    return sommes
+
+
 def garde_fous(texte: str, police_du_jour: str, sources=()) -> list:
     """UNE ligne 🟥 (25/11 : lignes regroupées) quand une sortie d'agent du passage écrit une somme au-dessus du seuil de gros
-    montant et que l'agent police n'a laissé aucune trace aujourd'hui ; 15/12 : en clair (quoi, où, action attendue)."""
+    montant qui ressemble à une proposition de transfert (sommes_de_proposition ; 18/12 : ni coût d'investissement, ni solde, ni
+    trésorerie, ni salaires) et que l'agent police n'a laissé aucune trace aujourd'hui ; 15/12 : en clair (quoi, où, action attendue)."""
     if police_du_jour.strip():
         return []
-    sommes = sorted(s for s in {int(re.sub(r"\D", "", m)) for m in SOMME.findall(texte)} if s > SEUIL)
+    sommes = sorted(s for s in sommes_de_proposition(texte) if s > SEUIL)
     if not sommes:
         return []
     quoi = f"la somme {_fr(sommes[0])}" if len(sommes) == 1 else f"{len(sommes)} sommes ({_fr(sommes[0])} à {_fr(sommes[-1])})"
