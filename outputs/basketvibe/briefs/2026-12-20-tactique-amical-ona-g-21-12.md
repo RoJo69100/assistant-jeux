@@ -1,0 +1,81 @@
+Amical contre Ona G' (21/12)
+Verrou : lun. 21/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 20/12
+Adversaire : Ona G' (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
+<!-- généré le 2026-12-20 10:41 Paris ; effectif capturé 20/12 09:52 ; aperçu adverse absent -->
+## À saisir
+### Écran 1 — Composition
+| | PG | SG | SF | PF | C |
+|---|---|---|---|---|---|
+| Q1 | Baron | Boyer | Bourdon | Legrand | Fournier |
+| Q2 | Baron | Boyer | Leclerc | Legrand | Bernard |
+| Q3 | Baron | Leclerc | Bourdon | Legrand | Bernard |
+| Q4 | Boyer | Leclerc | Bourdon | Bernard | Fournier |
+| Prol. | Baron | Leclerc | Bourdon | Bernard | Fournier |
+### Écran 2 — Consignes
+| Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Baron | PG | PG | PG | PG | — | PG | 36 | 3 | 3 | 3 | 3 |
+| Boyer | PG | SG | SG | — | PG | — | 36 | 3 | 3 | 3 | 3 |
+| Richard | PG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Bonnet | SG | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Leclerc | SG | — | SF | SG | SG | SG | 36 | 3 | 3 | 3 | 3 |
+| Bourdon | SF | SF | — | SF | SF | SF | 36 | 3 | 3 | 3 | 3 |
+| Gimenez | SF | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Lefebvre | PF | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
+| Legrand | PF | PF | PF | PF | — | — | 36 | 5 | 3 | 3 | 3 |
+| Bernard | C | — | C | C | PF | PF | 36 | 5 | 3 | 3 | 3 |
+| Fournier | C | C | — | — | C | C | 24 | 3 | 3 | 3 | 3 |
+### Écran 3 — Adversaires
+| Adversaire | Poste | Focus défensif (1-5) | Zone |
+|---|---|---|---|
+| Tous les joueurs de Ona G' | tous | 3 | Perimeter (1) |
+## Après sauvegarde, vérifie
+- [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Fournier 24 ; Richard, Bonnet, Gimenez, Lefebvre 0
+- [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
+- [ ] Primary (Off. focus 5) : Legrand (Q1-Q3), Bernard (Q2-Q4) ; les autres à 3
+- [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
+- [ ] Adversaires : focus 3 et zone Perimeter (1) pour tous
+## À exporter ensuite
+La page du match amical Ona G' (21/12) après le match (~08:55), pour lire le test.
+---
+## Annexe — pourquoi
+
+Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
+
+⚠ page de l'amical Canidelo (20/12) pas en base : le compteur E3 ne le compte pas encore
+
+### Test (donné par le code)
+test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
+Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Perimeter ; ici : Agress. 3, focus 3, zone Perimeter (1), Off. focus 5 pour Legrand, Bernard.
+
+### Primary du test E3 niveau A (choix décidé avec l'utilisateur le 16/12)
+- Candidats : les joueurs sur le terrain en Q1-Q4 de cette composition (0 min : jamais Primary) ; classement : pts/36 de la saison de ligue (au moins 60 min, même source que la règle de ligue du 05/12), égalité ou inconnu : le plus de minutes de ligue, puis le nom. Même classement d'un jour à l'autre tant que l'effectif et les données ne bougent pas.
+- Classement : Legrand (pts/36 19,6, 438 min de ligue) ; Bernard (pts/36 12,4, 324 min de ligue) ; Fournier (pts/36 11,3, 636 min de ligue) ; Boyer (pts/36 10,2, 384 min de ligue) ; Bourdon (pts/36 9,7, 204 min de ligue) ; Baron (pts/36 inconnu, 48 min de ligue) ; Leclerc (pts/36 inconnu, 48 min de ligue).
+- Premier Primary : Legrand, tête du classement, sur le terrain en Q1-Q3.
+- Second Primary : Bernard, le joueur qui couvre le plus de quarts sans Primary (Q4) ; sur le terrain en Q2-Q4.
+- Rôle reste à 3 : le focus offensif bouge seul (trou H5, `docs/etudes/2026-12-16-ligue-v5-hypotheses.md`, corrélation 0,88 entre focus offensif et rôle en ligue).
+
+### Composition (règles `fiche_amical`)
+- Jeunes (21 ans ou moins) d'abord : Bourdon (16), Baron (17), Leclerc (17), Bernard (18), Boyer (20).
+- Autres : Legrand (23), Fournier (28).
+- Titulaires de ligue ménagés (pris en dernier) : Richard (25), Bonnet (26), Gimenez (26), Lefebvre (29) — ligue contre Žirmūnai le 21/12 20:00, moins de 24 h après l'amical.
+- Titulaires de ligue (5 joueurs aux plus de minutes sur les 4 derniers matchs de ligue, `silver.bv_match_player_stats`) : Gimenez, Bonnet, Lefebvre, Richard, Boyer.
+- 36 min au plus (3 quarts), 5 joueurs différents par quart ; poste de l'effectif, ou voisin si `height_eff` ≥ 95 (`gold.bv_slot_fit`). Départage : groupe, poste de l'effectif, âge, nom.
+- Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
+
+### Forme et fatigue (information)
+- Baron : forme 5, fatigue 13,9 (relevé 20/12 09:52)
+- Boyer : forme 8, fatigue 21,4 (relevé 20/12 09:52)
+- Richard : forme 7, fatigue 18,4 (relevé 20/12 09:52)
+- Bonnet : forme 8, fatigue 22,7 (relevé 20/12 09:52)
+- Leclerc : forme 5, fatigue 9,6 (relevé 20/12 09:52)
+- Bourdon : forme 6, fatigue 16,7 (relevé 20/12 09:52)
+- Gimenez : forme 10, fatigue 23,2 (relevé 20/12 09:52)
+- Lefebvre : forme 4, fatigue 20,5 (relevé 20/12 09:52)
+- Legrand : forme 9, fatigue 21,9 (relevé 20/12 09:52)
+- Bernard : forme 8, fatigue 21,0 (relevé 20/12 09:52)
+- Fournier : forme 10, fatigue 18,8 (relevé 20/12 09:52)
+
+### Adversaires
+Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Ona G' » ; focus 3, zone Perimeter (1).
+Aucun achat, vente ni enchère.

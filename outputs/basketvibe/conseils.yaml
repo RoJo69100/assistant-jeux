@@ -3073,12 +3073,13 @@ conseils:
   match: null
   reglage: 'Rapport 03/12 : tester Aubert (PG), Leroy (SF), Masson (SF) ; signer un High (priorité Aubert, Leroy, Masson) ; garder 100 000/sem.'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-20'
   detail: []
   source: agent academie
   motif_critere: 'critère académie : nouveau junior dans gold.bv_roster_now et jauge silver.bv_academy_weekly, types a-g réservés aux matchs'
   non_mesurable: verdict = résultat des tests de potentiel Aubert, Leroy, Masson (rapport futur), sans seuil écrit ; aucun type académie
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-188
   date: '2026-12-05'
   match:
@@ -3918,3 +3919,105 @@ conseils:
   source: agent academie
   motif_critere: pas de type machine pour un test d'académie ; vérifier à l'export du 24/12 le résultat des tests (silver.bv_academy_weekly, nouveau
     junior dans gold.bv_roster_now)
+- id: C-209
+  date: '2026-12-20'
+  match:
+    competition: amical
+    jour: '2026-12-21'
+    adversaire: Ona G'
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 1
+    - 2
+    - 3
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Bernard
+    quarts:
+    - 2
+    - 3
+    - 4
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-210
+  date: '2026-12-20'
+  match:
+    competition: amical
+    jour: '2026-12-22'
+    adversaire: Bratislava Ravens
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 1
+    fenetre: match
+    champ: offensive_focus
+    joueur: Lefebvre
+    quarts:
+    - 4
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 1
+    - 2
+    - 3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
