@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-21 10:40 -->
+<!-- généré le 2026-12-21 15:06 -->
 ## Étape 0 : exports à faire avant tout
 
 Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.
@@ -6,9 +6,6 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟥 URGENT | Export | exporte la page du match de ligue contre Wrzos Zmigrod (19/12) — absente de la base — pourquoi : fiche de ligue : minutes et fatigue du dernier match de ligue joué |
-| 🟥 URGENT | Export | exporte l'aperçu du match contre Žirmūnai (21/12) — jamais exporté — pourquoi : fiche de ligue : joueurs adverses du jour |
-| 🟥 URGENT | Export | exporte le Marché (toutes les pages) — export de 49 h (capture du 19/12 09:08) — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
-| 🟥 URGENT | Export | exporte la page Finances — export de 118 h (capture du 16/12 12:02) — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
 
 **Seuils de fraîcheur**
 
@@ -17,5 +14,5 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
-À exporter pour le plan de demain (10:40) : demain entre 04:40 et 10:10 : le Marché (toutes les pages) ; avant demain 10:10 : la page Finances
+À exporter pour le plan de demain (10:40) : demain entre 04:40 et 10:10 : le Marché (toutes les pages)
 
