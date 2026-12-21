@@ -1,7 +1,7 @@
 Amical contre Bratislava Ravens (22/12)
 Verrou : mar. 22/12 07:45 (match 08:00, à l'extérieur) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 21/12
 Adversaire : Bratislava Ravens (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-21 10:41 Paris ; effectif capturé 20/12 21:18 ; aperçu adverse absent -->
+<!-- généré le 2026-12-21 15:18 Paris ; effectif capturé 21/12 13:36 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -64,17 +64,17 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 5, fatigue 13,9 (relevé 20/12 21:18)
-- Boyer : forme 8, fatigue 21,4 (relevé 20/12 21:18)
-- Richard : forme 7, fatigue 18,4 (relevé 20/12 21:18)
-- Bonnet : forme 8, fatigue 22,7 (relevé 20/12 21:18)
-- Leclerc : forme 5, fatigue 9,6 (relevé 20/12 21:18)
-- Bourdon : forme 6, fatigue 17,0 (relevé 20/12 21:18)
-- Gimenez : forme 10, fatigue 23,2 (relevé 20/12 21:18)
-- Lefebvre : forme 4, fatigue 21,2 (relevé 20/12 21:18)
-- Legrand : forme 9, fatigue 21,9 (relevé 20/12 21:18)
-- Bernard : forme 8, fatigue 21,6 (relevé 20/12 21:18)
-- Fournier : forme 10, fatigue 18,8 (relevé 20/12 21:18)
+- Baron : forme 5, fatigue 12,9 (relevé 21/12 13:36)
+- Boyer : forme 8, fatigue 19,5 (relevé 21/12 13:36)
+- Richard : forme 7, fatigue 16,1 (relevé 21/12 13:36)
+- Bonnet : forme 8, fatigue 20,5 (relevé 21/12 13:36)
+- Leclerc : forme 5, fatigue 8,9 (relevé 21/12 13:36)
+- Bourdon : forme 6, fatigue 14,8 (relevé 21/12 13:36)
+- Gimenez : forme 10, fatigue 20,6 (relevé 21/12 13:36)
+- Lefebvre : forme 4, fatigue 18,8 (relevé 21/12 13:36)
+- Legrand : forme 9, fatigue 19,9 (relevé 21/12 13:36)
+- Bernard : forme 8, fatigue 19,7 (relevé 21/12 13:36)
+- Fournier : forme 10, fatigue 16,6 (relevé 21/12 13:36)
 
 ### Adversaires
 Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Bratislava Ravens » ; focus 3, zone Perimeter (1).
