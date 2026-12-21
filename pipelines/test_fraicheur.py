@@ -81,6 +81,20 @@ ok("aperçu pendant le match seul -> porte fermée", len(porte_page("2026-11-28T
 ok("ni aperçu ni box -> porte fermée", len(porte_page(None, None)) == 1)
 ok("box par quart présent -> porte ouverte comme avant", porte_page("2026-11-28T10:00:00", "2026-11-28T22:30:00") == [])
 
+
+# 4 ter. 21/12 15:24 (utilisateur) : un aperçu dont le contenu dit « match terminé » (kind = finished, colonne apercu_fini_paris)
+# ouvre la porte quelle que soit son heure de capture ; « coup d'envoi + 2 h » reste le second critère.
+def porte_fini(apercu, fini):
+    j = list(J12) + [fini]
+    j[6], j[7] = apercu, None
+    d = {"gold.bv_exports_state": etat(**FRAIS), "etat_match": (COLS_M + ["apercu_fini_paris"], [j, J13 + [None], AMI + [None]])}
+    return [x for x in fr.verifier(d, MAINT) if x["ecran"] == "page du match de ligue j12"]
+
+
+ok("aperçu « terminé » capturé avant coup d'envoi + 2 h -> porte ouverte", porte_fini("2026-11-28T21:45:00", "2026-11-28T21:45:00") == [])
+ok("aperçu non terminé capturé avant le match -> porte fermée", len(porte_fini("2026-11-28T10:00:00", None)) == 1)
+ok("aucun aperçu -> porte fermée", len(porte_fini(None, None)) == 1)
+
 # 5. Aperçu de plus de 24 h
 j13 = list(J13)
 j13[6] = "2026-11-29T09:00:00"
