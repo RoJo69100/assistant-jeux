@@ -19,19 +19,17 @@ Refonte en cours (v3) : `docs/refonte-v3/plan.md`, journal `docs/refonte-v3/jour
 14. **Règles de l'utilisateur** : Avant toute modification du plan, lire docs/regles-utilisateur.md ; toute règle nouvelle de l'utilisateur y est ajoutée dans la même session.
 
 ## Rendu
-- Un tableau par jeu : priorité (🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI, pastille + mot) | catégorie | action ; catégories fixes : Composition · Tactique · Entraînement · Transferts · Académie/Draft · Finances · Export · Question · Analyse. Aucune ligne « rien à faire ». Puis 1 à 3 lignes de commentaire.
-- Saisie d'équipe complète, poste par poste, dans l'ordre de l'écran du jeu. Formats contrôlés par `pipelines/forme.py` (jamais contournés).
+- Tableau par jeu et saisie complète : `docs/attentes/attentes.md` R-3 et R-4 ; formats contrôlés par `pipelines/forme.py` (jamais contournés). Catégories fixes : Composition · Tactique · Entraînement · Transferts · Académie/Draft · Finances · Export · Question · Analyse.
 - Détail des attentes R-1 à R-12 et A-1 à A-11 : `docs/attentes/attentes.md`. Réponse de conception : 5 lignes au plus, aucun identifiant interne.
 - Session : aucun texte entre les appels d'outil ; réponse finale de 5 lignes au plus (fait / faux / prochaine action) ; contrôles de sortie des hooks en une ligne.
 - Prompt d'exécution : plafond d'appels d'outil donné par l'utilisateur, sessions d'exécution en `/model sonnet` et `/effort medium`, Opus et extra-high pour la conception.
 
 ## Agents (en attendant l'orchestrateur, phase 5 du plan)
 - Types propres dans `.claude/agents/` (match, academie, transferts, veille, analyste, police, data-scientist) ; jamais `general-purpose`. Donner le jeu et la règle d'horizon dans chaque demande. `tactique` et `entrainement` archivés le 03/12 (`docs/refonte-v3/archive/agents/`) : fiches et rapport d entraînement BasketVibe générés par le code. Toute consigne « lance l'agent tactique » = `python -I pipelines/fiche_amical_basketvibe.py <jour> <cle>` (amical) ou `python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>` (ligue, coupe) ; aucun agent.
-- Un agent ne tourne que si un export plus récent que son brief est arrivé. 3 agents d'analyse au plus par passage, 20 par semaine (hors `analyste` et `police`) ; j'annonce le nombre avant de lancer.
+- Un agent ne tourne que si un export plus récent que son brief est arrivé. Plafond par passage : `docs/attentes/attentes.md` § 4.4 ; 20 agents d'analyse par semaine (hors `analyste` et `police`) ; j'annonce le nombre avant de lancer.
 - `police` seulement pour un gros transfert (`SEUIL_GROS_MONTANT` de `pipelines/police.py`, hooks testés par `test_police.py`) ; une défaite de ligue ou de coupe en base lance `analyste`, jamais un amical (arbitrage 15).
 - `data-scientist` (Opus) : à la demande, ou par le passage du lundi quand un déclencheur est atteint (`pipelines/me_veille.py`, règle du 02/12) ; 1 lancement par jour au plus, hors du plafond de 3 agents d'analyse par passage.
-- Agents d'analyse en medium + Sonnet : je demande `/effort medium` si la session n'y est pas.
-- Un tableau de données (saisie, agenda, alertes, effectif, état des exports) = une vue gold et une requête, zéro agent.
+- Effort et modèle des agents d'analyse : `docs/attentes/attentes.md` § 5. Tableau de données (saisie, agenda, alertes, effectif, état des exports) : § 4.4, une vue gold, zéro agent.
 
 ## Carte du dépôt
 - `userscripts/` collecte · `sql/bronze|silver|gold` migrations et vues · `pipelines/` Python · `samples/` pages HTML (ignoré)

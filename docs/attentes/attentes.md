@@ -67,4 +67,4 @@ Ce qui est propre à un jeu va dans `docs/attentes/jeux/<jeu>.yaml` (gabarit : `
 - Effort et modèle : lecture d'exports et requêtes = low + Sonnet ; agents d'analyse = medium + Sonnet (je demande `/effort medium` avant de lancer si je ne le sais pas) ; tâches mécaniques = Haiku ; conception = Opus. Je ne peux pas changer ces réglages moi-même : je dis quoi régler.
 - Briefs d'une page, résumé d'agent en 10 lignes, delta du jour seulement, requêtes avec colonnes choisies et `LIMIT`.
 - Un jeu à la fois pour l'analyse ; `/clear` entre deux jeux ou après un commit ; `/compact` si la session devient longue.
-- Début de session : relire les règles apprises (skill `retro-session`) ; fin de session ou colère : rétro, qui écrit ici les attentes nouvelles.
+- Début de session : relire les règles apprises (skill `retro-session`) ; fin de session ou colère : chaque erreur devient un test ou une correction de code ; une phrase ici seulement pour une décision de l'utilisateur.
