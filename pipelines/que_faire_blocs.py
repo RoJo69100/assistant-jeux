@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import aujourdhui as auj  # noqa: E402
 import composition as comp  # noqa: E402
 import forme  # noqa: E402
@@ -399,7 +400,7 @@ def bloc_2(donnees, S, jour: dt.date, maintenant: dt.datetime, base=None) -> tup
     if am is None:
         import etat_jour as ej
         return [f"Amical de demain : {ej.texte_calendrier_inconnu(donnees)}"], []
-    test = auj.test_en_cours((S or {}).get("experiences"), am, auj.lignes_de(donnees, "amical_reglage"))
+    test = auj.test_en_cours((S or {}).get("experiences"), am, auj.lignes_de(donnees, "amical_reglage")) if amical_auto.actif() else None  # 18/12 : tests en pause
     quand = auj.jour_fr(am["date"])
     entete = f"Amical contre {am['match']} ({quand}), heure limite du verrou {am['limite']:%H:%M}"
     f = brief_du_jour(base, jour, True, am["match"])
@@ -412,7 +413,10 @@ def bloc_2(donnees, S, jour: dt.date, maintenant: dt.datetime, base=None) -> tup
             f, tableau, repris = fv, tv, reprise(fv)
     if tableau is None:
         import etat_jour as _ej
-        consigne = "générer la fiche de l'amical : " + _ej.commande_fiche_match("amical", am["match"], am["date"])
+        commande = _ej.commande_fiche_match("amical", am["match"], am["date"])
+        if not amical_auto.actif():  # 18/12 (étape 2) : ni consigne de session ni « en préparation » : la fiche se génère sur demande
+            return [entete, "", f"pas de fiche automatique — sur demande : {commande}"], []
+        consigne = "générer la fiche de l'amical : " + commande
         return [entete, "", "composition de l'amical en préparation"], [consigne]
     lignes, consignes = [entete, ""] + ([repris] if repris else []) + [tableau, ""], []
     ant = anticipation_du_brief(f)
@@ -847,7 +851,7 @@ def defaites_suite(donnees) -> int:
 MARQUEUR_ETUDE_LANCEE = "étude data-scientist lancée"
 
 
-def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "", dossier_me=None) -> tuple:
+def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "", dossier_me=None, moteur=None) -> tuple:
     """Bloc 6 : Match Engine. (lignes affichées, consignes de session). Première ligne :
     « matchs ajoutés : n (ligue a, amical b ; autres clubs c) · N en base · étude à jour au JJ/MM, k de nos matchs pas encore étudiés ; c d'autres clubs » (R5). n = matchs dont la
     page de match a été captée pour la première fois depuis hier (A3, bronze.raw_pages) ; a et b : nos matchs (« ligue » comprend la coupe) ;
@@ -897,6 +901,9 @@ def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "", dos
         if me_veille.nouveaux(t):
             lignes.append(f"Nouveau (étude du {d:%d/%m}) : {court(me_veille.nouveaux(t))}")
         lignes += me_veille.exports(t)[:max(0, 5 - len(lignes))]
+    if moteur and not amical_auto.actif():  # 18/12 (étape 2) : tests d'amical en pause, compteurs E1 à E5 gardés pour information (jamais bloquants)
+        import plan_court
+        return lignes[:4] + [f"Tests d'amical en pause (information, aucun blocage) : {plan_court.compteurs_amicaux(moteur)}"], consignes
     return lignes[:5], consignes
 
 
@@ -1061,7 +1068,7 @@ def rendre_blocs(res, donnees, erreurs, jour: dt.date, maintenant: dt.datetime, 
     tol = next((r["value"] for r in auj.lignes_de(donnees, "tolerance_vente")), None)
     tol = float(tol) if tol not in (None, "") else None
     b2, c2 = bloc_2(donnees, S, jour, maintenant, base)
-    b6, c6 = bloc_6(donnees, etudes, jour, S.get("experiences"), fait)
+    b6, c6 = bloc_6(donnees, etudes, jour, S.get("experiences"), fait, moteur=(res or {}).get("moteur"))
     b7 = bloc_7(actions, donnees, S.get("analyste"))
     # 17/11 : anciens blocs 0 et 1 remplacés par la section d'état. 18/11 : anciens blocs 3 (composition de ligue/coupe) et 10
     # (« à valider par écrit ») retirés : ils contredisaient l'état par événement (« composition en préparation » contre la fiche

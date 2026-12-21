@@ -4,7 +4,8 @@ Le passage quotidien vit dans une **routine planifiée Claude** (tâche planifi�
 
 ## Réglage
 - Dépôt : `rojo69100/assistant-jeux`, environnement avec accès Supabase (variables `SUPABASE_*` du `.env`).
-- Fréquence : chaque jour. Heure proposée : 10:40 heure de Paris (après le rapport d'académie du jeudi 09:00 et le traitement du dimanche 04:00, bien avant le verrou de ligue 19:45). À ajuster : l'amical de 08:00 du lendemain se prépare dans ce passage.
+- Fréquence : chaque jour. Heure proposée : 10:40 heure de Paris (après le rapport d'académie du jeudi 09:00 et le traitement du dimanche 04:00, bien avant le verrou de ligue 19:45). À ajuster : l'amical de 08:00 du lendemain ne se prépare plus dans ce passage (amical_auto, ci-dessous).
+- 18/12/2026 : `amical_auto` (docs/attentes/jeux/basketvibe.yaml, défaut faux) sort l'amical du chemin critique : le passage ne génère aucune fiche d'amical, n'exige ni Roster ni page d'amical, et met en pause l'étiquetage des expériences et l'étude du Match Engine ; pour une fiche d'amical à la demande, lance la commande donnée sur la ligne de l'amical dans « Matchs des 24 h » (`python -I pipelines/fiche_amical_basketvibe.py <jour> <clé>`), ou passe `amical_auto` à vrai pour retrouver l'ancien comportement.
 - Modèle : Sonnet, effort medium (sessions d'exécution, CLAUDE.md).
 - Incertitude : `passage_quotidien.py` lance chaque agent par `claude -p --agent <nom>`. Si la CLI n'est pas authentifiée dans la session de la routine, le que-faire le dit (« agent X non lancé : … ») au lieu de se taire.
 

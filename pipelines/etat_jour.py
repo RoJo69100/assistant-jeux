@@ -13,6 +13,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
+import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
 RACINE = ICI.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux"
@@ -106,6 +107,8 @@ def _match_gabarit(ev, etat, maintenant, cfg):
         fini = ev.get("coup_envoi") is not None and maintenant >= ev["coup_envoi"] + dt.timedelta(hours=cfg.get("duree_match_h", 2))
         if not ev.get("joue") and not fini:
             return ev.get("coup_envoi"),f"rien avant la fin du {quoi} (coup d'envoi {_hh(ev.get('coup_envoi'))})", False
+        if ev["genre"] == "amical" and not amical_auto.actif():  # 18/12 (étape 2, G5) : rien ne lit la page d'un amical, aucun export demandé
+            return None, f"page du {quoi} : facultative, aucun export demandé", False
         return None, f"exporte la page du {quoi}", True
     if etat == "analyse":
         return None, f"lance l'agent analyste : défaite, {quoi}", True
@@ -232,6 +235,10 @@ def etat_evenement(ev, cfg, maintenant) -> dict:
         prochain = e
         break
     echeance, consigne, action = gabarit(ev, prochain, maintenant, cfg) if prochain else (None, "rien à faire", False)
+    if ev["type"] == "match" and ev["genre"] == "amical" and prochain == "fiche" and not amical_auto.actif():
+        # 18/12 (étape 2) : la fiche d'un amical n'est plus une action (ni agent à lancer, ni rangée du plan, ni consigne de session) ;
+        # elle se génère sur demande. Source unique : agents_a_lancer et le plan lisent `action`.
+        echeance, consigne, action = None, "rien à faire (fiche d'amical sur demande)", False
     age = round((maintenant - ev["maj_at"]).total_seconds() / 3600, 1) if ev.get("maj_at") else None
     prio = 3 if not action else 1 if echeance is not None and echeance - maintenant <= dt.timedelta(hours=cfg["urgent_h"]) else 2
     if age is not None and age > cfg["donnee_perimee_h"]:
@@ -586,8 +593,9 @@ def texte_calendrier_inconnu(donnees) -> str:
 
 
 def calendrier_a_refaire(donnees, maintenant) -> list:
-    """22/11 : aucun amical connu pour demain -> une ligne d'export « exporte le calendrier » (jamais « aucun amical programmé »)."""
-    if amical_connu(donnees, maintenant.date() + dt.timedelta(days=1)):
+    """22/11 : aucun amical connu pour demain -> une ligne d'export « exporte le calendrier » (jamais « aucun amical programmé »).
+    18/12 (étape 2) : amical_auto faux, aucun export à cause d'un amical."""
+    if not amical_auto.actif() or amical_connu(donnees, maintenant.date() + dt.timedelta(days=1)):
         return []
     h = age_calendrier(donnees)
     quoi = "jamais exporté" if h is None else f"export de {h} h"

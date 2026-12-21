@@ -6,6 +6,7 @@ Lancer : python pipelines/test_controle.py   (code 1 si un cas se trompe)
 import sys
 
 sys.path.insert(0, str(__file__.rsplit("pipelines", 1)[0] + "pipelines"))
+import amical_auto  # noqa: E402
 import controle  # noqa: E402
 
 
@@ -143,12 +144,23 @@ CAS = [
      [demande("que faire"), outil("Bash", {"command": "python -I pipelines/sql.py \"select * from gold.hw_agenda\""})], True),
 ]
 
+# 18/12 (étape 2, G8) : amical_auto faux (défaut) : « Composition (amical du jour) » n'est plus obligatoire ; les autres catégories le restent.
+# Les cas de CAS affirment le comportement d'avant (amical_auto vrai), ceux-ci le mode faux.
+CAS_AMICAL_FAUX = [
+    ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL], True),
+    ("l amical_auto faux : une autre catégorie absente reste une faute", plan_bv(("transferts",), "Composition : aucun amical."),
+     [demande("que faire"), BV_SQL], False),
+    ("l amical_auto faux : plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL], True),
+]
+
 if __name__ == "__main__":
     echecs = 0
-    for nom, texte, ents, attendu in CAS:
+    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX]
+    for nom, texte, ents, attendu, amical in CAS_TOUS:
+        amical_auto.actif = lambda v=amical: v
         fautes = controle.fautes_de(texte, ents)
         ok = (not fautes) == attendu
         echecs += not ok
         print(("✅" if ok else "❌"), nom, "" if ok else f"— {fautes}")
-    print(f"{len(CAS) - echecs}/{len(CAS)}")
+    print(f"{len(CAS_TOUS) - echecs}/{len(CAS_TOUS)}")
     sys.exit(1 if echecs else 0)

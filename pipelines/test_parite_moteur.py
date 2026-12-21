@@ -13,6 +13,9 @@ Martin » de gold.bv_market_bargains disparaît, la demi-ligne Garder « transfe
 autres sorties restent celles du 03/12.
 10/12 : les deux mêmes refigées (règle « vente remplaçable à valider », docs/regles-utilisateur.md, 2026-12-10) : seule la ligne
 Garder change (« effectif, vente remplaçable : règle non écrite — à valider … » ajoutée) ; les 7 autres sorties identiques.
+21/12 : bv_fraicheur et bv_rendre_jour_porte_fermee refigées seules (règle du 21/12, docs/regles-utilisateur.md : page du dernier
+match de ligue joué = box par quart OU aperçu d'après-match) : seule la légende « fiche tactique de ligue » des seuils change ;
+les 7 autres sorties restent celles d'avant.
 """
 import datetime as dt
 import importlib.util
@@ -23,6 +26,8 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 FIGE = ICI / "jeu_essai" / "parite"
 RACINE = ICI.parent
 

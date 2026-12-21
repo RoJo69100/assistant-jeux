@@ -16,6 +16,8 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parent
 sys.path.insert(0, str(ICI))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 import aujourdhui as auj  # noqa: E402
 import aujourdhui_hockeynation as hn  # noqa: E402
 import fraicheur as fr  # noqa: E402

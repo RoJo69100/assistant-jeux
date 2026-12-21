@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 import composition  # noqa: E402
 import etat_jour as ej  # noqa: E402
 import fraicheur as fr  # noqa: E402

@@ -10,7 +10,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -39,7 +39,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -69,7 +69,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -99,7 +99,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -128,7 +128,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -159,7 +159,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -189,7 +189,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -219,7 +219,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -250,7 +250,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -284,7 +284,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
@@ -320,9 +320,9 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 **Seuils de fraîcheur**
 
-- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h
+- fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
 - police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
-[[('tactique_ligue', 'fiche tactique de ligue', "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base ; aperçu de l'adversaire de moins de 24 h"), ('tactique_amical', "fiche tactique d'amical", 'Roster de moins de 72 h'), ('transferts', 'police, achat, vente', 'Marché de moins de 6 h, Finances de moins de 24 h'), ('entrainement', 'entraînement', 'page Entraînement postérieure au dernier dimanche 04:00')], {'tactique_ligue': 'fiche tactique de ligue', 'tactique_amical': "fiche tactique d'amical", 'transferts': 'police, achat, vente', 'entrainement': 'entraînement'}, 6, datetime.timedelta(seconds=7200), {'Équipe (aperçu, joueurs)': 'la page Équipe (Roster : forme, fatigue, effectif)', 'Marché (enchères)': 'le Marché (toutes les pages)', 'Mes enchères': 'la page Mes enchères', 'Finances': 'la page Finances', 'Entraînement': 'la page Entraînement'}, datetime.datetime(2026, 11, 29, 4, 0), ['tactique_amical', 'tactique_ligue', 'transferts', 'entrainement']]
+[[('tactique_ligue', 'fiche tactique de ligue', "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h"), ('tactique_amical', "fiche tactique d'amical", 'Roster de moins de 72 h'), ('transferts', 'police, achat, vente', 'Marché de moins de 6 h, Finances de moins de 24 h'), ('entrainement', 'entraînement', 'page Entraînement postérieure au dernier dimanche 04:00')], {'tactique_ligue': 'fiche tactique de ligue', 'tactique_amical': "fiche tactique d'amical", 'transferts': 'police, achat, vente', 'entrainement': 'entraînement'}, 6, datetime.timedelta(seconds=7200), {'Équipe (aperçu, joueurs)': 'la page Équipe (Roster : forme, fatigue, effectif)', 'Marché (enchères)': 'le Marché (toutes les pages)', 'Mes enchères': 'la page Mes enchères', 'Finances': 'la page Finances', 'Entraînement': 'la page Entraînement'}, datetime.datetime(2026, 11, 29, 4, 0), ['tactique_amical', 'tactique_ligue', 'transferts', 'entrainement']]

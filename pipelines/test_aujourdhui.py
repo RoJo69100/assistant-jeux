@@ -13,6 +13,8 @@ from pathlib import Path
 
 DOSSIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOSSIER))
+import amical_auto  # noqa: E402
+amical_auto.actif = lambda: True  # 18/12 (étape 2) : ce test affirme le comportement d'avant, amical_auto vrai ; le mode faux est dans test_amical_auto
 spec = importlib.util.spec_from_file_location("aujourdhui", DOSSIER / "aujourdhui.py")
 auj = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(auj)
