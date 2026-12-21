@@ -34,11 +34,23 @@ Attentes condensées (rendu, tactique R-10, amical, décider, coût), ordre des 
 ## Acquis du Match Engine
 <!-- acquis-match-engine:debut -->
 
-Résultats confirmés de l'étude du 02/12/2026 (docs/etudes/2026-12-02-match-engine.md), régénérés à chaque étude ; associations du moteur v4 en ligue, pas des consignes.
-- Deux points → éval/min (par +10 pts) aux trois postes : arrières +0,031 [+0,011 ; +0,048] (129 joueurs / 236 matchs), ailiers +0,038 [+0,013 ; +0,062] (73 / 231), intérieurs +0,043 [+0,024 ; +0,062] (155 / 240) — IC 95 %, moteur v4 ligue, 02/12/2026
-- Athlétisme des ailiers +0,033 éval/min [+0,009 ; +0,064] (73 / 231) ; rebond des intérieurs +0,029 [+0,003 ; +0,052] (155 / 240) — IC 95 %, v4 ligue, 02/12/2026
-- Baisse de production au Q4 : −0,110 éval/min [−0,144 ; −0,077] (699 joueurs-matchs / 228 matchs) — IC 95 %, v4 ligue, 02/12/2026
-- +1 joueur au-delà de 36 min : −2,62 pts de marge [−3,63 ; −1,58] à force égale (930 équipes-matchs / 465 matchs) — IC 95 %, v4 ligue, 02/12/2026
-- +10 pts de part des minutes des 5 premiers : −1,34 pt de marge [−2,35 ; −0,30] à force égale (930 / 465) — IC 95 %, v4 ligue, 02/12/2026
+Résultats confirmés de l'étude du 21/12/2026 (docs/etudes/2026-12-21-match-engine.md), régénérés à chaque étude ; associations du moteur v5 en ligue, pas des consignes.
+- Deux points → pts/36, arrières : +2,55 par +10 pts — 88 joueurs, 68 matchs, IC 95 % [+1,18 ; +3,93], moteur v5 ligue, 21/12/2026 (09/12 : +2,04).
+- Deux points → pts/36, ailiers : +2,64 — 53 joueurs, 63 matchs, IC [+0,03 ; +4,53] (borne près de 0), moteur v5 ligue, 21/12/2026 (09/12 : +2,31).
+- Deux points → pts/36, intérieurs : +2,08 — 114 joueurs, 64 matchs, IC [+1,08 ; +4,85], moteur v5 ligue, 21/12/2026 (09/12 : +1,87).
+- Deux points, intérieurs, ridge éval/min : +0,038 — 111 joueurs, 64 matchs, IC [+0,012 ; +0,098], moteur v5 ligue, 21/12/2026 (09/12 : +0,042).
+- Rebond, intérieurs, ridge éval/min : +0,044 — 111 joueurs, 64 matchs, IC [+0,015 ; +0,076], moteur v5 ligue, 21/12/2026 (09/12 : +0,031).
+- Taille, arrières, ridge éval/min : +0,037 par +1 ET (5,2 cm) — 88 joueurs, 68 matchs, IC [+0,010 ; +0,062], moteur v5 ligue, 21/12/2026 (09/12 : +0,028).
+- Passe → passes/36, arrières : +1,73 — 88 joueurs, 68 matchs, IC [+1,20 ; +2,34], moteur v5 ligue, 21/12/2026 (09/12 : +1,66).
+- Dribble → passes/36, arrières : +1,69 — 88 joueurs, 68 matchs, IC [+1,10 ; +2,34], moteur v5 ligue, 21/12/2026 (09/12 : +1,47).
+- Rebond → rebonds/36 : arrières +0,49 [+0,06 ; +0,95] (88 j., 68 m.), ailiers +0,87 [+0,14 ; +1,69] (53 j., 63 m.), intérieurs +1,91 [+1,22 ; +2,61] (114 j., 64 m.), moteur v5 ligue, 21/12/2026 (09/12 : +0,62 ; +1,04 ; +1,77).
+- B1, éval/min Q4 − Q1, tous : −0,108 — 206 joueurs-matchs, 66 matchs, IC [−0,155 ; −0,059], moteur v5 ligue, 21/12/2026 (09/12 : −0,106).
+- B1, pts/min Q4 − Q1, tous : −0,036 — 206 joueurs-matchs, 66 matchs, IC [−0,072 ; −0,000] (borne à 0), moteur v5 ligue, 21/12/2026 (09/12 : −0,049).
+- B1, éval/min Q4 − Q1, équipes qui tournent : −0,124 — 146 joueurs-matchs, 59 matchs, IC [−0,183 ; −0,058], moteur v5 ligue, 21/12/2026 (09/12 : −0,124).
+- B2, +10 pts de part des 5 premiers → marge, sans force : −5,39 — 238 équipes-matchs, 119 matchs, IC [−7,65 ; −3,38], moteur v5 ligue, 21/12/2026 (09/12 : −5,00).
+- B2, idem avec force du club et de l'adversaire : −2,33 — 238 équipes-matchs, 119 matchs, IC [−4,34 ; −0,52], moteur v5 ligue, 21/12/2026 (09/12 : −1,41).
+- B2, +1 joueur > 36 min, avec forces : −2,74 — 238 équipes-matchs, 119 matchs, IC [−4,31 ; −1,23], moteur v5 ligue, 21/12/2026 (09/12 : −2,56).
+- B2, niveau équipe, part des 5 premiers : −5,64 — 72 équipes, 119 matchs, IC [−8,38 ; −2,97] (bootstrap sur les équipes), moteur v5 ligue, 21/12/2026 (09/12 : −5,50).
+- B2, niveau équipe, +1 joueur > 36 min, sans force : −5,95 — 72 équipes, 119 matchs, IC [−9,62 ; −3,44], moteur v5 ligue, 21/12/2026 (09/12 : −5,77 ; confusion avec la force probable).
 
 <!-- acquis-match-engine:fin -->

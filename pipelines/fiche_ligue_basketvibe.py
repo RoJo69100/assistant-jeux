@@ -6,7 +6,9 @@
 - Même architecture que fiche_amical_basketvibe.py : lire_donnees() seule lecture de la base, generer() pure, fixtures figées
   (pipelines/jeu_essai/fiche_ligue/), codes retour 0 fiche, 3 porte fermée (Étape 0), 1 impossible, 2 données illisibles.
 - Portes : fraicheur.verifier (porte tactique_ligue) sur l'état reconstitué avant `maintenant` : aperçu de moins de 24 h,
-  Roster après le dernier dimanche 04:00 et de moins de 24 h, page du dernier match de ligue joué.
+  Roster après le dernier dimanche 04:00 et de moins de 24 h, page du dernier match de ligue joué (box par quart OU aperçu
+  d'après-match : contenu « terminé » ou capturé à coup d'envoi + 2 h, 21/12 ; la règle est dans fraicheur.verifier, cette fiche
+  lui passe `apercu`, `page` et `apercu_fini`).
 - Règles : docs/attentes/jeux/basketvibe.yaml, blocs `fiche_ligue` et `tactique`. Composition : somme de fit_with_form maximale
   (Q1-Q4 et prolongation), 5 joueurs différents par quart, height_eff ≥ 95, 36 min au plus, aucun blessé, fatigue estimée > 22
   hors du cinq. Jeunes de l'académie (ligue, décision de l'utilisateur du 03/12) : en Q2 ou Q3 seulement, 2 au plus par quart,
@@ -63,9 +65,11 @@ def porte(donnees: dict):
     import fraicheur
     maintenant = _dt(donnees["maintenant"])
     m = donnees["match"]
-    cols = ["fixture_id", "competition_kind", "day", "opponent", "played", "coup_envoi_paris", "apercu_paris", "page_paris"]
+    cols = ["fixture_id", "competition_kind", "day", "opponent", "played", "coup_envoi_paris", "apercu_paris", "page_paris",
+            "apercu_fini_paris"]
     rows = [[o["fixture_id"], o["kind"], o["day"], o["opponent"], o["fixture_id"] != m["fixture_id"] and
-             _dt(o["coup_envoi"]) + dt.timedelta(hours=2) <= maintenant, o["coup_envoi"], o.get("apercu"), o.get("page")]
+             _dt(o["coup_envoi"]) + dt.timedelta(hours=2) <= maintenant, o["coup_envoi"], o.get("apercu"), o.get("page"),
+             o.get("apercu_fini")]
             for o in donnees["officiels"]]
     etat = {"gold.bv_exports_state": (["ecran", "dernier_paris"], [[fraicheur.ROSTER, donnees.get("roster_capture")]]),
             "etat_match": (cols, rows)}
@@ -590,7 +594,9 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     cap = {r["fixture_id"]: r for r in lignes(
         "select substring(endpoint from '/([0-9a-f-]{36})/') as fixture_id, "
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$') as apercu, "
-        "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/period-box$') as page from silver.bv_api "
+        "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/period-box$') as page, "
+        "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$' and body->>'kind' = 'finished') "
+        "as apercu_fini from silver.bv_api "
         f"where endpoint ~ '^/(fixtures|cup-fixtures)/' and substring(endpoint from '/([0-9a-f-]{{36}})/') in ({ids}) "
         f"and captured_at at time zone 'Europe/Paris' < {av} group by 1")}
     # 04/12 : la page Équipe du club est typée « club » depuis le 03/12 (« roster » jusqu'au 02/12) et les pages « club » comprennent
@@ -652,7 +658,8 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                   "coup_envoi": s(match["coup_envoi"]), "verrou": s(match["verrou"]), "opponent": match["opponent"], "home": bool(match["home"])},
         "officiels": [{"fixture_id": f["fixture_id"], "kind": f["competition_kind"], "day": s(f["day"]), "coup_envoi": s(f["coup_envoi"]),
                        "opponent": f["opponent"], "apercu": s((cap.get(f["fixture_id"]) or {}).get("apercu")),
-                       "page": s((cap.get(f["fixture_id"]) or {}).get("page"))} for f in fx],
+                       "page": s((cap.get(f["fixture_id"]) or {}).get("page")),
+                       "apercu_fini": s((cap.get(f["fixture_id"]) or {}).get("apercu_fini"))} for f in fx],
         "roster_capture": s(roster_cap),
         "tirs": tirs,
         "joueurs": [{"nom": fa.nom_court(r["name"]), "poste": r["position"], "age": r["age"], "forme": r["form"],

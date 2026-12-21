@@ -8,7 +8,7 @@ aucun achat ni vente, aucun agent qui en dépend.
 Seuils (SEUILS, affichés dans le plan) : depuis le 03/12 (moteur unique, étape 2), lus dans la clé `fraicheur` de
 docs/attentes/jeux/<jeu>.yaml, chacun avec sa source (porte(jeu, etape)) ; Hockey Nation : perimes, exports_utiles, etape0_porte.
 - tactique_ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue
-  joué présente en base ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
+  joué présente en base (box par quart OU aperçu d'après-match : contenu « terminé », ou capturé à coup d'envoi + 2 h, 21/12) ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
 - tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain, et si amical_auto est vrai : 18/12) ;
 - transferts (police, achat, vente) : Marché de moins de 6 h (01/12) et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
@@ -271,8 +271,15 @@ def verifier(donnees, maintenant) -> list:
                  r.get("played") or (_dt(r.get("coup_envoi_paris")) and _dt(r["coup_envoi_paris"]) + DUREE_MATCH <= maintenant))]
         if joues:
             d = max(joues, key=lambda r: (_date(r["day"]), _dt(r.get("coup_envoi_paris")) or dt.datetime.min))
-            page, ce = _dt(d.get("page_paris")), _dt(d.get("coup_envoi_paris"))
-            if page is None or (ce is not None and page < ce):
+            page, ce, apercu = _dt(d.get("page_paris")), _dt(d.get("coup_envoi_paris")), _dt(d.get("apercu_paris"))
+            # 21/12 (utilisateur) : box par quart (period-box) OU aperçu d'après-match ; le site ne sert plus period-box depuis le
+            # 16/12. Aperçu d'après-match = contenu « match terminé » (kind = finished, apercu_fini_paris, quelle que soit l'heure de
+            # capture) OU capturé à coup d'envoi + DUREE_MATCH ou après. Pour cette porte seulement : rapports de match, analyste et
+            # pages manquantes (plan_court, passage_quotidien, etat_jour, gold.bv_etat_match.page_paris) exigent toujours period-box.
+            box_ok = page is not None and (ce is None or page >= ce)
+            apercu_ok = _dt(d.get("apercu_fini_paris")) is not None or (
+                apercu is not None and ce is not None and apercu >= ce + DUREE_MATCH)
+            if not (box_ok or apercu_ok):
                 res.append({"porte": p, "ecran": f"page du match de ligue {d['fixture_id']}",
                             "quoi": f"exporte la page du match de ligue contre {d['opponent']} ({_date(d['day']):%d/%m})",
                             "age": "absente de la base", "pourquoi": "fiche de ligue : minutes et fatigue du dernier match de ligue joué"})

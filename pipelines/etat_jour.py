@@ -1535,9 +1535,14 @@ def sans_ligne(evenements, ls, cfg, maintenant) -> list:
 # Lues avec les autres requêtes de aujourdhui.py (même lecteur, mêmes erreurs « vue illisible ») ; les clés « prospects »,
 # « gold.bv_exports_state », « a_evaluer » et « transferts_recents » viennent de aujourdhui.REQUETES.
 REQUETES = {
-    "etat_match": "select fixture_id, competition_kind, day, opponent, home, played, my_result, coup_envoi_paris, verrou_paris, "
-                  "apercu_paris, page_paris, sauvegarde, saisie_export_paris, joueurs_saisis from gold.bv_etat_match "
-                  "order by day, coup_envoi_paris",
+    # 21/12 : apercu_fini_paris = dernier aperçu dont le contenu dit « match terminé » (kind = finished), pour la seule porte
+    # tactique_ligue (fraicheur.verifier) ; lu ici, sans migration de gold.bv_etat_match.
+    "etat_match": "select e.fixture_id, e.competition_kind, e.day, e.opponent, e.home, e.played, e.my_result, e.coup_envoi_paris, "
+                  "e.verrou_paris, e.apercu_paris, e.page_paris, e.sauvegarde, e.saisie_export_paris, e.joueurs_saisis, "
+                  "f.apercu_fini_paris from gold.bv_etat_match e left join (select substring(endpoint from '/([0-9a-f-]{36})/preview$') "
+                  "as fixture_id, max(captured_at at time zone 'Europe/Paris') as apercu_fini_paris from silver.bv_api "
+                  "where endpoint ~ '^/(fixtures|cup-fixtures)/[0-9a-f-]{36}/preview$' and body->>'kind' = 'finished' group by 1) f "
+                  "on f.fixture_id = e.fixture_id::text order by e.day, e.coup_envoi_paris",
     "blessures_match": "select player_id, name, injury_return_on, fixture_id, competition_kind, day, indisponible from gold.bv_blessures_match",
     "ecran_joueurs": "select fixture_id, joueur, minutes, off_focus, role, tir, agress from gold.bv_saisie_joueurs "
                      "where match_day >= (now() at time zone 'Europe/Paris')::date - 1",
