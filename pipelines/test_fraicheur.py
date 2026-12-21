@@ -66,6 +66,21 @@ j12[7] = None
 m = fr.verifier(donnees(matchs=(j12, J13, AMI)), MAINT)
 ok("page J12 absente -> ligue fermée", any("Chara legends" in x["quoi"] for x in m) and fr.portes_fermees(m) == {"tactique_ligue"})
 
+# 4 bis. 21/12 (décision de l'utilisateur) : la page du dernier match de ligue = box par quart (period-box) OU aperçu d'après-match
+# (aperçu capturé à coup d'envoi + durée du match ou après). Le site ne sert plus period-box depuis le 16/12 (Wrzos Zmigrod du 19/12).
+def porte_page(apercu, page):
+    j = list(J12)
+    j[6], j[7] = apercu, page
+    return [x for x in fr.verifier(donnees(matchs=(j, J13, AMI)), MAINT) if x["ecran"] == "page du match de ligue j12"]
+
+
+ok("box par quart absent + aperçu d'après-match -> porte ouverte", porte_page("2026-11-28T22:30:00", None) == [])
+ok("aperçu d'après-match pile à coup d'envoi + durée -> porte ouverte", porte_page("2026-11-28T22:00:00", None) == [])
+ok("aperçu d'avant le match seul -> porte fermée", len(porte_page("2026-11-28T10:00:00", None)) == 1)
+ok("aperçu pendant le match seul -> porte fermée", len(porte_page("2026-11-28T21:00:00", None)) == 1)
+ok("ni aperçu ni box -> porte fermée", len(porte_page(None, None)) == 1)
+ok("box par quart présent -> porte ouverte comme avant", porte_page("2026-11-28T10:00:00", "2026-11-28T22:30:00") == [])
+
 # 5. Aperçu de plus de 24 h
 j13 = list(J13)
 j13[6] = "2026-11-29T09:00:00"
