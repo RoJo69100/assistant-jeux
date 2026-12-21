@@ -1,21 +1,23 @@
 name: Mesure de la suite de tests
-# Mesure seule (aucun verdict, aucune fusion) : lancement manuel, ou push d'une branche claude/mesure-*.
+# Mesure seule (aucun verdict, aucune fusion) : lancement manuel de la suite sur main, une ligne par version de Python.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/mesure-*']
 permissions:
   contents: read
 jobs:
   suite:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-      - run: pip install -r requirements.txt
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt pandas numpy requests
       - run: python -I pipelines/porte_tests.py --mesure
