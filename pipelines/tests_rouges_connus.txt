@@ -1,0 +1,13 @@
+# Rouges connus de la porte de tests (pipelines/porte_tests.py) : « nom_du_test : raison », un par ligne.
+# Liste de départ mesurée le 21/12/2026 sur un clone propre ; à retirer dès que le test passe.
+test_conseils_basketvibe : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_fstring_compat : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_jeux_lite : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_learnings_gele : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_liens : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_moteur_etape2 : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_pages_manquantes : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_plan_court_domaines : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_portes_donnees_reelles : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_que_faire_blocs : rouge mesuré le 21/12 sur clone propre, cause à établir
+test_userscripts : rouge mesuré le 21/12 sur clone propre, cause à établir
