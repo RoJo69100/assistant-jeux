@@ -1,7 +1,7 @@
 Amical contre Bratislava Ravens (22/12)
-Verrou : mar. 22/12 07:45 (match 08:00, à l'extérieur) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 22/12 07:45)
+Verrou : mar. 22/12 07:45 (match 08:00, à l'extérieur) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 21/12
 Adversaire : Bratislava Ravens (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-20 10:42 Paris ; effectif capturé 20/12 09:52 ; aperçu adverse absent -->
+<!-- généré le 2026-12-21 10:41 Paris ; effectif capturé 20/12 21:18 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -42,7 +42,7 @@ La page du match amical Bratislava Ravens (22/12) après le match (~08:55), pour
 
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
 
-⚠ page de l'amical Canidelo (20/12) pas en base : le compteur E3 ne le compte pas encore
+⚠ page de l'amical Ona G' (21/12) pas en base : le compteur E3 ne le compte pas encore
 
 ### Test (donné par le code)
 test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
@@ -64,17 +64,17 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 5, fatigue 13,9 (relevé 20/12 09:52)
-- Boyer : forme 8, fatigue 21,4 (relevé 20/12 09:52)
-- Richard : forme 7, fatigue 18,4 (relevé 20/12 09:52)
-- Bonnet : forme 8, fatigue 22,7 (relevé 20/12 09:52)
-- Leclerc : forme 5, fatigue 9,6 (relevé 20/12 09:52)
-- Bourdon : forme 6, fatigue 16,7 (relevé 20/12 09:52)
-- Gimenez : forme 10, fatigue 23,2 (relevé 20/12 09:52)
-- Lefebvre : forme 4, fatigue 20,5 (relevé 20/12 09:52)
-- Legrand : forme 9, fatigue 21,9 (relevé 20/12 09:52)
-- Bernard : forme 8, fatigue 21,0 (relevé 20/12 09:52)
-- Fournier : forme 10, fatigue 18,8 (relevé 20/12 09:52)
+- Baron : forme 5, fatigue 13,9 (relevé 20/12 21:18)
+- Boyer : forme 8, fatigue 21,4 (relevé 20/12 21:18)
+- Richard : forme 7, fatigue 18,4 (relevé 20/12 21:18)
+- Bonnet : forme 8, fatigue 22,7 (relevé 20/12 21:18)
+- Leclerc : forme 5, fatigue 9,6 (relevé 20/12 21:18)
+- Bourdon : forme 6, fatigue 17,0 (relevé 20/12 21:18)
+- Gimenez : forme 10, fatigue 23,2 (relevé 20/12 21:18)
+- Lefebvre : forme 4, fatigue 21,2 (relevé 20/12 21:18)
+- Legrand : forme 9, fatigue 21,9 (relevé 20/12 21:18)
+- Bernard : forme 8, fatigue 21,6 (relevé 20/12 21:18)
+- Fournier : forme 10, fatigue 18,8 (relevé 20/12 21:18)
 
 ### Adversaires
 Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Bratislava Ravens » ; focus 3, zone Perimeter (1).
