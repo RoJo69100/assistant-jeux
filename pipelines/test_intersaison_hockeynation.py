@@ -1,0 +1,49 @@
+"""Test global des règles d'intersaison Hockey Nation (consignes utilisateur du 22/12), sur données fictives."""
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("i", Path(__file__).resolve().parent / "intersaison_hockeynation.py")
+i = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(i)
+
+
+def j(nom, eq, poste, age=25, note=60, postes=None, elc=False, forts=("SHO", "PAS"), faible="DEF"):
+    return {"nom": nom, "equipe": eq, "age": age, "poste": poste, "postes": postes or [poste], "note": note,
+            "elc": elc, "forts": list(forts), "faible": faible}
+
+
+D = {"partent": ["Vieux Blednov"], "monte_pro": ["Frm Koukal"], "vers_u21": ["Frm Jeune"], "farm": ["U Farm"],
+     "liberes": ["Frm Libre"], "import": "Imp Ok"}
+JOUEURS = [j("Vieux Blednov", "PRO", "RW"), j("Pro C1", "PRO", "C"), j("Pro Double", "PRO", "RW", postes=["RW", "C"]), j("Pro R1", "PRO", "RW"), j("Pro R2", "PRO", "RW"),
+           j("Frm Koukal", "FRM", "LD"), j("Frm Jeune", "FRM", "RW", age=18, elc=True), j("Frm Libre", "FRM", "C"),
+           j("U Farm", "U21", "LW", age=21), j("U Sort", "U21", "LW", age=21), j("U Reste", "U21", "G", age=20),
+           j("Junior Sort", "U17", "C", age=17), j("Junior Reste", "U17", "C", age=16)]
+C = i.composer(JOUEURS, D)
+
+
+def noms(eq, poste):
+    return [x["nom"] for x in C[eq]["postes"][poste]]
+
+
+CAS = [
+    ("20 cases par équipe, ni plus ni moins",
+     all(sum(len(v) for v in C[e]["postes"].values()) + sum(C[e]["vides"].values()) == 20 for e in i.EQUIPES)),
+    ("aucun poste au-dessus du quota",
+     all(len(C[e]["postes"][p]) <= n for e in i.EQUIPES for p, n in i.QUOTA.items())),
+    ("joueur non prolongé absent partout", not any("Vieux" in n for e in i.EQUIPES for p in i.QUOTA for n in noms(e, p))),
+    ("double poste comble le trou", "Pro Double" in noms("PRO", "C")),
+    ("montée FRM vers PRO", "Frm Koukal" in noms("PRO", "LD") and "Frm Koukal" not in noms("FRM", "LD")),
+    ("ELC redescend en U21", "Frm Jeune" in noms("U21", "RW")),
+    ("21 ans : farm en FRM, sinon sort", "U Farm" in noms("FRM", "LW") and "U Sort" in C["U21"]["sorties"]),
+    ("20 ans reste en U21", "U Reste" in noms("U21", "G")),
+    ("U17 à 18 ans sort", "Junior Sort" in C["U17"]["sorties"] and "Junior Reste" in noms("U17", "C")),
+    ("libéré listé en sortie", "Frm Libre" in C["FRM"]["sorties"]),
+    ("descente refusée sans ELC", i.erreurs([j("X", "PRO", "C")], {**D, "vers_u21": ["X"]}) != []),
+    ("nom de décision inconnu refusé", any("introuvable" in e for e in i.erreurs(JOUEURS, {**D, "partent": ["Nul"]}))),
+    ("décisions valides : aucune erreur", i.erreurs(JOUEURS, D) == []),
+]
+ko = [nom for nom, ok in CAS if not ok]
+for nom in ko:
+    print("KO", nom)
+print(f"{len(CAS) - len(ko)}/{len(CAS)}")
+raise SystemExit(1 if ko else 0)
