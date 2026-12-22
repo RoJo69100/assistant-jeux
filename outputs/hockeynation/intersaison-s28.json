@@ -25,5 +25,37 @@
   "Edward Berg",
   "Gmür"
  ],
- "import": "Lamb"
+ "import": "Lamb",
+ "draft": {
+  "8": [
+   "Larsen RD (1)",
+   "Stanley LW (24)",
+   "Dellandrea LW (32)"
+  ],
+  "28": [
+   "Rosenbaum RW (46)",
+   "Dellandrea LW (32)",
+   "Garcia LD (58)"
+  ],
+  "32": [
+   "Collins RD (59)",
+   "Gajan LD (35)",
+   "Daigle LD (41)"
+  ],
+  "48": [
+   "Garcia LD (58)",
+   "Vodopivec LW (57)",
+   "Huel C (76)"
+  ],
+  "68": [
+   "Vodopivec LW (57)",
+   "Huel C (76)",
+   "Potraviny RW (80)"
+  ],
+  "88": [
+   "Nakipov G (95)",
+   "de Man LW (96)",
+   "Boatwright RW (88)"
+  ]
+ }
 }
