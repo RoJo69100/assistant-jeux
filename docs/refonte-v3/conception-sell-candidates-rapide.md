@@ -1,6 +1,6 @@
 # Conception — accélérer gold.bv_sell_candidates (22/12/2026)
 
-Statut : à approuver par l'utilisateur. Approche A choisie le 22/12.
+Statut : approuvée et appliquée le 22/12 (migration 098). Approche A.
 
 ## Pourquoi
 Le rafraîchissement du passage lancé à 10:54 (Paris) a été coupé à 11:09 par le délai de 15 min, pendant `gold.bv_sell_candidates`, puis bloqué 60 min. Le plan du jour n'a donc pas de données fraîches.

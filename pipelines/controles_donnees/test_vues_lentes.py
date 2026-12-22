@@ -42,7 +42,7 @@ def cas():
     yield f"matchs d'autres clubs comptés ({len(autres)})", len(autres) > 0
 
 
-MIGRATION_MINS = Path(__file__).resolve().parent.parent.parent / "sql" / "gold" / "089_bv_sell_minutes_sur_4.sql"
+MIGRATION_MINS = Path(__file__).resolve().parent.parent.parent / "sql" / "gold" / "098_bv_sell_candidates_rapide.sql"
 
 
 def cas_minutes_sur_4():
@@ -53,6 +53,10 @@ def cas_minutes_sur_4():
         return
     t = MIGRATION_MINS.read_text(encoding="utf-8")
     cte = t[t.index("-- MINS-DEBUT"):t.index("-- MINS-FIN")].split("\n", 1)[1].rstrip().rstrip(",")
+    # 22/12 : filtre ligue poussé dans bv_match_player_lines = plus de 55 s au lieu de 8 s (rafraîchissement coupé à 15 min)
+    yield "bv_match_player_lines lue une seule fois, matérialisée, sans filtre", (
+        t.count("from gold.bv_match_player_lines") == 1
+        and "as materialized (select * from gold.bv_match_player_lines)" in cte)
     lignes = ("lignes(fixture_id, competition, match_day, player_id, min) as (values "
               "('f0','league',1,'A',30),('f0','league',1,'B',40),('f1','league',2,'A',30),('f2','league',3,'A',30),"
               "('f3','league',4,'A',30),('f4','league',5,'A',30),('f4','league',5,'B',12),('c1','cup',6,'B',40))")
