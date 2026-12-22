@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import aujourdhui_sources as src  # noqa: E402
+from prospective import COMPETENCES  # noqa: E402  (21/12)
 import experiences_deduites as xd  # noqa: E402  (15/12 : compteur corrigé des expériences, même que la porte matchengine)
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -105,8 +106,11 @@ REQUETES = {
                      "where game = 'basketvibe' and competition_kind = 'ligue' and actif and heure is not null "
                      "and decalage_min is not null",
     # K3 (étape 5e) : dernier rapport du scout, cote du potentiel à la jauge actuelle, valeur d'un High et coût du test
-    "prospects": "select scout_report_at at time zone 'Europe/Paris' as rapport_paris, slot, name, position, age, tsp_min, tsp_max, ps_mid, height_cm "
-                 "from gold.bv_academy_prospects order by slot",
+    "prospects": "select scout_report_at at time zone 'Europe/Paris' as rapport_paris, slot, name, position, age, tsp_min, tsp_max, ps_mid, height_cm, "
+                 + ", ".join(f"{c}_min, {c}_max" for c in COMPETENCES) +
+                 " from gold.bv_academy_prospects order by slot",
+    # 21/12 : compétences de l'effectif, pour comparer un jeune au titulaire dans 1 à 4 saisons (prospective.py)
+    "effectif_competences": "select name, position, age, " + ", ".join(COMPETENCES) + " from gold.bv_roster_now where ps is not null",
     # 18/11 : résultat des tests d'académie, lu sur la DERNIÈRE capture de la page Académie (API /teams/<id>/academy) : un prospect
     # testé a des `refined_skill_brackets` ; son potentiel est `potential_bucket` (low / decent / high).
     # Forme en CTE : « = (select … » et concat_ws dans l'URL sont bloqués par le pare-feu HTTPS de Supabase (403, 18/11).
@@ -171,6 +175,7 @@ REQUETES = {
                         "where game = 'basketvibe' order by listing_id) "
                         "select distinct on (c.auction_id) c.auction_id, c.name, c.position, c.age, c.ps, "
                         "greatest(c.current_price, c.starting_price) as price_now, c.ends_paris, c.est_weekly_salary, c.height_cm, c.best_slot, c.best_fit, "
+                        + ", ".join(f"c.{c}" for c in COMPETENCES) + ", "
                         "l.player_id from gold.bv_market_candidates c left join l on l.listing_id = c.auction_id::text "
                         "where c.ends_paris > now() at time zone 'Europe/Paris' order by c.auction_id, c.ends_paris",
     # 5n T4 : nombre d'annonces du dernier export du Marché (phrase « aucune annonce ne se termine dans les 24 h »)
@@ -1260,10 +1265,10 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
         if verdict == "tester":  # 10/12 (utilisateur) : test de 25 000 perdu s'il ne vaut pas le coup (etat_jour.test_academie_rentable)
             ok, pas_rentable = etat_jour.test_academie_rentable(p, donnees)
             if not ok:
-                verdict, raison = "ignorer", pas_rentable
+                verdict, raison = "ne pas tester", pas_rentable  # 21/12 : non testé = jamais « ignorer »
         jd.ETAT["academie"].append({"nom": p["name"], "poste": pos, "age": age, "verdict": verdict, "raison": raison,
                                     "tsp_max": float(p.get("tsp_max") or 0), "besoin": 100 - postes[pos][0] if pos in postes else 0.0})
-        ps =f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"
+        ps = f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"
         faible, meilleur = (_fr1(postes[pos][0]), _fr1(postes[pos][1])) if pos in postes else ("—", "—")
         tete = f"Académie, rapport du {rapport:%d/%m} : {p['name']} ({pos}, {age} ans, TSP {p['tsp_min']}-{p['tsp_max']})"
         ajoute(None, 2, f"{tete} : {verdict}",

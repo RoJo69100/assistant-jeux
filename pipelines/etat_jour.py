@@ -15,6 +15,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
+import prospective  # noqa: E402  (21/12 : jeunes de l'académie et du marché)
 RACINE = ICI.parent
 CONFIG = RACINE / "docs" / "attentes" / "jeux"
 
@@ -935,11 +936,28 @@ def test_rentable(o, plafond, prix):
                    f"({k:g} × {_m(float(o['cout_test']))}, multiple supposé)")
 
 
+def charger_prospective(chemin=None) -> dict:
+    """Bloc `prospective` du yaml (règles de l'utilisateur du 21/12)."""
+    import yaml
+    return yaml.safe_load(Path(chemin or CONFIG / "basketvibe.yaml").read_text(encoding="utf-8"))["prospective"]
+
+
+def prospective_de(donnees, ligne, potentiel, cfg):
+    """prospective.evaluer avec les données du plan ; None si une donnée manque (les autres règles décident seules)."""
+    return prospective.evaluer(_rows(donnees, "ps_poids"), _rows(donnees, "effectif_competences"), ligne, potentiel, cfg)
+
+
 def test_academie_rentable(p, donnees, o=None):
     """10/12 (utilisateur, extension à l'académie) : test_rentable d'un prospect d'académie, prix 0 (signature sans prix d'achat),
     plafond = celui d'un jeune du marché de même poste, âge et note estimée (ps_mid du rapport), plafond_jeune ; capacité sans les
     enchères ouvertes. Seul appelé par aujourdhui.academie (lignes du jour) et _tests_academie (état de l'événement)."""
     o = charger_offres() if o is None else o
+    cfg = charger_prospective()
+    if _f(p.get("age")) is not None and float(p["age"]) > int(cfg["academie_age_max"]):  # 21/12 (utilisateur) : « 17 âge maximum »
+        return False, f"{int(float(p['age']))} ans, maximum {cfg['academie_age_max']}"
+    j = prospective_de(donnees, p, "high", cfg)
+    if j is not None and not j["garder"]:  # 21/12 : même High, il ne remplace personne : le test ne peut pas changer la décision
+        return False, "même High, il ne vaut pas le coup, " + prospective.texte(j)
     cap = capacite_restante(donnees, {}, None)
     plafond = plafond_jeune({"position": p.get("position"), "age": p.get("age"), "ps": _f(p.get("ps_mid"))}, o,
                             cases_revente(donnees), cap, cases_poste(donnees))[0]
@@ -1027,6 +1045,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                        key=lambda r: (-float(r["min_moy"] or 0), -float(r.get("ps") or 0)))  # égalité de minutes : la meilleure note
     cinq = [str(r["player_id"]) for r in rot_jouee[:5]] if "slot_fit" in donnees and len(rot_jouee) >= 5 else []
     vues, res, a_tester, reventes, hors = set(), [], [], [], []
+    cfg_p = charger_prospective()
     for r in _rows(donnees, "annonces_actives"):
         if r["auction_id"] in vues:
             continue
@@ -1061,6 +1080,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                 gain_fit, fit_t = direct, meilleur[1]
                 f = {"player_id": meilleur[0], "name": meilleur[1][0], "ps": next(
                     (x["ps"] for x in _rows(donnees, "rotation") if str(x["player_id"]) == meilleur[0]), meilleur[1][1])}
+        if gain_fit is not None:  # 21/12 (utilisateur) : vieux = effet direct moins le déclin de la saison (dès 31 ans)
+            gain_fit -= prospective.perte_ps(age)
         titulaire = gain_fit is not None and gain_fit >= gain_min
         if "slot_fit" not in donnees:  # appelant sans la requête slot_fit (anciens rejeux) : note brute, comme avant le 19/11
             f = titulaires.get(r["position"])
@@ -1070,6 +1091,11 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         g = None if gain_fit is None else round(gain_fit, 2)
         pas_cinq = (f"gain d'ajustement {_virg(gain_fit)} < {_virg(gain_min)} sur notre meilleur au {poste}" if gain_fit is not None
                     else "gain d'ajustement inconnu")
+        pj_ = None  # 21/12 (utilisateur) : prospective, même méthode que l'académie ; dès age_bascule + 1, effet direct seul
+        if not titulaire and age <= int(cfg_p["age_bascule"]):
+            pj_ = prospective_de(donnees, r, pot or ("high" if jeune(age) else int(cfg_p["potentiel_inconnu"])), cfg_p)
+            if pj_ is not None and not jeune(age):
+                pas_cinq += " ; prospective (potentiel inconnu, supposé) " + prospective.texte(pj_)
         if not titulaire and not jeune(age):
             # 25/11 : remplaçant adulte = jamais un « gain de banc » ; seulement une revente à prix très bas (motif_achat, cas c)
             if o.get("revente") and "revente" in o.get("motif_achat", []):  # 03/12 (utilisateur) : revente rétablie sous conditions
@@ -1093,6 +1119,12 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                             "revente_nette": net, "marge_au_max": net - x, "marge_au_prix": net - prix, "aid": r["auction_id"], "gain_fit": g})
             note(r, "ignorer", pas_cinq + " ; pas une revente", gain=g)
             continue  # remplaçant adulte : jamais d'enchère hors revente (règles du 18/11 et du 25/11)
+        if not titulaire and jeune(age) and pot in (None, "high", "solid") and pj_ is not None and not pj_["garder"]:
+            raison = ("ne pas tester : même High, il ne vaut pas le coup, " if pot is None else "il ne vaut pas le coup, ") + prospective.texte(pj_)
+            if jd0.finit_sous_24h(_dt(r.get("ends_paris")), maintenant):
+                hors.append({"nom": r["name"], "age": age, "verdict": "ignorer", "plafond": PJ[0], "source_plafond": PJ[1], "raison": raison})
+            note(r, "ignorer", raison, PJ[0], "jeune", g)
+            continue
         if not titulaire and pot is None:
             profil_ok = r.get("height_cm") is not None and r["position"] in auj.PLAGE_TAILLE and auj.verdict_prospect(
                 {"position": r["position"], "age": age, "height_cm": r["height_cm"]})[0] == "tester"
