@@ -100,15 +100,7 @@ def main():
         if sorted(v) != sorted(d[k]):
             print(f"écart avec le code pour {k} : retenu {d[k]}, proposé {v}")
     ko = []
-    for test in ("test_intersaison_hockeynation.py", "test_draft_score_hockeynation.py", "test_roles_hockeynation.py",
-                 "test_fin_saison_hockeynation.py"):
-        r = lancer(test)
-        if r.returncode:
-            ko.append(f"{test} : {r.stdout.strip()[-300:]}")
     jour = dt.date.today().isoformat()
-    r = lancer("intersaison_hockeynation.py", str(saison))
-    if r.returncode:
-        ko += [l for l in r.stdout.splitlines() if l.startswith("RÈGLE VIOLÉE")] or [r.stderr.strip()[-300:]]
     draft_mod = _module("draft_score_hockeynation")
     trou_g = inter.composer(joueurs, d)["U21"]["vides"]["G"] > 0
     donnees = draft_mod.lire()
@@ -136,6 +128,15 @@ def main():
         print("== rôles : pas de fiche PRO du jour, dernière grille reprise")
     draft = d.get("draft") or {}
     ko += _module("draft_score_hockeynation").verifier(draft) if draft else ["liste de draft à retenir (clé draft)"]
+    r = lancer("intersaison_hockeynation.py", str(saison))
+    if r.returncode:
+        ko += [l for l in r.stdout.splitlines() if l.startswith("RÈGLE VIOLÉE")] or [r.stderr.strip()[-300:]]
+    # après les écritures : les tests lisent les décisions du jour
+    for test in ("test_intersaison_hockeynation.py", "test_draft_score_hockeynation.py", "test_roles_hockeynation.py",
+                 "test_fin_saison_hockeynation.py"):
+        r = lancer(test)
+        if r.returncode:
+            ko.append(f"{test} : {r.stdout.strip()[-300:]}")
     sortie = HN / f"fin-saison-s{saison}.html"
     page(assembler(saison, dernier("*-intersaison.md"), dernier(f"*-compos-s{saison}.md"), draft, d.get("import", ""),
                    dernier("*-roles.md")), sortie)
