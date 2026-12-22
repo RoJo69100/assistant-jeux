@@ -111,6 +111,7 @@ prospective:
   age_bascule: 25              # jusqu'à 25 ans : projection affichée ; dès 26 ans : effet direct seul ; dès 31 ans : moins le déclin
   horizon_saisons: 4           # « remplace un titulaire dans les 3-4 ans »
   monstre_ps: 70               # PS au sommet (avant 30 ans)
+  futur_cinq: true             # 22/12 (utilisateur : « amélioration du futur avec les jeunes ») : gardé s'il entre dans notre cinq projeté
   potentiel_titulaire: 5       # potentiel du titulaire inconnu : moyen
   potentiel_inconnu: 5         # joueur du marché sans test, projection affichée seulement
   potentiel_categorie: { low: 1, decent: 4, solid: 6, high: 8 }
@@ -127,8 +128,15 @@ offres:
   # 04/12 (utilisateur) : « Je préfère mettre l'argent sur des jeunes que sur les 5 meilleurs joueurs. » Priorité jeune > revente > amélioration
   # (pipelines/jeunes_d_abord.py). Amélioration : 25 % de la capacité max, 1 par jour.
   motif_achat: [jeune, revente, amélioration]
+  # 22/12 (utilisateur : « je veux des très bons joueurs, amélioration du 5 ou du futur avec les jeunes ») : remplace « battre le meilleur au
+  # poste » (02/12). Gain = somme de l'ajustement du meilleur cinq avec la recrue − cinq actuel ; un jeune titulaire (jeune_age_max ou
+  # moins) garde sa place, donc un adulte sort. gain_min fixé par Claude : 3 points de cinq ≈ 2,5 points de marge par match
+  # (0,214 par quart et par point, docs/etudes/2026-12-22-compo-performance.md).
+  achat_cinq: { gain_min: 3.0, jeune_age_max: 21 }
+  # 22/12 (utilisateur : « garder de quoi payer les salaires et l'académie, c'est suffisant ») : plus de part de 25 % ; la réserve d'une
+  # semaine de charges est déjà retirée de la capacité (capacite_invest)
   amelioration:
-    part_capacite: 0.25
+    part_capacite: 1.0
     par_jour: 1
   jeunes:
     marche_heures: 3             # test d'un jeune du marché seulement dans les 3 dernières heures avant la fin…
@@ -149,7 +157,7 @@ offres:
     plafond: p75_ventes_comparables
     repli: mediane_de_reference   # 04/12 : sans revente.min_ventes ventes comparables, médiane de la case (poste, tranche d'âge) du plan
     percentile: 0.75
-    part_capacite: 0.25
+    part_capacite: 1.0            # 22/12 (utilisateur) : plus de part de 25 %, voir achat_cinq
   revente:
     min_ventes: 10              # ventes comparables (même poste, palier de note, tranche d'âge) à au moins une enchère…
     jours: 30                   # …sur les 30 derniers jours ; sinon aucune proposition
@@ -516,6 +524,9 @@ fiche_ligue:
       tirs_min: 60
       tirs_match: { adv2: 60, adv3: 33 }
       ecart_match: 3
+  # 22/12 : coupes sans fatigue ni blessure (coupes nationales ; règle par défaut des coupes [M§3.3], News du 21/12) → défense agressive pour
+  # tous, sans coût. Exception : la BasketVibe Cup garde 25 % de la fatigue de ligue (News du 21/12) → règle normale.
+  coupes_sans_fatigue: { sauf: ["BasketVibe Cup"], agress: 5 }
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
   # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire

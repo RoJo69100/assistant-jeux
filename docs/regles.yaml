@@ -56,7 +56,7 @@ regles:
   # textes réécrits avec leur motif le 17/12 (regles-utilisateur.md hors tableau, cartes basketvibe/achat.md:28).
   - id: plafond_enchere_jeune
     famille: plafond d'enchère (jeune)
-    valeur: "p75 des ventes comparables (repli : médiane de référence), au plus 25 % de la capacité"
+    valeur: "p75 des ventes comparables (repli : médiane de référence), au plus 100 % de la capacité"
     depuis: 2026-12-04
     remplace: "médiane de la tranche (règle du 02/12) pour les jeunes"
     source: utilisateur

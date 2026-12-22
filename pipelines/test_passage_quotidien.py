@@ -284,7 +284,9 @@ def cas_police_plan():
                 **{"gold.finance_health": (["capacite_invest"], [[900000]])})
     # 09/12 (règle « Un seul calcul du prix d'achat, lu partout », 2026-12-09) : candidats_plan ne porte plus que les ventes ; les
     # achats passent par candidats_achat (etat_jour.decisions_achat à etat_jour.capacite_restante), la même décision que le plan
-    yield "police du plan : amélioration à 300 000 au-dessus de 25 % de 900 000 → non proposée, seule la vente reste candidate", \
+    # 22/12 (utilisateur) : plus de part de 25 % ; seule la capacité borne l'amélioration
+    d900["gold.finance_health"] = (["capacite_invest"], [[290000]])
+    yield "police du plan : amélioration à 300 000 au-dessus de la capacité 290 000 → non proposée, seule la vente reste candidate", \
         sorted((x["nom"], x["type"]) for x in pq.candidats_plan(d900, S, m) + pq.candidats_achat(d900, S, m)) == [("Nolan Baron", "vente")]
     d = dict(d900, **{"gold.finance_health": (["capacite_invest"], [[1300000]])})
     c = pq.candidats_achat(d, S, m) + pq.candidats_plan(d, S, m)

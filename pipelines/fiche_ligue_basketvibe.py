@@ -409,6 +409,12 @@ def annexe_jeunes(donnees, cfg, cinq, ref, jeunes) -> list:
     return L
 
 
+def sans_fatigue(donnees, cfg) -> bool:
+    """22/12 : coupe sans fatigue ni blessure (nom connu et hors `coupes_sans_fatigue.sauf`) ; nom inconnu ou ligue : non."""
+    m, C = donnees["match"], cfg["fiche"].get("coupes_sans_fatigue")
+    return bool(C and m["kind"] == "coupe" and m.get("nom_coupe") and m["nom_coupe"] not in C["sauf"])
+
+
 def reglages_joueurs(donnees, cfg, cinq, fat) -> tuple:
     """({nom: (Off. focus, Rôle, Tir, Agress.)} à l'écran, lignes « Anticipation ») : mêmes valeurs pour le rendu et les prévisions."""
     import reglages_ligue_basketvibe as rg  # 05/12 : écran 2 joueur par joueur
@@ -422,7 +428,8 @@ def reglages_joueurs(donnees, cfg, cinq, fat) -> tuple:
     ro_ = rg.role(joueurs, cinq, quarts, of_, RG)  # 09/12 : rétro 05/12 point 6
     if plan_b and F["anticipation"].get("leurre"):  # 22/12 : leurre et relais prennent aussi le Rôle ; les autres 5 passent à 4
         ro_ = {**{n: min(x, 4) for n, x in ro_.items()}, **plan_b}
-    return {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}, ant
+    libre = F["coupes_sans_fatigue"]["agress"] if sans_fatigue(donnees, cfg) else None  # 22/12 : agressif partout, rien à payer
+    return {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), libre or rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}, ant
 
 
 def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
@@ -592,6 +599,9 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
          "- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)"
          + (" ; PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points (tir à 2 au cercle : Deux points, Athlétisme, taille, poids "
             "[M§7.1, skill basketvibe-tactique 07] ; utilisateur 09/12)" if RG["tir"].get("plafond_interieurs") else "")]
+    if sans_fatigue(donnees, cfg):
+        L[1] = (f"- Agress. : {cfg['fiche']['coupes_sans_fatigue']['agress']} pour tous : {donnees['match']['nom_coupe']}, coupe sans fatigue ni "
+                "blessure [M§3.3, News du 21/12], donc aucun coût — 22/12")
     mes = RG["tir"].get("mesure") if any(j.get("adresse") is not None for j in donnees["joueurs"]) else None
     if mes:  # 22/12 : règles mesurées, les compétences ne servent que si le joueur a trop peu tiré
         L[-1] = (f"- Tir : points par tir à 3 moins points par tir à 2 ({mes['jours']} jours, tous matchs) : "
@@ -682,7 +692,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     lit = lambda s: "'" + str(s).replace("'", "''") + "'"  # noqa: E731
     av = lit(maintenant.isoformat(timespec="minutes"))
     s = lambda v: None if v is None else str(v)  # noqa: E731
-    fx = lignes("select fixture_id, team_id, competition_kind, round_no, day, scheduled_at at time zone 'Europe/Paris' as coup_envoi, "
+    fx = lignes("select fixture_id, team_id, competition_kind, extras ->> 'competition_nom' as nom_coupe, round_no, day, scheduled_at at time zone 'Europe/Paris' as coup_envoi, "
                 "(extras ->> 'verrou_at')::timestamptz at time zone 'Europe/Paris' as verrou, home, opponent from core.fixture "
                 f"where game = 'basketvibe' and competition_kind in ('ligue', 'coupe') and day between {lit(jour - dt.timedelta(days=10))} "
                 f"and {lit(jour + dt.timedelta(days=10))} order by scheduled_at")
@@ -773,7 +783,8 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     return {
         "jour": jour.isoformat(), "cle": cle, "maintenant": maintenant.isoformat(timespec="minutes"),
         "match": {"fixture_id": match["fixture_id"], "kind": kind, "round_no": match["round_no"], "day": s(match["day"]),
-                  "coup_envoi": s(match["coup_envoi"]), "verrou": s(match["verrou"]), "opponent": match["opponent"], "home": bool(match["home"])},
+                  "coup_envoi": s(match["coup_envoi"]), "verrou": s(match["verrou"]), "opponent": match["opponent"], "home": bool(match["home"]),
+                  "nom_coupe": match["nom_coupe"]},
         "officiels": [{"fixture_id": f["fixture_id"], "kind": f["competition_kind"], "day": s(f["day"]), "coup_envoi": s(f["coup_envoi"]),
                        "opponent": f["opponent"], "apercu": s((cap.get(f["fixture_id"]) or {}).get("apercu")),
                        "page": s((cap.get(f["fixture_id"]) or {}).get("page")),
