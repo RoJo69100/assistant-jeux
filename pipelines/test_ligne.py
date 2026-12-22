@@ -17,12 +17,6 @@ IDS = ["passage-fiable", "bv-juge", "hn-routine", "hn-juge", "niveau-1-tous", "m
 MOTIFS = ("plan*", "refonte*", "conception*")
 # Plans existants le 15/12/2026, figés : tout autre fichier de ce nom est un plan parallèle.
 FIGES = {
-    "docs/conception-a-faire.md",
-    "docs/conceptions-a-faire.md",
-    "docs/plan-basketvibe-100.md",
-    "docs/plan-conception-iso-basketvibe.md",
-    "docs/refonte-v2/plan-reprise.md",
-    "docs/refonte-v2/plan.md",
     "docs/refonte-v3/conception-5n-que-faire.md",
     "docs/refonte-v3/plan-5n-que-faire.md",
     "docs/refonte-v3/plan.md",
