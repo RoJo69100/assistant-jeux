@@ -12,7 +12,7 @@ def j(nom, eq, poste, age=25, note=60, postes=None, elc=False, forts=("SHO", "PA
             "elc": elc, "forts": list(forts), "faible": faible}
 
 
-D = {"partent": ["Vieux Blednov"], "monte_pro": ["Frm Koukal"], "vers_u21": ["Frm Jeune"], "farm": ["U Farm"],
+D = {"partent": ["Vieux Blednov"], "monte_pro": [], "monte_plus_tard": ["Frm Koukal"], "a_verifier": ["Frm Jeune"], "vers_u21": ["Frm Jeune"], "farm": ["U Farm"],
      "liberes": ["Frm Libre"], "import": "Imp Ok"}
 JOUEURS = [j("Vieux Blednov", "PRO", "RW"), j("Pro C1", "PRO", "C"), j("Pro Double", "PRO", "RW", postes=["RW", "C"]), j("Pro R1", "PRO", "RW"), j("Pro R2", "PRO", "RW"),
            j("Frm Koukal", "FRM", "LD"), j("Frm Jeune", "FRM", "RW", age=18, elc=True), j("Frm Libre", "FRM", "C"),
@@ -40,6 +40,8 @@ CAS = [
     ("libéré listé en sortie", "Frm Libre" in C["FRM"]["sorties"]),
     ("descente refusée sans ELC", i.erreurs([j("X", "PRO", "C")], {**D, "vers_u21": ["X"]}) != []),
     ("nom de décision inconnu refusé", any("introuvable" in e for e in i.erreurs(JOUEURS, {**D, "partent": ["Nul"]}))),
+    ("FRM pas montable cette saison", i.erreurs(JOUEURS, {**D, "monte_pro": ["Frm Koukal"]}) != []),
+    ("FRM de moins de 25 ans non libérable", i.erreurs(JOUEURS + [j("Frm Petit", "FRM", "C", age=22)], {**D, "liberes": ["Frm Petit"]}) != []),
     ("décisions valides : aucune erreur", i.erreurs(JOUEURS, D) == []),
 ]
 ko = [nom for nom, ok in CAS if not ok]

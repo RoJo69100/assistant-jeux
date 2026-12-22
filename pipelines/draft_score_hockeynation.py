@@ -1,4 +1,4 @@
-"""Classement des cibles de draft Hockey Nation autour de chaque choix (consigne du 22/12).
+"""Classement des cibles de draft Hockey Nation (consigne du 22/12).
 
 Usage : python -I pipelines/draft_score_hockeynation.py
 Score sur 100 = 30 potentiel + 50 stats U17 + 20 besoin au poste (« plus de stats », utilisateur, 22/12).
@@ -8,7 +8,7 @@ Score sur 100 = 30 potentiel + 50 stats U17 + 20 besoin au poste (« plus de sta
 Gardiens écartés (Kovalev, Lauper, Sluka, Signer). Le club d'origine du joueur ne compte pas.
 Talents (règle utilisateur du 22/12) : écarté si le talent faible est DEF (défenseur) ou SHO/PAS (attaquant), ou si
 aucun des 2 talents forts n'est une compétence clé du poste (clés : skill hockeynation-joueurs, hypothèse). Talents non vus = gardé, signalé, classé après les talents vérifiés.
-Fenêtre : rangs du choix - 3 à choix + 15. Lecture seule.
+Aucune limite de rang (utilisateur, 22/12) : une seule liste ordonnée, les conformes à gros potentiel en tête. Lecture seule.
 """
 import importlib.util
 import json
@@ -19,7 +19,7 @@ s = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(s)
 
 LIGUE, SAISON = "a40e48a8", 27
-CHOIX = (8, 28, 48, 68, 88)
+GROS = 90  # potentiel max à partir duquel un joueur conforme passe devant, quel que soit son rang (seuil à valider)
 POSTES = ("LW", "C", "RW", "LD", "RD")
 CLES = {"LW": {"SHO", "PAS", "SKA"}, "RW": {"SHO", "PAS", "SKA"}, "C": {"SHO", "PAS", "SKA", "FOF"},
         "LD": {"DEF", "CHK", "SKA"}, "RD": {"DEF", "CHK", "SKA"}}
@@ -43,6 +43,15 @@ from c left join st using (player_id)
 left join lateral gold.hn_potential(c.skills, c.talents, c.rating) p on c.rating is not null and c.talents is not null
 where c.main_position <> 'G' order by c.draft_rank"""
 EFFECTIF = "select poste, count(*) as n from gold.hn_player_potential where age <= 27 and pot_max >= 75 group by 1"
+
+
+def pot_max(l):
+    return int(l[5].split("-")[1]) if "-" in l[5] else 0
+
+
+def ordre(lignes):
+    """Conformes seulement : gros potentiel d'abord, puis talents vus, puis score. Le rang ne limite rien."""
+    return sorted((l for l in lignes if not l[7]), key=lambda l: (pot_max(l) >= GROS, l[6] != "non vus", l[0]), reverse=True)
 
 
 def centile(v, serie):
@@ -69,13 +78,11 @@ def main():
         txt = f"{'+'.join(forts)} / -{faible}" if forts else "non vus"
         lignes.append((score, rang, nom, poste, ppm, pot, txt, ecarte(poste, forts, faible)))
     print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
-    for c in CHOIX:
-        print(f"\nChoix {c}")
-        for l in sorted((l for l in lignes if c - 3 <= l[1] <= c + 15), key=lambda l: (l[6] != "non vus", l[0]), reverse=True):
-            if l[7]:
-                print(f"  écarté : {l[2]} {l[3]} ({l[7]} ; {l[6]})")
-            else:
-                print("  score {0} | rang {1} | {2} {3} | {4} pt/m | pot {5} | talents {6}".format(*l))
+    print("Liste de pré-instructions, sans limite de rang :")
+    for i, l in enumerate(ordre(lignes)[:30], 1):
+        print(f"{i:2} | score {l[0]} | rang {l[1]} | {l[2]} {l[3]} | {l[4]} pt/m | pot {l[5]} | talents {l[6]}")
+    for l in sorted((l for l in lignes if l[7] and pot_max(l) >= GROS), key=pot_max, reverse=True):
+        print(f"  gros potentiel écarté : {l[2]} {l[3]} rang {l[1]} pot {l[5]} ({l[7]})")
 
 
 if __name__ == "__main__":

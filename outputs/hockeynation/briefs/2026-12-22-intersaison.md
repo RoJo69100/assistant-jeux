@@ -6,34 +6,43 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Contract talks, Salary cap et Draft picks (relevés du 25/11, 20/12 et 09/12) |
-| 🟥 URGENT | Académie/Draft | Mets les scouts sur la ligue du choix n° 32 (rangs 25 à 40) : 1 seul joueur repéré sur 100 |
-| 🟥 URGENT | Académie/Draft | Saisis les pré-instructions (tableau Draft) avant le 26/12 20:00 |
-| 🟧 IMPORTANT | Finances | Ne prolonge ni Blednov ni Seppälä |
-| 🟧 IMPORTANT | Finances | Signe en ELC Koukal (LD) et Arnold (ailier droit, U21) |
-| 🟧 IMPORTANT | Finances | Signe en Farm Roponen et Daněk ; libère Stampfli, Edward Berg, Gmür et Ahmala |
-| 🟧 IMPORTANT | Académie/Draft | Redescends Kaneda (ELC) en U21 |
-| 🟥 URGENT | Académie/Draft | Import Draft : sélectionne Lamb à la place de Mička, avant le 26/12 |
-| 🟧 IMPORTANT | Finances | Signe en Farm Krejčí (G) et Drouin (LD) |
+| 🟥 URGENT | Académie/Draft | Saisis les pré-instructions (liste Draft) avant le 26/12 20:00 |
+| 🟧 IMPORTANT | Finances | Signe en Farm Roponen (Daněk est fait) ; pas Krejčí ni Drouin |
+| 🟧 IMPORTANT | Finances | Ne prolonge ni Blednov ni Seppälä ; signe Arnold en ELC |
+| 🟩 SUIVI | Finances | À 25 ans, pas de contrat pour Stampfli, Edward Berg et Gmür |
+
+Rien à faire sur les joueurs FRM : Koukal montera la saison prochaine. Kaneda : à vérifier la saison prochaine. Import : Lamb, fait.
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Score sur 100 (`pipelines/draft_score_hockeynation.py`) : 50 points par match U17, 30 potentiel, 20 besoin au poste. Écartés : talent faible DEF (défenseur) ou SHO/PAS (attaquant), ou aucun talent fort clé. Talents vérifiés d'abord ; le club d'origine ne compte pas ; gardiens écartés.
+Une seule liste, sans limite de rang. D'abord les joueurs à potentiel 90 et plus qui passent tes règles de talents, puis les autres par score (stats, potentiel, besoin au poste).
 
-| Choix | Cible 1 | Cible 2 | Cible 3 | Repli (talents non vus) |
+| Ordre | Joueur | Poste | Rang | Potentiel |
 |---|---|---|---|---|
-| n° 8 | Levi Freitag RD (85 ; SKA+CHK) | Danil Orlov LW (78 ; PWR+PAS) | Steven Boutin LW (72 ; PWR+SHO) | Lucas Wagner RD |
-| n° 28 | René Bubeník LD (75 ; SKA+PAS) | Barry Dellandrea LW (71 ; SHO+PAS) | Curt Mackenzie RD (66 ; PAS+CHK) | Roy Daigle RD |
-| n° 32 (autre ligue) | mieux classé disponible | | | |
-| n° 48 | Denis Vodopivec LW (70 ; END+PAS) | Jorge Rosenbaum RW (59 ; PWR+PAS) | Mika Öysti C (51 ; SKA+DSC ; potentiel 41) | Vladimirs Kūla RD |
-| n° 68 | Clinton Huel C (42 ; END+FOF) | Leopold Potraviny RW (35 ; PAS+DSC) | Lee Pfeffer RW (32 ; SKA+PAS) | Dylan Alberink LD |
-| n° 88 | Vasyl Vydra C (36 ; SHO+PAS) | Oscar de Man LW (34 ; SKA+DEF) | Kevin Uden LW (32 ; PAS+FOF) | Slavomír Obšut C |
+| 1 | Gerald Larsen | RD | 1 | 72-91 |
+| 2 | Caleb Stanley | LW | 24 | 52-100 |
+| 3 | Barry Dellandrea | LW | 32 | 47-90 |
+| 4 | Jorge Rosenbaum | RW | 46 | 47-99 |
+| 5 | Clinton Huel | C | 76 | 47-100 |
+| 6 | Phil Garcia | LD | 58 | 43-93 |
+| 7 | Leopold Potraviny | RW | 80 | 47-92 |
+| 8 | Oscar de Man | LW | 96 | 49-99 |
+| 9 | Tommy Boatwright | RW | 88 | 47-90 |
+| 10 | Levi Freitag | RD | 5 | 59-86 |
+| 11 | Danil Orlov | LW | 9 | 54-88 |
+| 12 | René Bubeník | LD | 27 | 52-68 |
+| 13 | Steven Boutin | LW | 13 | 61-71 |
+| 14 | Jeremy Grant | LW | 23 | 54-85 |
+| 15 | Walter Dunn | C | 17 | 54-84 |
+| 16 | Denis Vodopivec | LW | 57 | 60-80 |
+| 17 | Curt Mackenzie | RD | 34 | 46-74 |
+| 18 | Shaun Dunlop | C | 20 | 51-64 |
 
-Sortent avec la règle : Ma, Hardie, Higgins, Pfeiffer. Rôles et endurance par ligne : [grille](2026-12-22-roles.md).
+Gros potentiel écarté par tes talents : Tillman (rang 42, 48-93, faible en SHO), Hardie (rang 71, 47-90, aucun talent fort clé).
 
 ## Import Draft
 
-Avec la règle des talents, Mička (sélectionné) sort : faible en SHO. Choix : Lamb (RD, forts PWR et CHK ; potentiel 39-91). Christiansen (LD) passe aussi, mais son point faible est END.
+Lamb (RD) sélectionné.
 
 ## Contrats PRO qui finissent
 
