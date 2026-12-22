@@ -40,6 +40,9 @@ def test_lignes():
     t = pc.ligne_sponsor(donnees(), M)
     assert t.startswith("Sponsor : 🟥 choix de la saison à faire avant le 28/12 19:45 — exporte la page Finances, onglet Sponsor"), t
     f = pc.ligne_sponsor(donnees(offres=OFFRES, moi=60), M)
+    avec = donnees(offres=OFFRES, moi=60)
+    avec["sponsor_page"][1][0][1] = "2026-12-27T00:00:00"  # limite de la page réelle du 22/12
+    assert "avant le 27/12 00:00" in pc.ligne_sponsor(avec, M) and pc.ligne_sponsor(avec, dt.datetime(2026, 12, 27, 0, 1)) == ""
     assert "signe " in f and "choix définitif" in f, f
     assert pc.ligne_sponsor(donnees(attente="false"), M) == ""
     assert pc.ligne_sponsor(donnees(), dt.datetime(2026, 12, 28, 19, 50)) == ""  # délai passé : Stability d'office
