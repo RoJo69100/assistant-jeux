@@ -27,6 +27,9 @@ from sql import executer, lire_env  # noqa: E402
 TABLES = {"raw_pages": "bronze.raw_pages", "discord_messages": "bronze.discord_messages"}
 LOT = 100
 JOURS_ALERTE = 10
+# Lignes supprimées de la base APRÈS avoir été sauvegardées : (date, nombre). La sauvegarde les garde ; la base ne les a plus.
+# Toute nouvelle purge ajoute une ligne ici, sinon la vérification signale un écart.
+PURGES = {"discord_messages": [("2026-12-11", 155938)]}
 
 
 class ErreurExport(Exception):
@@ -124,8 +127,11 @@ def verifier(nom: str, table: str, etat: dict) -> tuple[bool, str]:
     else:
         _, lignes = executer(f"select count(*) as n from {table} where id <= {int(e['last_id'])}")
         en_base = int(lignes[0][0])
-    ok = en_base == e["count"]
-    return ok, f"{nom} : {e['count']} lignes sauvegardées, {en_base} en base jusqu'à l'id {e['last_id']} — {'identique' if ok else 'ÉCART'}"
+    purgees = sum(n for _, n in PURGES.get(nom, []))
+    ok = en_base == e["count"] - purgees
+    detail = f" ({purgees} purgées après sauvegarde)" if purgees else ""
+    return ok, (f"{nom} : {e['count']} lignes sauvegardées, {en_base} en base jusqu'à l'id {e['last_id']}{detail}"
+                f" — {'identique' if ok else 'ÉCART'}")
 
 
 def main() -> int:
