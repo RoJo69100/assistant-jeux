@@ -1042,8 +1042,9 @@ def tranche_age(age) -> str:
     return "≤21" if a <= 21 else "22-25" if a <= 25 else "26-29" if a <= 29 else "30+"
 
 
-def palier_note(ps) -> int:
-    return int(float(ps) // 5 * 5)
+def palier_note(ps):
+    # 22/12 : joueur sans compétences en base (note vide) : aucun palier, donc aucune case de prix
+    return None if ps in (None, "") else int(float(ps) // 5 * 5)
 
 
 def prix_attendu(donnees, nom):

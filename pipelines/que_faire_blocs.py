@@ -507,8 +507,9 @@ def tranche_age(age) -> str:
     return "≤21" if a <= 21 else "22-25" if a <= 25 else "26-29" if a <= 29 else "30+"
 
 
-def palier_note(ps) -> int:
-    return int(float(ps) // 5 * 5)
+def palier_note(ps):
+    # 22/12 : joueur sans compétences en base (note vide) : aucun palier, donc aucune case de prix
+    return None if ps in (None, "") else int(float(ps) // 5 * 5)
 
 
 def _virg(x, d: int = 1) -> str:
@@ -643,7 +644,7 @@ def _table_vente(donnees, tolerance, police="") -> list:
         # 26/11 : rank_in_slot None (joueur sans rang au poste) faisait planter float(None)
         rang = f"{int(float(r['rank_in_slot']))} ({r['best_slot']})" if r.get("rank_in_slot") is not None else "sans rang"
         rangees.append((verdict != "vendable", -float(r["salary"]),
-                        f"| {r['name']} | {r['position']} | {int(float(r['age']))} | {_virg(r['ps'])} | {auj.montant(r['salary'])} | "
+                        f"| {r['name']} | {r['position']} | {int(float(r['age']))} | {_virg(r['ps']) if r['ps'] is not None else 'inconnue'} | {auj.montant(r['salary'])} | "
                         f"{rang} | {minutes} | {r.get('replacement_name') or '—'} | "
                         f"{_virg(r['gap']) if r.get('gap') is not None else '—'} | {prix} | {verdict} |"))
     return lignes + [l for _, _, l in sorted(rangees)] + [""]
