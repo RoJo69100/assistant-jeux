@@ -2,11 +2,11 @@
 -- hn_today (jour de saison + événements), hn_exports_state (fraîcheur des exports), hn_saisie_lignes (lignes PRO A/B/C enregistrées,
 -- poste par poste, avec les trous), hn_daily_alerts (réécrite : offres reçues, plafond en direct, exports périmés, lignes à refaire).
 
--- Jour de saison. Le jour 1 se déduit de la fermeture de la fenêtre I (jour 35, /trade-center/trade-window) [G:Calendar].
--- À revoir à l'ouverture de la fenêtre II (jour 51) : le timestamp changera.
+-- Jour 1 de la saison Hockey Nation = date de la Youth Draft (jour 63, /draft-center/draft scheduledAt) - 62 jours [G:Calendar].
+-- Corrige le calcul par la fenêtre d'échanges : son horodatage passe du jour 35 au jour 61 en cours de saison (22/12 : J33 au lieu de J59).
 create or replace view gold.hn_today with (security_invoker = true) as
 with s as (select * from silver.hn_season limit 1),
-d as (select s.season, s.phase, (s.trade_window_ts at time zone 'Europe/Paris')::date - 34 as day1, s.next_event, s.next_event_at,
+d as (select s.season, s.phase, (s.draft_at at time zone 'Europe/Paris')::date - 62 as day1, s.next_event, s.next_event_at,
              s.draft_at, s.last_capture from s)
 select d.season, d.phase, d.day1, (now() at time zone 'Europe/Paris')::date as today,
        (now() at time zone 'Europe/Paris')::date - d.day1 + 1 as season_day,
