@@ -16,6 +16,8 @@ Garder change (« effectif, vente remplaçable : règle non écrite — à valid
 21/12 : bv_fraicheur et bv_rendre_jour_porte_fermee refigées seules (règle du 21/12, docs/regles-utilisateur.md : page du dernier
 match de ligue joué = box par quart OU aperçu d'après-match) : seule la légende « fiche tactique de ligue » des seuils change ;
 les 7 autres sorties restent celles d'avant.
+22/12 : bv_plan_figees et bv_plan_figees_sans_fait refigées (règle de vente du 22/12, docs/regles-utilisateur.md) : seule la demi-ligne
+« vente remplaçable » de la ligne Garder change ; les 7 autres sorties identiques.
 """
 import datetime as dt
 import importlib.util
