@@ -596,9 +596,9 @@ def ligne_match_engine(res, fiches, jour) -> str:
     import conseils_basketvibe as cs  # 22/12 (utilisateur) : bilan des prévisions de fiche, réglage par réglage
     import previsions_basketvibe as pv
     try:
-        c += " · " + pv.ligne_bilan(cs.charger())
+        c += " ; " + pv.ligne_bilan(cs.charger())
     except Exception:  # noqa: BLE001 - conseils.yaml illisible : la ligne reste, sans bilan
-        c += " · prévisions : conseils.yaml illisible"
+        c += " ; prévisions : conseils.yaml illisible"
     if not amical_auto.actif():  # 18/12 (étape 2, G3) : seule la partie amical est remplacée ; la partie ligue (c) reste celle de main
         return f"{LIGNE_ME_EN_PAUSE} · {c}"  # (les compteurs E1 à E5 restent dans le plan détaillé, bloc 6, sans jamais bloquer)
     b = compteurs_amicaux(m) if m else "expériences amicales : fichier d'expériences illisible"  # 18/12 : calculé seulement en mode vrai
