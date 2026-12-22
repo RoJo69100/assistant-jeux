@@ -25,15 +25,15 @@ def _module(nom):
     return m
 
 
-LEGENDE = "🟦 future star (23 ans au plus, potentiel max 90 ou plus) · 🟩 à sa place · 🟥 comble un trou, remplaçable (potentiel max sous 65)"
+LEGENDE = "🟦 future star (22 ans au plus) · 🟪 star en devenir (23 à 25 ans), toutes deux à potentiel max 90 ou plus · 🟩 à sa place · 🟥 comble un trou, remplaçable (potentiel max sous 65)"
 
 
 def couleur(age, pot_max):
     """Repère des tableaux (demande utilisateur du 22/12 ; seuils fixés par Claude, à valider)."""
     if pot_max is None:
         return "⬜"
-    if age <= 23 and pot_max >= 90:
-        return "🟦"
+    if age <= 25 and pot_max >= 90:
+        return "🟦" if age <= 22 else "🟪"
     return "🟥" if pot_max < 65 else "🟩"
 
 
