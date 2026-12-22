@@ -1,4 +1,4 @@
-"""Grille des rôles PRO Hockey Nation : profil et endurance par ligne et unité, face au lineup en base (règle du 22/12).
+"""Grille des rôles PRO Hockey Nation : profil et endurance par ligne et unité, face au lineup saisi en jeu (règle du 22/12).
 
 Usage : python -I pipelines/roles_hockeynation.py  (écrit outputs/hockeynation/briefs/AAAA-MM-JJ-roles.md). Lecture seule.
 Seuils d'endurance : Discord talonflame1 04/04/2026 (L1 7+, L2 6+, D1 8+, D2 6+, G1 7+, tolérance 1).
@@ -22,7 +22,7 @@ ROLES = [
     ("Défense 1", ("L1",), ("LD", "RD"), "DEF, CHK, SKA", 8),
     ("Défense 2", ("L2",), ("LD", "RD"), "DEF, CHK, SKA", 6),
     ("Défense 3", ("L3",), ("LD", "RD"), "DEF, CHK", None),
-    ("Gardien titulaire", ("G",), ("SG",), "REF, POS", 7),
+    ("Gardien titulaire", ("G",), ("titulaire",), "REF, POS", 7),
     ("Power play 1 et 2", ("PP1", "PP2"), None, "SHO, PAS, spéciale powerplay-specialist", None),
     ("Infériorité", ("PK4-1", "PK4-2", "PK3-1", "PK3-2"), None, "DEF, CHK, spéciale penalty-killer", None),
     ("4 contre 4", ("4V4-1", "4V4-2"), None, "SKA, PAS, DEF", None),
@@ -31,13 +31,27 @@ ROLES = [
 SPECIALES = ("PP", "PK", "4V4", "EXT")
 
 
+def lire_fiche(texte):
+    """[(ligne, case, joueur)] de la colonne « dans le jeu aujourd'hui » de la fiche tactique."""
+    cases = []
+    for l in texte.split("\n## ")[0].splitlines():
+        c = [x.strip() for x in l.strip().strip("|").split("|")]
+        if len(c) >= 3 and c[0].split(" ")[0].startswith(("G", "L1", "L2", "L3", "L4", "PP", "PK", "4V4", "EXT")) \
+                and c[0].count(" ") == 1:
+            ligne, case = c[0].split(" ")
+            cases.append((ligne, case, c[1]))
+    return cases
+
+
 def main():
-    lineup = s.executer("select line, slot, joueur, endurance from gold.hn_tactique_rendu where bloc <> 'Rôles' order by ordre")[1]
+    jour = dt.date.today().isoformat()
+    fiche = RACINE / "outputs" / "hockeynation" / "briefs" / f"{jour}-tactique-pro.md"
+    end = dict(s.executer("select joueur, endurance from gold.hn_tactique_effectif_poste")[1])
+    lineup = [(l, c, j, end[j]) for l, c, j in lire_fiche(fiche.read_text(encoding="utf-8"))]
     unites = {}
     for ligne, _, joueur, _ in lineup:
         if ligne.startswith(SPECIALES):
             unites[joueur] = unites.get(joueur, 0) + 1
-    jour = dt.date.today().isoformat()
     md = [f"# Hockey Nation : rôles PRO ({jour})", "",
           "Endurance minimale : Discord (talonflame1, 04/04), tolérée à 1 près. Profils : hypothèses à valider. "
           "« Unités » = nombre d'unités spéciales du joueur.", "",
