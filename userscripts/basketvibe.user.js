@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BasketVibe → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.3.0
+// @version      1.3.1
 // @description  Capture passive des données chargées par la page ouverte et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers basketvibe.com.
 // @match        https://www.basketvibe.com/*
 // @match        https://basketvibe.com/*
@@ -29,7 +29,7 @@ const JEU = {
   secretKeys: /^(access_?token|refresh_?token|provider_?token|provider_?refresh_?token|id_?token|token|jwt|password|api_?key|secret|client_?secret)$/i,
   skipUrl: /\/api\/v1\/messages|\/auth\/v1\/|\/auth\/(refresh|token|login|logout|signin|signup)\b|\/_next\/|\/__nextjs|analytics|sentry|posthog|vercel-insights|google/i,
   // Copie de la page : texte + tableaux (thead/tbody), pas de HTML. Copie automatique sur toutes les pages.
-  dom: { auto: true, tables: 'thead', html: false },
+  dom: { auto: true, tables: 'thead', html: false, keepAll: /^\/(match|friendly|cup)\// },
   skipPage: /^\/messages/i,   // 22/12 : messagerie privée du jeu, jamais copiée
   // Routes confirmées par samples/basketvibe. /cup/<id> (match de coupe) et /c/<slug> (page publique d'un club) :
   // classées « unknown » avant la version 1.0.0 de ce script.
@@ -78,7 +78,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.3.0';
+const CLIENT = GAME + '.user.js@1.3.1';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture
@@ -335,10 +335,13 @@ function autoSnapshot(force) {
   if (!root) return;
   const text = pageText(root);
   if (text.length < (DOM.minText || O.domMinText) || CLOUDFLARE_TITLE.test(document.title) || CLOUDFLARE_TEXT.test(text)) return;
-  const key = location.href + '|' + text.length;
+  // 22/12 : page à onglets sans adresse propre (stats Q1 à Q4 d’un match) : chaque état est gardé, comparé sur le texte entier
+  // (deux quarts peuvent avoir la même longueur). Sinon une copie par page : la dernière.
+  const all = inPath(DOM.keepAll, location.pathname);
+  const key = location.href + '|' + (all ? text : text.length);
   if (!force && key === lastDomKey) return;
   lastDomKey = key;
-  const prev = domKeys.get(location.href);
+  const prev = !all && domKeys.get(location.href);
   if (prev) GM_deleteValue(prev);
   domKeys.set(location.href, enqueue(domSnapshot()));
 }
@@ -346,7 +349,7 @@ function autoSnapshot(force) {
 let domTimer = 0;
 function scheduleDom() {
   clearTimeout(domTimer);
-  domTimer = setTimeout(() => autoSnapshot(false), O.domDebounceMs);
+  domTimer = setTimeout(() => autoSnapshot(false), inPath(DOM.keepAll, location.pathname) ? 300 : O.domDebounceMs);
 }
 function watchDom() {
   new MutationObserver((muts) => {
