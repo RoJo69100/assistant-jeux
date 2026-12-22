@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-22 11:32 -->
+<!-- généré le 2026-12-22 11:38 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 59, 2026-12-22)
 
 Dernière capture il y a moins d'1 h
@@ -48,13 +48,13 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 15/12) | Fiche tactique |
 |---|---|---|
-| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | à générer : match le 22/12 17:00 (ligne Tactique du temps 2) |
+| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | fiche du jour : [outputs/hockeynation/briefs/2026-12-22-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-pro.md) |
 | FRM | 6 joué(s) depuis le 15/12 (1 V, 5 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 3 joué(s) depuis le 15/12 (2 V, 1 D) ; prochain le 23/12 00:45 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | fiche du jour : [outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -96,8 +96,8 @@ Exports à faire aujourd'hui : page du match PRO ; page du match FRM ; page du m
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-22-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-pro.md) : deux défaites de suite en ligue pour FRM |
-| 🟧 IMPORTANT | Tactique | Génère la fiche Huaraz Lamas (python -I pipelines/fiche_tactique_hockeynation.py HUA --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md) |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO selon la fiche [outputs/hockeynation/briefs/2026-12-22-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-pro.md) : deux défaites de suite en ligue pour FRM |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas selon la fiche [outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
@@ -108,13 +108,13 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 15/12) | Fiche tactique |
 |---|---|---|
-| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | à générer : match le 22/12 17:00 (ligne Tactique du temps 2) |
+| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | fiche du jour : [outputs/hockeynation/briefs/2026-12-22-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-pro.md) |
 | FRM | 6 joué(s) depuis le 15/12 (1 V, 5 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 3 joué(s) depuis le 15/12 (2 V, 1 D) ; prochain le 23/12 00:45 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | fiche du jour : [outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md) |
 
 Ordre de choix PRO
 
