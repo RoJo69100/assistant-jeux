@@ -1,7 +1,7 @@
 Amical contre KKS Rycerze Koszalin (23/12)
 Verrou : mer. 23/12 07:45 (match 08:00, à l'extérieur) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 22/12
 Adversaire : KKS Rycerze Koszalin (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-22 13:06 Paris ; effectif capturé 21/12 23:27 ; aperçu adverse absent -->
+<!-- généré le 2026-12-22 13:11 Paris ; effectif capturé 21/12 23:27 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
