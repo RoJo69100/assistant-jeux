@@ -20,7 +20,7 @@ MOI = "(select team_id::text from silver.bv_my_team limit 1)"
 REQUETES = {
     "sponsor_nav": f"select a.body ->> 'choice_pending' as attente, a.captured_at at time zone 'Europe/Paris' as releve from silver.bv_api a "
                    f"where a.endpoint = '/teams/' || {MOI} || '/sponsor/nav' order by a.captured_at desc limit 1",
-    "sponsor_page": f"select (a.body -> 'offers')::text as offres, a.body ->> 'choice_deadline_at' as limite, a.captured_at at time zone "
+    "sponsor_page": f"select (a.body -> 'offers')::text as offres, (a.body ->> 'choice_deadline_at')::timestamptz at time zone 'Europe/Paris' as limite, a.captured_at at time zone "
                     f"'Europe/Paris' as releve from silver.bv_api a where a.endpoint = '/teams/' || {MOI} || '/sponsor' order by a.captured_at desc limit 1",
     "sponsor_forces": "select x ->> 'team_id' as club, (x ->> 'club_strength')::numeric as valeur, (x ->> 'team_id') = " + MOI + " as nous "
                       "from (select a.body as b from silver.bv_api a where a.endpoint ~ '/standings$' and a.body::text like '%' || " + MOI + " || '%' "
@@ -72,11 +72,13 @@ def etat(donnees: dict, maintenant, C=None) -> dict:
     res = {"attente": str(nav.get("attente")).lower() == "true"}
     debut = next(iter(ej._rows(donnees, "sponsor_debut")), {}).get("debut")
     res["debut"] = ej._dt(debut)
-    if not res["attente"] or (res["debut"] and maintenant >= res["debut"] - dt.timedelta(minutes=15)):
-        return dict(res, attente=False)
     page = next(iter(ej._rows(donnees, "sponsor_page")), None) or {}
     offres = page.get("offres")
     offres = json.loads(offres) if isinstance(offres, str) else offres or []
+    # 22/12 : la limite écrite dans la page du jeu l emporte (27/12 00:00 en saison 3) ; sans offres lues, 15 min avant la 1re journée [M§10.1.2]
+    res["limite"] = ej._dt(page.get("limite")) if offres and page.get("limite") else res["debut"] and res["debut"] - dt.timedelta(minutes=15)
+    if not res["attente"] or (res["limite"] and maintenant >= res["limite"]):
+        return dict(res, attente=False)
     forces = ej._rows(donnees, "sponsor_forces")
     if offres and any(str(f["nous"]).lower() == "true" for f in forces):
         moi = next(i for i, f in enumerate(forces) if str(f["nous"]).lower() == "true")
@@ -94,7 +96,7 @@ def texte(e: dict) -> str:
     """Ligne du plan ; vide si aucun choix n'est à faire."""
     if not e.get("attente"):
         return ""
-    limite = f" avant le {e['debut'] - dt.timedelta(minutes=15):%d/%m %H:%M}" if e.get("debut") else ""
+    limite = f" avant le {e['limite']:%d/%m %H:%M}" if e.get("limite") else ""
     if not e.get("offres"):
         return f"Sponsor : 🟥 choix de la saison à faire{limite} — exporte la page Finances, onglet Sponsor (les six offres), je te dis lequel signer"
     if not e.get("choix"):
