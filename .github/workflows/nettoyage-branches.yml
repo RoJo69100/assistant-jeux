@@ -5,6 +5,10 @@ name: Nettoyage des branches
 on:
   push:
     branches: [main]
+  # La fusion pousse dans main avec le jeton d'Actions, qui ne déclenche pas « push » : on suit la fin de la fusion.
+  workflow_run:
+    workflows: ["Fusion des branches claude dans main"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Supprimer les branches claude/* fusionnées
@@ -28,7 +33,9 @@ jobs:
           for ref in $(git for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/claude/'); do
             if git merge-base --is-ancestor "origin/$ref" origin/main; then
               echo "Suppression : $ref (contenue dans main)"
-              git push origin --delete "$ref"
+              sha=$(git rev-parse "origin/$ref")
+              # refusé si la branche a avancé depuis la lecture
+              git push --force-with-lease="$ref:$sha" origin ":$ref" || echo "Conservée : $ref (a changé entre-temps)"
             else
               echo "Conservée : $ref ($(git rev-list --count origin/main..origin/$ref) commit(s) absents de main)"
             fi
