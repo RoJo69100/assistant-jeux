@@ -84,7 +84,7 @@ def main() -> int:
     rate = 0
     try:
         sqlmod.executer("select 1 as un")
-    except Exception as e:  # noqa: BLE001 - GitHub Actions n a pas la base
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - GitHub Actions n a pas la base
         print(f"SAUTÉ : base injoignable ({str(e)[:80]}), rien de contrôlé")
         return 0
     if "--somme" in sys.argv:
