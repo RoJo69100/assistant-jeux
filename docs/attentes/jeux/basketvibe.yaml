@@ -104,7 +104,7 @@ academie_signature:
   potentiel: high
   marge_haute: 5
 # 21/12 (utilisateur) : prospective commune à l'académie et au marché (pipelines/prospective.py). Âges et horizon : ses mots.
-# Potentiels de catégorie, potentiel du titulaire et monstre_ps : fixés par Claude, contestables. monstre_ps : le PS le plus haut de
+# Potentiels de catégorie et potentiel du titulaire : fixés par Claude, contestables. monstre_ps validé par l'utilisateur le 22/12 : le PS le plus haut de
 # 1 322 ventes en base est 63,8 (gold.bv_transfer_history, 22/12).
 prospective:
   academie_age_max: 17
