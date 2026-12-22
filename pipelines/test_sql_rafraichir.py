@@ -79,7 +79,7 @@ SIG_RPC = "create or replace function public.rafraichir_pour_passage("
 
 
 LIMITE_HEURE_ETE = dt.date(2027, 3, 14)
-DECISIONS_HEURE_ETE = ("decaler-tache", "changer-heure")
+DECISIONS_HEURE_ETE = ("decaler-tache", "changer-heure", "tache-heure-de-paris")
 
 
 def cas_heure_ete(conf: dict, jour: dt.date | None = None):
