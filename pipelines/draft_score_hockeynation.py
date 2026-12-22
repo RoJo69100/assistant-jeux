@@ -56,8 +56,8 @@ def ordre(lignes):
 
 
 def par_choix(ordonnes, choix):
-    """3 cibles par choix : deux classées 4 à 16 rangs APRÈS notre numéro, une seule autour ou avant (la chance).
-    Rendues dans l'ordre de priorité (la sim prend la première encore libre)."""
+    """3 meilleures cibles classées 4 à 30 rangs APRÈS notre numéro (sans ce plafond large, un rang 96 prendrait le n° 8).
+    Seul le premier choix garde une « chance » classée avant. Rendues dans l'ordre de priorité."""
     res, pris = {}, set()
 
     def prendre(bas, haut, n):
@@ -66,8 +66,8 @@ def par_choix(ordonnes, choix):
         return out
 
     for c in choix:
-        ids = prendre(c + 4, c + 16, 2)
-        ids += prendre(0 if c == choix[0] else c - 7, c + 3, 3 - len(ids) if len(ids) < 2 else 1)
+        ids = prendre(0, c + 3, 1) if c == choix[0] else []
+        ids += prendre(c + 4, c + 30 if c <= 28 else 999, 3 - len(ids))  # plafond sur nos deux premiers choix seulement
         ids += prendre(c + 4, 999, 3 - len(ids))
         res[c] = [ordonnes[i] for i in sorted(ids)]
     return res
