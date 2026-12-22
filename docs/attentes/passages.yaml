@@ -36,8 +36,8 @@ passages:
     heure: "10:40"
     jours: tous
     source: >-
-      Tâche planifiée « BasketVibe passage quotidien » (seule tâche planifiée du compte le 15/12, cron 40 9 * * * en UTC,
-      soit 10:40 à Paris en heure d'hiver et 11:40 en heure d'été) ; docs/routine-quotidienne.md ; commits « Passage quotidien
+      Tâche planifiée « BasketVibe passage quotidien » (seule tâche planifiée du compte le 15/12, CRON_TZ=Europe/Paris
+      40 10 * * * depuis le 22/12, soit 10:40 à Paris été comme hiver) ; docs/routine-quotidienne.md ; commits « Passage quotidien
       BasketVibe » de 10:41 à 10:45 (Paris) du 10/12 au 14/12.
     actif: true
   - nom: second-passage-16h30

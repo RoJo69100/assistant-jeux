@@ -370,8 +370,8 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
     passage n'est pas connu aujourd'hui. Heure utile d'un export : instant du passage − seuil d'âge de sa porte (seuil_de) ; si elle est
     postérieure à maintenant, l'export est « entre » cette heure et l'heure limite de la demande (un Marché exporté plus tôt serait
     périmé au passage), sinon « avant » l'heure limite ; sans seuil d'âge (Entraînement, dimanche 04:00) : « avant ».
-    Heure d'été : le passage est calculé en heure locale sans fuseau ; le changement du 28/03/2027 n'est pas géré (décision avant le
-    14/03/2027, test_sql_rafraichir). Jamais de silence : une erreur donne « calcul impossible (<type>) » et le plan est écrit quand même.
+    Heure d'été : le passage est calculé en heure locale sans fuseau ; la tâche est en heure de Paris depuis le 22/12 ; seul le calcul fait la
+    nuit du changement d'heure peut se tromper d'une heure. Jamais de silence : une erreur donne « calcul impossible (<type>) » et le plan est écrit quand même.
     Au-delà de `max_exports` la ligne se termine par « (+N autre(s) : voir le plan détaillé) » ; None : tous les exports, sans « + » ;
     0 ou moins : ValueError (jamais une ligne vide)."""
     if max_exports is not None and max_exports < 1:

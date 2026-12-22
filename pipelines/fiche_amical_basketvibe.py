@@ -368,7 +368,8 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     e0 = porte(donnees, cfg["duree_match_h"]) if mode else None
     avert = None
     if e0 and str(mode).lower() == "avertissement":
-        avert = f"page de l'amical {e0.split("l'amical ", 1)[-1]} pas en base : le compteur E3 ne le compte pas encore"
+        amical = e0.split("l'amical ", 1)[-1]
+        avert = f"page de l'amical {amical} pas en base : le compteur E3 ne le compte pas encore"
     elif e0:
         return PORTE, e0
     try:
