@@ -1096,6 +1096,15 @@ def police_d_abord(nom, montant, police) -> bool:
     return montant is not None and float(montant) > SEUIL_GROS_MONTANT["basketvibe"] and str(nom).lower() not in str(police).lower()
 
 
+def _ventes_rotation(donnees, S) -> dict:
+    """22/12 : vente d'après la rotation (vente_rotation.py) ; une erreur devient « non évalué », jamais un plan en échec."""
+    import vente_rotation as vr
+    try:
+        return vr.depuis_donnees(donnees, S)
+    except Exception as x:  # noqa: BLE001
+        return {"inconnu": f"calcul en échec ({type(x).__name__})"}
+
+
 def vendre_remplacable(donnees, ajoute, police=""):
     """L3 (étape 5f) : « Vendre X » si un joueur a au même poste un remplaçant d'écart de force (fit) au plus égal à la
     tolérance de core.game_params.vente_tolerance_force, n'est pas déjà en vente et laisse au moins 9 joueurs disponibles ;
@@ -1640,7 +1649,7 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
     import jeunes_d_abord
     jeunes = jeunes_d_abord.lignes_du_jour(etat_jour.charger_offres(), reste_cap)
     return {"actions": A, "exports": exports, "garder": garder, "infos": infos, "capacite": reste_cap, "transferts": transferts,
-            "achats": achats, "jeunes": jeunes, "moteur": moteur}
+            "achats": achats, "jeunes": jeunes, "moteur": moteur, "ventes_rotation": _ventes_rotation(donnees, S)}
 
 
 def rendre(res, jour, erreurs=None):

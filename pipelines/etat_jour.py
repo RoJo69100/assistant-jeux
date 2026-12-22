@@ -1254,7 +1254,7 @@ def decisions_achat(donnees, capacite, S=None, maintenant=None, o=None) -> dict:
     return {"inconnu": of["inconnu"], "decisions": of.get("decisions", {})}
 
 
-VENTES_A_VALIDER = "vente remplaçable : règle non écrite — à valider par l'utilisateur, aucune ligne de vente (offres.vente_remplacable)"
+VENTES_A_VALIDER = "vente remplaçable : règle non écrite — à valider ; les ventes suivent la rotation à 2 joueurs par poste (ligne Transferts)"
 
 
 def ventes_a_valider(o=None) -> bool:
@@ -1603,6 +1603,9 @@ REQUETES["prix_cases_poste"] = (
     "min(t.fee) as mini, max(t.fee) as maxi from gold.bv_transfer_history t where t.fee > 0 and t.position is not null "
     "and t.ps_band is not null and (t.fee > t.starting_price or exists (select 1 from core.market_listing l where l.game = 'basketvibe' "
     "and l.listing_id = t.auction_id::text and l.bids > 0)) group by 1, 2, 3")
+# 22/12 : talent estimé (1-10) de nos joueurs, dernière semaine d'entraînement (vente_rotation.py)
+REQUETES["talents"] = ("select distinct on (player_id) player_id, potential_est from gold.bv_potential_estimate "
+                       "where potential_est is not null order by player_id, week desc")
 REQUETES["slot_fit"] = "select player_id, name, position, slot, fit from gold.bv_slot_fit"
 # 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+ ;
 # une ligne par vente (note), la fenêtre de note revente.ps_fenetre est appliquée en Python (candidat_revente)

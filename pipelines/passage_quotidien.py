@@ -305,8 +305,10 @@ def candidats_plan(donnees, S, maintenant, seuil=SEUIL, horizon_h=HORIZON_POLICE
     import que_faire_blocs as qfb
     o = ej.charger_offres()
     refus, deja = S.get("refus_police", ""), str(S.get("police", "")).lower()
-    if ej.ventes_a_valider(o):  # 10/12 (utilisateur) : vente remplaçable à valider, aucune vente candidate à la police
-        return []
+    if ej.ventes_a_valider(o):  # 10/12 (utilisateur) : ancienne règle fermée ; 22/12 : ventes de la rotation (vente_rotation.py)
+        import vente_rotation as vr
+        return [{"nom": j["nom"], "max": float(j["prix"]), "fin": None, "type": "vente"} for j in vr.depuis_donnees(donnees, S).get("vendre", [])
+                if j["prix"] is not None and float(j["prix"]) > seuil and j["nom"].lower() not in deja]
     ventes = ej.ventes_du_jour(donnees, o, qfb._tolerance(donnees), f"{S.get('police', '')}\n{refus}")[:int(o["max_ventes"])]
     res = [{"nom": x["nom"], "max": float(x["prix"]), "fin": None, "type": "vente"} for x in ventes if float(x["prix"]) > seuil]
     return [c for c in res if c["nom"].lower() not in deja]
@@ -932,6 +934,28 @@ def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, pla
     return annoter(rendu, res, src.lire_police(BASE, jour), _date(m.get("dernier_paris")), maintenant), res
 
 
+MESURES_TACTIQUE = ("curseurs_joueur", "defense_adversaires", "previsions_retro")
+
+
+def mesures_tactique(jour, executer=subprocess.run, dossier=RACINE / "docs" / "etudes") -> list:
+    """22/12 (utilisateur : « continuer à entraîner le Match Engine ») : le lundi, mesures des curseurs, de la défense et des prévisions
+    refaites sans agent, dans docs/etudes/mesures-tactique-<jour>.md. Aucun seuil changé ici. Autre jour : rien."""
+    if jour.weekday() != 0:
+        return []
+    L, rates = [f"# Curseurs, défense et prévisions mesurés le {jour:%d/%m/%Y} (sans agent, aucun seuil changé)", ""], []
+    for nom in MESURES_TACTIQUE:
+        try:
+            r = executer([sys.executable, "-I", f"pipelines/etudes/{nom}.py"], cwd=RACINE, capture_output=True, text=True, timeout=120)
+            ok, texte = r.returncode == 0, (r.stdout if r.returncode == 0 else _derniere(r.stderr)).strip()
+        except Exception as x:  # noqa: BLE001 — une mesure ratée n'arrête pas le passage
+            ok, texte = False, type(x).__name__
+        rates += [] if ok else [nom]
+        L += [f"## {nom}", "```", texte, "```", ""]
+    f = Path(dossier) / f"mesures-tactique-{jour.isoformat()}.md"
+    f.write_text("\n".join(L), encoding="utf-8")
+    return [f"mesures de la tactique : {f.name}" + (f" ; en échec : {', '.join(rates)}" if rates else "")]
+
+
 def etude_match_engine(cfg, jour, rendu, lancer=True, passer=None) -> list:
     """02/12 (règle de l'utilisateur) : le lundi, étude du Match Engine par l'agent data-scientist si un déclencheur est atteint
     (pipelines/me_veille.py, seuils `etude_match_engine` du yaml) ; sinon « rien de neuf ». Sans agents : jamais lancée.
@@ -1000,7 +1024,7 @@ def main() -> int:
         alertes_fiches = alertes_rap + alertes_am + alertes_fiches
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
-    print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
+    print("\n".join(mesures_tactique(jour) + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     texte_agents, sorties_agents = texte_garde(res)  # 15/12 : sorties des agents lancés par ce passage, jamais le détail

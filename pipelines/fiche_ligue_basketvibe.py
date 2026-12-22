@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flot, rendu des relevés)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
+import previsions_basketvibe as pv  # noqa: E402  (22/12 : prévisions jugées après le match)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
@@ -54,6 +55,10 @@ def conseils_fiche(donnees: dict, cfg: dict, cinq: dict, jeunes: dict) -> list:
         res.append({"match": v, "reglage": f"Jeunes en {q} : {', '.join(x['jeunes'])} (fit perdu {str(x['perte']).replace('.', ',')} sur le quart)",
                     "critere": [cs.crit_quart(int(q[1:]), cfg["conseil_marge"])]
                     + [cs.crit_saisie_minutes(n, mins[n]) for n in x["jeunes"]]})
+    if cfg["fiche"].get("previsions") and cfg["fiche"].get("reglages"):  # 22/12 : prévisions de la fiche, jugées après le match
+        reg, _ = reglages_joueurs(donnees, cfg, cinq, disponibles(donnees, cfg)[2])
+        m_ = {j["nom"]: sum(j["nom"] in cinq[q].values() for q in R["quarts"]) * R["minutes_par_quart"] for j in donnees["joueurs"]}
+        res += pv.conseils(pv.prevoir(donnees, cfg, reg, focus_adverses(donnees, cfg), m_), v, cfg["fiche"]["previsions"])
     return res
 
 
@@ -129,7 +134,50 @@ def composer(donnees: dict, cfg: dict) -> dict:
     return plan(donnees, cfg)[0]
 
 
+def meilleurs_marqueurs(cinq: dict, donnees: dict, cfg: dict) -> list:
+    """Les `n` meilleurs marqueurs (pts/36 de ligue) alignés en Q1-Q4 ; pts/36 inconnu : écarté."""
+    import reglages_ligue_basketvibe as rg
+    M, RG = cfg["fiche"].get("marqueurs"), cfg["fiche"].get("reglages")
+    if not M or not RG:
+        return []
+    alignes = {n for q in cfg["tactique"]["quarts"] for n in cinq[q].values()}
+    p = {j["nom"]: rg.pts36(j, RG) for j in donnees["joueurs"] if j["nom"] in alignes}
+    return sorted((n for n in p if p[n] is not None), key=lambda n: (-p[n], n))[:M["n"]]
+
+
+def etaler_marqueurs(cinq: dict, donnees: dict, cfg: dict) -> tuple:
+    """22/12 (utilisateur : l'adversaire concentre sa défense sur nos marqueurs) : au moins `par_quart` des meilleurs marqueurs sur le
+    terrain à chaque quart. Échange de deux joueurs au même poste entre deux quarts : somme de fit, minutes et postes inchangés ;
+    jamais un jeune de l'académie (règle des quarts Q2 et Q3). (cinq, {quart: nombre} des quarts encore sous le minimum)."""
+    quarts, M = cfg["tactique"]["quarts"], cfg["fiche"].get("marqueurs")
+    top = set(meilleurs_marqueurs(cinq, donnees, cfg))
+    if not M or len(top) < M["par_quart"]:
+        return cinq, {}
+    c = {q: dict(x) for q, x in cinq.items()}
+    jeunes = {j["nom"] for j in donnees["joueurs"] if est_jeune(j, cfg)}
+    nb = lambda q: len(top & set(c[q].values()))  # noqa: E731
+
+    def echange(q):
+        for q2 in sorted((x for x in quarts if nb(x) > M["par_quart"]), key=lambda x: (-nb(x), x)):
+            for s in POSTES:
+                a, b = c[q][s], c[q2][s]
+                if b in top and a not in top and not {a, b} & jeunes and b not in c[q].values() and a not in c[q2].values():
+                    c[q][s], c[q2][s] = b, a
+                    return True
+        return False
+    for q in quarts:
+        while nb(q) < M["par_quart"] and echange(q):
+            pass
+    return c, {q: nb(q) for q in quarts if nb(q) < M["par_quart"]}
+
+
 def plan(donnees: dict, cfg: dict) -> tuple:
+    """plan_fit(), puis marqueurs étalés sur les quarts (etaler_marqueurs, 22/12)."""
+    cinq, ref, jeunes = plan_fit(donnees, cfg)
+    return etaler_marqueurs(cinq, donnees, cfg)[0], ref, jeunes
+
+
+def plan_fit(donnees: dict, cfg: dict) -> tuple:
     """(cinq retenu, cinq de référence, jeunes). Référence : somme de fit_with_form maximale, coût = −fit (au dixième) × 100 + rang
     (jeunes d'abord à fit égal, puis âge, puis nom). En ligue, Q1, Q4 et prolongation restent la référence ; en Q2 et Q3, chaque
     choix de 0 à 2 jeunes par quart est essayé (jeunes choisis forcés, autres jeunes interdits dans le quart) avec les quotas de
@@ -349,6 +397,22 @@ def annexe_jeunes(donnees, cfg, cinq, ref, jeunes) -> list:
     return L
 
 
+def reglages_joueurs(donnees, cfg, cinq, fat) -> tuple:
+    """({nom: (Off. focus, Rôle, Tir, Agress.)} à l'écran, lignes « Anticipation ») : mêmes valeurs pour le rendu et les prévisions."""
+    import reglages_ligue_basketvibe as rg  # 05/12 : écran 2 joueur par joueur
+    F, quarts, joueurs = cfg["fiche"], cfg["tactique"]["quarts"], donnees["joueurs"]
+    RG, e2 = F.get("reglages"), F["ecran2_neutre"]
+    if not RG:
+        return {j["nom"]: (e2["off_focus"], e2["role"], e2["tir"], e2["agress"]) for j in joueurs}, []
+    of_ = rg.off_focus(joueurs, cinq, quarts, RG)
+    ant, plan_b = anticipation(donnees, cfg, cinq, of_)  # 09/12 : focus adverse déduit ; plan B appliqué s'il est conseillé
+    of_.update(plan_b)
+    ro_ = rg.role(joueurs, cinq, quarts, of_, RG)  # 09/12 : rétro 05/12 point 6
+    if plan_b and F["anticipation"].get("leurre"):  # 22/12 : leurre et relais prennent aussi le Rôle ; les autres 5 passent à 4
+        ro_ = {**{n: min(x, 4) for n, x in ro_.items()}, **plan_b}
+    return {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}, ant
+
+
 def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     ref, jeunes = ref or cinq, jeunes or {}
     F, R = cfg["fiche"], cfg["tactique"]
@@ -357,7 +421,6 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     jour, d, ce = _d(donnees["jour"]), _d(m["day"]), _dt(m["coup_envoi"])
     verrou = _dt(m.get("verrou")) or ce - dt.timedelta(minutes=15)
     e2 = F["ecran2_neutre"]
-    import reglages_ligue_basketvibe as rg  # 05/12 : écran 2 joueur par joueur
     RG = F.get("reglages")
     joueurs = fa.ordre_ecran(donnees["joueurs"])
     n = len(joueurs)
@@ -380,15 +443,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     L += ["### Écran 2 — Consignes",
           "| Joueur | Poste | " + " | ".join(quarts) + f" | {prol} | Min | Off. focus | Rôle | Tir | Agress. |", "|---" * 12 + "|"]
     mins = {}
-    ant = []
-    if RG:
-        of_ = rg.off_focus(donnees["joueurs"], cinq, quarts, RG)
-        ant, plan_b = anticipation(donnees, cfg, cinq, of_)  # 09/12 : focus adverse déduit ; plan B appliqué s'il est conseillé
-        of_.update(plan_b)
-        ro_ = rg.role(donnees["joueurs"], cinq, quarts, of_, RG)  # 09/12 : rétro 05/12 point 6
-        reg = {j["nom"]: (of_[j["nom"]], ro_[j["nom"]], rg.tir(j, RG), rg.agressivite(fat.get(j["nom"]), RG)) for j in joueurs}
-    else:
-        reg = {j["nom"]: (e2["off_focus"], e2["role"], e2["tir"], e2["agress"]) for j in joueurs}
+    reg, ant = reglages_joueurs(donnees, cfg, cinq, fat)
     for j in joueurs:
         cases = [next((s for s, x in cinq[q].items() if x == j["nom"]), "—") for q in quarts + [prol]]
         mins[j["nom"]] = sum(c != "—" for c in cases[:len(quarts)]) * mpq
@@ -416,6 +471,13 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           f"{R['minutes_max']['valeur']} min au plus ; départage : jeune de l'académie à fit égal, puis âge, puis nom.",
           f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items()) or 'aucun'}.",
           ""]
+    M = F.get("marqueurs")
+    if M and RG and (top := meilleurs_marqueurs(cinq, donnees, cfg)):
+        compte = {q: sum(x in top for x in cinq[q].values()) for q in quarts}
+        L[-1:-1] = [f"- Marqueurs ({', '.join(top)}) sur le terrain : " + ", ".join(f"{q} {x}" for q, x in compte.items())
+                    + f" ; {M['par_quart']} au moins par quart (utilisateur 22/12)"
+                    + ("" if min(compte.values()) >= M["par_quart"] else " — **impossible à fit égal**") + "."]
+    L += pv.lignes(pv.prevoir(donnees, cfg, reg, foc, mins) if RG else [])
     L += annexe_jeunes(donnees, cfg, cinq, ref, jeunes)
     L += ["### Fatigue estimée au coup d'envoi (relevé − (0,5 + 10 %) par nuit ; > "
           f"{R['fatigue']['seuil_remplacer']} = hors du cinq)"]
@@ -473,19 +535,26 @@ def anticipation(donnees, cfg, cinq, of_) -> tuple:
         reprend = {}
         for q in dans[n]:
             connus = [x for x in cinq[q].values() if x != n and p36.get(x) is not None]
-            autres = [x for x in connus if x not in vises] or connus  # relais hors des joueurs visés : répartir, pas concentrer
+            # plan B d'avant le 22/12 : relais hors des joueurs visés (répartir) ; leurre : le deuxième marqueur, visé ou non
+            autres = connus if A.get("leurre") else [x for x in connus if x not in vises] or connus
             if autres:
                 b = max(autres, key=lambda x: (p36[x], x))
                 reprend.setdefault(b, []).append(q)
         b = max(reprend, key=lambda x: (len(reprend[x]), p36[x], x)) if reprend else None
         pb = A["plan_b_off_focus"]
         apres = None if p36[n] is None else p36[n] + E["estime"]
+        if A.get("leurre"):  # 22/12 (utilisateur) : le marqueur visé sert de leurre, le relais prend le jeu
+            texte_b = f"{n} Off. focus et Rôle {A['leurre']} (leurre), {b} Off. focus et Rôle {A['relais']}"
+        else:
+            texte_b = f"{n} Off. focus {min(of_.get(n), pb)}, {b} Off. focus {max(of_.get(b), pb)}" if b else ""
         ligne = (f"- {n} (Off. focus {of_.get(n)}, {v(p36[n])} pts/36 de ligue) : si Intense, ≈ {v(apres)} pts/36"
                  + (f" [{v(p36[n] + E['bas'])} ; {v(p36[n] + E['haut'])}]" if p36[n] is not None else "")
-                 + (f" ; volume repris par {b} ({v(p36[b])} pts/36, {', '.join(reprend[b])}) ; plan B : {n} Off. focus "
-                    f"{min(of_.get(n), pb)}, {b} Off. focus {max(of_.get(b), pb)}" if b else " ; aucun relais connu (pts/36 inconnus)"))
+                 + (f" ; volume repris par {b} ({v(p36[b])} pts/36, {', '.join(reprend[b])}) ; plan B : {texte_b}" if b else " ; aucun relais connu (pts/36 inconnus)"))
         L.append(ligne)
-        if conseille and b:
+        if conseille and b and A.get("leurre"):
+            if not plan_b:  # un seul leurre : le meilleur marqueur ; les autres gardent le plan A
+                plan_b = {n: A["leurre"], b: A["relais"]}
+        elif conseille and b:
             plan_b[n] = min(of_.get(n), pb)
             plan_b[b] = max(plan_b.get(b, of_.get(b)), pb)
     return L, plan_b
@@ -498,6 +567,7 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
     if not RG:
         return []
     v = lambda x: "inconnu" if x is None else str(round(float(x), 1)).replace(".", ",")  # noqa: E731
+    v2 = lambda x: "inconnu" if x is None else f"{float(x):+.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
     haut, bas = rg.bascules(RG["zone"])
     L = ["### Écran 2 et zones (règles de l'utilisateur du 05/12, `fiche_ligue.reglages`)",
          f"- Agress. : {rg.AGRESS_ECRAN(RG['agress']['cran_agressif'])} (agressive) si fatigue estimée ≤ {RG['agress']['fatigue_max']}, "
@@ -507,18 +577,34 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
          "- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)"
          + (" ; PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points (tir à 2 au cercle : Deux points, Athlétisme, taille, poids "
             "[M§7.1, skill basketvibe-tactique 07] ; utilisateur 09/12)" if RG["tir"].get("plafond_interieurs") else "")]
-    if RG.get("role"):
+    mes = RG["tir"].get("mesure") if any(j.get("adresse") is not None for j in donnees["joueurs"]) else None
+    if mes:  # 22/12 : règles mesurées, les compétences ne servent que si le joueur a trop peu tiré
+        L[-1] = (f"- Tir : points par tir à 3 moins points par tir à 2 ({mes['jours']} jours, tous matchs) : "
+                 + ", ".join(f"≤ {v2(s)} → {x}" for s, x in mes["paliers"]) + f", au-dessus → {mes['au_dessus']} ; moins de {mes['min_tirs']} "
+                 f"tirs à 2 ou à 3 : compétences, {mes['max_sans_preuve']} au plus — utilisateur 22/12, docs/etudes/2026-12-22-curseurs-et-defense.md")
+        rm = RG["role"]["mesure"]
+        L.append(f"- Rôle : classement des points par tir des joueurs alignés ({rm['min_tirs']} tirs ou plus) : meilleurs "
+                 f"{' et '.join(map(str, rm['haut']))}, plus faibles {rm['bas'][0]}, meneur meilleur passeur {RG['role']['passeur']}, sinon "
+                 f"{RG['role']['neutre']} — utilisateur 22/12")
+    elif RG.get("role"):
         L.append(f"- Rôle : {RG['role']['passeur']} (passeur) pour le PG de la composition à la Passe la plus haute, "
                  f"{RG['role']['scoreur']} (scoreur) pour le Primary, sinon {RG['role']['neutre']} — {RG['role']['source']}")
     for j in fa.ordre_ecran(donnees["joueurs"]):
         o_, r_, t_, a_ = reg[j["nom"]]
         e = None if j.get("trois") is None or j.get("deux") is None else float(j["trois"]) - float(j["deux"])
         plaf = rg.plafond_tir(j, RG)
+        if mes:
+            p2, p3, p, t2, t3 = rg.points_par_tir(j)
+            base = (f"points par tir 3 − 2 : {v2(p3 - p2)} ({t2:.0f} et {t3:.0f} tirs)" if rg.tir_mesure(j, RG) is not None else
+                    f"trop peu de tirs ({t2:.0f} à 2, {t3:.0f} à 3), Trois − Deux {v(e)}")
+            L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
+                     f"{base} → Tir {t_} ; points par tir {v2(p).lstrip('+')}, Passe {v(j.get('passe'))} → Rôle {r_}")
+            continue
         L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
                  f"Trois − Deux {v(e)} → Tir {t_}" + (f" (plafond {plaf}, {j['poste']})" if plaf < 5 else "")
                  + (f" ; Passe {v(j.get('passe'))} → Rôle {r_}" if RG.get("role") else ""))
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
-             f"moins de {RG['zone']['fga_min']} tirs = Middle — {RG['zone']['source']}")
+             f"moins de {RG['zone']['fga_min']} tirs = Middle — {(RG['zone'].get('seuils') or RG['zone'])['source']}")
     z = donnees.get("zones") or {}
     L += [f"- {a['nom']} : tirs à 3 {v(rg.part3(z.get(a['nom'])))} % ({int(z[a['nom']][0]) if a['nom'] in z else 0} tirs) → {foc[a['nom']][1]}"
           for a in donnees["apercu"]]
@@ -634,12 +720,27 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p.name, sum(p.pts) as pts, sum(p.min) as mins from silver.bv_match_player_stats p join silver.bv_matches m "
         "on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 and m.competition = 'league' and m.status = 'finished' "
         f"and m.match_day < {j_} and m.season_id = (select season_id from s) group by p.name")}
+    # 22/12 : adresse au tir de nos joueurs (réussis, tentés) sur les derniers jours, tous matchs (reglages.tir.mesure, role.mesure)
+    nj = int(charger_config()["fiche"]["reglages"]["tir"]["mesure"]["jours"])
+    adresse = {r["name"]: {k: float(r[k] or 0) for k in ("r2", "t2", "r3", "t3")} for r in lignes(
+        "select p.name, sum(p.fgm - p.fg3m) as r2, sum(p.fga - p.fg3a) as t2, sum(p.fg3m) as r3, sum(p.fg3a) as t3 "
+        "from silver.bv_match_player_stats p join silver.bv_matches m on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 "
+        f"and m.status = 'finished' and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))} group by p.name")}
+    # 22/12 : mêmes matchs un par un avec les réglages joués (prévisions) ; crans de la base 0-4 → écran 1-5
+    historique = {}
+    for r in lignes(
+            "select p.name, p.min, p.fga, p.fg3a, (d.v ->> 'role_tier')::int + 1 as role, (d.v ->> 'offensive_focus_tier')::int + 1 as focus, "
+            "(d.v ->> 'shot_tier')::int + 1 as tir from silver.bv_match_tactics t join silver.bv_my_team me on me.team_id = t.team_id "
+            "join silver.bv_matches m on m.fixture_id = t.fixture_id cross join lateral jsonb_array_elements(t.player_directives) d(v) "
+            "join silver.bv_match_player_stats p on p.fixture_id = t.fixture_id and p.period = 0 and p.player_id::text = d.v ->> 'player_id' "
+            f"where m.status = 'finished' and p.min >= 10 and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))}"):
+        historique.setdefault(r["name"], []).append({k: None if r[k] is None else float(r[k]) for k in ("min", "fga", "fg3a", "role", "focus", "tir")})
     a_ = lit(match["opponent"])
     t3 = lignes(
         "with o as (select fixture_id, season_id, match_day from silver.bv_matches where competition in ('league', 'cup') "
         f"and status = 'finished' and {a_} in (home_team, away_team) and match_day < {j_}), "
         "s as (select season_id from o order by match_day desc limit 1) "
-        "select p.name, sum(p.fga) as fga, sum(p.fg3a) as fg3a from o join silver.bv_match_player_stats p "
+        "select p.name, sum(p.fga) as fga, sum(p.fg3a) as fg3a, sum(p.fgm) as fgm, sum(p.fg3m) as fg3m from o join silver.bv_match_player_stats p "
         f"on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a_} and p.min > 0 "
         "where o.season_id = (select season_id from s) group by p.name")
     # 09/12 : indice de neutralisation de l'adversaire (déduit), requêtes courtes par semaine, l'une après l'autre
@@ -647,11 +748,13 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     A = nb.charger_config()
     nd = nb.lire(match["day"], executer)
     neutralisation = {"indice": nb.indice(nd, match["opponent"], A), "temoin": nb.temoin(nd, A)}
-    zones = {}
+    zones, adresse_adv = {}, {}
     for a in apercu:
         x = next((r for r in t3 if r["name"] == a["adversaire"] or str(r["name"]).endswith(" " + str(a["adversaire"]))), None)
         if x is not None:
             zones[a["adversaire"]] = (float(x["fga"] or 0), float(x["fg3a"] or 0))
+            f_, t_, f3, t3_ = (float(x[k] or 0) for k in ("fgm", "fga", "fg3m", "fg3a"))
+            adresse_adv[a["adversaire"]] = {"r2": f_ - f3, "t2": t_ - t3_, "r3": f3, "t3": t3_}
     return {
         "jour": jour.isoformat(), "cle": cle, "maintenant": maintenant.isoformat(timespec="minutes"),
         "match": {"fixture_id": match["fixture_id"], "kind": kind, "round_no": match["round_no"], "day": s(match["day"]),
@@ -667,8 +770,9 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None,
                      "deux": r.get("two_point"), "trois": r.get("three_point"), "passe": r.get("passing"),
+                     "adresse": adresse.get(r["name"]) or {}, "historique": historique.get(r["name"]) or [],
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
-        "zones": zones,
+        "zones": zones, "adresse_adv": adresse_adv,
         "neutralisation": neutralisation,
         "fit": fit,
         "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
