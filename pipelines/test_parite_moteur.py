@@ -117,7 +117,8 @@ def hockeynation():
     th.modifier(sans_lineups, "divers", lambda l: l.remove(next(r for r in l if r["k"] == "export" and "Lineups PRO" in r["v"])))
     variantes["lineups_absent"] = sans_lineups
     out["hn_porte"] = "\n".join(f"[{k}] {porte(d)!r}" for k, d in variantes.items())
-    registres = [th.ESSAI / "fait-2026-11-06.md"]  # jeu d'essai seul : un registre réel du jour ne doit pas changer la sortie figée
+    reels = sorted((RACINE / "outputs" / "hockeynation").glob("fait-*.md"))
+    registres = [f for f in reels if f.name <= "fait-2026-12-02.md"] + [th.ESSAI / "fait-2026-11-06.md"]  # bornés au figeage
     lignes = []
     for f in registres:
         fait = f.read_text(encoding="utf-8").lower().replace("’", "'").splitlines()
