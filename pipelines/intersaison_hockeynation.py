@@ -25,6 +25,18 @@ def _module(nom):
     return m
 
 
+LEGENDE = "🟦 future star (23 ans au plus, potentiel max 90 ou plus) · 🟩 à sa place · 🟥 comble un trou, remplaçable (potentiel max sous 65)"
+
+
+def couleur(age, pot_max):
+    """Repère des tableaux (demande utilisateur du 22/12 ; seuils fixés par Claude, à valider)."""
+    if pot_max is None:
+        return "⬜"
+    if age <= 23 and pot_max >= 90:
+        return "🟦"
+    return "🟥" if pot_max < 65 else "🟩"
+
+
 def trouver(joueurs, nom):
     """Joueur désigné par son nom de famille (ou nom complet) ; None si absent ou ambigu."""
     pris = [j for j in joueurs if j["nom"] == nom or j["nom"].endswith(" " + nom)]
@@ -110,9 +122,11 @@ def lire():
     mien = "select distinct name from silver.hn_draft_class where from_my_u17 and season=(select max(season) from silver.hn_draft_class)"
     draftables = {n for n, in s.executer(f"select * from ({mien}) t")[1]}
     assert draftables, "classe de draft illisible : non draftables inconnus"
+    pots = dict(s.executer("select * from (select name, pot_max from gold.hn_player_potential) t")[1])
     liste = lambda v: json.loads(v) if isinstance(v, str) else (v or [])
     return [{"nom": n, "equipe": e, "age": int(a), "poste": p, "postes": liste(ps) or [p], "note": int(r or 0),
-             "elc": str(elc).lower() in ("t", "true"), "forts": liste(f), "faible": w, "nde": e == "U17" and n not in draftables}
+             "elc": str(elc).lower() in ("t", "true"), "forts": liste(f), "faible": w, "nde": e == "U17" and n not in draftables,
+             "pot_max": int(pots[n]) if pots.get(n) not in (None, "") else None}
             for n, e, a, p, ps, r, elc, f, w in lignes]
 
 
@@ -143,11 +157,11 @@ def main():
     jour = dt.date.today().isoformat()
     md = [f"# Hockey Nation : compositions S{saison} ({jour})", "",
           "20 par équipe (4 C, 4 LW, 4 RW, 3 LD, 3 RD, 2 G). VIDE = à combler (draft, nouveaux U17, échange). "
-          "Classement par note.", ""]
+          "Classement par note.", "", LEGENDE, ""]
     for e in EQUIPES:
         md += [f"## {e}", "", "| Poste | 1 | 2 | 3 | 4 |", "|---|---|---|---|---|"]
         for p, n in QUOTA.items():
-            cases = [f"{x['nom']} ({x['note']})" for x in res[e]["postes"][p]] + ["**VIDE**"] * res[e]["vides"][p]
+            cases = [f"{couleur(x['age'], x['pot_max'])} {x['nom']} ({x['note']})" for x in res[e]["postes"][p]] + ["**VIDE**"] * res[e]["vides"][p]
             md.append(f"| {p} | " + " | ".join(cases + [""] * (4 - n)) + " |")
         md += ["", f"En trop (à échanger) : {', '.join(res[e]['surplus']) or '—'}.",
                f"Sortent : {', '.join(res[e]['sorties']) or '—'}.", ""]

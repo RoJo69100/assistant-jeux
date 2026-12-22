@@ -51,6 +51,8 @@ CAS += [
     ("trou FRM évitable signalé", any("U Vieux" in e for e in i.trous_evitables(R2, N, D))),
     ("trou FRM comblé : plus d'erreur", not any("RD" in e for e in i.trous_evitables(i.composer(N, {**D, "farm": ["U Farm", "U Vieux"]}), N, {**D, "farm": ["U Farm", "U Vieux"]}))),
 ]
+CAS += [("couleurs : star, place, trou, inconnu",
+         [i.couleur(18, 95), i.couleur(30, 95), i.couleur(21, 61), i.couleur(20, None)] == ["🟦", "🟩", "🟥", "⬜"])]
 ko = [nom for nom, ok in CAS if not ok]
 for nom in ko:
     print("KO", nom)
