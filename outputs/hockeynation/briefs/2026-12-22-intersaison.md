@@ -16,18 +16,20 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Cibles autour du rang de chaque choix, classées surtout sur les points par match de la saison U17 (stats lues le 22/12 à 13:08). Entre parenthèses : rang, poste, points par match.
+Score sur 100, le même pour tous (`pipelines/draft_score_hockeynation.py`) : 50 points par match U17, 30 potentiel, 20 besoin au poste (« plus de stats »). Le club d'origine ne compte pas. Gardiens écartés.
+
+Joueurs de 27 ans ou moins à potentiel max 75+ : LW 7, C 6, RW 8, LD 4, RD 3.
 
 | Choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
-| n° 8 | Gerald Larsen, s'il tombe (1, RD, 0,97) | Steven Boutin (13, LW, 1,50 ; 38 buts en 40 matchs) | Danil Orlov (9, LW, 1,10) |
-| n° 28 | Caleb Stanley (24, LW, 1,08) | Walter Dunn, le nôtre (17, C, 0,85) | Barry Dellandrea (32, LW, 0,93) |
+| n° 8 | Levi Freitag RD (85 ; 0,70 pt/m) | Danil Orlov LW (78 ; 1,10) | Lucas Wagner RD (77 ; 0,81 ; potentiel inconnu) |
+| n° 28 | René Bubeník LD (75 ; 0,81) | Roy Daigle RD (72 ; 0,77 ; inconnu) | Barry Dellandrea LW (71 ; 0,93) |
 | n° 32 (autre ligue) | repli : mieux classé disponible | | |
-| n° 48 | Denis Vodopivec (57, LW, 0,88) | Mika Öysti (61, C, 0,90) | Jorge Rosenbaum (46, RW, 0,63) |
-| n° 68 | Rory Hardie, le nôtre (71, RW, 0,85) | Christian Tessier (65, RW, 1,02 ; jamais scouté) | Steven van der Horst (79, RW, 0,59 ; jamais scouté) |
-| n° 88 | Ben Pfeiffer (85, RD, 0,57) | Slavomír Obšut (87, C, 0,60) | Vasyl Vydra (90, C, 0,47) |
+| n° 48 | Vladimirs Kūla RD (74 ; 0,80 ; inconnu) | Donald Samson RD (72 ; 0,77 ; inconnu) | Denis Vodopivec LW (70 ; 0,88) |
+| n° 68 | Rory Hardie RW (62 ; 0,85) | Dylan Alberink LD (57 ; 0,60 ; inconnu) | Christian Tessier RW (54 ; 1,02 ; inconnu) |
+| n° 88 | Jesse Higgins LD (62 ; 0,57) | Ben Pfeiffer RD (56 ; 0,57) | Slavomír Obšut C (47 ; 0,60 ; inconnu) |
 
-Limites : une seule saison U17, points seulement ; les défenseurs marquent moins ; rien ne prouve que ces stats prédisent le niveau PRO. Gardiens non classés.
+Un potentiel inconnu (jamais scouté) compte 0,30 sur 1.
 
 ## Import Draft
 

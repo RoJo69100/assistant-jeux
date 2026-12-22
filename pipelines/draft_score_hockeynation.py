@@ -1,0 +1,60 @@
+"""Classement des cibles de draft Hockey Nation autour de chaque choix (consigne du 22/12).
+
+Usage : python -I pipelines/draft_score_hockeynation.py
+Score sur 100 = 30 potentiel + 50 stats U17 + 20 besoin au poste (« plus de stats », utilisateur, 22/12).
+- potentiel : rang centile du milieu (pot_min, pot_max plafonné à 100) de gold.hn_potential ; inconnu = 0,30.
+- stats : rang centile des points par match, attaquants et défenseurs classés à part.
+- besoin : moins nous avons de joueurs de 27 ans ou moins avec pot_max >= 75 au poste, plus il est haut.
+Gardiens écartés (Kovalev, Lauper, Sluka, Signer). Le club d'origine du joueur ne compte pas.
+Fenêtre : rangs du choix - 3 à choix + 15. Lecture seule.
+"""
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("s", Path(__file__).resolve().parent / "sql.py")
+s = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(s)
+
+LIGUE, SAISON = "a40e48a8", 27
+CHOIX = (8, 28, 48, 68, 88)
+POSTES = ("LW", "C", "RW", "LD", "RD")
+
+CLASSE = f"""with c as (select * from silver.hn_draft_class where season={SAISON} and endpoint ilike '%{LIGUE}%'
+  and day=(select max(day) from silver.hn_draft_class where season={SAISON} and endpoint ilike '%{LIGUE}%')),
+st as (select player_id, sum((e->>'played')::int) gp, sum((e->>'points')::int) pts from c, jsonb_array_elements(c.stats) e group by 1)
+select c.draft_rank, c.name, c.main_position, round(st.pts::numeric/nullif(st.gp,0),2) as ppm, p.pot_min, p.pot_max
+from c left join st using (player_id)
+left join lateral gold.hn_potential(c.skills, c.talents, c.rating) p on c.rating is not null and c.talents is not null
+where c.main_position <> 'G' order by c.draft_rank"""
+EFFECTIF = "select poste, count(*) as n from gold.hn_player_potential where age <= 27 and pot_max >= 75 group by 1"
+
+
+def centile(v, serie):
+    return sum(x <= v for x in serie) / len(serie)
+
+
+def main():
+    joueurs = s.executer(CLASSE)[1]
+    nb = {p: n for p, n in s.executer(EFFECTIF)[1]}
+    hi, lo = max(nb.get(p, 0) for p in POSTES), min(nb.get(p, 0) for p in POSTES)
+    besoin = {p: (hi - nb.get(p, 0)) / (hi - lo) if hi > lo else 0.5 for p in POSTES}
+    milieu = lambda j: (j[4] + min(j[5], 100)) / 2 if j[4] is not None else None
+    pots = [milieu(j) for j in joueurs if milieu(j) is not None]
+    stats = {g: [float(j[3]) for j in joueurs if j[3] is not None and (j[2] in ("LD", "RD")) == g] for g in (True, False)}
+    lignes = []
+    for j in joueurs:
+        rang, nom, poste, ppm = j[:4]
+        sp = centile(milieu(j), pots) if milieu(j) is not None else 0.30
+        ss = centile(float(ppm), stats[poste in ("LD", "RD")]) if ppm is not None else 0.0
+        score = round(30 * sp + 50 * ss + 20 * besoin.get(poste, 0.0))
+        pot = f"{j[4]}-{min(j[5], 100)}" if j[4] is not None else "inconnu"
+        lignes.append((score, rang, nom, poste, ppm, pot))
+    print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
+    for c in CHOIX:
+        print(f"\nChoix {c}")
+        for l in sorted((l for l in lignes if c - 3 <= l[1] <= c + 15), reverse=True)[:5]:
+            print("  score {0} | rang {1} | {2} {3} | {4} pt/m | pot {5}".format(*l))
+
+
+if __name__ == "__main__":
+    main()
