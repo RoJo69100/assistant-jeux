@@ -61,6 +61,9 @@ CAS += [("draft : une cible 1 différente par choix", len(set(une)) == len(une))
         ("draft : les cibles 1 couvrent défense gauche, droite et gardien", {"LD", "RD", "G"} <= {c.split()[-2] for c in une})]
 CAS += [("draft : après le premier choix, la cible 1 n'est pas déjà partie (rang >= numéro - 5)",
          all(int(c[0].split("(")[1][:-1]) >= int(n) - 5 for n, c in list(reel["draft"].items())[1:]))]
+essai = json.loads((Path(__file__).resolve().parent / "jeu_essai" / "hn_effectif_s27.json").read_text(encoding="utf-8"))
+obtenu = i.proposer(essai["joueurs"], essai["signes"])
+CAS += [(f"effectif reproduit : {k}", sorted(obtenu[k]) == sorted(v)) for k, v in essai["attendu"].items()]
 ko = [nom for nom, ok in CAS if not ok]
 for nom in ko:
     print("KO", nom)

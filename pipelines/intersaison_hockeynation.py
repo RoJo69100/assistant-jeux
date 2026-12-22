@@ -90,7 +90,7 @@ def composer(joueurs, d):
     for e in EQUIPES:
         postes = res[e]["postes"]
         # postes uniques d'abord ; un double poste va là où il reste le plus de places
-        for j in sorted(pools[e], key=lambda x: (len(x["postes"]), -x["note"])):
+        for j in sorted(pools[e], key=lambda x: (len(x["postes"]), -x["note"], x["nom"])):
             libres = [p for p in j["postes"] if len(postes[p]) < QUOTA[p]]
             if libres:
                 p = max(libres, key=lambda p: (QUOTA[p] - len(postes[p]), p == j["poste"]))
@@ -99,7 +99,7 @@ def composer(joueurs, d):
                 res[e]["surplus"].append(j["nom"])
         res[e]["vides"] = {p: n - len(postes[p]) for p, n in QUOTA.items()}
         for p in QUOTA:
-            postes[p].sort(key=lambda x: -x["note"])
+            postes[p].sort(key=lambda x: (-x["note"], x["nom"]))
     return res
 
 
@@ -113,9 +113,52 @@ def trous_evitables(res, joueurs, d):
     return out
 
 
+SEUILS = {"age_depart_pro": 30, "note_montee": 50, "pot_farm": 80, "age_liberation": 25, "pot_liberation": 60}
+
+
+def proposer(joueurs, signes=()):
+    """Décisions d'effectif proposées, sans choix à la main : mêmes données, même résultat.
+    Seuils tirés des choix de l'utilisateur du 22/12 (SEUILS), à valider."""
+    familles = [j["nom"].split(" ", 1)[-1] for j in joueurs]
+
+    def court(j):
+        f = j["nom"].split(" ", 1)[-1]
+        return f if trouver(joueurs, f) is j and familles.count(f) == 1 else j["nom"]
+
+    d = {k: [] for k in ("partent", "monte_pro", "monte_plus_tard", "a_verifier", "vers_u21", "farm", "liberes")}
+    pot = lambda j: j.get("pot_max") or 0
+    partants = [j for j in joueurs if j["equipe"] == "PRO" and j.get("fin_de_contrat") and j["age"] >= SEUILS["age_depart_pro"]]
+    d["partent"] = sorted(court(j) for j in partants)
+    reste = [j for j in joueurs if j["equipe"] == "PRO" and j not in partants]
+    vide = {**d, "partent": []}
+    trous = lambda pool: sum(composer(pool, vide)["PRO"]["vides"].values())
+    # trou PRO : le meilleur potentiel (note >= 50) qui le bouche, U21 (monte maintenant) ou FRM (la saison d'après) ;
+    # un postulant à double poste compte pour le trou qu'il bouche réellement
+    cand = sorted((j for j in joueurs if j["equipe"] in ("FRM", "U21") and j["note"] >= SEUILS["note_montee"]),
+                  key=lambda j: (-pot(j), -j["note"], j["nom"]))
+    for j in cand:
+        essai = {**j, "equipe": "PRO", "age": 0}
+        if trous(reste + [essai]) < trous(reste):
+            reste.append(essai)
+            d["monte_pro" if j["equipe"] == "U21" else "monte_plus_tard"].append(court(j))
+    d["vers_u21"] = sorted(court(j) for j in joueurs if j["equipe"] == "FRM" and j["elc"] and j["age"] <= 20)
+    d["a_verifier"] = list(d["vers_u21"])
+    d["liberes"] = sorted(court(j) for j in joueurs if j["equipe"] == "FRM" and j["age"] == SEUILS["age_liberation"]
+                          and pot(j) < SEUILS["pot_liberation"])
+    sortants = [j for j in joueurs if j["equipe"] == "U21" and j["age"] == AGE_SORTIE["U21"] and court(j) not in d["monte_pro"]]
+    d["farm"] = [court(j) for j in sortants if court(j) in signes or pot(j) >= SEUILS["pot_farm"]]
+    # trous FRM restants : un U21 sortant au poste vaut mieux qu'une place vide
+    for p, n in composer(joueurs, d)["FRM"]["vides"].items():
+        cand = sorted((j for j in sortants if p in j["postes"] and court(j) not in d["farm"]), key=lambda j: (-j["note"], j["nom"]))
+        d["farm"] += [court(j) for j in cand[:n]]
+    d["farm"].sort()
+    return d
+
+
 def lire():
     s = _module("sql")
-    q = """select name, team_level, age, main_position, positions::text, rating, elc, talent_strongest::text, talent_weakest
+    q = """select name, team_level, age, main_position, positions::text, rating, elc, talent_strongest::text, talent_weakest,
+    (expiring and next_contract_to is null) as fin
     from (select distinct on (player_id) * from silver.hn_players where player_id::text not in
     (select player_id::text from silver.hn_players_gone) order by player_id, as_of desc) q"""
     lignes = s.executer(f"select * from ({q}) t")[1]
@@ -125,9 +168,9 @@ def lire():
     pots = dict(s.executer("select * from (select name, pot_max from gold.hn_player_potential) t")[1])
     liste = lambda v: json.loads(v) if isinstance(v, str) else (v or [])
     return [{"nom": n, "equipe": e, "age": int(a), "poste": p, "postes": liste(ps) or [p], "note": int(r or 0),
-             "elc": str(elc).lower() in ("t", "true"), "forts": liste(f), "faible": w, "nde": e == "U17" and n not in draftables,
+             "elc": str(elc).lower() in ("t", "true"), "forts": liste(f), "faible": w, "fin_de_contrat": str(fin).lower() in ("t", "true"), "nde": e == "U17" and n not in draftables,
              "pot_max": int(pots[n]) if pots.get(n) not in (None, "") else None}
-            for n, e, a, p, ps, r, elc, f, w in lignes]
+            for n, e, a, p, ps, r, elc, f, w, fin in lignes]
 
 
 def import_draft(nom):

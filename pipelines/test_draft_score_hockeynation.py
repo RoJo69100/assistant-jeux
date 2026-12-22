@@ -24,13 +24,9 @@ ordre = [l[1] for l in d.ordre([L(80, 5, "50-70"), L(40, 99, "60-95"), L(90, 2, 
 if ordre != [99, 5]:
     print("KO gros potentiel au rang 99 en tête, écarté absent :", ordre)
     raise SystemExit(1)
-P = d.par_choix([L(90, 1, "1-2"), L(85, 5, "1-2"), L(80, 13, "1-2"), L(70, 20, "1-2")], (8,))
-if [l[1] for l in P[8]] != [1, 13, 20]:
-    print("KO une seule cible avant notre numéro, deux après", P)
-    raise SystemExit(1)
-P = d.par_choix([L(90, 40, "1-2"), L(80, 60, "1-2"), L(70, 62, "1-2"), L(60, 70, "1-2")], (8, 28, 48))
-if [P[c][0][1] for c in (8, 28, 48)] != [40, 60, 62] or [l[1] for l in P[28]] != [60, 62, 70]:
-    print("KO cibles 1 différentes, même ordre partout", P)
+P = d.par_choix([L(90, 1, "1-2"), L(85, 13, "1-2"), L(80, 20, "1-2"), L(70, 32, "1-2"), L(60, 58, "1-2"), L(50, 76, "1-2")], (8, 28, 48))
+if [[l[1] for l in P[c]] for c in (8, 28, 48)] != [[1, 13, 20], [32, 58, 76], [58, 76]]:
+    print("KO répartition : rien du premier choix ni ancienne cible 1, remplaçants repris", P)
     raise SystemExit(1)
 bon = {"8": ["A RD (1)", "B LW (24)"], "28": ["C LD (46)", "E LW (57)"], "48": ["N G (95)", "C LD (46)"]}
 mauvais = {"8": ["A RW (1)"], "28": ["A RW (1)", "C LW (46)"], "48": ["C LW (46)", "A RW (1)"]}
@@ -40,6 +36,11 @@ if d.verifier(bon) or len(d.verifier(mauvais)) < 3:
 reel = json.loads((Path(__file__).resolve().parent.parent / "outputs/hockeynation/intersaison-s28.json").read_text(encoding="utf-8"))
 if d.verifier(reel["draft"]):
     print("KO liste de la saison", d.verifier(reel["draft"]))
+    raise SystemExit(1)
+essai = json.loads((Path(__file__).resolve().parent / "jeu_essai" / "hn_draft_s27.json").read_text(encoding="utf-8"))
+obtenu = (d.proposer(essai["entrees"], True), d.proposer_import(essai["entrees"]))
+if obtenu != (essai["draft"], essai["import"]):
+    print("KO mêmes données, même liste et même import", obtenu)
     raise SystemExit(1)
 ko = [nom for nom, poste, forts, faible, attendu in CAS if bool(d.ecarte(poste, forts, faible)) != attendu]
 for nom in ko:
