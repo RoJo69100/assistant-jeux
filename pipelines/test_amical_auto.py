@@ -63,9 +63,9 @@ def portes(manquants):
 
 
 def cas_accesseur():
-    yield "la clé amical_auto est dans basketvibe.yaml et vaut faux (défaut)", \
-        re.search(r"^amical_auto: false\b", (ICI.parent / "docs/attentes/jeux/basketvibe.yaml").read_text(encoding="utf-8"), re.M) is not None
-    yield "l'accesseur lit le yaml : faux", aa.actif() is False
+    yield "la clé amical_auto est dans basketvibe.yaml et vaut vrai (réactivé par l'utilisateur le 22/12)", \
+        re.search(r"^amical_auto: true\b", (ICI.parent / "docs/attentes/jeux/basketvibe.yaml").read_text(encoding="utf-8"), re.M) is not None
+    yield "l'accesseur lit le yaml : vrai", aa.actif() is True
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "b.yaml"
         f.write_text("amical_auto: true\n", encoding="utf-8")

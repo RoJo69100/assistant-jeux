@@ -3,7 +3,7 @@
 # 18/12 (plan d'action, étape 2) : l'amical sort du chemin critique. Faux : aucune fiche d'amical automatique, aucun export ni porte à cause d'un
 # amical, étiquetage des expériences et étude Match Engine en pause ; fiche sur demande (pipelines/fiche_amical_basketvibe.py). Vrai : comportement d'avant.
 # Lue seulement par pipelines/amical_auto.py.
-amical_auto: false
+amical_auto: true
 
 jeu:
   id: basketvibe
