@@ -70,6 +70,14 @@ def decider(fits: dict, joueurs: list, V: dict, police: str = "") -> dict:
             "vendre": vendre, "gardes": gardes, "n": len(joueurs)}
 
 
+def bonus_matchs(lignes: list) -> dict:
+    """22/12 : {pid: points ajoutés à l'ajustement} par les matchs joués, même calcul et mêmes bornes que la fiche de ligue
+    (fiche_ligue_basketvibe.bonus_matchs, yaml fiche_ligue.matchs_joues) ; {} sans donnée."""
+    import fiche_ligue_basketvibe as fl
+    js = [{"nom": str(r["player_id"]), "historique": [{"min": float(r["minutes"]), "eval": float(r["evaluation"] or 0)}]} for r in lignes if r.get("minutes")]
+    return fl.bonus_matchs({"joueurs": js}, fl.charger_config()) if js else {}
+
+
 def depuis_donnees(donnees: dict, S=None) -> dict:
     """decider() sur les requêtes du plan (slot_fit, vendre, talents, blessures) ; {"inconnu": raison} si une lecture manque ;
     chaque vente porte `prix` (prix attendu) et `police` (police d'abord)."""
@@ -79,7 +87,8 @@ def depuis_donnees(donnees: dict, S=None) -> dict:
     manque = [n for n in ("slot_fit", "vendre", "talents") if (donnees or {}).get(n) in (None, "rejeu")]
     if manque:
         return {"inconnu": "effectif ou talents non lus"}
-    fits = {k: v[1] for k, v in ej.fits_au_poste(donnees).items()}
+    bonus = bonus_matchs(ej._rows(donnees, "matchs_60j"))
+    fits = {k: v[1] + bonus.get(k[0], 0) for k, v in ej.fits_au_poste(donnees).items()}
     talents = {str(r["player_id"]): float(r["potential_est"]) for r in ej._rows(donnees, "talents") if r.get("potential_est") is not None}
     blesses = {str(r["player_id"]) for r in ej._rows(donnees, "blessures_match") if auj.vrai(r.get("indisponible"))}
     joueurs = [{"pid": str(r["player_id"]), "nom": r["name"], "poste": r["position"], "age": r.get("age"), "talent": talents.get(str(r["player_id"])),
@@ -109,6 +118,7 @@ def main() -> int:
     import aujourdhui as auj
     import sql as sqlmod
     q = {"slot_fit": ej.REQUETES["slot_fit"], "talents": ej.REQUETES["talents"], "blessures_match": ej.REQUETES["blessures_match"],
+         "matchs_60j": ej.REQUETES["matchs_60j"],
          "vendre": auj.REQUETES["vendre"], "prix_cases": auj.REQUETES["prix_cases"]}
     d = depuis_donnees({k: sqlmod.executer(v) for k, v in q.items()})
     for p in POSTES if d.get("titulaires") else ():

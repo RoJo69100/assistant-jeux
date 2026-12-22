@@ -1646,6 +1646,10 @@ REQUETES["prix_cases_poste"] = (
 # 22/12 : talent estimé (1-10) de nos joueurs, dernière semaine d'entraînement (vente_rotation.py)
 REQUETES["talents"] = ("select distinct on (player_id) player_id, potential_est from gold.bv_potential_estimate "
                        "where potential_est is not null order by player_id, week desc")
+# 22/12 : minutes et évaluation de nos joueurs sur 60 jours, tous matchs (vente_rotation : même départage que la fiche de ligue)
+REQUETES["matchs_60j"] = ("select s.player_id, sum(s.min) as minutes, sum(s.eval) as evaluation from silver.bv_match_player_stats s "
+                          "join silver.bv_matches m on m.fixture_id = s.fixture_id where s.is_mine and s.period = 0 and s.min >= 10 "
+                          "and m.status = 'finished' and m.match_day >= (now() at time zone 'Europe/Paris')::date - 60 group by s.player_id")
 REQUETES["slot_fit"] = "select player_id, name, position, slot, fit from gold.bv_slot_fit"
 # 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+ ;
 # une ligne par vente (note), la fenêtre de note revente.ps_fenetre est appliquée en Python (candidat_revente)

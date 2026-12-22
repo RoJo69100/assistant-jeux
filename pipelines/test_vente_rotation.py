@@ -80,6 +80,19 @@ def test_ligne_du_plan_et_police():
     assert "non évalué" in vr.texte(vr.depuis_donnees({}))
 
 
+def test_matchs_joues_departagent():
+    """Bonnet contre Bourdon : à niveau proche, celui qui produit reste ; sans matchs lus, compétences seules."""
+    d = donnees()
+    noms = [r[0] for r in d["vendre"][1]]
+    d["matchs_60j"] = (["player_id", "minutes", "evaluation"], [[p, 360, 360 if p == "j10" else 0 if p == "j05" else 150] for p in noms])
+    b = vr.bonus_matchs([dict(zip(d["matchs_60j"][0], r)) for r in d["matchs_60j"][1]])
+    assert b["j10"] == 2 and b["j05"] < 0, b
+    d["slot_fit"][1][:] = [r[:4] + [54.5 if (r[0], r[3]) == ("j10", "PG") else r[4]] for r in d["slot_fit"][1]]  # j05 vaut 55 au PG
+    assert vr.depuis_donnees(d)["vendre"][0]["nom"] == "Joueur 05"
+    d.pop("matchs_60j")
+    assert vr.depuis_donnees(d)["vendre"][0]["nom"] == "Joueur 10"
+
+
 if __name__ == "__main__":
     ko = 0
     for nom, f in sorted(globals().items()):
