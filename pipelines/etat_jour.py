@@ -1597,6 +1597,8 @@ _EN_BASE = ("(select substring(source_url from '/fixtures/([0-9a-f-]{36})/') as 
             "having bool_or(source_url ~ '/preview' and payload->'body'->>'kind' = 'finished') and bool_or(source_url ~ '/(period-box|play-by-play)'))")
 # 19/11 (règle de la police du 17/11) : case de prix par poste, ventes à au moins une enchère (prix > prix de départ ou bids > 0 vu
 # au Marché), avec la fourchette min–max ; ajustement de chaque joueur à chaque poste.
+import sponsor_basketvibe as _sponsor  # noqa: E402  (22/12 : choix du sponsor de saison)
+REQUETES.update(_sponsor.REQUETES)
 REQUETES["prix_cases_poste"] = (
     "select t.position, t.ps_band, t.age_band, count(*) as n, percentile_cont(0.25) within group (order by t.fee) as p25, "
     "percentile_cont(0.5) within group (order by t.fee) as median, percentile_cont(0.75) within group (order by t.fee) as p75, "

@@ -853,6 +853,9 @@ def exports_a_faire(ctx, jour, maintenant, S, plan=None) -> tuple:
     import plan_court
     donnees, erreurs, _, fait = ctx
     portes, autres = plan_court.liste_exports((plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S), donnees, jour, maintenant, S=S)
+    ls = plan_court.ligne_sponsor(donnees, maintenant)  # 22/12 : offres du sponsor à exporter avant le plan
+    if "exporte" in ls:
+        portes = portes + [ls.removeprefix("Sponsor : 🟥 ")]
     return portes + [e for e in autres if EXPORT_BLOQUANT.search(e)], [e for e in autres if not EXPORT_BLOQUANT.search(e)]
 
 
@@ -1024,6 +1027,10 @@ def main() -> int:
         alertes_fiches = alertes_rap + alertes_am + alertes_fiches
         if any(e.get("lance") for e in res):  # les fiches viennent d'être écrites : relire les états
             etats = ej.lignes(ej.construire(ctx[0], S, BASE, jour, maintenant, cfg), cfg, maintenant)
+            # 22/12 (utilisateur) : le plan est refait avec les fiches écrites ; sinon il demandait encore de les (re)générer
+            S = auj0.lire_sources(ctx[0], jour)
+            _, rendu = auj0.rendre_jour(auj0.plan(ctx[0], ctx[1], jour, maintenant, ctx[3], S), ctx[0], ctx[1], jour, maintenant, S, fait=ctx[3])
+            auj0.ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md", f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} -->\n{rendu}\n", ctx[1], ctx[2])
     print("\n".join(mesures_tactique(jour) + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)

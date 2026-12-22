@@ -217,6 +217,12 @@ core:   # refonte v2 phase 1 : entités branchées (adapt.basketvibe_<entité>) 
   staff:         { limites: [level, salary] }                                    # API Personnel : noms par rôle ; pas de niveau ; coût par poste dans le skill [M§4.3]
   training_plan: { limites: [intensity] }                                        # pas d'intensité dans le jeu
 
+# 22/12 (utilisateur : « gérer les finances avec le sponsor ») : chances de classement pour choisir le contrat (sponsor_basketvibe.py).
+# pente (points de marge par point de force) et ecart_equipe : classement final de la saison 2, docs/etudes/2026-12-22-sponsor.md ;
+# ecart_match, domicile : supposés ; places : top_half = 6 déduit de 12 clubs, podium = 3, championship = 1 (non confirmés par le jeu).
+sponsor: { pente: 8.7, ecart_equipe: 9.2, ecart_match: 13, domicile: 2.5, tirages: 3000, journees: 22,
+           places: { top_half: 6, podium: 3, championship: 1 } }
+
 vues_gold:
   agenda: gold.bv_agenda
   alertes: gold.bv_daily_alerts
@@ -413,6 +419,10 @@ fiche_ligue:
   # emplacement permis si height_eff ≥ tactique.height_eff_min ; fatigue estimée au coup d'envoi > tactique.fatigue.seuil_remplacer
   # = hors du cinq ; départage stable : à fit égal (0,1 près), jeune de l'académie, puis âge, puis nom.
   objectif: fit_with_form
+  # 22/12 (utilisateur : Bonnet « monstre » derrière Bourdon) : départage par les matchs joués. Points de fit ajoutés = poids × (éval / 36 min
+  # du joueur − moyenne de l'équipe) sur 60 jours, ramenée vers la moyenne (108 min), bornés à ± borne. poids 0,30 = rapport des deux effets sur
+  # la marge d'un quart (docs/etudes/2026-12-22-compo-performance.md) ; effet propre des matchs joués NON prouvé, d'où la borne.
+  matchs_joues: { poids: 0.30, borne: 2, minutes_ramenees: 108 }
   # Jeune de l'académie = 21 ans ou moins et silver.bv_players.academy_junior (les 12 joueurs de départ ne comptent jamais, M§10.1.3).
   jeune_age_max: 21                  # expérience plus vite jusqu'à 21 ans [M§5.4]
   bonus_jeune_par_minute: 200        # bonus sponsor homegrown, par minute de ligue, plafond 40 000 par semaine [M§10.1.3]

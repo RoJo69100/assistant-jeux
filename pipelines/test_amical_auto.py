@@ -194,7 +194,8 @@ def cas_matchs_24h():
     am_v = next(l for l in vrai if " amical " in l)
     am_f = next(l for l in faux if " amical " in l)
     cmd = "python -I pipelines/fiche_amical_basketvibe.py 2026-11-18 adv-b-18-11"
-    yield "vrai : « fiche à générer — <commande> » comme main", am_v == f"- amical 18/11 08:00 Adv B : fiche à générer — {cmd}", am_v
+    # 22/12 (utilisateur : « je ne génère rien, moi ») : plus de commande donnée à l'utilisateur
+    yield "vrai : fiche pas encore écrite, sans commande", am_v == f"- amical 18/11 08:00 Adv B : {pc.FICHE_A_VENIR}" and "python" not in am_v, am_v
     yield "faux : ligne neutre, l'amical reste listé avec la commande à la demande", \
         am_f == f"- amical 18/11 08:00 Adv B : pas de fiche automatique — sur demande : {cmd}", am_f
     yield "ligue : lignes identiques dans les deux modes", [l for l in vrai if " ligue " in l] == [l for l in faux if " ligue " in l] \

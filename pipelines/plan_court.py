@@ -91,6 +91,8 @@ def fiche_du_match(m, jour):
 
 
 GENRES = ("ligue", "coupe", "amical")
+# 22/12 (utilisateur : « je ne génère rien, moi ») : le plan ne donne jamais de commande de fiche à l'utilisateur
+FICHE_A_VENIR = "pas encore écrite — le passage la génère la veille ou le jour du match, rien à faire pour toi"
 
 
 def _rows(donnees, nom):
@@ -209,7 +211,7 @@ def matchs_24h(donnees, jour, maintenant) -> list:
         sur_demande = g == "amical" and not fiche and not amical_auto.actif()  # 18/12 (étape 2) : amical listé, jamais bloqué ni « à générer »
         L.append(f"- {g} {h} {m['adv']} : " + (f"fiche {liens.md(fiche)}" if fiche else
                                                         f"pas de fiche automatique — sur demande : {cmd}" if sur_demande else
-                                                        f"bloquée — {bloque}" if bloque else f"fiche à générer — {cmd}"))
+                                                        f"bloquée — {bloque}" if bloque else FICHE_A_VENIR))
     return ["Matchs des 24 h :"] + (L or ["- aucun"])
 
 
@@ -411,6 +413,15 @@ def ligne_transferts(res, maintenant=None) -> str:
 
 def _fr(x) -> str:
     return f"{int(round(float(x))):,}".replace(",", " ")
+
+
+def ligne_sponsor(donnees, maintenant) -> str:
+    """22/12 : « Sponsor : … » tant que le jeu dit qu'un choix est en attente ; vide sinon ; une lecture en échec est dite."""
+    import sponsor_basketvibe as sp
+    try:
+        return sp.texte(sp.etat(donnees or {}, maintenant))
+    except Exception as x:  # noqa: BLE001
+        return f"Sponsor : non évalué — {type(x).__name__}"
 
 
 def ligne_finances(res, donnees) -> str:
@@ -673,6 +684,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     L += jeunes
     L.append("")
     L.append(ligne_transferts(res, maintenant))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
+    if sp := ligne_sponsor(donnees, maintenant):  # 22/12 (utilisateur) : jamais de saison sans contrat choisi
+        L.append(sp)
     L.append(ligne_finances(res, donnees))
     L.append(ligne_entrainement(donnees, jour, maintenant, base))
     try:  # 15/12 (point 3) : une ligne Match Engine, toujours ; une lecture en échec est dite, jamais tue
@@ -685,7 +698,7 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     if m:
         try:
             fiche, cmd = fiche_du_match(m, jour)
-            L.append(f"Fiche : {liens.md(fiche)}" if fiche else f"Fiche : à générer — {cmd}")
+            L.append(f"Fiche : {liens.md(fiche)}" if fiche else f"Fiche : {FICHE_A_VENIR}")
         except Exception as x:  # noqa: BLE001
             L.append(f"Fiche : 🟥 non relue ({type(x).__name__})")
     # 18/12 (étape 1) : la routine de 10:40 copie « de # BasketVibe — à Détail : », LIGNES_MAX lignes au plus (docs/routine-quotidienne.md) :

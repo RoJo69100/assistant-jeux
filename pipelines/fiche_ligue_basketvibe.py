@@ -177,6 +177,18 @@ def plan(donnees: dict, cfg: dict) -> tuple:
     return etaler_marqueurs(cinq, donnees, cfg)[0], ref, jeunes
 
 
+def bonus_matchs(donnees: dict, cfg: dict) -> dict:
+    """22/12 : {nom: points de fit ajoutés} d'après l'évaluation / 36 min des derniers matchs (`historique`) ; {} sans donnée."""
+    B = cfg["fiche"].get("matchs_joues")
+    h = {j["nom"]: [x for x in j.get("historique") or [] if x.get("eval") is not None] for j in donnees["joueurs"]}
+    tm = sum(x["min"] for v in h.values() for x in v)
+    if not B or not tm:
+        return {}
+    moy, k = sum(x["eval"] for v in h.values() for x in v) / tm, B["minutes_ramenees"]
+    ev = {n: 36 * ((sum(x["eval"] for x in v) + moy * k) / (sum(x["min"] for x in v) + k) - moy) for n, v in h.items()}
+    return {n: round(max(-B["borne"], min(B["borne"], B["poids"] * e)), 1) for n, e in ev.items()}
+
+
 def plan_fit(donnees: dict, cfg: dict) -> tuple:
     """(cinq retenu, cinq de référence, jeunes). Référence : somme de fit_with_form maximale, coût = −fit (au dixième) × 100 + rang
     (jeunes d'abord à fit égal, puis âge, puis nom). En ligue, Q1, Q4 et prolongation restent la référence ; en Q2 et Q3, chaque
@@ -189,13 +201,13 @@ def plan_fit(donnees: dict, cfg: dict) -> tuple:
     h_min = R["height_eff_min"]["valeur"]
     dispo, _, _ = disponibles(donnees, cfg)
     rang = {j["nom"]: i for i, j in enumerate(dispo)}
-    fit = donnees["fit"]
+    fit, bonus = donnees["fit"], bonus_matchs(donnees, cfg)
 
     def cout(nom, s):
         f = fit[nom].get(s)
         if f is None or f["height_eff"] is None or f["height_eff"] < h_min or f["fit_with_form"] is None:
             return None
-        return -round(float(f["fit_with_form"]) * 10) * 100 + rang[nom]
+        return -round((float(f["fit_with_form"]) + bonus.get(nom, 0)) * 10) * 100 + rang[nom]
 
     def affecter(qs, quota, cout_q=lambda nom, s, q: cout(nom, s)):
         n_j, n_q = len(dispo), len(qs)
@@ -471,6 +483,9 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           f"{R['minutes_max']['valeur']} min au plus ; départage : jeune de l'académie à fit égal, puis âge, puis nom.",
           f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items()) or 'aucun'}.",
           ""]
+    if bm := bonus_matchs(donnees, cfg):
+        L[-1:-1] = ["- Matchs joués (points ajoutés au fit pour départager, 60 jours) : " + ", ".join(
+            f"{n} {x:+.1f}".replace(".", ",").replace("-", "−") for n, x in sorted(bm.items(), key=lambda z: -z[1])) + " (utilisateur 22/12)."]
     M = F.get("marqueurs")
     if M and RG and (top := meilleurs_marqueurs(cinq, donnees, cfg)):
         compte = {q: sum(x in top for x in cinq[q].values()) for q in quarts}
@@ -729,12 +744,12 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     # 22/12 : mêmes matchs un par un avec les réglages joués (prévisions) ; crans de la base 0-4 → écran 1-5
     historique = {}
     for r in lignes(
-            "select p.name, p.min, p.fga, p.fg3a, (d.v ->> 'role_tier')::int + 1 as role, (d.v ->> 'offensive_focus_tier')::int + 1 as focus, "
+            "select p.name, p.min, p.fga, p.fg3a, p.eval, (d.v ->> 'role_tier')::int + 1 as role, (d.v ->> 'offensive_focus_tier')::int + 1 as focus, "
             "(d.v ->> 'shot_tier')::int + 1 as tir from silver.bv_match_tactics t join silver.bv_my_team me on me.team_id = t.team_id "
             "join silver.bv_matches m on m.fixture_id = t.fixture_id cross join lateral jsonb_array_elements(t.player_directives) d(v) "
             "join silver.bv_match_player_stats p on p.fixture_id = t.fixture_id and p.period = 0 and p.player_id::text = d.v ->> 'player_id' "
             f"where m.status = 'finished' and p.min >= 10 and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))}"):
-        historique.setdefault(r["name"], []).append({k: None if r[k] is None else float(r[k]) for k in ("min", "fga", "fg3a", "role", "focus", "tir")})
+        historique.setdefault(r["name"], []).append({k: None if r[k] is None else float(r[k]) for k in ("min", "fga", "fg3a", "eval", "role", "focus", "tir")})
     a_ = lit(match["opponent"])
     t3 = lignes(
         "with o as (select fixture_id, season_id, match_day from silver.bv_matches where competition in ('league', 'cup') "
