@@ -16,20 +16,18 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Score sur 100, le même pour tous (`pipelines/draft_score_hockeynation.py`) : 50 points par match U17, 30 potentiel, 20 besoin au poste (« plus de stats »). Le club d'origine ne compte pas. Gardiens écartés.
+Score sur 100 (`pipelines/draft_score_hockeynation.py`) : 50 points par match U17, 30 potentiel, 20 besoin au poste. Écartés : talent faible DEF (défenseur) ou SHO/PAS (attaquant), ou aucun talent fort clé. Talents vérifiés d'abord ; le club d'origine ne compte pas ; gardiens écartés.
 
-Joueurs de 27 ans ou moins à potentiel max 75+ : LW 7, C 6, RW 8, LD 4, RD 3.
+| Choix | Cible 1 | Cible 2 | Cible 3 | Repli (talents non vus) |
+|---|---|---|---|---|
+| n° 8 | Levi Freitag RD (85 ; SKA+CHK) | Danil Orlov LW (78 ; PWR+PAS) | Steven Boutin LW (72 ; PWR+SHO) | Lucas Wagner RD |
+| n° 28 | René Bubeník LD (75 ; SKA+PAS) | Barry Dellandrea LW (71 ; SHO+PAS) | Curt Mackenzie RD (66 ; PAS+CHK) | Roy Daigle RD |
+| n° 32 (autre ligue) | mieux classé disponible | | | |
+| n° 48 | Denis Vodopivec LW (70 ; END+PAS) | Jorge Rosenbaum RW (59 ; PWR+PAS) | Mika Öysti C (51 ; SKA+DSC ; potentiel 41) | Vladimirs Kūla RD |
+| n° 68 | Clinton Huel C (42 ; END+FOF) | Leopold Potraviny RW (35 ; PAS+DSC) | Lee Pfeffer RW (32 ; SKA+PAS) | Dylan Alberink LD |
+| n° 88 | Vasyl Vydra C (36 ; SHO+PAS) | Oscar de Man LW (34 ; SKA+DEF) | Kevin Uden LW (32 ; PAS+FOF) | Slavomír Obšut C |
 
-| Choix | Cible 1 | Cible 2 | Cible 3 |
-|---|---|---|---|
-| n° 8 | Levi Freitag RD (85 ; 0,70 pt/m) | Danil Orlov LW (78 ; 1,10) | Lucas Wagner RD (77 ; 0,81 ; potentiel inconnu) |
-| n° 28 | René Bubeník LD (75 ; 0,81) | Roy Daigle RD (72 ; 0,77 ; inconnu) | Barry Dellandrea LW (71 ; 0,93) |
-| n° 32 (autre ligue) | repli : mieux classé disponible | | |
-| n° 48 | Vladimirs Kūla RD (74 ; 0,80 ; inconnu) | Donald Samson RD (72 ; 0,77 ; inconnu) | Denis Vodopivec LW (70 ; 0,88) |
-| n° 68 | Rory Hardie RW (62 ; 0,85) | Dylan Alberink LD (57 ; 0,60 ; inconnu) | Christian Tessier RW (54 ; 1,02 ; inconnu) |
-| n° 88 | Jesse Higgins LD (62 ; 0,57) | Ben Pfeiffer RD (56 ; 0,57) | Slavomír Obšut C (47 ; 0,60 ; inconnu) |
-
-Un potentiel inconnu (jamais scouté) compte 0,30 sur 1.
+Sortent avec la règle : Ma, Hardie, Higgins, Pfeiffer. Rôles et endurance par ligne : [grille](2026-12-22-roles.md).
 
 ## Import Draft
 
