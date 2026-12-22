@@ -600,6 +600,24 @@ def aujourdhui_paris():
         return None
 
 
+def _saisie(texte: str) -> tuple:
+    """({joueur: (Min, Off. focus, Rôle, Tir, Agress.)}, lignes de l'Écran 3, ligne « Adversaire : … ») d'une fiche."""
+    e2 = texte.split("### Écran 2", 1)[-1].split("### Écran 3", 1)[0]
+    e3 = texte.split("### Écran 3", 1)[-1].split("\n## ", 1)[0]
+    joueurs = {c[1].strip(): tuple(x.strip() for x in c[-6:-1]) for c in (l.split("|") for l in e2.splitlines() if l.startswith("| "))}
+    return joueurs, [l for l in e3.splitlines() if l.startswith("|")], next((l for l in texte.splitlines() if l.startswith("Adversaire :")), "")
+
+
+def garder_ancienne(ancienne: str, nouvelle: str):
+    """22/12 (utilisateur : « pourquoi tu changes encore une fiche, surtout que c'est la même ») : si seul l'ordre des quarts change (mêmes
+    joueurs, minutes, réglages, adversaires et test), l'ancienne fiche, avec l'horodatage de la nouvelle ; None sinon."""
+    a, n = _saisie(ancienne), _saisie(nouvelle)
+    tete = re.compile(r"^<!-- généré le .*-->$", re.M)
+    if not a[0] or a != n or not tete.search(ancienne) or not tete.search(nouvelle):
+        return None
+    return tete.sub(lambda _: tete.search(nouvelle).group(0), ancienne, count=1)
+
+
 def chemin_sortie(jour: dt.date, cle: str, base=BASE) -> Path:
     return Path(base) / "briefs" / f"{jour.isoformat()}-tactique-amical-{cle}.md"
 
@@ -632,6 +650,9 @@ def main(argv) -> int:
         return code
     sortie = Path(opt("--sortie")) if opt("--sortie") else chemin_sortie(jour, cle)
     sortie.parent.mkdir(parents=True, exist_ok=True)
+    if sortie.is_file() and (garde := garder_ancienne(sortie.read_text(encoding="utf-8"), texte)):
+        texte = garde
+        print("fiche gardée : mêmes joueurs, mêmes minutes, mêmes réglages (seul l'ordre des quarts changeait), rien à ressaisir")
     sortie.write_text(texte, encoding="utf-8")
     if not opt("--donnees"):  # conseils exécutables (étape 1d-i bis) ; données figées : aucun conseil écrit
         cfg = charger_config()
