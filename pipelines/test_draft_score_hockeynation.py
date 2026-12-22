@@ -23,6 +23,10 @@ ordre = [l[1] for l in d.ordre([L(80, 5, "50-70"), L(40, 99, "60-95"), L(90, 2, 
 if ordre != [99, 5]:
     print("KO gros potentiel au rang 99 en tête, écarté absent :", ordre)
     raise SystemExit(1)
+P = d.par_choix([L(90, 1, "1-2"), L(80, 96, "1-2"), L(70, 30, "1-2")], (8, 28, 88))
+if [[l[1] for l in P[c]] for c in (8, 28, 88)] != [[1], [30], [96]]:
+    print("KO répartition par choix", P)
+    raise SystemExit(1)
 ko = [nom for nom, poste, forts, faible, attendu in CAS if bool(d.ecarte(poste, forts, faible)) != attendu]
 for nom in ko:
     print("KO", nom)

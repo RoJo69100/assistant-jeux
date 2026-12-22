@@ -44,6 +44,13 @@ CAS = [
     ("FRM de moins de 25 ans non libérable", i.erreurs(JOUEURS + [j("Frm Petit", "FRM", "C", age=22)], {**D, "liberes": ["Frm Petit"]}) != []),
     ("décisions valides : aucune erreur", i.erreurs(JOUEURS, D) == []),
 ]
+N = JOUEURS + [{**j("Nde", "U17", "RD", age=17), "nde": True}, j("U Vieux", "U21", "RD", age=21)]
+R2 = i.composer(N, D)
+CAS += [
+    ("U17 non draftable de 17 ans monte en U21", "Nde" in [x["nom"] for x in R2["U21"]["postes"]["RD"]]),
+    ("trou FRM évitable signalé", any("U Vieux" in e for e in i.trous_evitables(R2, N, D))),
+    ("trou FRM comblé : plus d'erreur", not any("RD" in e for e in i.trous_evitables(i.composer(N, {**D, "farm": ["U Farm", "U Vieux"]}), N, {**D, "farm": ["U Farm", "U Vieux"]}))),
+]
 ko = [nom for nom, ok in CAS if not ok]
 for nom in ko:
     print("KO", nom)

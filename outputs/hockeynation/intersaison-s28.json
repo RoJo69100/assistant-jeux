@@ -1,28 +1,29 @@
 {
-  "partent": [
-    "Blednov",
-    "Seppälä"
-  ],
-  "monte_pro": [
-    "Arnold"
-  ],
-  "monte_plus_tard": [
-    "Koukal"
-  ],
-  "vers_u21": [
-    "Kaneda"
-  ],
-  "a_verifier": [
-    "Kaneda"
-  ],
-  "farm": [
-    "Roponen",
-    "Daněk"
-  ],
-  "liberes": [
-    "Stampfli",
-    "Edward Berg",
-    "Gmür"
-  ],
-  "import": "Lamb"
+ "partent": [
+  "Blednov",
+  "Seppälä"
+ ],
+ "monte_pro": [
+  "Arnold"
+ ],
+ "monte_plus_tard": [
+  "Koukal"
+ ],
+ "vers_u21": [
+  "Kaneda"
+ ],
+ "a_verifier": [
+  "Kaneda"
+ ],
+ "farm": [
+  "Roponen",
+  "Daněk",
+  "Arhosuo"
+ ],
+ "liberes": [
+  "Stampfli",
+  "Edward Berg",
+  "Gmür"
+ ],
+ "import": "Lamb"
 }

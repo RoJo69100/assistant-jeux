@@ -20,6 +20,7 @@ spec.loader.exec_module(s)
 
 LIGUE, SAISON = "a40e48a8", 27
 GROS = 90  # potentiel max à partir duquel un joueur conforme passe devant, quel que soit son rang (seuil à valider)
+CHOIX = (8, 28, 48, 68, 88)  # nos choix dans la ligue a40e48a8 (le 32 est dans une autre ligue)
 POSTES = ("LW", "C", "RW", "LD", "RD")
 CLES = {"LW": {"SHO", "PAS", "SKA"}, "RW": {"SHO", "PAS", "SKA"}, "C": {"SHO", "PAS", "SKA", "FOF"},
         "LD": {"DEF", "CHK", "SKA"}, "RD": {"DEF", "CHK", "SKA"}}
@@ -54,6 +55,18 @@ def ordre(lignes):
     return sorted((l for l in lignes if not l[7]), key=lambda l: (pot_max(l) >= GROS, l[6] != "non vus", l[0]), reverse=True)
 
 
+def par_choix(ordonnes, choix):
+    """3 cibles par choix : chaque joueur va au choix le plus tardif qu'il peut attendre (rang + 5), pour ne pas gâcher un choix haut."""
+    res = {c: [] for c in choix}
+    for l in ordonnes:
+        libres = [c for c in choix if len(res[c]) < 3]
+        if not libres:
+            break
+        ok = [c for c in libres if c <= l[1] + 5]
+        res[max(ok) if ok else libres[0]].append(l)
+    return res
+
+
 def centile(v, serie):
     return sum(x <= v for x in serie) / len(serie)
 
@@ -78,6 +91,8 @@ def main():
         txt = f"{'+'.join(forts)} / -{faible}" if forts else "non vus"
         lignes.append((score, rang, nom, poste, ppm, pot, txt, ecarte(poste, forts, faible)))
     print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
+    for c, ls in par_choix(ordre(lignes), CHOIX).items():
+        print(f"choix {c} :", " ; ".join(f"{l[2]} {l[3]} (rang {l[1]})" for l in ls))
     print("Liste de pré-instructions, sans limite de rang :")
     for i, l in enumerate(ordre(lignes)[:30], 1):
         print(f"{i:2} | score {l[0]} | rang {l[1]} | {l[2]} {l[3]} | {l[4]} pt/m | pot {l[5]} | talents {l[6]}")
