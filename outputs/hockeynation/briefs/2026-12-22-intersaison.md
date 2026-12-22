@@ -16,16 +16,18 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Cibles prises autour du rang de chaque choix. Critères : rang, talents, potentiel calculé (formule maison non validée). Stats de saison pas encore lues (base indisponible le 22/12 à 12:25).
+Cibles autour du rang de chaque choix, classées surtout sur les points par match de la saison U17 (stats lues le 22/12 à 13:08). Entre parenthèses : rang, poste, points par match.
 
 | Choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
-| n° 8 | Jun-ho Ma C (rang 6, 63-89) | Levi Freitag RD (rang 5, 59-86) | Danil Orlov LW (rang 9, 54-88) |
-| n° 28 | Caleb Stanley LW (rang 24, 52-101) | Barry Dellandrea LW (rang 32, 47-90) | Walter Dunn C, le nôtre (rang 17, 54-84) |
+| n° 8 | Gerald Larsen, s'il tombe (1, RD, 0,97) | Steven Boutin (13, LW, 1,50 ; 38 buts en 40 matchs) | Danil Orlov (9, LW, 1,10) |
+| n° 28 | Caleb Stanley (24, LW, 1,08) | Walter Dunn, le nôtre (17, C, 0,85) | Barry Dellandrea (32, LW, 0,93) |
 | n° 32 (autre ligue) | repli : mieux classé disponible | | |
-| n° 48 | Jorge Rosenbaum RW (rang 46, 47-99) | Lance Tillman LW (rang 42, 48-93) | Denis Vodopivec LW (rang 57, 60-80) |
-| n° 68 | Rory Hardie RW, le nôtre (rang 71, 47-90) | Clinton Huel C (rang 76, 47-100) | Leopold Potraviny RW (rang 80, 47-92) |
-| n° 88 | Oscar de Man LW (rang 96, 49-99) | Tommy Boatwright RW (rang 88, 47-90) | Vojtěch Ulrich C (rang 89, 44-89) |
+| n° 48 | Denis Vodopivec (57, LW, 0,88) | Mika Öysti (61, C, 0,90) | Jorge Rosenbaum (46, RW, 0,63) |
+| n° 68 | Rory Hardie, le nôtre (71, RW, 0,85) | Christian Tessier (65, RW, 1,02 ; jamais scouté) | Steven van der Horst (79, RW, 0,59 ; jamais scouté) |
+| n° 88 | Ben Pfeiffer (85, RD, 0,57) | Slavomír Obšut (87, C, 0,60) | Vasyl Vydra (90, C, 0,47) |
+
+Limites : une seule saison U17, points seulement ; les défenseurs marquent moins ; rien ne prouve que ces stats prédisent le niveau PRO. Gardiens non classés.
 
 ## Import Draft
 
