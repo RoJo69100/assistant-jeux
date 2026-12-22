@@ -6,10 +6,9 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Académie/Draft | Saisis les pré-instructions (liste Draft) avant le 26/12 20:00 |
-| 🟧 IMPORTANT | Finances | Signe en Farm Roponen et Arhosuo (Daněk est fait) ; Arhosuo évite un trou en défense droite, engagé 4 ans |
-| 🟧 IMPORTANT | Finances | Ne prolonge ni Blednov ni Seppälä ; signe Arnold en ELC |
-| 🟩 SUIVI | Finances | À 25 ans, pas de contrat pour Stampfli, Edward Berg et Gmür |
+| 🟧 IMPORTANT | Académie/Draft | Modifie le n° 28 (cible 2 Vodopivec) et le n° 68 (Huel, Potraviny, de Man) avant le 26/12 20:00 |
+
+Fait (déclaré le 22/12) : pré-instructions, signatures, non-prolongation de Blednov et Seppälä, négociations qui feront partir Berg, Gmür et Stampfli. Arnold : au début de la saison prochaine, comme tout changement d'effectif.
 
 Rien à faire sur les joueurs FRM : Koukal montera la saison prochaine. Kaneda : à vérifier la saison prochaine. Import : Lamb, fait.
 
@@ -20,13 +19,13 @@ Cible 1 = un joueur voulu différent à chaque choix (défense des deux côtés 
 | Notre choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
 | n° 8 | Larsen RD (1) | Stanley LW (24) | Dellandrea LW (32) |
-| n° 28 | Rosenbaum RW (46) | Dellandrea LW (32) | Garcia LD (58) |
+| n° 28 | Rosenbaum RW (46) | Vodopivec LW (57) | Garcia LD (58) |
 | n° 32 (autre ligue) | Collins RD (59) | Gajan LD (35) | Daigle LD (41) |
 | n° 48 | Garcia LD (58) | Vodopivec LW (57) | Huel C (76) |
-| n° 68 | Vodopivec LW (57) | Huel C (76) | Potraviny RW (80) |
+| n° 68 | Huel C (76) | Potraviny RW (80) | de Man LW (96) |
 | n° 88 | Nakipov G (95) | de Man LW (96) | Boatwright RW (88) |
 
-Stanley est la cible 2 du n° 8 : Larsen sera probablement pris. n° 32 : talents jamais vus. Nakipov : aucune information. Non vérifié : le jeu accepte-t-il le même joueur sur deux choix.
+Stanley est la cible 2 du n° 8 : Larsen sera probablement pris. n° 32 : talents jamais vus. Nakipov : aucune information. Un joueur peut figurer sur deux choix.
 
 ## Import Draft
 

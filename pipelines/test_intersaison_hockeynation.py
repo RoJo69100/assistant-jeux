@@ -59,6 +59,8 @@ reel = json.loads((Path(__file__).resolve().parent.parent / "outputs/hockeynatio
 une = [cibles[0] for cibles in reel["draft"].values()]
 CAS += [("draft : une cible 1 différente par choix", len(set(une)) == len(une)),
         ("draft : les cibles 1 couvrent défense gauche, droite et gardien", {"LD", "RD", "G"} <= {c.split()[-2] for c in une})]
+CAS += [("draft : après le premier choix, la cible 1 n'est pas déjà partie (rang >= numéro - 5)",
+         all(int(c[0].split("(")[1][:-1]) >= int(n) - 5 for n, c in list(reel["draft"].items())[1:]))]
 ko = [nom for nom, ok in CAS if not ok]
 for nom in ko:
     print("KO", nom)
