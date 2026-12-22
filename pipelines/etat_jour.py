@@ -747,6 +747,26 @@ def plafond_revente(case, capacite, salaire, o):
 SLOTS_CINQ = ("PG", "SG", "SF", "PF", "C")
 
 
+def gain_cinq_reel(fits, ages, slot, fit_c, jeune_max):
+    """22/12 (utilisateur) : (gain, pid de l'adulte qui sort, son poste) de la recrue à `slot` : meilleur cinq de TOUT l'effectif avec elle, les
+    jeunes titulaires (≤ jeune_max ans) gardés, moins le meilleur cinq actuel. fits {(pid, poste): (nom, ajustement, poste naturel)}.
+    None si l'effectif n'a pas de cinq complet (rejeux partiels)."""
+    import vente_rotation as vr
+    F = {k: v[1] for k, v in fits.items()}
+    base = vr.cinq(F, {p for p, _ in F})
+    if not base:
+        return None
+    proteges = {p for p in base.values() if ages.get(p) is not None and ages[p] <= jeune_max}
+    G = {(p, s): x + (1000 if p in proteges else 0) for (p, s), x in F.items()}
+    G[("recrue", slot)] = float(fit_c)
+    avec = vr.cinq(G, {p for p, _ in G})
+    if "recrue" not in avec.values():
+        return 0.0, None, None
+    gain = sum(float(fit_c) if p == "recrue" else F[(p, s)] for s, p in avec.items()) - sum(F[(p, s)] for s, p in base.items())
+    sorti = next(((p, s) for s, p in base.items() if p not in avec.values()), (None, None))
+    return gain, sorti[0], sorti[1]
+
+
 def _meilleur_cinq(joueurs, fits, impose=None):
     """(somme des ajustements, {slot: pid}) de la meilleure affectation des `joueurs` (pids) aux 5 emplacements ;
     impose = (slot, ajustement) : emplacement déjà tenu par la recrue."""
@@ -944,7 +964,8 @@ def charger_prospective(chemin=None) -> dict:
 
 def prospective_de(donnees, ligne, potentiel, cfg):
     """prospective.evaluer avec les données du plan ; None si une donnée manque (les autres règles décident seules)."""
-    return prospective.evaluer(_rows(donnees, "ps_poids"), _rows(donnees, "effectif_competences"), ligne, potentiel, cfg)
+    talents = {str(r["player_id"]): int(float(r["potential_est"])) for r in _rows(donnees, "talents") if _f(r.get("potential_est")) is not None}
+    return prospective.evaluer(_rows(donnees, "ps_poids"), _rows(donnees, "effectif_competences"), ligne, potentiel, cfg, talents)
 
 
 def test_academie_rentable(p, donnees, o=None):
@@ -1045,6 +1066,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                        key=lambda r: (-float(r["min_moy"] or 0), -float(r.get("ps") or 0)))  # égalité de minutes : la meilleure note
     cinq = [str(r["player_id"]) for r in rot_jouee[:5]] if "slot_fit" in donnees and len(rot_jouee) >= 5 else []
     vues, res, a_tester, reventes, hors = set(), [], [], [], []
+    AC = o.get("achat_cinq")  # 22/12 (utilisateur) : gain sur le cinq réel, un adulte sort ; ages du relevé d'effectif
+    ages_nous = {str(x["player_id"]): int(float(x["age"])) for x in _rows(donnees, "vendre") if x.get("player_id") and _f(x.get("age")) is not None}
     cfg_p = charger_prospective()
     for r in _rows(donnees, "annonces_actives"):
         if r["auction_id"] in vues:
@@ -1080,17 +1103,29 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                 gain_fit, fit_t = direct, meilleur[1]
                 f = {"player_id": meilleur[0], "name": meilleur[1][0], "ps": next(
                     (x["ps"] for x in _rows(donnees, "rotation") if str(x["player_id"]) == meilleur[0]), meilleur[1][1])}
+        reel = gain_cinq_reel(fits, ages_nous, poste, fit_c - prospective.perte_ps(age), int(AC["jeune_age_max"])) \
+            if AC and ages_nous and fit_c is not None and poste in SLOTS_CINQ else None
+        seuil_g = gain_min
+        if reel is not None:
+            gain_fit, seuil_g = reel[0] + prospective.perte_ps(age), float(AC["gain_min"])  # déclin retiré juste après
+            if reel[1] is not None:
+                nom_s, fit_s, pos_s = fits[(reel[1], reel[2])]
+                fit_t = (nom_s, fit_s, pos_s)
+                f = next((x for x in _rows(donnees, "rotation") if str(x["player_id"]) == reel[1] and x.get("ps") is not None),
+                         {"player_id": reel[1], "name": nom_s, "ps": fit_s})
         if gain_fit is not None:  # 21/12 (utilisateur) : vieux = effet direct moins le déclin de la saison (dès 31 ans)
             gain_fit -= prospective.perte_ps(age)
-        titulaire = gain_fit is not None and gain_fit >= gain_min
+        titulaire = gain_fit is not None and gain_fit >= seuil_g
         if "slot_fit" not in donnees:  # appelant sans la requête slot_fit (anciens rejeux) : note brute, comme avant le 19/11
             f = titulaires.get(r["position"])
             titulaire, gain_fit = f is not None and float(r["ps"]) > float(f["ps"]), None
         pot = testes.get(str(r.get("player_id") or ""))
         PJ = plafond_jeune(r, o, rev, capacite, cases) if jeune(age) else (None, None)  # 04/12 : p75 des ventes, sinon médiane de référence
         g = None if gain_fit is None else round(gain_fit, 2)
-        pas_cinq = (f"gain d'ajustement {_virg(gain_fit)} < {_virg(gain_min)} sur notre meilleur au {poste}" if gain_fit is not None
+        pas_cinq = (f"gain d'ajustement {_virg(gain_fit)} < {_virg(seuil_g)} sur notre meilleur au {poste}" if gain_fit is not None
                     else "gain d'ajustement inconnu")
+        if reel is not None:
+            pas_cinq = f"{_virg(round(gain_fit, 1))} sur notre cinq réel (il en faut {_virg(seuil_g)})"
         pj_ = None  # 21/12 (utilisateur) : prospective, même méthode que l'académie ; dès age_bascule + 1, effet direct seul
         if not titulaire and age <= int(cfg_p["age_bascule"]):
             pj_ = prospective_de(donnees, r, pot or ("high" if jeune(age) else int(cfg_p["potentiel_inconnu"])), cfg_p)
@@ -1183,7 +1218,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             continue
         if titulaire:
             res.append(dict(base, type="amélioration", faible=f["name"], faible_note=float(f["ps"]), max=x, slot=poste, fit=fit_c,
-                            faible_fit=fit_t and fit_t[1], gain_fit=gain_fit, aid=r["auction_id"],
+                            faible_fit=fit_t and fit_t[1], gain_fit=gain_fit, cinq_reel=reel is not None, aid=r["auction_id"],
                             cout_point=x / gain_fit if gain_fit else None))
         else:
             res.append(dict(base, type="jeune", potentiel=pot, max=x, aid=r["auction_id"], gain_fit=g))
@@ -1370,6 +1405,9 @@ def texte_transfert(x, o) -> str:
         if x["type"] == "amélioration" and x.get("gain_fit") is None:
             seuil = (f"note > {_virg(x['faible_note'])} de {x['faible']} (notre titulaire au poste, le plus de minutes sur {o['matchs_rotation']} matchs de ligue ; ajustement au poste non lu) ; "
                      f"max = médiane de la tranche {_m(x['mediane'])} (même âge, jamais au-dessus) ; capacité {_m(x['capacite'])} : vérifie la somme des plafonds")
+        elif x["type"] == "amélioration" and x.get("cinq_reel"):  # 22/12 (utilisateur)
+            seuil = (f"{_virg1(x['gain_fit'])} sur la somme de notre cinq (≥ {_virg1(o['achat_cinq']['gain_min'])}), {x['faible']} sort du cinq ; "
+                     f"max = médiane de la tranche {_m(x['mediane'])} (jamais au-dessus) ; capacité {_m(x['capacite'])}, une semaine de charges gardée")
         elif x["type"] == "amélioration":
             seuil = (f"ajustement {x['slot']} {_virg(x['fit'])} contre {_virg(x['faible_fit'])} pour {x['faible']} (notre titulaire au poste, le plus "
                      f"de minutes sur {o['matchs_rotation']} matchs de ligue), gain {_virg1(x['gain_fit'])} (≥ {_virg1(o.get('gain_ajustement_min', 1.0))}), "

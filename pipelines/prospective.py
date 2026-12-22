@@ -92,7 +92,21 @@ def titulaire_du_poste(effectif: list, poste: str, poids: dict):
     return max((x for x in c if x[2]), key=lambda x: ps(x[2], poids), default=None)
 
 
-def juger(v: dict, age: int, potentiel: int, poids: dict, titulaire, cfg: dict) -> dict:
+def cinquieme_futur(donnees_poids: list, effectif: list, talents: dict, cfg: dict):
+    """22/12 (utilisateur) : (nom, PS) du cinquième meilleur joueur de notre effectif projeté à horizon_saisons, chacun avec son talent
+    estimé (talents {player_id: 1-10}) ; None sans talents ou à moins de cinq joueurs mesurables."""
+    if not talents:
+        return None
+    n, res = int(cfg["horizon_saisons"]), []
+    for r in effectif or []:
+        w, v, a = poids_du_poste(donnees_poids, r.get("position")), valeurs(r), _f(r.get("age"))
+        if None not in (w, v, a):
+            t = talents.get(str(r.get("player_id")), int(cfg["potentiel_titulaire"]))
+            res.append((trajectoire(v, int(a), t, w, n)[n], r["name"]))
+    return None if len(res) < 5 else sorted(res, reverse=True)[4][::-1]
+
+
+def juger(v: dict, age: int, potentiel: int, poids: dict, titulaire, cfg: dict, futur=None) -> dict:
     """Règle du 21/12 : garder s'il dépasse le titulaire dans l'horizon, ou s'il devient un « monstre » avant la fin de sa progression."""
     n = int(cfg["horizon_saisons"])
     lui = trajectoire(v, age, potentiel, poids, max(n, AGE_SOMMET - age))
@@ -103,11 +117,14 @@ def juger(v: dict, age: int, potentiel: int, poids: dict, titulaire, cfg: dict) 
     quand = next((i for i in range(n + 1) if t is not None and lui[i] > t[i]), None)
     sommet = max(lui)
     monstre = sommet >= float(cfg["monstre_ps"])
-    return {"garder": quand is not None or monstre or t is None, "quand": quand, "monstre": monstre, "ps": lui[:n + 1], "sommet": sommet,
+    garder = quand is not None or monstre or t is None
+    if futur is not None:  # 22/12 : il doit entrer dans notre cinq de dans horizon_saisons, ou devenir un « monstre »
+        garder = lui[n] > futur[1] or monstre
+    return {"futur": futur, "garder": garder, "quand": quand, "monstre": monstre, "ps": lui[:n + 1], "sommet": sommet,
             "titulaire": nom, "ps_titulaire": t, "potentiel": potentiel}
 
 
-def evaluer(donnees_poids: list, effectif: list, ligne: dict, potentiel, cfg: dict):
+def evaluer(donnees_poids: list, effectif: list, ligne: dict, potentiel, cfg: dict, talents=None):
     """juger() d'une ligne d'académie ou de marché ; potentiel = numéro 1-10 ou catégorie (low / decent / solid / high, bas de la
     catégorie : prudent). None si une compétence, un poids ou l'âge manque."""
     poids, v, age = poids_du_poste(donnees_poids, ligne.get("position")), valeurs(ligne), _f(ligne.get("age"))
@@ -116,7 +133,8 @@ def evaluer(donnees_poids: list, effectif: list, ligne: dict, potentiel, cfg: di
     pot = potentiel if isinstance(potentiel, int) else cfg["potentiel_categorie"].get(str(potentiel).lower())
     if pot is None:
         return None
-    return juger(v, int(age), pot, poids, titulaire_du_poste(effectif, ligne["position"], poids), cfg)
+    return juger(v, int(age), pot, poids, titulaire_du_poste(effectif, ligne["position"], poids), cfg,
+                 cinquieme_futur(donnees_poids, effectif, talents or {}, cfg) if cfg.get("futur_cinq") else None)
 
 
 def _v(x: float) -> str:
@@ -126,7 +144,9 @@ def _v(x: float) -> str:
 def texte(j: dict) -> str:
     n = len(j["ps"]) - 1
     s = f"potentiel {j['potentiel']} : PS {_v(j['ps'][0])} → {_v(j['ps'][min(2, n)])} à 2 saisons → {_v(j['ps'][n])} à {n} saisons"
-    if j["titulaire"]:
+    if j.get("futur"):
+        s += (", entre" if j["ps"][n] > j["futur"][1] else ", n'entre pas") + f" dans notre cinq à {n} saisons (5e : {j['futur'][0]}, {_v(j['futur'][1])})"
+    elif j["titulaire"]:
         cible = f"{j['titulaire']} ({_v(j['ps_titulaire'][n])} à {n} saisons)"
         s += (f", dépasse {cible} " + ("dès aujourd'hui" if j["quand"] == 0 else f"à la saison {j['quand']}") if j["quand"] is not None
               else f", reste sous {cible}")

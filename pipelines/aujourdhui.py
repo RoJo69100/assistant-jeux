@@ -110,7 +110,7 @@ REQUETES = {
                  + ", ".join(f"{c}_min, {c}_max" for c in COMPETENCES) +
                  " from gold.bv_academy_prospects order by slot",
     # 21/12 : compétences de l'effectif, pour comparer un jeune au titulaire dans 1 à 4 saisons (prospective.py)
-    "effectif_competences": "select name, position, age, " + ", ".join(COMPETENCES) + " from gold.bv_roster_now where ps is not null",
+    "effectif_competences": "select player_id, name, position, age, " + ", ".join(COMPETENCES) + " from gold.bv_roster_now where ps is not null",
     # 18/11 : résultat des tests d'académie, lu sur la DERNIÈRE capture de la page Académie (API /teams/<id>/academy) : un prospect
     # testé a des `refined_skill_brackets` ; son potentiel est `potential_bucket` (low / decent / high).
     # Forme en CTE : « = (select … » et concat_ws dans l'URL sont bloqués par le pare-feu HTTPS de Supabase (403, 18/11).

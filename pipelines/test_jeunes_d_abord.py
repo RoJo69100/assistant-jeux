@@ -18,7 +18,7 @@ PLAFOND = 1596543.0
 def test_yaml():
     assert O["tests_par_jour"] == 3 and O["tests_budget"] == 75000
     assert O["motif_achat"] == ["jeune", "revente", "amélioration"]
-    assert O["amelioration"] == {"part_capacite": 0.25, "par_jour": 1}
+    assert O["amelioration"] == {"part_capacite": 1.0, "par_jour": 1}  # 22/12 (utilisateur) : plus de part de 25 %
 
 
 def test_priorite_jeune_revente_amelioration():  # offres figées du 03/12
@@ -30,9 +30,10 @@ def test_priorite_jeune_revente_amelioration():  # offres figées du 03/12
     assert [x["nom"] for x in r] == ["Cousin", "Al-Zoubi", "Baran"]  # 1 amélioration par jour
 
 
-def test_amelioration_25_pour_cent_capacite():
-    assert jd.trier_offres([{"type": "amélioration", "nom": "Gros", "max": 150001, "gain": 1}], O, CAP) == []
-    assert len(jd.trier_offres([{"type": "amélioration", "nom": "Ok", "max": 150000, "gain": 1}], O, CAP)) == 1
+def test_amelioration_toute_la_capacite():
+    """22/12 (utilisateur) : plus de part de 25 % ; la capacité, réserve d'une semaine de charges déjà retirée, borne seule."""
+    assert jd.trier_offres([{"type": "amélioration", "nom": "Gros", "max": CAP + 1, "gain": 1}], O, CAP) == []
+    assert len(jd.trier_offres([{"type": "amélioration", "nom": "Ok", "max": CAP, "gain": 1}], O, CAP)) == 1
 
 
 def test_meyer_trop_tot():
@@ -124,7 +125,7 @@ def test_academie_et_marche_trois_tests():
 
 
 MEYER = {"name": "Meyer", "position": "PF", "age": 18, "ps": 52.3, "height_cm": 201}
-CAP_M = 6000000.0  # 25 % = 1 500 000
+CAP_M = 6000000.0
 
 
 def _ventes_meyer(prix=None):
@@ -136,14 +137,14 @@ def _ventes_meyer(prix=None):
 def test_age_max_18_inclus():
     assert int(O["jeune_age_min"]) <= 16 and int(O["jeune_age_max"]) == 18
     assert ej.tranche_revente(18) == "18" and ej.tranche_revente(17) == "16-17"
-    assert O["jeune"]["percentile"] == 0.75 and O["jeune"]["part_capacite"] == 0.25
+    assert O["jeune"]["percentile"] == 0.75 and O["jeune"]["part_capacite"] == 1.0
 
 
 def test_plafond_meyer_p75_des_ventes():
     cases = ej.cases_revente(_ventes_meyer())
     attendu = ej.percentile([300000 + 100000 * i for i in range(12)], 0.75)  # 1 125 000
     assert jd.plafond_jeune(MEYER, O, cases, CAP_M) == attendu == 1125000
-    assert jd.plafond_jeune(MEYER, O, cases, 3000000.0) == 750000  # plafonné à 25 % de la capacité
+    assert jd.plafond_jeune(MEYER, O, cases, 750000.0) == 750000  # borné par la capacité (22/12 : plus de part de 25 %)
     assert jd.plafond_jeune(MEYER, O, cases, None) is None
     assert jd.plafond_jeune(dict(MEYER, age=19), O, cases, CAP_M) is None  # autre tranche d'âge : pas de comparable
     assert jd.plafond_jeune(MEYER, O, ej.cases_revente(_ventes_meyer([500000] * 9)), CAP_M) is None  # moins de 10 ventes
@@ -182,7 +183,7 @@ def test_repli_mediane_de_reference_sans_ventes_comparables():
     """Meyer figé : aucune vente comparable → plafond = médiane de référence 345 000 ; test dès 19:27 si prix ≤ 345 000 ; enchère dès 22:17."""
     cases_ref = ej.cases_poste(_marche_meyer())
     assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), CAP_M, cases_ref) == (345000.0, jd.SOURCE_MEDIANE)
-    assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), 1000000.0, cases_ref) == (250000.0, jd.SOURCE_MEDIANE)  # 25 %
+    assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), 250000.0, cases_ref) == (250000.0, jd.SOURCE_MEDIANE)
     assert jd.plafond_et_source(MEYER, O, ej.cases_revente(_marche_meyer()), CAP_M, None) == (None, None)
     avec = ej.cases_revente(_ventes_meyer())  # quand les ventes existent, le p75 reste la règle
     assert jd.plafond_et_source(MEYER, O, avec, CAP_M, cases_ref) == (1125000.0, jd.SOURCE_P75)
