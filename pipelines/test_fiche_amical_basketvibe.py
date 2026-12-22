@@ -450,9 +450,24 @@ def cas_barre_adversaire():
     yield "barre : forme de la fiche", qfb.controle_forme_fiche(texte) == []
 
 
+def cas_fiche_gardee():
+    """22/12 : l'ordre des quarts seul ne change pas une fiche déjà donnée ; une minute ou un réglage différent, si."""
+    code, texte = fa.generer(charger("benyo-30-11-1155"), CFG)
+    l = texte.splitlines()
+    i, j = (next(k for k, x in enumerate(l) if x.startswith(f"| {q} |")) for q in ("Q1", "Q2"))
+    autre = list(l)
+    autre[i], autre[j] = l[j].replace("| Q2 |", "| Q1 |"), l[i].replace("| Q1 |", "| Q2 |")
+    autre = "\n".join(autre).replace("généré le 20", "généré le 21", 1)
+    g = fa.garder_ancienne(texte, autre)
+    yield "gardée : quarts de l'ancienne fiche, horodatage de la nouvelle", g is not None and l[i] in g and "généré le 21" in g
+    yield "refaite si un réglage change", fa.garder_ancienne(texte, autre.replace("| 36 | 3 |", "| 36 | 5 |", 1)) is None
+    yield "refaite si les minutes changent", fa.garder_ancienne(texte, autre.replace("| 36 |", "| 24 |", 1)) is None
+    yield "refaite si l'ancienne est illisible", fa.garder_ancienne("vide", autre) is None
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = [c for f in (cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle, cas_barre_adversaire) for c in f()]
+    jeux = [c for f in (cas_fiche_gardee, cas_fixtures, cas_composition, cas_releves, cas_adversaires, cas_tests, cas_regle_n_max, cas_e3_validateur, cas_e3_compteur, cas_e3_conseil, cas_date_conseil, cas_porte, cas_cle, cas_barre_adversaire) for c in f()]
     echecs = 0
     for nom, ok in jeux:
         echecs += not ok
