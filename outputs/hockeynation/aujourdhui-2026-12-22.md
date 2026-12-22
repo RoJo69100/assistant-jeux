@@ -1,7 +1,7 @@
-<!-- généré le 2026-12-22 11:10 -->
+<!-- généré le 2026-12-22 11:32 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 59, 2026-12-22)
 
-Dernière capture il y a 10 h
+Dernière capture il y a moins d'1 h
 
 Base : 303 Mo sur 500 (plan gratuit), croissance 4,5 Mo/jour sur 7 jours
 
@@ -9,17 +9,11 @@ Base : 303 Mo sur 500 (plan gratuit), croissance 4,5 Mo/jour sur 7 jours
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-16 13:43, 141 h) |
-| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-16 13:43, 141 h) |
-| 🟧 IMPORTANT | Export | Exporte Training (journal) (relevé du 2026-12-02 23:05, 468 h) |
-| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-19 09:42, 73 h) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de PRO (2026-12-15, Green Bay Gunners) |
+| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de PRO (2026-12-21, Halifax Pirates) |
 | 🟧 IMPORTANT | Export | Exporte la page du match d'avant de FRM (2026-12-21, Wallaceburg Lakers) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U21 (2026-12-15, New Mexico Ogres U21) |
+| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U21 (2026-12-21, New York Oxen U21) |
 | 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U17 (2026-12-18, Minneapolis Rabbits U17) |
-| 🟧 IMPORTANT | Export | Exporte le programme d'Islande (1 match(s) passé(s) sans résultat depuis le 11/12 18:30 ; programme relevé le 2026-12-09 18:48) |
-| 🟧 IMPORTANT | Export | Exporte le programme d'Islande U21 (2 match(s) passé(s) sans résultat depuis le 11/12 20:15 ; programme relevé le 2026-12-09 18:48) |
-| 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (13 match(s) passé(s) sans résultat depuis le 09/12 21:00 ; programme relevé le 2026-12-09 18:47) |
+| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de HUA (2026-12-22, Almaty Almighty) |
 
 ## 2. Scouts
 
@@ -36,6 +30,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 22/12 09:00 | Joueur scouté | Andrei Prokhorov | League 3.3, par Darren McDonald |
 | 21/12 20:27 | Expérience +1 | Eddy Cooper |  |
 | 21/12 20:27 | Expérience +1 | Kaste Arhosuo |  |
 | 21/12 09:00 | Coach +1 | Jack Robertson | Offensive Play niveau 2 |
@@ -53,22 +48,40 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 15/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 6 passé(s) sans résultat (encore « à venir ») depuis le 16/12 14:00, programme relevé le 2026-12-16 13:43 ; prochain le 22/12 17:00 contre Vääna Väänikud | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
-| FRM | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions ; 3 passé(s) sans résultat (encore « à venir ») depuis le 16/12 23:00, programme relevé le 2026-12-16 13:43 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U21 | vide : aucun match joué depuis le 15/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | à générer : match le 22/12 17:00 (ligne Tactique du temps 2) |
+| FRM | 6 joué(s) depuis le 15/12 (1 V, 5 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | 3 joué(s) depuis le 15/12 (2 V, 1 D) ; prochain le 23/12 00:45 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| Islande | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 11/12 18:30, programme relevé le 2026-12-09 18:48 ; 4 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Islande U21 | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 11/12 20:15, programme relevé le 2026-12-09 18:48 ; 3 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : 13 passé(s) sans résultat (encore « à venir ») depuis le 09/12 21:00, programme relevé le 2026-12-09 18:47 ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
+| Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
+| Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
+| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
 | U17 — expérience sans notre choix | match de playoffs n° 8 du 2026-12-16 contre Minneapolis Rabbits U17 | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 10 du 2026-12-16 contre Riga Evil Snowmen | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | U17 — expérience sans notre choix | match de playoffs n° 9 du 2026-12-16 contre Minneapolis Rabbits U17 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| FRM — expérience sans notre choix | match de coupe UA n° 11 du 2026-12-16 contre Phoenix Mustangs FRM | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 34 du 2026-12-17 contre Roswell Puck | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| FRM — expérience sans notre choix | match de coupe UA n° 12 du 2026-12-17 contre Mississippi Mooses FRM | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 35 du 2026-12-17 contre Baie-comeau Stabbers | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 11 du 2026-12-17 contre Montreal Canadiens | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | U17 — expérience sans notre choix | match de playoffs n° 10 du 2026-12-18 contre Minneapolis Rabbits U17 | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| FRM — expérience sans notre choix | match de coupe UA n° 13 du 2026-12-18 contre Rockford Rollers | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 12 du 2026-12-18 contre Jessup Baldos | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 36 du 2026-12-18 contre Corunna Giants | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | FRM — expérience sans notre choix | match de coupe UA n° 14 du 2026-12-19 contre Sao Miguel Whalers | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| U21 — expérience sans notre choix | match de playoffs n° 9 du 2026-12-19 contre New York Oxen U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 37 du 2026-12-19 contre Missouri Does | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 13 du 2026-12-19 contre Cityhockey Myownteam | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 14 du 2026-12-20 contre Victoria Royals | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 | FRM — expérience sans notre choix | match de coupe UA n° 15 du 2026-12-20 contre Sweden Hills Vikings | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| U21 — expérience sans notre choix | match de playoffs n° 10 du 2026-12-21 contre New York Oxen U21 | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 38 du 2026-12-21 contre Vancouver Millionaireheads | Victoire | détail absent : exporte la page du match | aucune règle concernée |
 | FRM — expérience sans notre choix | match de coupe UA n° 16 du 2026-12-21 contre Wallaceburg Lakers | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| U21 — expérience sans notre choix | match de playoffs n° 11 du 2026-12-21 contre New York Oxen U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| PRO | match de coupe UA n° 15 du 2026-12-21 contre Halifax Pirates | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 39 du 2026-12-22 contre Almaty Almighty | Défaite | détail absent : exporte la page du match | aucune règle concernée |
 
 Registre du Match Engine :
 - réalisation, pas volume : confirmé (n = 287 sur 574 équipes-matchs ; D : nous 8.3 %, eux 13.4 % ; V : nous 13.4 %, eux 8.3 %)
@@ -77,38 +90,31 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 287 sur 574 équipes-matchs ; D 87.8 % (IC95 87.1–88.4 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Roster ; Lineups PRO ; Training (journal) ; Scouting staff ; page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; programme d'Islande ; programme d'Islande U21 ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; page du match HUA
 
 # Hockey Nation — temps 2 : Agir (2026-12-22)
 
-## Étape 0 : exporte Roster, Lineups PRO
-
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Roster — 141 h (relevé du 2026-12-16 13:43) — pourquoi : forme, fatigue et effectif des 4 équipes |
-| 🟥 URGENT | Export | exporte Lineups PRO — 141 h (relevé du 2026-12-16 13:43) — pourquoi : lignes en place, base de la fiche tactique |
-
-Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
-
-| Priorité | Catégorie | Action |
-|---|---|---|
+| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-22-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-pro.md) : deux défaites de suite en ligue pour FRM |
 | 🟧 IMPORTANT | Tactique | Génère la fiche Huaraz Lamas (python -I pipelines/fiche_tactique_hockeynation.py HUA --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-22-tactique-huaraz-lamas.md) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
-| 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U17 (21 joueurs, tableau ci-dessous) |
+
+Autres actions (1) : Vérifie et ressaisis l'ordre de choix U17 (21 joueurs, tableau ci-dessous)
 
 Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 15/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 6 passé(s) sans résultat (encore « à venir ») depuis le 16/12 14:00, programme relevé le 2026-12-16 13:43 ; prochain le 22/12 17:00 contre Vääna Väänikud | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
-| FRM | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions ; 3 passé(s) sans résultat (encore « à venir ») depuis le 16/12 23:00, programme relevé le 2026-12-16 13:43 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U21 | vide : aucun match joué depuis le 15/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 6 joué(s) depuis le 15/12 (2 V, 4 D) ; prochain le 22/12 17:00 contre Vääna Väänikud | à générer : match le 22/12 17:00 (ligne Tactique du temps 2) |
+| FRM | 6 joué(s) depuis le 15/12 (1 V, 5 D) ; prochain le 22/12 19:00 contre Chincoteague Stallions | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | 3 joué(s) depuis le 15/12 (2 V, 1 D) ; prochain le 23/12 00:45 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | 3 joué(s) depuis le 15/12 (1 V, 2 D) ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| Islande | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 11/12 18:30, programme relevé le 2026-12-09 18:48 ; 4 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Islande U21 | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 11/12 20:15, programme relevé le 2026-12-09 18:48 ; 3 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : 13 passé(s) sans résultat (encore « à venir ») depuis le 09/12 21:00, programme relevé le 2026-12-09 18:47 ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
+| Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
+| Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
+| Huaraz Lamas | 6 joué(s) depuis le 15/12 (4 V, 2 D) ; prochain le 23/12 01:00 contre Brest Puck Bunnies | à générer : match le 23/12 01:00 (ligne Tactique du temps 2) |
 
 Ordre de choix PRO
 
@@ -218,4 +224,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : Roster ; Lineups PRO ; Training (journal) ; Scouting staff ; page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; programme d'Islande ; programme d'Islande U21 ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; page du match HUA
