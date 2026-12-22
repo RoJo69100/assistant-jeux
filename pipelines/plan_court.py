@@ -467,7 +467,8 @@ def ligne_entrainement(donnees, jour, maintenant, base=None) -> str:
 
 
 JEUNES_MAX = 8
-TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : ignorer — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
+TROP_TOT = re.compile(r"^(.+?) \((?:[A-Z]{1,2}, )?\d+ ans\) : (?:ignorer|ne pas tester) — (.+?)(?:, (plafond .+?)(?: \(.+\))?)?$")
+JEUNE_ECARTE = re.compile(r" : (?:ignorer|ne pas tester) — ")  # 21/12 : « ne pas tester » = prospect non testé
 JEUNE_DECIDE = re.compile(r" : (?:tester|signer)\b")  # 10/12 : ligne de jeune qui est une décision (pas « ignorer »)
 
 
@@ -479,15 +480,15 @@ def lignes_jeunes_court(lignes, n=JEUNES_MAX) -> list:
     lignes = list(lignes)
     if len(lignes) <= n:
         return [f"- {t}" for t in lignes]
-    garder = [t for t in lignes if " : ignorer — " not in t]
-    ignores = [t for t in lignes if " : ignorer — " in t]
+    garder = [t for t in lignes if not JEUNE_ECARTE.search(t)]
+    ignores = [t for t in lignes if JEUNE_ECARTE.search(t)]
     seuls = ignores[:max(0, n - 1 - len(garder))]
     reste = ignores[len(seuls):]
     courts = []
     for t in reste:
         m = TROP_TOT.match(t)
         if m is None:
-            courts.append(t.split(" : ignorer — ")[0])
+            courts.append(JEUNE_ECARTE.split(t)[0])
             continue
         raison = m.group(2).replace("trop tôt, test à partir de ", "trop tôt, dès ")
         if m.group(3) is None and " ; " in raison:  # prospect d'académie : la dernière clause dit le test (« test : decent »)

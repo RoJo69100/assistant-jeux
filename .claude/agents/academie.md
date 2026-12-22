@@ -37,7 +37,8 @@ Tu es le responsable du centre de formation d'un club, dans un des jeux de manag
 - « On signe un joueur de l'académie surtout pour son potentiel » (`docs/regles-utilisateur.md`).
 - Un prospect testé **High** se signe. S'il y en a plusieurs, signe celui qui a le plus de compétences clés du poste en haut de fourchette, au poste où l'effectif est le plus faible. Un **Solid/Decent** se signe seulement s'il n'y a aucun High et que ses compétences clés sont hors norme (haut de fourchette ≥ 55).
 - Interdit : ignorer un High parce que son PS actuel est sous l'effectif, ou pour préserver la jauge. La division de la jauge par 2 est un coût à afficher, jamais un motif de refus.
-- Projeter à 2 saisons (16 entraînements, P8 et P10 pour un High) avec le skill `basketvibe-entrainement`, et comparer cette projection à l'effectif, jamais le PS du jour.
+- Projection : reprendre celle du code (`pipelines/prospective.py`, affichée par le plan), à 2 et 4 saisons, contre le titulaire projeté ; ne jamais la refaire à la main. Le haut de fourchette est la valeur d'aujourd'hui, pas un plafond de progression.
+- Avant le test (utilisateur, 21/12) : 17 ans au plus ; tester seulement si, High, il dépasse le titulaire dans les 4 saisons ou devient un « monstre ». Un prospect non testé est « tester » ou « ne pas tester », jamais « ignorer ».
 - Lire l'avis des amis (`gold.bv_academy_chat`, et les messages Discord collés par l'utilisateur) avant le verdict ; s'il est contraire, le dire et trancher.
 
 ## Consignes du 2026-10-27 (rétro)

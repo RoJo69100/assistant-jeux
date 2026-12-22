@@ -103,6 +103,17 @@ domaines:
 academie_signature:
   potentiel: high
   marge_haute: 5
+# 21/12 (utilisateur) : prospective commune à l'académie et au marché (pipelines/prospective.py). Âges et horizon : ses mots.
+# Potentiels de catégorie, potentiel du titulaire et monstre_ps : fixés par Claude, contestables. monstre_ps : le PS le plus haut de
+# 1 322 ventes en base est 63,8 (gold.bv_transfer_history, 22/12).
+prospective:
+  academie_age_max: 17
+  age_bascule: 25              # jusqu'à 25 ans : projection affichée ; dès 26 ans : effet direct seul ; dès 31 ans : moins le déclin
+  horizon_saisons: 4           # « remplace un titulaire dans les 3-4 ans »
+  monstre_ps: 70               # PS au sommet (avant 30 ans)
+  potentiel_titulaire: 5       # potentiel du titulaire inconnu : moyen
+  potentiel_inconnu: 5         # joueur du marché sans test, projection affichée seulement
+  potentiel_categorie: { low: 1, decent: 4, solid: 6, high: 8 }
 offres:
   matchs_rotation: 4
   case_min_ventes: 3

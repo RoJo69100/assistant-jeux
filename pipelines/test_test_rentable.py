@@ -130,7 +130,7 @@ def test_academie_test_non_rentable_ignore():
     d = TJ.sans_tests_academie(TA.charger())
     auj.plan(d, {}, TA.JOUR, TA.MAINTENANT, "", TA.S)
     acad = {p["nom"]: p for p in jd.ETAT["academie"]}
-    assert acad and all(p["verdict"] == "ignorer" for p in acad.values()), acad
+    assert acad and all(p["verdict"] == "ne pas tester" for p in acad.values()), acad
     assert "26 375 − prix 0 = 26 375 < 125 000" in acad["Raphaël Leroy"]["raison"], acad["Raphaël Leroy"]
     assert "plafond inconnu" in acad["Malik Masson"]["raison"], acad["Malik Masson"]
     assert ej._tests_academie(d)[0] == 0  # état de l'événement : plus de « décision attendue : tester 3 prospects »
