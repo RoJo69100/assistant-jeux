@@ -39,6 +39,9 @@ def cas():
     yield "(b) refus sans --attendre → code 1", code == 1
     code, n, _ = jouer(["déjà en cours : …"], max_s=100)
     yield "(d) jamais « à jour » dans l'attente → code 1 (la routine relance une fois)", code == 1 and 1 < n <= 7
+    vus = []
+    f = ra.avec_repli(lambda rpc: vus.append(rpc) or ("refusé : hors de la plage" if rpc == ra.RPC_PASSAGE else "demandé"))
+    yield "--repli : passage refusé → demande normale, puis elle seule", (f(), f()) == ("demandé", "demandé") and vus == [ra.RPC_PASSAGE, ra.RPC, ra.RPC]
     code, n, _ = jouer(["demandé : …"], attendre=False)
     yield "sans --attendre : une demande acceptée → code 0, un seul appel", (code, n) == (0, 1)
 

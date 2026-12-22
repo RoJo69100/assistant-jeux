@@ -105,6 +105,16 @@ def test_plan_court_regroupe_les_non_testes():
     assert len(r) == pc.JEUNES_MAX and "raison" in r[-1] and r[-1].startswith("- Autres jeunes ignorés"), r
 
 
+def test_joueur_sans_competences_ne_plante_pas_le_plan():
+    """22/12 : 4 joueurs de l'effectif sans note en base ; la table « Qui vendre » plantait et aurait arrêté le passage de 10:40."""
+    import que_faire_blocs as qfb
+    v = dict(player_id="p1", name="Sans Note", position="C", age=27, ps=None, salary=19160, best_slot="C", rank_in_slot=1,
+             league_min_last4=0, on_transfer_list=False)
+    L = qfb._table_vente({"vendre": table([v])}, 3.0)
+    assert any("Sans Note" in l and "| inconnue |" in l for l in L), L
+    assert auj.palier_note(None) is None and auj.palier_note(52.8) == 50
+
+
 def test_requetes_portent_les_competences():
     assert all(f"{c}_min" in auj.REQUETES["prospects"] and f"c.{c}" in auj.REQUETES["annonces_actives"]
                and c in auj.REQUETES["effectif_competences"] for c in C)

@@ -19,6 +19,11 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
    (demande le rafraîchissement des vues si des pages sont en attente et l'attend, 540 s au plus ; si la dernière ligne n'est
    pas « à jour : … », relance la même commande une fois ; puis passe à l'étape 1 quoi qu'il arrive)
 1. python -I pipelines/passage_quotidien.py
+   Si la sortie contient « EXPORTS D'ABORD » : réponse finale = cette page seule (titre, phrase, tableau), telle quelle, puis arrête-toi et
+   attends l'utilisateur ; aucun plan, aucune action. Quand il répond « fait » (ou qu'il ne fera pas un export), passe à l'étape 1 bis.
+   Sinon les exports sont à jour et le plan est écrit : passe à l'étape 2.
+1 bis. python -I pipelines/rafraichir_avant_aujourdhui.py --passage --repli --attendre   (délai d'outil : 600 s ; si la dernière réponse n'est
+   pas « à jour : … », relance la même commande une fois), puis python -I pipelines/passage_quotidien.py --apres-exports
    (rejoue le plan, lance les agents de la table `agents` de docs/attentes/jeux/basketvibe.yaml, écrit
    outputs/basketvibe/que-faire-AAAA-MM-JJ.md, commit et push)
 2. Si le code retour vaut 2 (plan non fiable) ou si « git : » n'indique pas « poussé » ni « rien à commiter » : ne relance rien,
@@ -29,6 +34,10 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » à « Détail : », 40 lignes au plus), puis la ligne
 « Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
 ```
+
+22/12 (règle de l'utilisateur du 21/12, « exports d'abord ») : le passage s'arrête à la liste des exports quand un export dont le plan
+dépend manque (`outputs/basketvibe/exports-AAAA-MM-JJ.md`) ; l'utilisateur les fait, répond « fait » dans la même session, et le plan
+sort. Sans réponse, aucun que-faire ce jour-là. Les exports 🟩 n'arrêtent jamais le passage.
 
 18/12 : le plan court porte, avant « Détail : » et dans les 40 lignes copiées, la ligne « À exporter pour le plan de demain (10:40) : … »
 (4 exports au plus, le reste dans le plan détaillé) : les exports à refaire pour que la porte de fraîcheur soit ouverte au passage suivant.
