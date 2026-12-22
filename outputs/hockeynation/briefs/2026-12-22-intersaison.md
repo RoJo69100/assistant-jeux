@@ -15,22 +15,22 @@ Rien à faire sur les joueurs FRM : Koukal montera la saison prochaine. Kaneda :
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-3 cibles par choix, dans l'ordre. Repli à régler : « Pick Top Ranked Available ». Un joueur mal classé est placé à un choix tardif : rien ne garantit qu'il y sera encore.
+3 cibles par choix, dans l'ordre ; (rang) = rang actuel dans la classe. Repli : « Pick Top Ranked Available ». Un joueur classé avant notre numéro est probablement pris ; chaque choix a au moins une cible classée après.
 
-| Choix | Cible 1 | Cible 2 | Cible 3 |
+| Notre choix | Cible 1 | Cible 2 | Cible 3 (la plus sûre) |
 |---|---|---|---|
-| n° 8 | Larsen (RD) | Freitag (RD) | Orlov (LW) |
-| n° 28 | Stanley (LW) | Dellandrea (LW) | Bubeník (LD) |
-| n° 32 (autre ligue) | Collins (RD) | Gajan (LD) | Daigle (LD) |
-| n° 48 | Rosenbaum (RW) | Garcia (LD) | Boutin (LW) |
-| n° 68 | Huel (C) | Potraviny (RW) | Grant (LW) |
-| n° 88 | Nakipov (G) | de Man (LW) | Boatwright (RW) |
+| n° 8 | Larsen RD (1) | Freitag RD (5) | Boutin LW (13) |
+| n° 28 | Stanley LW (24) | Bubeník LD (27) | Dellandrea LW (32) |
+| n° 32 (autre ligue) | Collins RD (59) | Gajan LD (35) | Daigle LD (41) |
+| n° 48 | Rosenbaum RW (46) | Vodopivec LW (57) | Garcia LD (58) |
+| n° 68 | Potraviny RW (80) | Pfeffer RW (78) | Huel C (76) |
+| n° 88 | Nakipov G (95) | Boatwright RW (88) | de Man LW (96) |
 
-n° 32 : talents jamais vus, choix sur les stats seules. n° 88 : Nakipov pour le trou de gardien en U21, aucune information sur lui.
+n° 8 : Larsen et Freitag ont peu de chances d'arriver jusqu'à nous ; Boutin est la cible réaliste. n° 32 : talents jamais vus, stats seules. n° 88 : Nakipov pour le gardien U21, aucune information sur lui.
 
 ## Import Draft
 
-Lamb (RD) sélectionné.
+Lamb (RD) sélectionné ; le choix reste modifiable jusqu'à la fin de la saison.
 
 ## Contrats PRO qui finissent
 
@@ -48,6 +48,6 @@ S28 : 50,88 M déjà engagés (22 contrats, 2,9 M de rachats) ; plafond S28 abse
 
 ## Non vérifié
 
-- Pré-instructions déjà saisies ou non (relevé du 09/12).
+- Pré-instructions déjà saisies ou non.
 - Prix des ELC de Koukal et Arnold, et plafond S28.
 - Niveau réel des remplaçants en PRO (Koukal 63, Arnold 54).

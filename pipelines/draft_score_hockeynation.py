@@ -56,14 +56,25 @@ def ordre(lignes):
 
 
 def par_choix(ordonnes, choix):
-    """3 cibles par choix : chaque joueur va au choix le plus tardif qu'il peut attendre (rang + 5), pour ne pas gâcher un choix haut."""
+    """3 cibles par choix, dont une « filet » classée 4 à 12 rangs après le choix (les mieux classés peuvent être partis).
+    Les autres : chaque joueur va au choix le plus tardif qu'il peut attendre (rang + 5)."""
     res = {c: [] for c in choix}
+    filets = {}
+    for c in choix:
+        f = next((l for l in ordonnes if c + 4 <= l[1] <= c + 12 and l not in filets.values()), None)
+        if f:
+            filets[c] = f
     for l in ordonnes:
-        libres = [c for c in choix if len(res[c]) < 3]
+        libres = [c for c in choix if len(res[c]) + (c in filets) < 3]
         if not libres:
             break
+        if l in filets.values():
+            continue
         ok = [c for c in libres if c <= l[1] + 5]
-        res[max(ok) if ok else libres[0]].append(l)
+        if ok or choix[0] in libres:  # un joueur trop bien classé pour un choix tardif sera parti : ignoré
+            res[max(ok) if ok else choix[0]].append(l)
+    for c, f in filets.items():
+        res[c].append(f)
     return res
 
 
