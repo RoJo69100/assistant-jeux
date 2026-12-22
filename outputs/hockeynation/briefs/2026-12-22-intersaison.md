@@ -6,7 +6,7 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Académie/Draft | Modifie le n° 28 (cible 2 Vodopivec) et le n° 68 (Huel, Potraviny, de Man) avant le 26/12 20:00 |
+| 🟧 IMPORTANT | Académie/Draft | Modifie le n° 28 (Rosenbaum, Garcia, Vodopivec) et le n° 68 (Huel, Potraviny, de Man) avant le 26/12 20:00 |
 
 Fait (déclaré le 22/12) : pré-instructions, signatures, non-prolongation de Blednov et Seppälä, négociations qui feront partir Berg, Gmür et Stampfli. Arnold : au début de la saison prochaine, comme tout changement d'effectif.
 
@@ -19,7 +19,7 @@ Cible 1 = un joueur voulu différent à chaque choix (défense des deux côtés 
 | Notre choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
 | n° 8 | Larsen RD (1) | Stanley LW (24) | Dellandrea LW (32) |
-| n° 28 | Rosenbaum RW (46) | Vodopivec LW (57) | Garcia LD (58) |
+| n° 28 | Rosenbaum RW (46) | Garcia LD (58) | Vodopivec LW (57) |
 | n° 32 (autre ligue) | Collins RD (59) | Gajan LD (35) | Daigle LD (41) |
 | n° 48 | Garcia LD (58) | Vodopivec LW (57) | Huel C (76) |
 | n° 68 | Huel C (76) | Potraviny RW (80) | de Man LW (96) |

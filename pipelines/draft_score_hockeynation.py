@@ -18,9 +18,7 @@ spec = importlib.util.spec_from_file_location("s", Path(__file__).resolve().pare
 s = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(s)
 
-LIGUE, SAISON = "a40e48a8", 27
 GROS = 90  # potentiel max à partir duquel un joueur conforme passe devant, quel que soit son rang (seuil à valider)
-CHOIX = (8, 28, 48, 68, 88)  # nos choix dans la ligue a40e48a8 (le 32 est dans une autre ligue)
 POSTES = ("LW", "C", "RW", "LD", "RD")
 CLES = {"LW": {"SHO", "PAS", "SKA"}, "RW": {"SHO", "PAS", "SKA"}, "C": {"SHO", "PAS", "SKA", "FOF"},
         "LD": {"DEF", "CHK", "SKA"}, "RD": {"DEF", "CHK", "SKA"}}
@@ -36,8 +34,10 @@ def ecarte(poste, forts, faible):
         return "aucun talent fort clé"
     return None
 
-CLASSE = f"""with c as (select * from silver.hn_draft_class where season={SAISON} and endpoint ilike '%{LIGUE}%'
-  and day=(select max(day) from silver.hn_draft_class where season={SAISON} and endpoint ilike '%{LIGUE}%')),
+MES_CHOIX = """select league_id::text, overall_rank from silver.hn_draft_picks
+where day=(select max(day) from silver.hn_draft_picks) order by 1, 2"""
+CLASSE = """with c as (select * from silver.hn_draft_class where season=(select max(season) from silver.hn_draft_class) and endpoint ilike '%@LIGUE%'
+  and day=(select max(day) from silver.hn_draft_class where season=(select max(season) from silver.hn_draft_class) and endpoint ilike '%@LIGUE%')),
 st as (select player_id, sum((e->>'played')::int) gp, sum((e->>'points')::int) pts from c, jsonb_array_elements(c.stats) e group by 1)
 select c.draft_rank, c.name, c.main_position, round(st.pts::numeric/nullif(st.gp,0),2) as ppm, p.pot_min, p.pot_max, c.talents
 from c left join st using (player_id)
@@ -56,21 +56,44 @@ def ordre(lignes):
 
 
 def par_choix(ordonnes, choix):
-    """3 meilleures cibles classées 4 à 30 rangs APRÈS notre numéro (sans ce plafond large, un rang 96 prendrait le n° 8).
-    Seul le premier choix garde une « chance » classée avant. Rendues dans l'ordre de priorité."""
-    res, pris = {}, set()
+    """Liste par choix, règles utilisateur du 22/12 : cible 1 différente à chaque choix ; même ordre de préférence
+    partout (celui de `ordre`) ; un joueur peut revenir en remplaçant ; cibles classées 4 rangs ou plus après le choix
+    (30 au plus sur les deux premiers) ; au premier choix, une seule « chance » classée avant."""
+    res, unes = {}, set()
 
-    def prendre(bas, haut, n):
-        out = [i for i, l in enumerate(ordonnes) if i not in pris and bas <= l[1] <= haut][:n]
-        pris.update(out)
-        return out
+    def prendre(bas, haut, n, deja):
+        return [i for i, l in enumerate(ordonnes) if i not in unes and i not in deja and bas <= l[1] <= haut][:n]
 
     for c in choix:
-        ids = prendre(0, c + 3, 1) if c == choix[0] else []
-        ids += prendre(c + 4, c + 30 if c <= 28 else 999, 3 - len(ids))  # plafond sur nos deux premiers choix seulement
-        ids += prendre(c + 4, 999, 3 - len(ids))
-        res[c] = [ordonnes[i] for i in sorted(ids)]
+        ids = prendre(0, c + 3, 1, []) if c == choix[0] else []
+        ids += prendre(c + 4, c + 30 if c <= 28 else 999, 3 - len(ids), ids)
+        ids += prendre(c + 4, 999, 3 - len(ids), ids)
+        ids.sort()
+        if ids:
+            unes.add(ids[0])
+        res[c] = [ordonnes[i] for i in ids]
     return res
+
+
+def verifier(draft):
+    """Contrôle d'une liste retenue {numéro: ["Nom POSTE (rang)", …]} ; rend les règles violées."""
+    out = []
+    lignes = sorted(((int(n), c) for n, c in draft.items()))
+    unes = [c[0] for _, c in lignes]
+    if len(set(unes)) != len(unes):
+        out.append("un même joueur est cible 1 de deux choix")
+    manque = {"LD", "RD", "G"} - {c.split()[-2] for c in unes}
+    if manque:
+        out.append(f"poste sans cible 1 : {', '.join(sorted(manque))}")
+    for n, c in lignes[1:]:
+        if int(c[0].split("(")[1][:-1]) < n - 5:
+            out.append(f"choix {n} : cible 1 classée trop haut, sans doute déjà prise")
+    avant = set()
+    for n, c in lignes:
+        paires = {(x, y) for i, x in enumerate(c) for y in c[i + 1:] if x.split()[-2] != "G"}
+        out += [f"choix {n} : ordre contraire à un autre choix entre {x} et {y}" for x, y in paires if (y, x) in avant]
+        avant |= paires
+    return out
 
 
 def centile(v, serie):
@@ -78,7 +101,17 @@ def centile(v, serie):
 
 
 def main():
-    joueurs = s.executer(CLASSE)[1]
+    ligues = {}
+    for ligue, rang in s.executer(f"select * from ({MES_CHOIX}) t")[1]:
+        ligues.setdefault(ligue, []).append(int(rang))
+    assert ligues, "aucun choix de draft en base : exporte la page Draft picks"
+    for ligue, choix in sorted(ligues.items(), key=lambda x: -len(x[1])):
+        print(f"--- ligue {ligue[:8]}, choix {choix}")
+        classer(ligue, tuple(choix))
+
+
+def classer(ligue, choix):
+    joueurs = s.executer(CLASSE.replace("@LIGUE", ligue))[1]
     nb = {p: n for p, n in s.executer(EFFECTIF)[1]}
     hi, lo = max(nb.get(p, 0) for p in POSTES), min(nb.get(p, 0) for p in POSTES)
     besoin = {p: (hi - nb.get(p, 0)) / (hi - lo) if hi > lo else 0.5 for p in POSTES}
@@ -97,7 +130,7 @@ def main():
         txt = f"{'+'.join(forts)} / -{faible}" if forts else "non vus"
         lignes.append((score, rang, nom, poste, ppm, pot, txt, ecarte(poste, forts, faible)))
     print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
-    for c, ls in par_choix(ordre(lignes), CHOIX).items():
+    for c, ls in par_choix(ordre(lignes), choix).items():
         print(f"choix {c} :", " ; ".join(f"{l[2]} {l[3]} (rang {l[1]})" for l in ls))
     print("Liste de pré-instructions, sans limite de rang :")
     for i, l in enumerate(ordre(lignes)[:30], 1):
