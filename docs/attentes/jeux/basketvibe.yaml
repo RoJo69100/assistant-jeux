@@ -171,7 +171,9 @@ offres:
   revente_semaines: 1                 # semaines de salaire payées avant la revente (hypothèse, à valider)
   # 10/12 (utilisateur) : vente « remplaçable » / vendre pour profit = règle non écrite — à valider. Tant que la valeur n'est pas
   # « validee », aucune ligne de vente (plan court, Décisions, routine, détail) ; garde unique etat_jour.ventes_a_valider.
+  # 22/12 : cette ancienne règle reste fermée ; la vente suit vente_rotation (utilisateur, conception validée le 22/12 14:16).
   vente_remplacable: a_valider
+  vente_rotation: { jeune_age_min: 16, jeune_age_max: 18, talent_garde: 8, disponibles_min: 9 }   # 2 joueurs par poste, pipelines/vente_rotation.py
   minutes_hors_rotation: 6
   max_offres: 3
   max_ventes: 2
@@ -479,7 +481,31 @@ fiche_ligue:
     graine: 20261116            # même graine que l'étude du Match Engine du 02/12
     effet_intense: { estime: -9.79, bas: -13.53, haut: -6.20, n: "13 joueurs-matchs, 10 matchs",
                      source: "étude du Match Engine du 09/12 (docs/etudes/2026-12-09-match-engine.md, C, confirmé ; 02/12 : −8,8 [−13,4 ; −4,6], 11 joueurs-matchs) : mesuré sur NOS focus Intense sur leurs joueurs — ordre de grandeur" }
+    # 22/12 (utilisateur, conception validée ; avis Discord du 09/11) : adversaire qui neutralise plus que la ligue → le meilleur marqueur
+    # sert de leurre (Off. focus et Rôle 3), le relais prend le jeu (5) ; remplace plan_b_off_focus
+    leurre: 3
+    relais: 5
     plan_b_off_focus: 4         # plan B : Off. focus 4 au joueur visé et 4 à celui qui reprend le volume (répartition, consigne du 09/12)
+  # 22/12 (utilisateur) : au moins `par_quart` des `n` meilleurs marqueurs (pts/36 de ligue) alignés à chaque quart, à fit égal
+  marqueurs: { n: 4, par_quart: 2 }
+  # 22/12 (utilisateur) : prévisions de la fiche, jugées par le rapport d'après-match (pipelines/previsions_basketvibe.py). Effets d'un cran
+  # et moyennes : docs/etudes/2026-12-22-curseurs-et-defense.md ; z = 1,28 (intervalle à 80 %) ; part_min, ecart_match, tirs_match
+  # et tirs_ramenes fixés par Claude.
+  previsions:
+    z: 1.28
+    matchs_min: 5
+    min_minutes: 10
+    part_min: 60                # un match est « conforme » à 60 % d'attendus dans l'intervalle ; le bilan, lui, vise 80 %
+    effets:
+      tirs36: { role: 2.80, focus: 1.19 }
+      tirs3_36: { role: 0.40, focus: 0.15, tir: 2.73 }
+    zone:
+      moyenne: { adv2: 55.9, adv3: 30.0 }
+      effets: { Perimeter: { adv2: 2.5, adv3: -2.5 }, Middle: { adv2: 0, adv3: 0 }, Rim: { adv2: -1.8, adv3: 10.3 } }
+      tirs_ramenes: 40
+      tirs_min: 60
+      tirs_match: { adv2: 60, adv3: 33 }
+      ecart_match: 3
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
   # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire

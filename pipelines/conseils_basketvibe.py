@@ -22,6 +22,7 @@ Critère machine : {type, mesure, vue, comparaison, seuil, fenetre} + paramètre
      offensive_focus (16/12, E3 A : quarts `quarts` du Primary `joueur` en offensive_focus_tier 4, crit_off_focus_primary)
   g  gain d'entraînement : |gain mesuré − `attendu`| de `joueur` sur `competence`, `semaine` (gold.bv_training_gains_exact) ≤ seuil
      (étape 1d-ii ; écrit et jugé par rapport_entrainement_basketvibe.py au cycle suivant ; `echeance` = jour du traitement)
+  p  prévisions de la fiche (22/12) : % des `attendus` {qui, mesure, attendu, bas, haut} dans leur intervalle (previsions_basketvibe.py)
 Cycle (identifiant, enregistrer, appliquer, clore, vise, evaluer, juger) : pipelines/conseils.py, commun aux jeux (03/12) ; ici les
 liaisons BasketVibe (fichier, en-tête, mesurer). Jugement : juger() pure, sur les données du rapport (rapport_match_basketvibe.lire_donnees). Numérotation : continue après le plus
 grand C-nnn de learnings.md et de conseils.yaml.
@@ -168,6 +169,9 @@ def mesurer(k: dict, d: dict):
             if not js or None in vals:
                 return None, "defense_tier des joueurs entrés"
             return (vals.pop() if len(vals) == 1 else "mixte " + ", ".join(sorted(map(str, vals)))), "defense_tier des joueurs entrés"
+    if t == "p":  # 22/12 : prévisions de la fiche (previsions_basketvibe.py)
+        import previsions_basketvibe as pv
+        return pv.mesurer(k, d)
     if t == "points":
         a = _nom(d["adverses"], k["joueur"])
         return (None if a is None else a.get("pts")), f"points de {k['joueur']}"

@@ -74,19 +74,20 @@ def test_anticipation_plan_b_applique_si_neutralise_plus():
     assert "si Intense, ≈ 17,2 pts/36 [13,5 ; 20,8]" in t, t  # 27,0 − 9,79 ; 27,0 − 13,53 ; 27,0 − 6,20
     assert "Bonnet (Off. focus 5, 27,0 pts/36" in t and "Lefebvre (Off. focus 3, 23,4" not in t  # 23,4 < 24 et pas Primary
     assert "volume repris par Lefebvre" in t, t
-    assert plan_b == {"Bonnet": 4, "Lefebvre": 4}, plan_b
+    assert plan_b == {"Bonnet": 3, "Lefebvre": 5}, plan_b  # 22/12 (utilisateur) : le marqueur visé sert de leurre, le deuxième prend le jeu
 
 
-def test_anticipation_relais_hors_des_vises():
-    """Cas du 09/12 (BC Gelrode) : Lefebvre et Legrand tous deux Primary ; le relais de l'un n'est pas l'autre."""
+def test_anticipation_relais_deuxieme_marqueur():
+    """Cas du 09/12 (BC Gelrode) : Lefebvre et Legrand tous deux Primary. 22/12 (utilisateur) : un seul leurre, le meilleur marqueur ;
+    le relais est le deuxième marqueur, visé ou non ; les autres gardent le plan A."""
     j = [{"nom": n, "pts_ligue": p, "min_ligue": 360} for n, p in [("Lef", 240), ("Leg", 168), ("Ber", 135), ("Fou", 107), ("Ric", 77)]]
     cinq = {q: {"PG": "Ric", "SG": "Ber", "SF": "Leg", "PF": "Lef", "C": "Fou"} for q in ["Q1", "Q2", "Q3", "Q4"]}
     of_ = {"Lef": 5, "Leg": 5, "Ber": 3, "Fou": 3, "Ric": 1}
     neu = {"indice": {"equipe": "X", "n": 15, "moyenne": -6.0, "ic": (-9.0, -3.0), "exclus": 0, "details": []},
            "temoin": {"n": 1000, "moyenne": -2.0, "ic": (-2.5, -1.5), "exclus": 0}}
     L, plan_b = fl.anticipation({"joueurs": j, "neutralisation": neu}, CFG, cinq, of_)
-    assert all("volume repris par Ber" in l for l in L if l.startswith("- Lef") or l.startswith("- Leg")), L
-    assert plan_b == {"Lef": 4, "Leg": 4, "Ber": 4}, plan_b
+    assert any(l.startswith("- Lef") and "volume repris par Leg" in l for l in L), L
+    assert plan_b == {"Lef": 3, "Leg": 5}, plan_b
 
 
 def test_anticipation_plan_a_garde_si_indistinct():

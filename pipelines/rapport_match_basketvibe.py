@@ -252,7 +252,7 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
         "from silver.bv_match_tactics t join silver.bv_my_team me on me.team_id = t.team_id "
         f"cross join lateral jsonb_array_elements(t.defensive_focus) x where t.fixture_id = {fx}), "
         f"s as (select * from silver.bv_match_player_stats where fixture_id = {fx} and period = 0 and is_mine = false) "
-        "select coalesce(s.name, f.player_id::text) as name, s.position, s.min, s.pts, s.fgm, s.fga, "
+        "select coalesce(s.name, f.player_id::text) as name, s.position, s.min, s.pts, s.fgm, s.fga, s.fg3m, s.fg3a, "
         "round(100.0 * s.fga / nullif(sum(s.fga) over (), 0), 1) as shot_share, "
         "coalesce(f.our_focus, case when (select count(*) from f) = 0 then 'plan non lu' else 'normal (pas de plan)' end) as our_focus "
         "from s full join f on f.player_id = s.player_id")
