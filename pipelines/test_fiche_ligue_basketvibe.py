@@ -234,7 +234,7 @@ def cas_verif_et_jeunes():
     v = bloc(texte, "## Après sauvegarde, vérifie")
     yield "Gelrode : 5 lignes de vérification au plus", code == 0 and 0 < len(v) <= 5 and all(l.startswith("- [ ] ") for l in v)
     yield "Gelrode : meneur de chaque quart", "- [ ] Meneur (PG) : Q1 Boyer, Q2 Richard, Q3 Richard, Q4 Boyer, Prol. Richard" in v
-    yield "Gelrode : zones autres que Middle", "- [ ] Zones autres que Middle : Claessens Perimeter (1) ; Middle (3) pour les autres" in v
+    yield "Gelrode : zones autres que Middle", "- [ ] Zones autres que Middle : Franqui Perimeter (1), Bernard Perimeter (1), Claessens Perimeter (1), Desmet Perimeter (1), DeWinter Perimeter (1), Leclercq Perimeter (1), Renard Perimeter (1) ; Middle (3) pour les autres" in v
     yield "Gelrode : cible de l'Intense", "- [ ] Intense (4) : Desmet (SF) seul ; Normal (3) pour les autres" in v
     j = bloc(texte, "### Jeunes de l'académie (21 ans ou moins, `silver.bv_players.academy_junior`)")
     # Preuve : réf. Q2 = Richard 57,8 + Bourdon 55,1 + Legrand 52,4 + Lefebvre 63,9 + Fournier 58,7 = 287,9 ;

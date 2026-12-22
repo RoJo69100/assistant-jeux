@@ -498,6 +498,7 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
     if not RG:
         return []
     v = lambda x: "inconnu" if x is None else str(round(float(x), 1)).replace(".", ",")  # noqa: E731
+    v2 = lambda x: "inconnu" if x is None else f"{float(x):+.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
     haut, bas = rg.bascules(RG["zone"])
     L = ["### Écran 2 et zones (règles de l'utilisateur du 05/12, `fiche_ligue.reglages`)",
          f"- Agress. : {rg.AGRESS_ECRAN(RG['agress']['cran_agressif'])} (agressive) si fatigue estimée ≤ {RG['agress']['fatigue_max']}, "
@@ -507,18 +508,34 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
          "- Tir : écart Trois points − Deux points ≥ 10 → 5, ≥ 5 → 4, ≤ −5 → 2, ≤ −10 → 1, sinon 3 (paliers fixés par Claude le 05/12)"
          + (" ; PF et C plafonnés à 3, à 2 si Deux points ≥ Trois points (tir à 2 au cercle : Deux points, Athlétisme, taille, poids "
             "[M§7.1, skill basketvibe-tactique 07] ; utilisateur 09/12)" if RG["tir"].get("plafond_interieurs") else "")]
-    if RG.get("role"):
+    mes = RG["tir"].get("mesure") if any(j.get("adresse") is not None for j in donnees["joueurs"]) else None
+    if mes:  # 22/12 : règles mesurées, les compétences ne servent que si le joueur a trop peu tiré
+        L[-1] = (f"- Tir : points par tir à 3 moins points par tir à 2 ({mes['jours']} jours, tous matchs) : "
+                 + ", ".join(f"≤ {v2(s)} → {x}" for s, x in mes["paliers"]) + f", au-dessus → {mes['au_dessus']} ; moins de {mes['min_tirs']} "
+                 f"tirs à 2 ou à 3 : compétences, {mes['max_sans_preuve']} au plus — utilisateur 22/12, docs/etudes/2026-12-22-curseurs-et-defense.md")
+        rm = RG["role"]["mesure"]
+        L.append(f"- Rôle : classement des points par tir des joueurs alignés ({rm['min_tirs']} tirs ou plus) : meilleurs "
+                 f"{' et '.join(map(str, rm['haut']))}, plus faibles {rm['bas'][0]}, meneur meilleur passeur {RG['role']['passeur']}, sinon "
+                 f"{RG['role']['neutre']} — utilisateur 22/12")
+    elif RG.get("role"):
         L.append(f"- Rôle : {RG['role']['passeur']} (passeur) pour le PG de la composition à la Passe la plus haute, "
                  f"{RG['role']['scoreur']} (scoreur) pour le Primary, sinon {RG['role']['neutre']} — {RG['role']['source']}")
     for j in fa.ordre_ecran(donnees["joueurs"]):
         o_, r_, t_, a_ = reg[j["nom"]]
         e = None if j.get("trois") is None or j.get("deux") is None else float(j["trois"]) - float(j["deux"])
         plaf = rg.plafond_tir(j, RG)
+        if mes:
+            p2, p3, p, t2, t3 = rg.points_par_tir(j)
+            base = (f"points par tir 3 − 2 : {v2(p3 - p2)} ({t2:.0f} et {t3:.0f} tirs)" if rg.tir_mesure(j, RG) is not None else
+                    f"trop peu de tirs ({t2:.0f} à 2, {t3:.0f} à 3), Trois − Deux {v(e)}")
+            L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
+                     f"{base} → Tir {t_} ; points par tir {v2(p).lstrip('+')}, Passe {v(j.get('passe'))} → Rôle {r_}")
+            continue
         L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
                  f"Trois − Deux {v(e)} → Tir {t_}" + (f" (plafond {plaf}, {j['poste']})" if plaf < 5 else "")
                  + (f" ; Passe {v(j.get('passe'))} → Rôle {r_}" if RG.get("role") else ""))
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
-             f"moins de {RG['zone']['fga_min']} tirs = Middle — {RG['zone']['source']}")
+             f"moins de {RG['zone']['fga_min']} tirs = Middle — {(RG['zone'].get('seuils') or RG['zone'])['source']}")
     z = donnees.get("zones") or {}
     L += [f"- {a['nom']} : tirs à 3 {v(rg.part3(z.get(a['nom'])))} % ({int(z[a['nom']][0]) if a['nom'] in z else 0} tirs) → {foc[a['nom']][1]}"
           for a in donnees["apercu"]]
@@ -634,6 +651,12 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p.name, sum(p.pts) as pts, sum(p.min) as mins from silver.bv_match_player_stats p join silver.bv_matches m "
         "on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 and m.competition = 'league' and m.status = 'finished' "
         f"and m.match_day < {j_} and m.season_id = (select season_id from s) group by p.name")}
+    # 22/12 : adresse au tir de nos joueurs (réussis, tentés) sur les derniers jours, tous matchs (reglages.tir.mesure, role.mesure)
+    nj = int(charger_config()["fiche"]["reglages"]["tir"]["mesure"]["jours"])
+    adresse = {r["name"]: {k: float(r[k] or 0) for k in ("r2", "t2", "r3", "t3")} for r in lignes(
+        "select p.name, sum(p.fgm - p.fg3m) as r2, sum(p.fga - p.fg3a) as t2, sum(p.fg3m) as r3, sum(p.fg3a) as t3 "
+        "from silver.bv_match_player_stats p join silver.bv_matches m on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 "
+        f"and m.status = 'finished' and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))} group by p.name")}
     a_ = lit(match["opponent"])
     t3 = lignes(
         "with o as (select fixture_id, season_id, match_day from silver.bv_matches where competition in ('league', 'cup') "
@@ -667,6 +690,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None,
                      "deux": r.get("two_point"), "trois": r.get("three_point"), "passe": r.get("passing"),
+                     "adresse": adresse.get(r["name"]) or {},
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
         "zones": zones,
         "neutralisation": neutralisation,

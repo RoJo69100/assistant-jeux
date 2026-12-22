@@ -11,6 +11,9 @@ docs/attentes/jeux/basketvibe.yaml, bloc fiche_ligue.reglages. Fonctions pures, 
 3b. Rôle (09/12) : passeur (1) pour le PG de la composition à la Passe la plus haute, scoreur (5) pour le Primary, sinon 3.
 4. Zone par adversaire : part de tirs à 3 (fg3a / fga, saison officielle) comparée aux points de bascule calculés depuis les effets
    de la zone [M§6.6.2, skill 04] : Perimeter (3P% −d, 2P% +o), Rim (2P% −d, 3P% +o), Middle neutre.
+22/12 (utilisateur, conception docs/superpowers/specs/2026-12-22-tactique-mesuree-design.md) : quand la fiche porte `adresse` (tirs réussis
+et tentés du joueur sur 60 jours), Tir = écart de points par tir (3 pts − 2 pts) et Rôle = classement des points par tir des joueurs
+alignés ; zone : seuils mesurés (`zone.seuils`). Sans `adresse` (données figées d'avant) : règles du 05/12 et du 09/12.
 """
 
 AGRESS_ECRAN = lambda cran: int(cran) + 1  # noqa: E731  (écran 1-5 = cran 0-4, skill basketvibe-tactique 03)
@@ -48,7 +51,32 @@ def off_focus(joueurs: list, cinq: dict, quarts: list, R: dict) -> dict:
     return res
 
 
+def points_par_tir(j: dict) -> tuple:
+    """(points par tir à 2, points par tir à 3, points par tir, tirs à 2, tirs à 3) de j["adresse"] = {r2, t2, r3, t3} (réussis, tentés)."""
+    a = j.get("adresse") or {}
+    r2, t2, r3, t3 = (float(a.get(k) or 0) for k in ("r2", "t2", "r3", "t3"))
+    return (2 * r2 / t2 if t2 else None, 3 * r3 / t3 if t3 else None, (2 * r2 + 3 * r3) / (t2 + t3) if t2 + t3 else None, t2, t3)
+
+
+def tir_mesure(j: dict, R: dict):
+    """22/12 : valeur écran du Tir d'après l'écart de points par tir (3 pts − 2 pts) ; None si moins de `min_tirs` tirs à 2 ou à 3."""
+    m = R["tir"].get("mesure")
+    p2, p3, _, t2, t3 = points_par_tir(j)
+    if not m or min(t2, t3) < float(m["min_tirs"]):
+        return None
+    return next((int(v) for seuil, v in m["paliers"] if p3 - p2 <= float(seuil) + 1e-9), int(m["au_dessus"]))
+
+
 def tir(j: dict, R: dict) -> int:
+    """22/12 : tir_mesure si le joueur a assez tiré ; sinon tir_competences, plafonné à `mesure.max_sans_preuve` (jamais 4 ou 5 sans
+    écart prouvé). Données sans `adresse` : tir_competences seul. Plafond des intérieurs dans tous les cas."""
+    if j.get("adresse") is None or not R["tir"].get("mesure"):
+        return tir_competences(j, R)
+    v = tir_mesure(j, R)
+    return min(tir_competences(j, R), int(R["tir"]["mesure"]["max_sans_preuve"])) if v is None else min(v, plafond_tir(j, R))
+
+
+def tir_competences(j: dict, R: dict) -> int:
     """Écart Trois points − Deux points → valeur écran (seuils `tir.paliers`, du plus haut au plus bas) ; compétence inconnue = 3."""
     t = R["tir"]
     if j.get("trois") is None or j.get("deux") is None:
@@ -89,6 +117,23 @@ def role(joueurs: list, cinq: dict, quarts: list, off: dict, R: dict) -> dict:
     connus = [n for n in pg if (par_nom.get(n) or {}).get("passe") is not None]
     passeur = max(connus, key=lambda n: (float(par_nom[n]["passe"]), n)) if connus else None
     res = {}
+    m = r.get("mesure")
+    if m and any(j.get("adresse") is not None for j in joueurs):  # 22/12 : classement des points par tir des joueurs alignés
+        alignes = {n for q in quarts for n in cinq[q].values()}
+        pt = {}
+        for j in joueurs:
+            _, _, p, t2, t3 = points_par_tir(j)
+            if j["nom"] in alignes and j["nom"] != passeur and t2 + t3 >= float(m["min_tirs"]):
+                pt[j["nom"]] = p
+        ordre = sorted(pt, key=lambda n: (-pt[n], n))
+        res = {j["nom"]: r["neutre"] for j in joueurs}
+        for n, v in zip(reversed(ordre), m["bas"]):
+            res[n] = int(v)
+        for n, v in zip(ordre, m["haut"]):  # peu de joueurs connus : le haut l'emporte
+            res[n] = int(v)
+        if passeur:
+            res[passeur] = r["passeur"]
+        return res
     for j in joueurs:
         n = j["nom"]
         prim = off.get(n) == R["off_focus"]["primary"]
@@ -98,7 +143,9 @@ def role(joueurs: list, cinq: dict, quarts: list, off: dict, R: dict) -> dict:
 
 def bascules(Z: dict) -> tuple:
     """(part 3 pts au-dessus de laquelle Perimeter gagne, part au-dessous de laquelle Rim gagne), en points par tir :
-    Perimeter gagne si 3·d·s > 2·o·(1−s) ; Rim gagne si 2·d·(1−s) > 3·o·s."""
+    Perimeter gagne si 3·d·s > 2·o·(1−s) ; Rim gagne si 2·d·(1−s) > 3·o·s. 22/12 : `seuils` du yaml (effets mesurés) s'ils existent."""
+    if Z.get("seuils"):
+        return float(Z["seuils"]["perimeter"]), float(Z["seuils"]["rim"])
     d, o = float(Z["effet_defendu"]), float(Z["effet_ouvert"])
     return 2 * o / (3 * d + 2 * o), 2 * d / (2 * d + 3 * o)
 

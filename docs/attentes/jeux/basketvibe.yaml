@@ -448,14 +448,22 @@ fiche_ligue:
       # 09/12 (rétro du 05/12, point 6 ; consigne de l'utilisateur du 09/12) : un tir à 2 au cercle utilise Deux points, Athlétisme,
       # taille et poids ; attaque principale PF = Deux points, C = Deux points + Rebond [M§7.1, skill basketvibe-tactique 07]
       plafond_interieurs: { postes: [PF, C], max: 3, max_si_deux_ge_trois: 2 }
+      # 22/12 (utilisateur, conception validée) : écart de points par tir (3 pts − 2 pts) du joueur sur `jours` jours, tous matchs ;
+      # seuils fixés par Claude depuis docs/etudes/2026-12-22-curseurs-et-defense.md (un cran = +2,73 tirs à 3 / 36 min)
+      mesure: { jours: 60, min_tirs: 40, paliers: [[-0.15, 1], [0.10, 2]], au_dessus: 3, max_sans_preuve: 3 }
     role:       # 09/12 (rétro du 05/12, point 6 ; consigne de l'utilisateur du 09/12) ; écran 1 = passeur, 5 = scoreur [M§6.3, skill 03]
       neutre: 3
       passeur: 1                # le PG de la composition (Q1-Q4) à la Passe la plus haute ; Passe + Dribble = passes décisives [M§7.1]
       scoreur: 5                # le joueur Primary (Off. focus 5) ; à la fois passeur et Primary = neutre
+      # 22/12 (utilisateur : « un rebondeur ne doit pas tirer ») : points par tir des joueurs alignés, les deux meilleurs 5 et 4, les
+      # deux plus faibles 2, le meneur passeur 1 (un cran = +2,80 tirs / 36 min, étude du 22/12) ; moins de min_tirs tirs = neutre
+      mesure: { min_tirs: 60, haut: [5, 4], bas: [2, 2] }
       source: "utilisateur 09/12 (rétro 05/12 point 6) ; Passe ou tir : 5 crans, de passeur à scoreur [M§6.3] ; PG : Dribble + Passe [M§7.1]"
     zone:      # par adversaire, part de tirs à 3 (fg3a / fga) de sa saison officielle ; bascules calculées par le code
       effet_defendu: 0.03
       effet_ouvert: 0.05
+      # 22/12 : effets mesurés sur 65 matchs (Perimeter : 2P% +2,5, 3P% −2,5 ; Rim : 2P% −1,8, 3P% +10,3) → bascules 40 % et 10 %
+      seuils: { perimeter: 0.40, rim: 0.10, source: "docs/etudes/2026-12-22-curseurs-et-defense.md ; utilisateur 22/12" }
       fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs dans la saison = Middle
       neutre: Middle
       source: "utilisateur 05/12 ; Perimeter : 3P% −3, 2P% +5 ; Rim : 2P% −3, 3P% +5 ; Middle = aucun décalage [M§6.6.2, skill basketvibe-tactique 04]"
