@@ -639,7 +639,7 @@ def texte_b1(b1, objectif) -> str:
 def matchs_ligue(donnees, cfg, maintenant, base=None, etudes=None) -> list:
     """19/11 (consigne de l'utilisateur) : une ligne 🟩 « exporte les N matchs de la ligue joués hier et pas encore en base » (N plafonné,
     du plus ancien au plus récent) ; la liste des liens est écrite dans <base>/<dossier>/ligue-<date des matchs>.md. Un match est en base
-    si ses onglets Details (preview « finished ») et Stats par quart (period-box) sont capturés. [] si tout est en base."""
+    si ses onglets Details (preview « finished ») et Play-by-play (ou, avant le 16/12, period-box) sont capturés. [] si tout est en base."""
     reg = cfg.get("matchs_ligue")
     if not reg:
         return []
@@ -653,10 +653,10 @@ def matchs_ligue(donnees, cfg, maintenant, base=None, etudes=None) -> list:
     if base is not None:
         f = Path(base) / reg["dossier"] / f"ligue-{jour:%Y-%m-%d}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(f"# Matchs de ma ligue du {hier:%d/%m/%Y} à exporter (onglets Details et Stats par quart)\n\n"
+        f.write_text(f"# Matchs de ma ligue du {hier:%d/%m/%Y} à exporter (ouvre chaque page de match, rien d'autre)\n\n"
                      + "".join(f"{i}. {r['home_team']} – {r['away_team']} : https://www.basketvibe.com/match/{r['fixture_id']}\n"
                                for i, r in enumerate(manque, 1)), encoding="utf-8")
-    consigne = (f"exporte les {len(manque)} matchs de la ligue joués hier et pas encore en base (onglets Details et Stats par quart ; "
+    consigne = (f"exporte les {len(manque)} matchs de la ligue joués hier et pas encore en base (ouvre chaque page, rien d'autre ; "
                 f"liste : {rel}) — sert à l'étude du Match Engine : {texte_b1(etude_b1(etudes), reg['objectif_etude'])}")
     return [{"id": f"export-ligue-{hier}", "type": "export_periodique", "evenement": "Matchs de la ligue", "ecran": "Matchs de la ligue",
              "etat": None, "prochain": "export_periodique", "rates": [], "echeance": None, "consigne": consigne, "age_h": None,
@@ -1588,13 +1588,13 @@ REQUETES = {
 REQUETES["prix_achat"] = ("select distinct on (player_id) player_id, fee from gold.bv_transfer_history "
                           "where bought_by_me and fee is not null order by player_id, sold_on desc")  # prix payé pour nos joueurs achetés
 # 19/11 : âge des exports périodiques par page_type (onglets de la ligue), du classement par ligue, et matchs de ma ligue des 3 derniers
-# jours avec l'état de leurs onglets Details (preview « finished ») et Stats par quart (period-box).
+# jours avec l'état de leurs onglets Details (preview « finished ») et Play-by-play (22/12 : les quarts en sont recalculés, sql/silver/058).
 _FIX_LIGUE = "source_url ~ '/leagues/[0-9a-f-]{36}/seasons/[0-9a-f-]{36}/fixtures$'"
 _MOI = ("(select payload->'body'->>'club_id' from bronze.raw_pages where game = 'basketvibe' and source = 'api' "
         "and source_url ~ '/api/v1/auth/me$' order by captured_at desc limit 1)")
 _EN_BASE = ("(select substring(source_url from '/fixtures/([0-9a-f-]{36})/') as fid from bronze.raw_pages "
-            "where game = 'basketvibe' and source = 'api' and source_url ~ '/fixtures/[0-9a-f-]{36}/(preview|period-box)' group by 1 "
-            "having bool_or(source_url ~ '/preview' and payload->'body'->>'kind' = 'finished') and bool_or(source_url ~ '/period-box'))")
+            "where game = 'basketvibe' and source = 'api' and source_url ~ '/fixtures/[0-9a-f-]{36}/(preview|period-box|play-by-play)' group by 1 "
+            "having bool_or(source_url ~ '/preview' and payload->'body'->>'kind' = 'finished') and bool_or(source_url ~ '/(period-box|play-by-play)'))")
 # 19/11 (règle de la police du 17/11) : case de prix par poste, ventes à au moins une enchère (prix > prix de départ ou bids > 0 vu
 # au Marché), avec la fourchette min–max ; ajustement de chaque joueur à chaque poste.
 REQUETES["prix_cases_poste"] = (

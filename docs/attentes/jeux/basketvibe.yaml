@@ -266,7 +266,7 @@ etat_jour:
     - { ecran: "Ligue — Équipes", libelle: "l'onglet Équipes de ma ligue", source: page_type, page_type: standings_teams, periode: hebdomadaire, perime_h: 168 }
     - { ecran: "Ligue — Joueurs", libelle: "l'onglet Joueurs de ma ligue", source: page_type, page_type: standings_players, periode: hebdomadaire, perime_h: 168 }
     - { ecran: "Ligue — Blessés", libelle: "l'onglet Blessés de ma ligue", source: page_type, page_type: standings_injuries, periode: hebdomadaire, perime_h: 168 }
-  # 19/11 : matchs de ma ligue joués hier (pas les miens) sans onglets Details (preview « finished ») et Stats par quart (period-box)
+  # 19/11 : matchs de ma ligue joués hier (pas les miens) sans aperçu « finished » et play-by-play (22/12 : le site ne sert plus period-box, quarts recalculés par sql/silver/058)
   # en base ; liste dans outputs/basketvibe/<dossier>/ligue-<date des matchs>.md, du plus ancien au plus récent, plafond par jour.
   matchs_ligue: { plafond_jour: 8, objectif_etude: 150, dossier: exports-a-faire }
   evenements:
