@@ -17,7 +17,8 @@ PIPE = RACINE / "pipelines"
 HN = RACINE / "outputs" / "hockeynation"
 BRIEFS = HN / "briefs"
 SQUELETTE = {"partent": [], "monte_pro": [], "monte_plus_tard": [], "a_verifier": [], "vers_u21": [], "farm": [],
-             "liberes": [], "signes": [], "import": "", "draft": {}}
+             "liberes": [], "signes": [], "import": "", "draft": {},
+             "saisi": {}, "echeance_draft": ""}
 
 
 def _module(nom):
@@ -27,16 +28,76 @@ def _module(nom):
     return m
 
 
-def section(texte, titre):
-    """Section « ## titre… » d'un brief, ou chaîne vide."""
-    m = re.search(rf"(?ms)^## {re.escape(titre)}.*?(?=^## |\Z)", texte)
-    return m.group(0).strip() if m else ""
+def millions(v):
+    return f"{int(v) / 1e6:.2f}".replace(".", ",") + " M"
 
 
-def assembler(saison, brief, compos, draft, import_, roles):
-    """Markdown de la page : chaque section vient d'un fichier ; une source absente ne donne pas de section."""
+def meme(nom_complet, nom):
+    return nom_complet == nom or nom_complet.endswith(" " + nom)
+
+
+def actions(d, fins):
+    """Tableau des actions : ce qui est retenu et pas encore déclaré saisi (clé « saisi »)."""
+    saisi, lignes = d.get("saisi") or {}, []
+    ajout = lambda cat, texte: lignes.append(f"| 🟧 IMPORTANT | {cat} | {texte} |")
+    deja = saisi.get("draft") or {}
+    picks = [n for n in sorted(d["draft"], key=int) if d["draft"][n] != deja.get(n)]
+    if picks:
+        detail = ", ".join(f"n° {n} ({', '.join(c.rsplit(' ', 2)[0] for c in d['draft'][n])})" for n in picks)
+        avant = f" avant le {d['echeance_draft']}" if d.get("echeance_draft") else ""
+        ajout("Académie/Draft", f"{'Modifie' if deja else 'Saisis'} les pré-instructions : {detail}{avant}")
+    if d.get("import") and d["import"] != saisi.get("import"):
+        ajout("Académie/Draft", f"Sélectionne {d['import']} à l'Import Draft")
+    reste = lambda cle: [n for n in d[cle] if n not in (saisi.get(cle) or [])]
+    for cle, verbe in (("farm", "Signe en Farm"), ("liberes", "Libère ou ne prolonge pas"), ("partent", "Ne prolonge pas")):
+        if reste(cle):
+            ajout("Finances", f"{verbe} : {', '.join(reste(cle))}")
+    for nom, _, _, _, suivant, _ in fins:
+        if not suivant and not any(meme(nom, n) for n in d["partent"]):
+            ajout("Finances", f"Décide de la prolongation de {nom}")
+    md = ["## Actions, dans l'ordre", ""]
+    md += ["| Priorité | Catégorie | Action |", "|---|---|---|", *lignes] if lignes else ["Rien à saisir."]
+    plus_tard = [*d["monte_pro"], *d["monte_plus_tard"]]
+    notes = ([f"monte en PRO {', '.join(plus_tard)}"] if plus_tard else []) + \
+        ([f"vérifie {', '.join(d['a_verifier'])}"] if d["a_verifier"] else [])
+    if notes:
+        md += ["", f"Au début de la saison prochaine : {' ; '.join(notes)}."]
+    return "\n".join(md)
+
+
+def contrats(fins, d, cap, saison):
+    """Contrats PRO qui finissent et masse salariale de la saison suivante."""
+    saisi = (d.get("saisi") or {}).get("partent") or []
+    md = ["## Contrats PRO qui finissent", "", "| Joueur | Âge | Note | Salaire | Décision |", "|---|---|---|---|---|"]
+    for nom, age, note, salaire, suivant, _ in fins:
+        parti = [n for n in d["partent"] if meme(nom, n)]
+        decision = f"déjà prolongé à {millions(suivant)}" if suivant else \
+            ("laisser partir (fait)" if parti[0] in saisi else "laisser partir") if parti else "à décider"
+        md.append(f"| {nom} | {age} | {note} | {millions(salaire or 0)} | {decision} |")
+    if cap:
+        plafond, engage, nb, rachats, marge = cap
+        md += ["", f"Saison {saison} : {millions(engage)} engagés ({nb} contrats, rachats {millions(rachats or 0)})"
+               + (f", plafond projeté {millions(plafond)}, marge {millions(marge)}." if plafond else
+                  ", plafond inconnu.")]
+    return "\n".join(md)
+
+
+def lire_contrats(saison):
+    s = _module("sql")
+    q = """select name, age, rating, salary, next_salary, next_contract_to from (select distinct on (player_id) * from
+    silver.hn_players where player_id::text not in (select player_id::text from silver.hn_players_gone)
+    order by player_id, as_of desc) q where team_level='PRO' and expiring order by name"""
+    fins = [(n, int(a), int(r or 0), sal and int(sal), suiv and int(suiv), fin) for n, a, r, sal, suiv, fin in
+            s.executer(f"select * from ({q}) t")[1]]
+    cap = s.executer("select * from (select cap_projected, committed, contracts, buyouts, cap_space from gold.hn_cap_outlook "
+                     f"where season={int(saison)}) t")[1]
+    return fins, (cap[0] if cap else None)
+
+
+def assembler(saison, a_faire, les_contrats, compos, draft, import_, roles):
+    """Markdown de la page : une source absente ne donne pas de section."""
     legende = _module("intersaison_hockeynation").LEGENDE
-    md = [f"# Hockey Nation : fin de saison (saison suivante {saison})", section(brief, "Actions, dans l'ordre"),
+    md = [f"# Hockey Nation : fin de saison (saison suivante {saison})", a_faire,
           f"## Compositions (20 par équipe)\n\nVIDE = place à combler. {legende}",
           compos[compos.index("## PRO"):].replace("## ", "## Équipe ").split("\nImport :")[0].strip() if "## PRO" in compos else ""]
     if draft:
@@ -46,7 +107,7 @@ def assembler(saison, brief, compos, draft, import_, roles):
                   "| Notre choix | Cible 1 | Cible 2 | Cible 3 |\n|---|---|---|---|\n" + lignes)
     if import_:
         md.append(f"## Import Draft\n\n{import_}")
-    md.append(section(brief, "Contrats PRO qui finissent"))
+    md.append(les_contrats)
     if "|" in roles:
         md.append("## Rôles et endurance du PRO\n\nProfils de ligne : hypothèses.\n\n"
                   + "\n".join(l for l in roles.splitlines() if l.startswith("|")))
@@ -138,7 +199,10 @@ def main():
         if r.returncode:
             ko.append(f"{test} : {r.stdout.strip()[-300:]}")
     sortie = HN / f"fin-saison-s{saison}.html"
-    page(assembler(saison, dernier("*-intersaison.md"), dernier(f"*-compos-s{saison}.md"), draft, d.get("import", ""),
+    fins, cap = lire_contrats(saison)
+    a_faire = actions(d, fins)
+    print(a_faire)
+    page(assembler(saison, a_faire, contrats(fins, d, cap, saison), dernier(f"*-compos-s{saison}.md"), draft, d.get("import", ""),
                    dernier("*-roles.md")), sortie)
     print(f"Page : {sortie.relative_to(RACINE)}")
     for k in ko:

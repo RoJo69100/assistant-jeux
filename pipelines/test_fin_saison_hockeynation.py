@@ -9,18 +9,35 @@ spec = importlib.util.spec_from_file_location("f", Path(__file__).resolve().pare
 f = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(f)
 
-BRIEF = "# T\n\n## Actions, dans l'ordre\n\n| Action |\n|---|\n| signer |\n\n## Draft (x)\n\nvieux tableau\n\n## Contrats PRO qui finissent\n\nBlednov\n"
 COMPOS = "# C\n\nintro\n\n## PRO\n\n| Poste | 1 |\n|---|---|\n| C | 🟩 A |\n"
-md = f.assembler(29, BRIEF, COMPOS, {"8": ["A RD (1)", "B LW (24)"]}, "Lamb", "")
+D = {**f.SQUELETTE, "partent": ["Blednov"], "farm": ["Roponen", "Daněk"], "liberes": ["Gmür"], "monte_pro": ["Arnold"], "import": "Lamb",
+     "draft": {"8": ["A RD (1)", "B LW (24)"], "28": ["C RW (46)"]}, "echeance_draft": "26/12 20:00"}
+FAIT = {**D, "saisi": {"draft": {"8": D["draft"]["8"], "28": ["Z LD (2)"]}, "import": "Lamb", "farm": ["Daněk"],
+                       "liberes": ["Gmür"], "partent": ["Blednov"]}}
+# nom, âge, note, salaire, salaire suivant, fin du contrat suivant
+FINS = [("Slava Blednov", 33, 74, 4370000, None, None), ("Jo Jeune", 24, 63, 900000, 1960000, 30),
+        ("Ed Libre", 27, 60, 800000, None, None)]
+a_faire, rien = f.actions(FAIT, FINS), f.actions({**FAIT, "farm": ["Daněk"], "draft": FAIT["saisi"]["draft"]}, FINS[:1])
+neuf = f.actions(D, FINS)
+contrats = f.contrats(FINS, FAIT, (57900000, 50884000, 22, 2925000, 4091000), 28)
+md = f.assembler(29, a_faire, contrats, COMPOS, D["draft"], "Lamb", "")
 CAS = [
-    ("actions et contrats repris du point d'intersaison", "signer" in md and "Blednov" in md),
-    ("tableau de draft tiré des décisions, pas de l'ancien texte", "| n° 8 | A RD (1) | B LW (24) |  |" in md and "vieux" not in md),
+    ("actions : seul ce qui n'est pas déclaré saisi", "n° 28 (C)" in a_faire and "n° 8" not in a_faire and "Roponen" in a_faire
+     and "Daněk" not in a_faire and "Import" not in a_faire and "Blednov" not in a_faire),
+    ("actions : rien de saisi, tout est demandé", all(x in neuf for x in ("n° 8", "Lamb", "Roponen", "Daněk", "Gmür", "Blednov"))),
+    ("actions : montées en note de début de saison, pas en action", "Arnold" in a_faire.split("Au début")[1] and "Arnold" not in a_faire.split("Au début")[0]),
+    ("actions : contrat qui finit sans décision", "prolongation de Ed Libre" in a_faire),
+    ("actions : tout saisi", "Rien à saisir" in rien),
+    ("contrats et plafond calculés", all(x in contrats for x in ("Blednov", "laisser partir (fait)", "déjà prolongé à 1,96 M", "à décider", "57,90 M", "marge 4,09 M"))),
+    ("tableau de draft tiré des décisions", "| n° 8 | A RD (1) | B LW (24) |  |" in md),
     ("compositions, légende et import", "### PRO" not in md and "## Équipe PRO" in md and "🟦" in md and "Lamb" in md),
-    ("sans rôles ni point d'intersaison : pas de section vide",
-     "Rôles" not in f.assembler(29, "", COMPOS, {}, "", "") and "## Actions" not in f.assembler(29, "", COMPOS, {}, "", "")),
+    ("sans rôles ni actions : pas de section vide",
+     "Rôles" not in f.assembler(29, "", "", COMPOS, {}, "", "") and "## Actions" not in f.assembler(29, "", "", COMPOS, {}, "", "")),
     ("squelette de décisions complet",
-     set(f.SQUELETTE) == {"partent", "monte_pro", "monte_plus_tard", "a_verifier", "vers_u21", "farm", "liberes", "signes", "import", "draft"}),
+     set(f.SQUELETTE) == {"partent", "monte_pro", "monte_plus_tard", "a_verifier", "vers_u21", "farm", "liberes", "signes", "import",
+                          "draft", "saisi", "echeance_draft"}),
 ]
+
 
 def ordre_des_lancements():
     """Main() à vide avec de faux modules : les tests doivent lire les décisions déjà écrites."""
@@ -31,6 +48,9 @@ def ordre_des_lancements():
 
         def lire(self):
             return []
+
+        def executer(self, q):
+            return [], []
 
         def proposer(self, *a, **k):
             return {"partent": ["A"]} if len(a) == 2 and a[1] == [] else {"8": ["X RD (1)"]}

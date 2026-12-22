@@ -44,3 +44,4 @@ Une commande : `python -I pipelines/fin_saison_hockeynation.py` (saison suivante
 1. Au premier passage elle crée `outputs/hockeynation/intersaison-s<saison>.json` : le code y écrit effectif, draft et import s'ils sont vides (mêmes données, même résultat) ; `signes` = contrats déjà signés ; ce que l'utilisateur change prime et la commande signale chaque écart.
 2. Elle lance tests, compositions (20 par équipe), propositions de draft, rôles et contrôles, et écrit `outputs/hockeynation/fin-saison-s<saison>.html` : la publier sur la même page. Code 1 = chaque « À CORRIGER » se règle avant de rendre.
 3. Montées et changements d'effectif : en début de saison seulement ; aucune action du jour sur ces points.
+4. Actions et contrats sont calculés par le code : après chaque saisie déclarée, la noter dans la clé `saisi` du fichier (draft, import, farm, liberes, partent) ; `echeance_draft` = heure limite des pré-instructions.
