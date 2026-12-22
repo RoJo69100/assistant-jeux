@@ -42,5 +42,5 @@ Avant de rendre : 20 joueurs par équipe, VIDE marqués, aucun joueur annoncé �
 ## Fin de saison [U, 2026-12-22]
 1. Écrire les décisions dans `outputs/hockeynation/intersaison-s<saison>.json` (partent, monte_pro, vers_u21, farm, liberes, import).
 2. `python -I pipelines/intersaison_hockeynation.py <saison>` : compositions des 4 équipes (20 chacune), sorties, surplus, VIDE ; code 1 = règle violée.
-3. `python -I pipelines/draft_score_hockeynation.py` (mettre à jour saison et ligue en tête) : cibles de draft, talents éliminatoires.
+3. `python -I pipelines/draft_score_hockeynation.py` : cibles par choix (saison et ligues lues en base) ; liste retenue dans la clé `draft` du même fichier, contrôlée par `pipelines/test_draft_score_hockeynation.py`.
 4. `python -I pipelines/roles_hockeynation.py` : endurance et rôles du PRO.

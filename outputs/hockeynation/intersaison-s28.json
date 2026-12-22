@@ -1,28 +1,61 @@
 {
-  "partent": [
-    "Blednov",
-    "Seppälä"
+ "partent": [
+  "Blednov",
+  "Seppälä"
+ ],
+ "monte_pro": [
+  "Arnold"
+ ],
+ "monte_plus_tard": [
+  "Koukal"
+ ],
+ "vers_u21": [
+  "Kaneda"
+ ],
+ "a_verifier": [
+  "Kaneda"
+ ],
+ "farm": [
+  "Roponen",
+  "Daněk",
+  "Arhosuo"
+ ],
+ "liberes": [
+  "Stampfli",
+  "Edward Berg",
+  "Gmür"
+ ],
+ "import": "Lamb",
+ "draft": {
+  "8": [
+   "Larsen RD (1)",
+   "Stanley LW (24)",
+   "Dellandrea LW (32)"
   ],
-  "monte_pro": [
-    "Arnold"
+  "28": [
+   "Rosenbaum RW (46)",
+   "Garcia LD (58)",
+   "Vodopivec LW (57)"
   ],
-  "monte_plus_tard": [
-    "Koukal"
+  "32": [
+   "Collins RD (59)",
+   "Gajan LD (35)",
+   "Daigle LD (41)"
   ],
-  "vers_u21": [
-    "Kaneda"
+  "48": [
+   "Garcia LD (58)",
+   "Vodopivec LW (57)",
+   "Huel C (76)"
   ],
-  "a_verifier": [
-    "Kaneda"
+  "68": [
+   "Huel C (76)",
+   "Potraviny RW (80)",
+   "de Man LW (96)"
   ],
-  "farm": [
-    "Roponen",
-    "Daněk"
-  ],
-  "liberes": [
-    "Stampfli",
-    "Edward Berg",
-    "Gmür"
-  ],
-  "import": "Lamb"
+  "88": [
+   "Nakipov G (95)",
+   "de Man LW (96)",
+   "Boatwright RW (88)"
+  ]
+ }
 }

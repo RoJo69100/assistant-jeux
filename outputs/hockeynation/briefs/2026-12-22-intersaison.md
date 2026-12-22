@@ -6,43 +6,30 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Académie/Draft | Saisis les pré-instructions (liste Draft) avant le 26/12 20:00 |
-| 🟧 IMPORTANT | Finances | Signe en Farm Roponen (Daněk est fait) ; pas Krejčí ni Drouin |
-| 🟧 IMPORTANT | Finances | Ne prolonge ni Blednov ni Seppälä ; signe Arnold en ELC |
-| 🟩 SUIVI | Finances | À 25 ans, pas de contrat pour Stampfli, Edward Berg et Gmür |
+| 🟧 IMPORTANT | Académie/Draft | Modifie le n° 28 (Rosenbaum, Garcia, Vodopivec) et le n° 68 (Huel, Potraviny, de Man) avant le 26/12 20:00 |
+
+Fait (déclaré le 22/12) : pré-instructions, signatures, non-prolongation de Blednov et Seppälä, négociations qui feront partir Berg, Gmür et Stampfli. Arnold : au début de la saison prochaine, comme tout changement d'effectif.
 
 Rien à faire sur les joueurs FRM : Koukal montera la saison prochaine. Kaneda : à vérifier la saison prochaine. Import : Lamb, fait.
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Une seule liste, sans limite de rang. D'abord les joueurs à potentiel 90 et plus qui passent tes règles de talents, puis les autres par score (stats, potentiel, besoin au poste).
+Cible 1 = un joueur voulu différent à chaque choix (défense des deux côtés et gardien compris) ; cibles 2 et 3 = remplaçants si la 1 est prise. (rang) = rang actuel dans la classe. Repli : « Pick Top Ranked Available ».
 
-| Ordre | Joueur | Poste | Rang | Potentiel |
-|---|---|---|---|---|
-| 1 | Gerald Larsen | RD | 1 | 72-91 |
-| 2 | Caleb Stanley | LW | 24 | 52-100 |
-| 3 | Barry Dellandrea | LW | 32 | 47-90 |
-| 4 | Jorge Rosenbaum | RW | 46 | 47-99 |
-| 5 | Clinton Huel | C | 76 | 47-100 |
-| 6 | Phil Garcia | LD | 58 | 43-93 |
-| 7 | Leopold Potraviny | RW | 80 | 47-92 |
-| 8 | Oscar de Man | LW | 96 | 49-99 |
-| 9 | Tommy Boatwright | RW | 88 | 47-90 |
-| 10 | Levi Freitag | RD | 5 | 59-86 |
-| 11 | Danil Orlov | LW | 9 | 54-88 |
-| 12 | René Bubeník | LD | 27 | 52-68 |
-| 13 | Steven Boutin | LW | 13 | 61-71 |
-| 14 | Jeremy Grant | LW | 23 | 54-85 |
-| 15 | Walter Dunn | C | 17 | 54-84 |
-| 16 | Denis Vodopivec | LW | 57 | 60-80 |
-| 17 | Curt Mackenzie | RD | 34 | 46-74 |
-| 18 | Shaun Dunlop | C | 20 | 51-64 |
+| Notre choix | Cible 1 | Cible 2 | Cible 3 |
+|---|---|---|---|
+| n° 8 | Larsen RD (1) | Stanley LW (24) | Dellandrea LW (32) |
+| n° 28 | Rosenbaum RW (46) | Garcia LD (58) | Vodopivec LW (57) |
+| n° 32 (autre ligue) | Collins RD (59) | Gajan LD (35) | Daigle LD (41) |
+| n° 48 | Garcia LD (58) | Vodopivec LW (57) | Huel C (76) |
+| n° 68 | Huel C (76) | Potraviny RW (80) | de Man LW (96) |
+| n° 88 | Nakipov G (95) | de Man LW (96) | Boatwright RW (88) |
 
-Gros potentiel écarté par tes talents : Tillman (rang 42, 48-93, faible en SHO), Hardie (rang 71, 47-90, aucun talent fort clé).
+Stanley est la cible 2 du n° 8 : Larsen sera probablement pris. n° 32 : talents jamais vus. Nakipov : aucune information. Un joueur peut figurer sur deux choix.
 
 ## Import Draft
 
-Lamb (RD) sélectionné.
+Lamb (RD) sélectionné ; le choix reste modifiable jusqu'à la fin de la saison.
 
 ## Contrats PRO qui finissent
 
@@ -60,6 +47,6 @@ S28 : 50,88 M déjà engagés (22 contrats, 2,9 M de rachats) ; plafond S28 abse
 
 ## Non vérifié
 
-- Pré-instructions déjà saisies ou non (relevé du 09/12).
+- Pré-instructions déjà saisies ou non.
 - Prix des ELC de Koukal et Arnold, et plafond S28.
 - Niveau réel des remplaçants en PRO (Koukal 63, Arnold 54).

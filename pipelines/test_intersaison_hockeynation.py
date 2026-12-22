@@ -1,5 +1,6 @@
 """Test global des règles d'intersaison Hockey Nation (consignes utilisateur du 22/12), sur données fictives."""
 import importlib.util
+import json
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("i", Path(__file__).resolve().parent / "intersaison_hockeynation.py")
@@ -44,6 +45,22 @@ CAS = [
     ("FRM de moins de 25 ans non libérable", i.erreurs(JOUEURS + [j("Frm Petit", "FRM", "C", age=22)], {**D, "liberes": ["Frm Petit"]}) != []),
     ("décisions valides : aucune erreur", i.erreurs(JOUEURS, D) == []),
 ]
+N = JOUEURS + [{**j("Nde", "U17", "RD", age=17), "nde": True}, j("U Vieux", "U21", "RD", age=21)]
+R2 = i.composer(N, D)
+CAS += [
+    ("U17 non draftable de 17 ans monte en U21", "Nde" in [x["nom"] for x in R2["U21"]["postes"]["RD"]]),
+    ("trou FRM évitable signalé", any("U Vieux" in e for e in i.trous_evitables(R2, N, D))),
+    ("trou FRM comblé : plus d'erreur", not any("RD" in e for e in i.trous_evitables(i.composer(N, {**D, "farm": ["U Farm", "U Vieux"]}), N, {**D, "farm": ["U Farm", "U Vieux"]}))),
+]
+CAS += [("couleurs : star, place, trou, inconnu",
+         [i.couleur(18, 95), i.couleur(23, 95), i.couleur(25, 90), i.couleur(26, 95), i.couleur(21, 61), i.couleur(20, None)]
+         == ["🟦", "🟪", "🟪", "🟩", "🟥", "⬜"])]
+reel = json.loads((Path(__file__).resolve().parent.parent / "outputs/hockeynation/intersaison-s28.json").read_text(encoding="utf-8"))
+une = [cibles[0] for cibles in reel["draft"].values()]
+CAS += [("draft : une cible 1 différente par choix", len(set(une)) == len(une)),
+        ("draft : les cibles 1 couvrent défense gauche, droite et gardien", {"LD", "RD", "G"} <= {c.split()[-2] for c in une})]
+CAS += [("draft : après le premier choix, la cible 1 n'est pas déjà partie (rang >= numéro - 5)",
+         all(int(c[0].split("(")[1][:-1]) >= int(n) - 5 for n, c in list(reel["draft"].items())[1:]))]
 ko = [nom for nom, ok in CAS if not ok]
 for nom in ko:
     print("KO", nom)
