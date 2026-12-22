@@ -271,10 +271,13 @@ function autoSnapshot(force) {
   if (!root) return;
   const text = pageText(root);
   if (text.length < (DOM.minText || O.domMinText) || CLOUDFLARE_TITLE.test(document.title) || CLOUDFLARE_TEXT.test(text)) return;
-  const key = location.href + '|' + text.length;
+  // 22/12 : page à onglets sans adresse propre (stats Q1 à Q4 d’un match) : chaque état est gardé, comparé sur le texte entier
+  // (deux quarts peuvent avoir la même longueur). Sinon une copie par page : la dernière.
+  const all = inPath(DOM.keepAll, location.pathname);
+  const key = location.href + '|' + (all ? text : text.length);
   if (!force && key === lastDomKey) return;
   lastDomKey = key;
-  const prev = domKeys.get(location.href);
+  const prev = !all && domKeys.get(location.href);
   if (prev) GM_deleteValue(prev);
   domKeys.set(location.href, enqueue(domSnapshot()));
 }
@@ -282,7 +285,7 @@ function autoSnapshot(force) {
 let domTimer = 0;
 function scheduleDom() {
   clearTimeout(domTimer);
-  domTimer = setTimeout(() => autoSnapshot(false), O.domDebounceMs);
+  domTimer = setTimeout(() => autoSnapshot(false), inPath(DOM.keepAll, location.pathname) ? 300 : O.domDebounceMs);
 }
 function watchDom() {
   new MutationObserver((muts) => {

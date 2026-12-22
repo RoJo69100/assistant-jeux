@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tennis Web Manager → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.0.0
+// @version      1.0.1
 // @description  Capture passive de la page ouverte (Tennis Web Manager) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers tenniswebmanager.com.
 // @match        *://tenniswebmanager.com/*
 // @match        *://*.tenniswebmanager.com/*

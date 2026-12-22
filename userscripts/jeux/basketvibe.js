@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BasketVibe → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.3.0
+// @version      1.3.1
 // @description  Capture passive des données chargées par la page ouverte et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers basketvibe.com.
 // @match        https://www.basketvibe.com/*
 // @match        https://basketvibe.com/*
@@ -23,7 +23,7 @@ const JEU = {
   secretKeys: /^(access_?token|refresh_?token|provider_?token|provider_?refresh_?token|id_?token|token|jwt|password|api_?key|secret|client_?secret)$/i,
   skipUrl: /\/api\/v1\/messages|\/auth\/v1\/|\/auth\/(refresh|token|login|logout|signin|signup)\b|\/_next\/|\/__nextjs|analytics|sentry|posthog|vercel-insights|google/i,
   // Copie de la page : texte + tableaux (thead/tbody), pas de HTML. Copie automatique sur toutes les pages.
-  dom: { auto: true, tables: 'thead', html: false },
+  dom: { auto: true, tables: 'thead', html: false, keepAll: /^\/(match|friendly|cup)\// },
   skipPage: /^\/messages/i,   // 22/12 : messagerie privée du jeu, jamais copiée
   // Routes confirmées par samples/basketvibe. /cup/<id> (match de coupe) et /c/<slug> (page publique d'un club) :
   // classées « unknown » avant la version 1.0.0 de ce script.

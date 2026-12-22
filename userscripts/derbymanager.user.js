@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Derby Manager → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.0
+// @version      1.1.1
 // @description  Derby Manager (derbymanager.com) : chaque page que tu ouvres est copiée (texte, tableaux, réglages, HTML, réponses JSON) dans une file gardée entre les pages, marquée du club (Queen of the South 547 / Marmandes 307), et envoyée automatiquement dans bronze.raw_pages. Aucune requête supplémentaire vers le site du jeu.
 // @match        *://derbymanager.com/*
 // @match        *://*.derbymanager.com/*
@@ -90,7 +90,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.1.0';
+const CLIENT = GAME + '.user.js@1.1.1';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture
@@ -347,10 +347,13 @@ function autoSnapshot(force) {
   if (!root) return;
   const text = pageText(root);
   if (text.length < (DOM.minText || O.domMinText) || CLOUDFLARE_TITLE.test(document.title) || CLOUDFLARE_TEXT.test(text)) return;
-  const key = location.href + '|' + text.length;
+  // 22/12 : page à onglets sans adresse propre (stats Q1 à Q4 d’un match) : chaque état est gardé, comparé sur le texte entier
+  // (deux quarts peuvent avoir la même longueur). Sinon une copie par page : la dernière.
+  const all = inPath(DOM.keepAll, location.pathname);
+  const key = location.href + '|' + (all ? text : text.length);
   if (!force && key === lastDomKey) return;
   lastDomKey = key;
-  const prev = domKeys.get(location.href);
+  const prev = !all && domKeys.get(location.href);
   if (prev) GM_deleteValue(prev);
   domKeys.set(location.href, enqueue(domSnapshot()));
 }
@@ -358,7 +361,7 @@ function autoSnapshot(force) {
 let domTimer = 0;
 function scheduleDom() {
   clearTimeout(domTimer);
-  domTimer = setTimeout(() => autoSnapshot(false), O.domDebounceMs);
+  domTimer = setTimeout(() => autoSnapshot(false), inPath(DOM.keepAll, location.pathname) ? 300 : O.domDebounceMs);
 }
 function watchDom() {
   new MutationObserver((muts) => {
