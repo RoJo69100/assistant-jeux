@@ -1,6 +1,6 @@
 """Classement des cibles de draft Hockey Nation (consigne du 22/12).
 
-Usage : python -I pipelines/draft_score_hockeynation.py
+Usage : python -I pipelines/draft_score_hockeynation.py [--gardien]
 Score sur 100 = 30 potentiel + 50 stats U17 + 20 besoin au poste (« plus de stats », utilisateur, 22/12).
 - potentiel : rang centile du milieu (pot_min, pot_max plafonné à 100) de gold.hn_potential ; inconnu = 0,30.
 - stats : rang centile des points par match, attaquants et défenseurs classés à part.
@@ -12,6 +12,7 @@ Aucune limite de rang (utilisateur, 22/12) : une seule liste ordonnée, les conf
 """
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("s", Path(__file__).resolve().parent / "sql.py")
@@ -42,7 +43,14 @@ st as (select player_id, sum((e->>'played')::int) gp, sum((e->>'points')::int) p
 select c.draft_rank, c.name, c.main_position, round(st.pts::numeric/nullif(st.gp,0),2) as ppm, p.pot_min, p.pot_max, c.talents
 from c left join st using (player_id)
 left join lateral gold.hn_potential(c.skills, c.talents, c.rating) p on c.rating is not null and c.talents is not null
-where c.main_position <> 'G' order by c.draft_rank"""
+where c.main_position <> 'G' order by c.draft_rank, c.name"""
+GARDIENS = """select draft_rank, name, talents->>'weakest' as faible from silver.hn_draft_class
+where season=(select max(season) from silver.hn_draft_class) and main_position='G' and endpoint ilike '%@LIGUE%'
+  and day=(select max(day) from silver.hn_draft_class where endpoint ilike '%@LIGUE%') order by draft_rank, name"""
+IMPORT = """with x as (select body from silver.hn_api where route='/draft-center/import-draft' order by captured_at desc limit 1)
+select p->>'lastname' as nom, p->'positions'->>0 as poste, (p->>'rating')::int as note,
+  (p->'talents'->'strongest')::text as forts, p->'talents'->>'weakest' as faible
+from x, jsonb_array_elements(x.body->'players') e, lateral (select e->'player' as p) z order by 1"""
 EFFECTIF = "select poste, count(*) as n from gold.hn_player_potential where age <= 27 and pot_max >= 75 group by 1"
 
 
@@ -55,23 +63,27 @@ def ordre(lignes):
     return sorted((l for l in lignes if not l[7]), key=lambda l: (pot_max(l) >= GROS, l[6] != "non vus", l[0]), reverse=True)
 
 
-def par_choix(ordonnes, choix):
-    """Liste par choix, règles utilisateur du 22/12 : cible 1 différente à chaque choix ; même ordre de préférence
-    partout (celui de `ordre`) ; un joueur peut revenir en remplaçant ; cibles classées 4 rangs ou plus après le choix
-    (30 au plus sur les deux premiers) ; au premier choix, une seule « chance » classée avant."""
-    res, unes = {}, set()
+def par_choix(ordonnes, choix, premier=None):
+    """3 cibles par choix (règles utilisateur du 22/12). Premier de nos choix : une « chance » classée avant et deux
+    4 à 30 rangs après. Ensuite : classés au moins au numéro du choix (30 rangs de plus au maximum jusqu'au n° 28),
+    les remplaçants du choix précédent d'abord, puis l'ordre de `ordre`. Ni les joueurs du premier choix ni une
+    ancienne cible 1 ne reviennent."""
+    premier = choix[0] if premier is None else premier
+    res, exclus, avant = {}, set(), []
 
-    def prendre(bas, haut, n, deja):
-        return [i for i, l in enumerate(ordonnes) if i not in unes and i not in deja and bas <= l[1] <= haut][:n]
+    def libres(bas, haut, deja):
+        return [l for l in ordonnes if l[2] not in exclus and l not in deja and bas <= l[1] <= haut]
 
     for c in choix:
-        ids = prendre(0, c + 3, 1, []) if c == choix[0] else []
-        ids += prendre(c + 4, c + 30 if c <= 28 else 999, 3 - len(ids), ids)
-        ids += prendre(c + 4, 999, 3 - len(ids), ids)
-        ids.sort()
-        if ids:
-            unes.add(ids[0])
-        res[c] = [ordonnes[i] for i in ids]
+        bas = c + 4 if c == premier else c
+        haut = c + 30 if c <= 28 else 999
+        ids = libres(0, c + 3, [])[:1] if c == premier else []
+        ids += [l for l in avant if l[2] not in exclus and bas <= l[1] <= haut]
+        ids += libres(bas, haut, ids)[:max(0, 3 - len(ids))]
+        ids += libres(bas, 999, ids)[:max(0, 3 - len(ids))]
+        res[c] = ids[:3]
+        exclus |= {l[2] for l in (res[c] if c == premier else res[c][:1])}
+        avant = res[c][1:]
     return res
 
 
@@ -100,25 +112,17 @@ def centile(v, serie):
     return sum(x <= v for x in serie) / len(serie)
 
 
-def main():
-    ligues = {}
-    for ligue, rang in s.executer(f"select * from ({MES_CHOIX}) t")[1]:
-        ligues.setdefault(ligue, []).append(int(rang))
-    assert ligues, "aucun choix de draft en base : exporte la page Draft picks"
-    for ligue, choix in sorted(ligues.items(), key=lambda x: -len(x[1])):
-        print(f"--- ligue {ligue[:8]}, choix {choix}")
-        classer(ligue, tuple(choix))
+def famille(nom):
+    return nom.split(" ", 1)[-1]
 
 
-def classer(ligue, choix):
-    joueurs = s.executer(CLASSE.replace("@LIGUE", ligue))[1]
-    nb = {p: n for p, n in s.executer(EFFECTIF)[1]}
-    hi, lo = max(nb.get(p, 0) for p in POSTES), min(nb.get(p, 0) for p in POSTES)
-    besoin = {p: (hi - nb.get(p, 0)) / (hi - lo) if hi > lo else 0.5 for p in POSTES}
+def lignes_de(joueurs, nb):
+    """(score, rang, nom, poste, pts/match, potentiel, talents, motif d'élimination) pour chaque joueur de champ."""
+    besoin = besoins(nb)
     milieu = lambda j: (j[4] + min(j[5], 100)) / 2 if j[4] is not None else None
     pots = [milieu(j) for j in joueurs if milieu(j) is not None]
     stats = {g: [float(j[3]) for j in joueurs if j[3] is not None and (j[2] in ("LD", "RD")) == g] for g in (True, False)}
-    lignes = []
+    out = []
     for j in joueurs:
         rang, nom, poste, ppm = j[:4]
         sp = centile(milieu(j), pots) if milieu(j) is not None else 0.30
@@ -128,15 +132,76 @@ def classer(ligue, choix):
         tal = json.loads(j[6]) if isinstance(j[6], str) else (j[6] or {})
         forts, faible = tal.get("strongest"), tal.get("weakest")
         txt = f"{'+'.join(forts)} / -{faible}" if forts else "non vus"
-        lignes.append((score, rang, nom, poste, ppm, pot, txt, ecarte(poste, forts, faible)))
-    print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
-    for c, ls in par_choix(ordre(lignes), choix).items():
-        print(f"choix {c} :", " ; ".join(f"{l[2]} {l[3]} (rang {l[1]})" for l in ls))
-    print("Liste de pré-instructions, sans limite de rang :")
-    for i, l in enumerate(ordre(lignes)[:30], 1):
-        print(f"{i:2} | score {l[0]} | rang {l[1]} | {l[2]} {l[3]} | {l[4]} pt/m | pot {l[5]} | talents {l[6]}")
-    for l in sorted((l for l in lignes if l[7] and pot_max(l) >= GROS), key=pot_max, reverse=True):
-        print(f"  gros potentiel écarté : {l[2]} {l[3]} rang {l[1]} pot {l[5]} ({l[7]})")
+        out.append((score, rang, nom, poste, ppm, pot, txt, ecarte(poste, forts, faible)))
+    return out
+
+
+def besoins(nb):
+    hi, lo = max(nb.get(p, 0) for p in POSTES), min(nb.get(p, 0) for p in POSTES)
+    return {p: (hi - nb.get(p, 0)) / (hi - lo) if hi > lo else 0.5 for p in POSTES}
+
+
+def proposer(donnees, trou_gardien):
+    """Liste de pré-instructions {numéro: ["Nom POSTE (rang)", …]} ; mêmes données, même liste."""
+    premier = min(min(c) for c in donnees["choix"].values())
+    res = {}
+    for ligue, choix in donnees["choix"].items():
+        lignes = lignes_de(donnees["classes"][ligue], donnees["effectif"])
+        for c, ls in par_choix(ordre(lignes), tuple(sorted(choix)), premier).items():
+            res[str(c)] = [f"{famille(l[2])} {l[3]} ({l[1]})" for l in ls]
+    if trou_gardien and res:
+        ligue, choix = max(donnees["choix"].items(), key=lambda x: len(x[1]))
+        dernier = max(choix)
+        for rang, nom, faible in donnees["gardiens"].get(ligue, []):
+            if rang >= dernier + 4 and faible != "REF":
+                res[str(dernier)] = [f"{famille(nom)} G ({rang})"] + res[str(dernier)][:2]
+                break
+    return {n: res[n] for n in sorted(res, key=int)}
+
+
+def proposer_import(donnees):
+    """Joueur de champ conforme au poste le plus en manque, puis la meilleure note ; gardien à défaut."""
+    besoin = besoins(donnees["effectif"])
+    ok = [(nom, poste, note) for nom, poste, note, forts, faible in donnees["import"]
+          if poste == "G" or not ecarte(poste, forts, faible)]
+    ok.sort(key=lambda x: (x[1] != "G", besoin.get(x[1], 0.0), x[2], x[0]), reverse=True)
+    return ok[0][0] if ok else ""
+
+
+def lire():
+    """Entrées de la base (même forme que le jeu d'essai pipelines/jeu_essai/hn_draft_s27.json)."""
+    q = lambda sql: s.executer(f"select * from ({sql}) t")[1]
+    choix = {}
+    for ligue, rang in q(MES_CHOIX):
+        choix.setdefault(ligue, []).append(int(rang))
+    assert choix, "aucun choix de draft en base : exporte la page Draft picks"
+    donnees = {"choix": choix, "classes": {}, "gardiens": {}, "import": [],
+               "effectif": {p: int(n) for p, n in s.executer(EFFECTIF)[1]}}
+    for ligue in choix:
+        donnees["classes"][ligue] = [[int(j[0]), j[1], j[2], None if j[3] is None else float(j[3]),
+                                      None if j[4] is None else int(j[4]), None if j[5] is None else int(j[5]),
+                                      json.loads(j[6]) if isinstance(j[6], str) else j[6]]
+                                     for j in s.executer(CLASSE.replace("@LIGUE", ligue))[1]]
+        donnees["gardiens"][ligue] = [[int(r), n, f] for r, n, f in q(GARDIENS.replace("@LIGUE", ligue))]
+    for nom, poste, note, forts, faible in q(IMPORT):
+        forts = json.loads(forts) if isinstance(forts, str) else forts
+        donnees["import"].append([nom, poste, int(note or 0), forts, faible])
+    return donnees
+
+
+def main():
+    donnees = lire()
+    print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={donnees['effectif'].get(p, 0)}" for p in POSTES))
+    for n, cibles in proposer(donnees, "--gardien" in sys.argv).items():
+        print(f"choix {n} :", " ; ".join(cibles))
+    print("Import :", proposer_import(donnees))
+    for ligue in donnees["choix"]:
+        lignes = lignes_de(donnees["classes"][ligue], donnees["effectif"])
+        print(f"--- ligue {ligue[:8]} : classement des conformes")
+        for i, l in enumerate(ordre(lignes)[:30], 1):
+            print(f"{i:2} | score {l[0]} | rang {l[1]} | {l[2]} {l[3]} | {l[4]} pt/m | pot {l[5]} | talents {l[6]}")
+        for l in sorted((l for l in lignes if l[7] and pot_max(l) >= GROS), key=pot_max, reverse=True):
+            print(f"  gros potentiel écarté : {l[2]} {l[3]} rang {l[1]} pot {l[5]} ({l[7]})")
 
 
 if __name__ == "__main__":

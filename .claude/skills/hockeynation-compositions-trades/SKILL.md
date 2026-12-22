@@ -40,7 +40,7 @@ Avant de rendre : 20 joueurs par équipe, VIDE marqués, aucun joueur annoncé �
 - **Pratique de la trade board (avis, ≥ 6 joueurs)** : toujours écrire un commentaire qui explique l'échange (le comité ne voit que le suivi : joueur, variation de salaire, compte nouveau ou non — mr.president13 2024-07-17) ; la première offre fixe le ton ; éviter les équipes « New user » (presque toujours refusées) ; un joueur déverrouillé dans le Trade Center n'est pas forcément à vendre : confirmer par message. Définition officielle du « cap dump » et seuil de la board : absents, ne pas fonder un échange dessus. [roadiculous 2026-02-09 ; beanz6969 2026-04-20 ; V-C-2]
 
 ## Fin de saison [U, 2026-12-22]
-1. Écrire les décisions dans `outputs/hockeynation/intersaison-s<saison>.json` (partent, monte_pro, vers_u21, farm, liberes, import).
-2. `python -I pipelines/intersaison_hockeynation.py <saison>` : compositions des 4 équipes (20 chacune), sorties, surplus, VIDE ; code 1 = règle violée.
-3. `python -I pipelines/draft_score_hockeynation.py` : cibles par choix (saison et ligues lues en base) ; liste retenue dans la clé `draft` du même fichier, contrôlée par `pipelines/test_draft_score_hockeynation.py`.
-4. `python -I pipelines/roles_hockeynation.py` : endurance et rôles du PRO.
+Une commande : `python -I pipelines/fin_saison_hockeynation.py` (saison suivante lue en base).
+1. Au premier passage elle crée `outputs/hockeynation/intersaison-s<saison>.json` : le code y écrit effectif, draft et import s'ils sont vides (mêmes données, même résultat) ; `signes` = contrats déjà signés ; ce que l'utilisateur change prime et la commande signale chaque écart.
+2. Elle lance tests, compositions (20 par équipe), propositions de draft, rôles et contrôles, et écrit `outputs/hockeynation/fin-saison-s<saison>.html` : la publier sur la même page. Code 1 = chaque « À CORRIGER » se règle avant de rendre.
+3. Montées et changements d'effectif : en début de saison seulement ; aucune action du jour sur ces points.
