@@ -527,7 +527,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     if match is None:
         raise LookupError(f"aucun amical de clé {cle} dans core.fixture (±10 jours autour du {jour})")
     amicaux = [f for f in fx if f["competition_kind"] == "amical"]
-    ids = ", ".join(lit(f"/friendlies/{a['fixture_id']}/period-box") for a in amicaux)
+    ids = ", ".join(lit(f"/friendlies/{a['fixture_id']}/{p}") for a in amicaux for p in ("period-box", "play-by-play"))
     pages = {r["fixture_id"]: r["page"] for r in lignes(
         "select substring(endpoint from '/([0-9a-f-]{36})/') as fixture_id, min(captured_at at time zone 'Europe/Paris') as page "
         f"from silver.bv_api where endpoint in ({ids}) group by 1")}

@@ -594,7 +594,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
     cap = {r["fixture_id"]: r for r in lignes(
         "select substring(endpoint from '/([0-9a-f-]{36})/') as fixture_id, "
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$') as apercu, "
-        "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/period-box$') as page, "
+        "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/(period-box|play-by-play)$') as page, "
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$' and body->>'kind' = 'finished') "
         "as apercu_fini from silver.bv_api "
         f"where endpoint ~ '^/(fixtures|cup-fixtures)/' and substring(endpoint from '/([0-9a-f-]{{36}})/') in ({ids}) "
