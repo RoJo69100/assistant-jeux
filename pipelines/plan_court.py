@@ -596,16 +596,11 @@ def ligne_match_engine(res, fiches, jour) -> str:
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
-def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None, S=None) -> str:
-    import liens
-    if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
-        lignes_jeunes = res.get("jeunes") or []
-    L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
-    if police is None:
-        import aujourdhui_sources as src
-        police = src.lire_police(SORTIE, jour)
+def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
+    """(exports qui ferment une porte du plan, autres exports) : source unique du plan court et de l'étape « exports d'abord »."""
     import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
-    exports = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
+    portes = fraicheur.lignes_exports(fraicheur.verifier(donnees, maintenant)) if donnees else []
+    exports = list(portes)
     exports += [e for e in (res.get("exports") or []) if not any(e.split(" : ")[0][:40] in x for x in exports)]
     if donnees:  # 17/12 : une seule liste d'exports pour les deux plans, sans coupe (que_faire_blocs.exports_etat : Académie du jeudi, classements, onglets, matchs de ligue…)
         import que_faire_blocs as qfb
@@ -615,6 +610,20 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
                         if not any(cle(e) in x for x in exports)]
         except Exception as x:  # noqa: BLE001
             exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
+    return portes, exports[len(portes):]
+
+
+def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None, S=None) -> str:
+    import liens
+    if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
+        lignes_jeunes = res.get("jeunes") or []
+    L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
+    if police is None:
+        import aujourdhui_sources as src
+        police = src.lire_police(SORTIE, jour)
+    import fraicheur
+    portes, autres = liste_exports(res, donnees, jour, maintenant, base, S)
+    exports = portes + autres
     # 15/12 : plus de coupe à 6 — le 11/12 et le 13/12, la page Personnel (206 h puis 254 h, seuil 168 h) était le 7e export et disparaissait
     L.append("Exports à faire : " + (" ; ".join(exports) if exports else "aucun"))
     L.append("")

@@ -837,6 +837,47 @@ def sortie_base_indisponible(jour, maintenant, raison, base=None, commit=None, t
     return 2
 
 
+# ---- Exports d'abord (22/12, règle de l'utilisateur du 21/12) --------------------------------------------------------------
+# « C'est la première chose à faire : à 10 h 40 je fais les exports et ensuite il fait ces actions. » Sans --apres-exports, un export
+# qui ferme une porte du plan arrête le passage : la liste seule, dans exports-AAAA-MM-JJ.md. Pas de que-faire : un jour sans plan ne
+# compte pas comme un jour réussi (avancement.porte_plan). Rien ne manque : le plan sort tout de suite.
+MARQUE_EXPORTS = "EXPORTS D'ABORD"
+EXPORT_BLOQUANT = re.compile(r"acad[ée]mie", re.I)  # rapport du scout attendu : aucune porte de fraîcheur, mais une décision en dépend
+
+
+def exports_a_faire(ctx, jour, maintenant, S, plan=None) -> tuple:
+    """(exports à faire avant le plan, exports facultatifs) : mêmes listes que le plan court (plan_court.liste_exports)."""
+    import aujourdhui as auj
+    import plan_court
+    donnees, erreurs, _, fait = ctx
+    portes, autres = plan_court.liste_exports((plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S), donnees, jour, maintenant, S=S)
+    return portes + [e for e in autres if EXPORT_BLOQUANT.search(e)], [e for e in autres if not EXPORT_BLOQUANT.search(e)]
+
+
+def page_exports(jour, maintenant, avant, facultatifs) -> str:
+    cel = lambda e: e.replace("|", "/")  # noqa: E731
+    t = [f"# {MARQUE_EXPORTS} — BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", "",
+         f"{len(avant)} export{'s' if len(avant) > 1 else ''} à faire avant le plan. Réponds « fait » : le plan sort ensuite.", "",
+         "| Priorité | Catégorie | Action |", "|---|---|---|"]
+    t += [f"| 🟥 URGENT | Export | {cel(e)} |" for e in avant]
+    t += [f"| 🟩 SUIVI | Export | {cel(e)} |" for e in facultatifs]
+    return "\n".join(t) + "\n"
+
+
+def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None) -> int:
+    """Écrit et affiche la liste seule ; aucun agent, aucune police, aucun que-faire. Code 0 (1 si le push échoue)."""
+    import liens
+    f = Path(BASE if base is None else base) / f"exports-{jour.isoformat()}.md"
+    texte = liens.lier(page_exports(jour, maintenant, avant, facultatifs))
+    f.write_text(texte, encoding="utf-8")
+    print(texte)
+    if not commit:
+        return 0
+    ok, msg = commit([str(f.relative_to(RACINE)) if f.is_relative_to(RACINE) else str(f)])
+    print(f"git : {msg}")
+    return 0 if ok else 1
+
+
 # ---- Rejeu du plan ---------------------------------------------------------------------------------------------------------
 
 def rejouer():
@@ -913,6 +954,7 @@ def main() -> int:
     ap.add_argument("--sans-agents", action="store_true", help="calcule les agents prévus sans les lancer")
     ap.add_argument("--sans-git", action="store_true", help="n'écrit ni commit ni push")
     ap.add_argument("--relance", action="store_true", help="second passage : seulement les agents dont le prérequis est arrivé depuis le dernier passage")
+    ap.add_argument("--apres-exports", action="store_true", help="seconde étape : l'utilisateur a fait ses exports, le plan sort même s'il en manque")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     import aujourdhui_sources as src
@@ -933,6 +975,10 @@ def main() -> int:
     jour, maintenant, rendu, etats, S, alerte, cfg, ctx = rejouer()
     if alerte:  # échec massif des lectures du plan : rien n'est écrasé
         return sortie_base_indisponible(jour, maintenant, alerte, commit=commit)
+    if not (a.apres_exports or a.relance):  # 22/12 : exports d'abord
+        avant, facultatifs = exports_a_faire(ctx, jour, maintenant, S)
+        if avant:
+            return sortie_exports(jour, maintenant, avant, facultatifs, commit=commit)
     import fraicheur  # 30/11 : porte de fraîcheur — aucun agent ni police sur des exports périmés
     manquants = fraicheur.verifier(ctx[0], maintenant)
     prevus = ej.agents_a_lancer(etats, cfg, BASE, jour, manquants=manquants)

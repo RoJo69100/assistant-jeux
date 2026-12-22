@@ -777,7 +777,66 @@ def cas_ligne_en_double_13_12():
         pq.non_lances(res[:1]) == [f"agent tactique non lancé : {raison}"]
 
 
-CAS = [cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+def cas_exports_dabord():
+    """22/12 (règle de l'utilisateur du 21/12) : exports d'abord ; le plan seulement après « fait », ou tout de suite si rien ne manque."""
+    import plan_court
+    midi = dt.datetime(2026, 12, 22, 10, 40)
+    ctx = ({}, {}, 1, "")
+    garde = plan_court.liste_exports
+    plan_court.liste_exports = lambda *a, **k: (["le Marché : export de 50 h"], ["la page Académie : rapport du jeudi", "le Classement"])
+    try:
+        avant, fac = pq.exports_a_faire(ctx, midi.date(), midi, {}, plan=lambda *a: {})
+    finally:
+        plan_court.liste_exports = garde
+    yield "exports d'abord : portes du plan et rapport d'académie avant, le reste facultatif", \
+        avant == ["le Marché : export de 50 h", "la page Académie : rapport du jeudi"] and fac == ["le Classement"]
+
+    def passer(manque, *options):
+        """(code, fichiers écrits, étapes atteintes après la porte, sortie) de main() sans base."""
+        import contextlib
+        import io
+        import fraicheur
+        import aujourdhui as auj
+        atteint = []
+
+        def stop(*a, **k):
+            atteint.append("plan")
+            raise RuntimeError("arrêt du test")
+        noms = ("etiqueter_experiences", "rejouer", "sonde_base", "vues_en_attente", "exports_a_faire", "BASE")
+        sauve, argv, ver, sql = {n: getattr(pq, n) for n in noms}, sys.argv, fraicheur.verifier, auj.charger_sql
+        pq.etiqueter_experiences = lambda: "ok"
+        pq.sonde_base = pq.vues_en_attente = lambda *a, **k: None
+        pq.rejouer = lambda: (midi.date(), midi, "", [], {}, None, {}, ctx)
+        pq.exports_a_faire = lambda *a, **k: (manque, ["le Classement"])
+        auj.charger_sql = lambda: types.SimpleNamespace(executer=None)
+        fraicheur.verifier, sys.argv = stop, ["passage_quotidien.py", "--sans-git", *options]
+        code, s = None, io.StringIO()
+        s.reconfigure = lambda **k: None
+        with tempfile.TemporaryDirectory() as t:
+            pq.BASE = Path(t)
+            try:
+                with contextlib.redirect_stdout(s):
+                    code = pq.main()
+            except RuntimeError:
+                pass
+            finally:
+                for n, v in sauve.items():
+                    setattr(pq, n, v)
+                sys.argv, fraicheur.verifier, auj.charger_sql = argv, ver, sql
+            return code, sorted(p.name for p in Path(t).iterdir()), atteint, s.getvalue()
+    code, fichiers, atteint, sortie = passer(["le Marché : export de 50 h"])
+    yield "exports d'abord : un export manque → la liste seule, code 0, ni plan ni agent ni que-faire", \
+        code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == []
+    yield "exports d'abord : la page porte la marque lue par la routine, 🟥 avant 🟩", \
+        pq.MARQUE_EXPORTS in sortie and sortie.index("| 🟥 URGENT | Export | le Marché") < sortie.index("| 🟩 SUIVI | Export | le Classement")
+    yield "exports d'abord : rien ne manque → le plan sort tout de suite", passer([])[1:3] == ([], ["plan"])
+    yield "exports d'abord : --apres-exports → le plan sort même s'il en manque", passer(["le Marché"], "--apres-exports")[1:3] == ([], ["plan"])
+    routine = (pq.RACINE / "docs/routine-quotidienne.md").read_text(encoding="utf-8")
+    yield "exports d'abord : le prompt de la routine lit la marque et lance la seconde étape", \
+        pq.MARQUE_EXPORTS in routine and "passage_quotidien.py --apres-exports" in routine and "--passage --repli --attendre" in routine
+
+
+CAS = [cas_exports_dabord, cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
