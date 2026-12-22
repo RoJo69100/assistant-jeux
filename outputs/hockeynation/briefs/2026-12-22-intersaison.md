@@ -15,18 +15,18 @@ Rien à faire sur les joueurs FRM : Koukal montera la saison prochaine. Kaneda :
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-3 cibles par choix, dans l'ordre ; (rang) = rang actuel dans la classe. Repli : « Pick Top Ranked Available ». Un joueur classé avant notre numéro est probablement pris ; chaque choix a au moins une cible classée après.
+3 cibles par choix, dans l'ordre ; (rang) = rang actuel dans la classe. Repli : « Pick Top Ranked Available ». Par choix : une cible au plus classée avant notre numéro, les autres après.
 
-| Notre choix | Cible 1 | Cible 2 | Cible 3 (la plus sûre) |
+| Notre choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
-| n° 8 | Larsen RD (1) | Freitag RD (5) | Boutin LW (13) |
-| n° 28 | Stanley LW (24) | Bubeník LD (27) | Dellandrea LW (32) |
+| n° 8 | Larsen RD (1) | Stanley LW (24) | Boutin LW (13) |
+| n° 28 | Dellandrea LW (32) | Bubeník LD (27) | Mackenzie RD (34) |
 | n° 32 (autre ligue) | Collins RD (59) | Gajan LD (35) | Daigle LD (41) |
-| n° 48 | Rosenbaum RW (46) | Vodopivec LW (57) | Garcia LD (58) |
-| n° 68 | Potraviny RW (80) | Pfeffer RW (78) | Huel C (76) |
-| n° 88 | Nakipov G (95) | Boatwright RW (88) | de Man LW (96) |
+| n° 48 | Rosenbaum RW (46) | Garcia LD (58) | Vodopivec LW (57) |
+| n° 68 | Huel C (76) | Potraviny RW (80) | Öysti C (61) |
+| n° 88 | Nakipov G (95) | de Man LW (96) | Boatwright RW (88) |
 
-n° 8 : Larsen et Freitag ont peu de chances d'arriver jusqu'à nous ; Boutin est la cible réaliste. n° 32 : talents jamais vus, stats seules. n° 88 : Nakipov pour le gardien U21, aucune information sur lui.
+Larsen n'arrivera probablement pas jusqu'à nous. n° 32 : talents jamais vus, stats seules. n° 88 : Nakipov pour le gardien U21, aucune information sur lui.
 
 ## Import Draft
 

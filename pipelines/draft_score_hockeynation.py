@@ -56,25 +56,20 @@ def ordre(lignes):
 
 
 def par_choix(ordonnes, choix):
-    """3 cibles par choix, dont une « filet » classée 4 à 12 rangs après le choix (les mieux classés peuvent être partis).
-    Les autres : chaque joueur va au choix le plus tardif qu'il peut attendre (rang + 5)."""
-    res = {c: [] for c in choix}
-    filets = {}
+    """3 cibles par choix : deux classées 4 à 16 rangs APRÈS notre numéro, une seule autour ou avant (la chance).
+    Rendues dans l'ordre de priorité (la sim prend la première encore libre)."""
+    res, pris = {}, set()
+
+    def prendre(bas, haut, n):
+        out = [i for i, l in enumerate(ordonnes) if i not in pris and bas <= l[1] <= haut][:n]
+        pris.update(out)
+        return out
+
     for c in choix:
-        f = next((l for l in ordonnes if c + 4 <= l[1] <= c + 12 and l not in filets.values()), None)
-        if f:
-            filets[c] = f
-    for l in ordonnes:
-        libres = [c for c in choix if len(res[c]) + (c in filets) < 3]
-        if not libres:
-            break
-        if l in filets.values():
-            continue
-        ok = [c for c in libres if c <= l[1] + 5]
-        if ok or choix[0] in libres:  # un joueur trop bien classé pour un choix tardif sera parti : ignoré
-            res[max(ok) if ok else choix[0]].append(l)
-    for c, f in filets.items():
-        res[c].append(f)
+        ids = prendre(c + 4, c + 16, 2)
+        ids += prendre(0 if c == choix[0] else c - 7, c + 3, 3 - len(ids) if len(ids) < 2 else 1)
+        ids += prendre(c + 4, 999, 3 - len(ids))
+        res[c] = [ordonnes[i] for i in sorted(ids)]
     return res
 
 
