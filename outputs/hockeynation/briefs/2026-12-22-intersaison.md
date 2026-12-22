@@ -11,7 +11,9 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 | 🟥 URGENT | Académie/Draft | Saisis les pré-instructions (tableau Draft) avant le 26/12 20:00 |
 | 🟧 IMPORTANT | Finances | Ne prolonge ni Blednov ni Seppälä |
 | 🟧 IMPORTANT | Finances | Signe en ELC Koukal (LD) et Arnold (ailier droit, U21) |
-| 🟧 IMPORTANT | Finances | Signe en Farm Roponen et Daněk ; libère Stampfli et Berg avant (15 attaquants FRM au plus) |
+| 🟧 IMPORTANT | Finances | Signe en Farm Roponen et Daněk ; libère Stampfli, Edward Berg, Gmür et Ahmala |
+| 🟧 IMPORTANT | Académie/Draft | Redescends Kaneda (ELC) en U21 |
+| 🟥 URGENT | Académie/Draft | Import Draft : sélectionne Lamb à la place de Mička, avant le 26/12 |
 | 🟧 IMPORTANT | Finances | Signe en Farm Krejčí (G) et Drouin (LD) |
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
@@ -31,7 +33,7 @@ Sortent avec la règle : Ma, Hardie, Higgins, Pfeiffer. Rôles et endurance par 
 
 ## Import Draft
 
-Mička (C, DEF et FOF, 44-101) est déjà sélectionné : on garde. L'autre option est Hettinger (G, 57-66), plus sûr mais plafonné bas.
+Avec la règle des talents, Mička (sélectionné) sort : faible en SHO. Choix : Lamb (RD, forts PWR et CHK ; potentiel 39-91). Christiansen (LD) passe aussi, mais son point faible est END.
 
 ## Contrats PRO qui finissent
 
@@ -43,29 +45,9 @@ Mička (C, DEF et FOF, 44-101) est déjà sélectionné : on garde. L'autre opti
 
 S28 : 50,88 M déjà engagés (22 contrats, 2,9 M de rachats) ; plafond S28 absent de la base.
 
-## Lineup S28 sans Blednov ni Seppälä
+## Compositions S28
 
-| Ligne | LW | C | RW | LD | RD |
-|---|---|---|---|---|---|
-| 1 | Conte | de Bruin | Spinka | Munk | Nokelainen |
-| 2 | Hakkarainen | Papež | Lubowitz | Burns | Marquardt |
-| 3 | Yokoyama | Flink | Stone | Koukal | Kabát |
-| 4 | Bélanger | Jasiński | Arnold | | |
-| G | Kovalev | Lauper | | | |
-
-Contrôle des trous, pas une lineup à saisir. Arnold : 54 aujourd'hui, potentiel 60-88.
-
-## U21 et U17 à la nouvelle saison
-
-| Groupe | Qui | Décision |
-|---|---|---|
-| U21 de 21 ans (partent sans contrat) | Roponen (pot. 88), Daněk (74), Krejčí (66), Drouin (62) | Farm |
-| U21 de 21 ans | Cooper (61), Öhgren (50), Arhosuo (47) | laisser partir |
-| U17 de 17 ans | Dunn, Duguay, Hardie | à reprendre à la draft |
-| U17 de 17 ans | Klose (68), Adams (56), van Hoorn (56), Marchenko (86) | pas de choix réservé |
-| U21 de 20 ans | Arnold (pot. 88) en PRO ; Francis (83), Hrdlička (76) restent en U21 |
-
-FRM après ces mouvements : 23 joueurs, 14 attaquants, 6 défenseurs, 3 gardiens (Koukal parti en PRO).
+[Les 4 équipes à 20](2026-12-22-compos-s28.md) (remplace la lineup et le tableau U21/U17 ci-dessous).
 
 ## Non vérifié
 
