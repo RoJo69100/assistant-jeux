@@ -18,6 +18,11 @@ CAS = [
     ("talents non vus", "RW", None, None, False),
 ]
 
+L = lambda score, rang, pot, txt="SHO+PAS / -DEF", motif=None: (score, rang, f"r{rang}", "LW", 1.0, pot, txt, motif)
+ordre = [l[1] for l in d.ordre([L(80, 5, "50-70"), L(40, 99, "60-95"), L(90, 2, "60-99", motif="faible SHO")])]
+if ordre != [99, 5]:
+    print("KO gros potentiel au rang 99 en tête, écarté absent :", ordre)
+    raise SystemExit(1)
 ko = [nom for nom, poste, forts, faible, attendu in CAS if bool(d.ecarte(poste, forts, faible)) != attendu]
 for nom in ko:
     print("KO", nom)

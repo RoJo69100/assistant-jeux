@@ -3,7 +3,8 @@
 Usage : python -I pipelines/intersaison_hockeynation.py [saison]   (décisions : outputs/hockeynation/intersaison-s<saison>.json)
 Écrit outputs/hockeynation/briefs/AAAA-MM-JJ-compos-s<saison>.md ; code 1 si une règle est violée. Lecture seule en base.
 Règles : 20 par équipe (4 C, 4 LW, 4 RW, 3 LD, 3 RD, 2 G) ; à 21 ans on quitte l'U21 (Farm sinon sortie), à 17 ans l'U17 ;
-seul un ELC redescend ; joueur écarté par les talents (draft_score_hockeynation.ecarte) refusé à l'import.
+seul un ELC redescend ; aucune montée FRM cette saison (« monte_plus_tard ») ; un FRM ne se libère
+qu'à 25 ans (un contrat Farm signé avant engage jusque-là) ; « a_verifier » = mouvement non sûr ; joueur écarté par les talents (draft_score_hockeynation.ecarte) refusé à l'import.
 """
 import datetime as dt
 import importlib.util
@@ -32,11 +33,15 @@ def trouver(joueurs, nom):
 
 def erreurs(joueurs, d):
     out = []
-    for cle in ("partent", "monte_pro", "vers_u21", "farm", "liberes"):
+    for cle in ("partent", "monte_pro", "monte_plus_tard", "vers_u21", "farm", "liberes", "a_verifier"):
         for nom in d[cle]:
             j = trouver(joueurs, nom)
             if j is None:
                 out.append(f"{cle} : {nom} introuvable ou ambigu")
+            elif cle == "monte_pro" and j["equipe"] == "FRM":
+                out.append(f"{nom} : un FRM ne monte que la saison prochaine (monte_plus_tard)")
+            elif cle == "liberes" and j["equipe"] == "FRM" and j["age"] < 25:
+                out.append(f"{nom} : un FRM ne se libère qu'à 25 ans")
             elif cle == "vers_u21" and (not j["elc"] or j["age"] >= AGE_SORTIE["U21"]):
                 out.append(f"{nom} ne peut pas redescendre (ELC et 20 ans au plus)")
     return out
@@ -48,7 +53,7 @@ def destination(j, d, joueurs):
         return any(trouver(joueurs, n) is j for n in d[cle])
     if est("partent") or est("liberes"):
         return None
-    if est("monte_pro"):
+    if est("monte_pro") or est("monte_plus_tard"):
         return "PRO"
     if est("vers_u21"):
         return "U21"
@@ -130,7 +135,9 @@ def main():
             md.append(f"| {p} | " + " | ".join(cases + [""] * (4 - n)) + " |")
         md += ["", f"En trop (à échanger) : {', '.join(res[e]['surplus']) or '—'}.",
                f"Sortent : {', '.join(res[e]['sorties']) or '—'}.", ""]
-    md += [f"Import : {d['import']}.", ""]
+    md += [f"Import : {d['import']}.", "",
+           f"Montée l'an prochain (rien à faire aujourd'hui) : {', '.join(d['monte_plus_tard'])}. "
+           f"À vérifier l'an prochain : {', '.join(d['a_verifier'])}.", ""]
     (RACINE / "outputs" / "hockeynation" / "briefs" / f"{jour}-compos-s{saison}.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
     for k in ko:
