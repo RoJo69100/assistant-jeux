@@ -16,18 +16,18 @@ Sources : `silver.hn_players` (PRO 22/12 ; FRM, U21, U17 du 16/12), `gold.hn_dra
 
 ## Draft (26/12 21:00, pré-instructions avant 20:00)
 
-Score sur 100, le même pour tous (`pipelines/draft_score_hockeynation.py`) : 40 potentiel, 35 points par match U17, 25 besoin au poste. Le club d'origine ne compte pas. Gardiens écartés. Poids fixés par Claude, non validés.
+Score sur 100, le même pour tous (`pipelines/draft_score_hockeynation.py`) : 50 points par match U17, 30 potentiel, 20 besoin au poste (« plus de stats »). Le club d'origine ne compte pas. Gardiens écartés.
 
-Joueurs de 27 ans ou moins à potentiel max 75+ : LW 7, C 6, RW 8, LD 4, RD 3 (il manque surtout des défenseurs).
+Joueurs de 27 ans ou moins à potentiel max 75+ : LW 7, C 6, RW 8, LD 4, RD 3.
 
 | Choix | Cible 1 | Cible 2 | Cible 3 |
 |---|---|---|---|
-| n° 8 | Levi Freitag RD (87) | Danil Orlov LW (73) | Lucas Wagner RD (71, potentiel inconnu) |
-| n° 28 | René Bubeník LD (69) | Roy Daigle RD (67, potentiel inconnu) | Barry Dellandrea LW (66) |
+| n° 8 | Levi Freitag RD (85 ; 0,70 pt/m) | Danil Orlov LW (78 ; 1,10) | Lucas Wagner RD (77 ; 0,81 ; potentiel inconnu) |
+| n° 28 | René Bubeník LD (75 ; 0,81) | Roy Daigle RD (72 ; 0,77 ; inconnu) | Barry Dellandrea LW (71 ; 0,93) |
 | n° 32 (autre ligue) | repli : mieux classé disponible | | |
-| n° 48 | Vladimirs Kūla RD (68, potentiel inconnu) | Denis Vodopivec LW (67) | Donald Samson RD (67, potentiel inconnu) |
-| n° 68 | Rory Hardie RW (58) | Dylan Alberink LD (54, potentiel inconnu) | Clinton Huel C (51) |
-| n° 88 | Jesse Higgins LD (62) | Ben Pfeiffer RD (53) | Oscar de Man LW (44) |
+| n° 48 | Vladimirs Kūla RD (74 ; 0,80 ; inconnu) | Donald Samson RD (72 ; 0,77 ; inconnu) | Denis Vodopivec LW (70 ; 0,88) |
+| n° 68 | Rory Hardie RW (62 ; 0,85) | Dylan Alberink LD (57 ; 0,60 ; inconnu) | Christian Tessier RW (54 ; 1,02 ; inconnu) |
+| n° 88 | Jesse Higgins LD (62 ; 0,57) | Ben Pfeiffer RD (56 ; 0,57) | Slavomír Obšut C (47 ; 0,60 ; inconnu) |
 
 Un potentiel inconnu (jamais scouté) compte 0,30 sur 1.
 

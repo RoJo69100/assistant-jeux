@@ -1,7 +1,7 @@
 """Classement des cibles de draft Hockey Nation autour de chaque choix (consigne du 22/12).
 
 Usage : python -I pipelines/draft_score_hockeynation.py
-Score sur 100 = 40 potentiel + 35 stats U17 + 25 besoin au poste (poids fixés par Claude, contestables).
+Score sur 100 = 30 potentiel + 50 stats U17 + 20 besoin au poste (« plus de stats », utilisateur, 22/12).
 - potentiel : rang centile du milieu (pot_min, pot_max plafonné à 100) de gold.hn_potential ; inconnu = 0,30.
 - stats : rang centile des points par match, attaquants et défenseurs classés à part.
 - besoin : moins nous avons de joueurs de 27 ans ou moins avec pot_max >= 75 au poste, plus il est haut.
@@ -46,7 +46,7 @@ def main():
         rang, nom, poste, ppm = j[:4]
         sp = centile(milieu(j), pots) if milieu(j) is not None else 0.30
         ss = centile(float(ppm), stats[poste in ("LD", "RD")]) if ppm is not None else 0.0
-        score = round(40 * sp + 35 * ss + 25 * besoin.get(poste, 0.0))
+        score = round(30 * sp + 50 * ss + 20 * besoin.get(poste, 0.0))
         pot = f"{j[4]}-{min(j[5], 100)}" if j[4] is not None else "inconnu"
         lignes.append((score, rang, nom, poste, ppm, pot))
     print("Effectif <= 27 ans, pot_max >= 75 :", " ".join(f"{p}={nb.get(p, 0)}" for p in POSTES))
