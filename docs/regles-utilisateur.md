@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-22 | Hockey Nation, choix de draft | « il joue chez moi on s'enfout, il faut voir par rapport au stat, au futur potentiel, à la place qu'on a dans l'équipe, aux postes » : le club d'origine d'un draftable ne compte pas ; même score pour tous (stats, potentiel, besoin au poste). | — |
 | 2026-12-22 | Hockey Nation, fin de saison | « il faut garder en tête que tu dois faire ça à la fin de la saison » : à chaque fin de saison, point d'intersaison complet (import draft, draft, contrats PRO, montées U21 et U17, départs, lineup de la saison suivante et trous). | — |
 | 2026-12-22 | Hockey Nation, effectif | « Je ne veux pas prolonger Blednov, je veux des joueurs formés chez moi ou des trades très jeunes » : un trou se comble d'abord par un joueur formé au club. | — |
 | 2026-12-22 | Hockey Nation, draft | « il va falloir que tu regardes autour de mon pick les meilleurs choix, grâce aux stats aussi » : cibles prises autour du rang de chaque choix (fin de saison, plus de scouting), stats comprises. | — |
