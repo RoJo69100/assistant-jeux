@@ -18,6 +18,8 @@ match de ligue joué = box par quart OU aperçu d'après-match) : seule la lége
 les 7 autres sorties restent celles d'avant.
 22/12 : bv_plan_figees et bv_plan_figees_sans_fait refigées (règle de vente du 22/12, docs/regles-utilisateur.md) : seule la demi-ligne
 « vente remplaçable » de la ligne Garder change ; les 7 autres sorties identiques.
+23/12 : les trois sorties hn_temps refigées (tâche scouts fusionnée dans le plan, docs/regles-utilisateur.md) : colonne
+« Suivante » au temps 1, tableau « Cibles des scouts » au temps 2 ; les 6 autres sorties identiques.
 """
 import datetime as dt
 import importlib.util

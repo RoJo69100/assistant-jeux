@@ -242,7 +242,8 @@ def bloc_exports(donnees, fait, jour, jeux):
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
     # registre commun (aujourdhui.deja) : une ligne qui cite le mot et un verbe d'export
     texte = "\n".join(fait)
-    actions, a_faire = fraicheur.exports_utiles("hockeynation", etat_exports(donnees), lambda mot: auj.deja(texte, mot, MOTS_FAIT))
+    actions, a_faire = fraicheur.exports_utiles("hockeynation", etat_exports(donnees), lambda mot: auj.deja(texte, mot, MOTS_FAIT),
+                                                donnees.get("maintenant"))  # 23/12 : News parues à 09:00
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
@@ -652,6 +653,7 @@ def main() -> int:
         donnees["priorite"] = lire_priorite()
     except Exception as e:
         erreurs["priorité draft des scouts"] = str(e)
+    donnees["maintenant"] = maintenant_paris()
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
     res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique
