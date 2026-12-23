@@ -272,3 +272,12 @@ Export pris avant la finale. Un seul tournoi : tendance à confirmer (économise
 | Mes deux fiches et journaux | chaque semaine | évolution forme, mental, XP |
 | Mon match de Roland-Garros | une fois | poids réel du mental |
 
+### Deviner le mental d'un adversaire (ajout du 23/12)
+
+
+- 0,76 point important par jeu : mes statistiques ATP (263 points importants, 14 matchs, 347 jeux), soit 19 par match et non 25 comme dans la simulation (gain de mental surestimé d'environ 30 %).
+- Entrées : les tableaux exportés (scores et styles par tour). La fiche adverse n'est pas nécessaire.
+- Test sur mon joueur ATP : 117,9 estimé contre 122,6 réel le 18/12 ; 108,0 contre 109,6 le 23/12. Un seul joueur testé.
+- Mental courant (celui du match) : moins fiable, on ne voit pas qui s'est reposé.
+- Roland-Garros ATP : défaite contre QUETZAL (finaliste à Wimbledon), 4-6 5-7 6-4 2-6.
+
