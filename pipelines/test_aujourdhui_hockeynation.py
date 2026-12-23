@@ -329,7 +329,7 @@ def news():
         demandees("2026-11-06T08:02:00", "2026-11-06T11:27:00", ["- news exporté — source : déclaré par l'utilisateur"])
 
     # 23/12 : relevés de la veille 11:29, « 24 h à jour » au passage de 11:27 puis périmés dans l'heure
-    for ecran in ("Training (journal)", "Scouting staff"):
+    for ecran in ("Scouting staff",):
         d4 = modifier(charger(), "divers", lambda l: l.__setitem__(slice(None), [x for x in l if ecran not in x["v"]]))
         d4 = ajoute_divers(d4, "export", {"age_h": 24, "ecran": ecran, "ordre": 6, "statut": "🟩 à jour",
                                           "pour_quoi": "x", "dernier_paris": "2026-11-05T11:29:00"})
@@ -397,11 +397,13 @@ def source_unique():
     yield "source unique : la porte tactique PRO n'a aucun seuil en double (lu dans exports_utiles)", \
         all("max_h" not in s and s["ecran"] in utiles for p in cfg["portes"].values() for s in p["exports"])
     d = charger_frais()
-    for ecran, age in (("Matchs (programme)", 30), ("Lineups PRO", 30), ("Training (journal)", 30), ("Classement", 50)):
+    for ecran, age in (("Matchs (programme)", 30), ("Lineups PRO", 30), ("Training (journal)", 30), ("Classement", 50)):  # Training : voir ci-dessous (23/12)
         d = modifier(d, "divers", vieillir(ecran, age))
     _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
-    yield "temps 1 : Matchs, Lineups PRO, Training et Classement au-delà du seuil sont demandés", \
-        {"Matchs (programme)", "Lineups PRO", "Training (journal)", "Classement"} <= set(faire)
+    yield "temps 1 : journal Training vieux sans changement d'entraînement = pas demandé (23/12)", \
+        "Training (journal)" not in faire
+    yield "temps 1 : Matchs, Lineups PRO et Classement au-delà du seuil sont demandés", \
+        {"Matchs (programme)", "Lineups PRO", "Classement"} <= set(faire)
     d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
     p = plan(d, fait=[])
     t1, t2 = exports_temps1(p["temps1"]), exports_temps2(p["temps2"])
