@@ -1,0 +1,169 @@
+# Tennis Web Manager : premier passage (23/12/2026)
+
+Sources : règles fournies ; export du 18/12 (semaine 28, saison 1) : 2 fiches, calendrier ATP, Wimbledon ATP et WTA (252 matchs). Nous sommes en S29 (rythme lundi/jeudi). **Ton état a pu changer depuis le 18/12.**
+
+## 1. À faire avant jeudi 8 h
+
+| Prio | Qui | Action |
+|---|---|---|
+| 1 | ATP | S'inscrire au Masters du Canada (S31) s'il ne l'est pas : le tableau se fige à la S30 |
+| 1 | WTA | Même chose pour le 1000 de la S31 (calendrier WTA non capturé : à vérifier) |
+| 1 | ATP | Umag (S30) : style **En avant** (Sprinter si En avant a servi au tournoi précédent), mise d'énergie 0 |
+| 2 | ATP | XP disponible : CD/Revers jusqu'à 74, puis Puissance jusqu'à 24 |
+| 2 | WTA | XP disponible : Retour jusqu'à 24, Puissance jusqu'à 24, CD/Revers jusqu'à 49 |
+| 2 | les deux | Déplacer 1 disposition de Dernier carré vers Premiers tours (si le déplacement est encore ouvert) |
+| 2 | les deux | Point de disposition en attente : le mettre sur Premiers tours (côté ATP il était sur Sang froid ; à changer si c'est encore possible) |
+
+## 2. Ce qui était faux dans l'ancien plan
+
+| Conseil suivi | Verdict |
+|---|---|
+| Marathonien pour la joueuse | Faux. En 2 sets gagnants, En avant (+20/+20/+20) fait mieux que Marathonien (0/+7/+14) : 63 % contre 55 % à niveau égal |
+| Monter CD/Effet ou Déplacement/Résistance au-delà de 24 en laissant des cases à 0 | Faux. Jusqu'à 24, l'XP ne s'érode pas |
+| Jouer peu pour se préserver | Faux. Un tournoi donne 9 à 11 XP contre 8 à l'entraînement ; risque de blessure nul si forme ≥ 80 et énergie ≥ 1 |
+| Dernier carré 5 et Sang froid 5 | Mal réparti (voir 3.7) |
+| Dates des baisses de mental (Miami, Wimbledon, US Open) | Juste |
+
+Ta question « tout à 23, juste sous le seuil ? » : oui sur le fond. Le seuil est 24.
+
+## 3. Formules
+
+### 3.1 Niveau (vérifié au dixième sur tes deux fiches, 3 surfaces)
+```
+N           = Σ poids × compétence + Forme + Énergie + Automatismes
+N_important = Σ poids × compétence + Mental courant + Énergie + Automatismes
+```
+Une énergie de 66 vaut donc +66 de niveau, comme 33 XP sur une compétence de poids 2.
+
+### 3.2 Point et match (calé sur 252 matchs)
+```
+P(point serveur)    = table(0,40 × écart) + 0,06
+P(point relanceur)  = table(0,40 × écart) − 0,06
+```
+- La table des règles appliquée telle quelle (sans le 0,40) colle beaucoup moins aux scores.
+- L'avantage serveur n'est pas dans les règles. Entre joueurs proches : 22 % de sets en 7-6, contre 12 % attendus sans lui.
+- Forme courte : `P(victoire) ≈ 1 / (1 + 10^(−Δ/75))`
+
+| Écart Δ | 0 | 10 | 25 | 50 | 100 | 150 |
+|---|---|---|---|---|---|---|
+| Victoire | 50 % | 58 % | 68 % | 82 % | 96 % | 99 % |
+
+```
+Δ effectif = niveau affiché + 5 × mise + bonus de style du set + dispositions − malus de condition
+```
+Le « niveau » des tableaux n'inclut pas la mise : chaque point misé pèse environ 5 (mise sans effet : rejetée par les scores).
+
+### 3.3 XP et érosion
+```
+perte hebdo d'une compétence x = partie entière (x / 25)
+valeur tenable au sommet du palier k = 24 × (k+1), coût k XP/semaine
+total tenable avec I XP/semaine = 192 + 24 × I
+```
+Ordre optimal (optimisation exacte, semaines 29 à 48) :
+1. Remplir toutes les cases jusqu'à 24.
+2. Compléter les paliers déjà payés (49, 74).
+3. N'ouvrir un palier que sur un poids 2 des surfaces à venir.
+4. Monter les plafonds d'intersaison seulement en S47-48.
+
+La terre s'arrête après la S30 côté ATP ; ensuite tout est sur dur (Service, Retour, CD, Puissance = poids 2). L'Effet peut s'éroder.
+
+Gain moyen face à l'ancien plan (S30 à S48, 10 XP/semaine, sans contrainte de plafonds d'intersaison) : **+54 de niveau (ATP), +103 (WTA)**. Garder des plafonds à 49 pour la saison 2 en réduit une partie.
+
+### 3.4 Forme
+```
+coût d'un match ≈ 2,4 (2 sets gagnants) ou 4 (3 sets gagnants) ; × 1,2 avec En avant
+risque par jeu = (80 − forme) ‰ + 10 ‰ si énergie = 0
+après repos = min(100 ; 103 − usure/10)
+```
+
+### 3.5 Mental
+```
+gain de maximum par match (simulation) ≈ +2,1 à +2,6 (2 sets gagnants) ; +3,3 à +4,3 (3 sets)
+après Miami, Wimbledon, US Open : M' = 100 + (M − 100)/3
+courant = maximum au dernier repos − usure des matchs joués depuis
+```
+- Le mental courant ne remonte que par un repos : **repos la semaine avant l'objectif** (S35 pour l'US Open).
+- Maximum estimé après Wimbledon : ATP 122,6 → 107,5 ; WTA 131,7 → 110,6.
+- +10 de mental ≈ +2 points de victoire ; +10 de niveau ≈ +7.
+- Mental d'acier : −20 % du mental sur les points importants, +50 % de gain. À utiliser quand Δ ≥ 100 (coût < 1 point face à Aucun, 2 à 3 points face à En avant).
+
+**Roland-Garros** (sortie ATP en 32e) : le modèle ne confirme pas que le mental seul l'explique (20 de moins ≈ −4 points en 3 sets gagnants). Il me faut le match. Réserve : la règle « la technique puis le mental » pourrait peser plus que ce que je modélise.
+
+### 3.6 Styles (victoire à niveau égal)
+
+| Style | 2 sets gagnants | 3 sets gagnants |
+|---|---|---|
+| En avant | 63 % | 66 % |
+| Sprinter | 59 % | 55 % |
+| Marathonien | 55 % | 62 % |
+| Aucun | 50 % | 50 % |
+| Repérage | 40 % | 38 % |
+| Prudence | 37 % | 34 % |
+
+Alternance : En avant ↔ Sprinter (2 sets) ; En avant ↔ Marathonien (Grand Chelem masculin).
+
+### 3.7 Dispositions
+```
+valeur = Σ fréquence × poids × bonus(rang)
+```
+- Sang froid pèse 1/3 : en 2 sets gagnants, P = s1·s2 + s1(1−s2)·s3 + (1−s1)·s2·s3, et la dérivée vaut 2s(1−s) pour chacun des trois sets.
+- Premiers tours : 60 à 85 % des matchs d'un joueur moyen à bon. Dernier carré : 5 à 20 %.
+- Optimum pour 18 points : **Premiers tours 10, Sang froid 8**, le reste à 0 (fréquences estimées, saison 1).
+
+### 3.8 Énergie
+- Miser m : +5m sur le tournoi, −m sur tous les matchs suivants.
+- Miser si `4 × matchs attendus du tournoi > matchs restants après`.
+- Tout est perdu à l'intersaison : remplir à rebours depuis la S48 (10 sur Masters et Grands Chelems, 5 sur 250/500).
+- Ne jamais tomber à 0 en cours de saison.
+
+### 3.9 Intersaison (à confirmer, gros enjeu)
+```
+budget saison 2 = 0,4 × total de compétences + 20   (lecture littérale)
+```
+Totaux au 18/12 : ATP 198, WTA 186. Pris au pied de la lettre, 200 donne 100 points : il y a une marche. Les règles disent aussi « en dessous d'un certain total, rien ne change » sans donner ce total. Si le seuil est 200, finir entre 200 et 447 donnerait moins que finir à 199. **Demander à l'admin ou regarder la fenêtre d'intersaison.**
+
+## 4. Pronostics
+
+Méthode : probabilité d'atteindre chaque tour par récurrence sur le tableau, puis le plus probable de chaque section.
+```
+P_r(i) = P_{r−1}(i) × Σ_j P_{r−1}(j) × P(i bat j)     (j dans la moitié opposée)
+```
+Rejeu sur Wimbledon, avec le niveau seul (rejeu sur les matchs qui ont servi au calage : à revalider sur le prochain tournoi) :
+
+| Bons choix | 8es | Quarts | Demies |
+|---|---|---|---|
+| ATP, méthode | 11/16 | 6/8 | 2/4 |
+| ATP, toi | 11/16 | 6/8 | 2/4 |
+| WTA, méthode | 11/16 | 7/8 | 0/4 |
+| WTA, toi | 7/16 | 3/8 | 2/4 |
+
+### Archétypes (bots à part)
+
+| Archétype | Repère | Correction de niveau |
+|---|---|---|
+| Passif | ni style ni mise | 0 |
+| Flambeur | mise d'énergie | +5 par point |
+| Attaquant | En avant | +20 |
+| Sprinter | Sprinter | +20 / +13 / +6 |
+| Diesel | Marathonien | 0 / +7 / +14 / +21 / +28 |
+| Frein | Prudence ou Repérage | −20 / −15 |
+| Gros volume | beaucoup de matchs | +écart de mental sur points importants (environ ¼ du poids) |
+| Usé | badge Kiné | −50 à −100 |
+
+Le spécialiste de surface est déjà dans le niveau affiché. Le classement de chaque adversaire dans un archétype viendra de son historique. Je ne sais pas si la mise et le style des autres sont visibles avant la clôture.
+
+## 5. Ce que je ne sais pas
+
+- Seuil de la moulinette.
+- Calcul exact des points importants (« technique puis mental »).
+- Ordre entre attribution d'XP et érosion (supposé : XP puis érosion).
+- Forme plafonnée à 100 ou 103.
+- Barème des pronostics (non capturé).
+- Calendrier WTA ; poids du double.
+
+## 6. Exports utiles (pas tous les jours)
+
+1. Fiches des deux joueurs (état réel).
+2. Le match de Roland-Garros.
+3. Pronostics avec « Barème des points » déplié.
+4. Tableau d'Umag.
