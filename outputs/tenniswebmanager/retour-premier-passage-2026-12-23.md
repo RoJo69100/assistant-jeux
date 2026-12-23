@@ -185,21 +185,31 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 3. Pronostics avec « Barème des points » déplié.
 4. Tableau d'Umag.
 
-## 8. Programme si l'objectif est Roland-Garros saison 2
+## 8. Programme si l'objectif est Roland-Garros saison 2 (optimisé le 23/12)
 
-Calendrier repris de la saison 1 (celui de la saison 2 n'est pas publié ; dates ATP de l'AO, Miami et RG supposées identiques à la WTA).
+Calcul : calendrier de la saison 1, budget de départ 150, 2,6 matchs par tournoi (3,6 sur 2 semaines). Recherche locale du meilleur calendrier à nombre de tournois imposé. **Les points de classement ne sont pas modélisés.**
 
-| Période | Action |
+| Tournois avant RG | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
+|---|---|---|---|---|---|---|---|
+| Niveau à RG | 636 | 641 | 638 | 635 | 621 | 597 | 546 |
+| Mental courant | 110 | 127 | 126 | 132 | 141 | 148 | 147 |
+| Forme | 84 | 93 | 74 | 84 | 93 | 93 | 61 |
+
+**Retenu : 8 tournois** (6 points de moins que l'optimum, deux fois plus de points de classement que 4).
+
+| Semaines | Action |
 |---|---|
-| S30, saison 1 | ATP : Umag (En avant). WTA : coaching mental, Dernier carré +1 |
-| S31 à S47 | Tournois. ATP : coaching en S38 (aucun tournoi), Dernier carré +1 |
-| Avant S48 | Effet, Résistance, Déplacement, CD/Revers remplis : en saison 2 on ne replace que dans des compétences non vides, sans dépasser leur valeur de fin |
-| S48 | 3 points de disposition sur Dernier carré (10). Budget technique sur les 4 compétences « terre » d'abord |
-| Saison 2, S1 et S2 | Entraînement général tant que l'énergie est à 0 (risque de 10 ‰ par jeu) |
-| S3 à S13 | Tournois, mise 0 ; viser le top 32 Live |
-| S14 | Entraînement de surface terre (+15) |
-| S15 à S20 | Monte-Carlo / Charleston, 500, Madrid, Rome. Style : pas En avant à Rome |
-| S21 | Repos (mental courant au maximum, forme) |
-| S22 et S23 | RG : En avant, mise 10 |
+| S1 à S5 (dont AO) | Entraînement général |
+| S6, S7, S8 | Tournois |
+| S9 | Repos |
+| Indian Wells | Entraînement général |
+| Miami | Tournoi |
+| S14 | Entraînement général |
+| Monte-Carlo / Charleston, S16 | Tournois |
+| Madrid | Repos puis entraînement |
+| Rome, S21 | Tournois |
+| RG | En avant, mise 10 |
 
-Points de contrôle : fenêtre d'intersaison (budget réel), sortie de Miami (mental), tirage de RG (tête de série, adversaires).
+**Mental** : +0,1 par point important, soit environ +2,5 par match en 2 sets gagnants et +4 en 3 sets gagnants ; les 2/3 au-dessus de 100 sautent après Miami ; le courant baisse de 0,5 à 1,5 par match et remonte au repos. Il pèse 1/4 d'un point de niveau.
+
+**XP** : les 8 compétences à 24 (aucune érosion), puis CD/Revers, Effet, Déplacement, Résistance à 49, une par une. Cet ordre donne 26 points de niveau de plus que « les 4 compétences terre à 49 d'abord ».
