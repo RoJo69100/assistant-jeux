@@ -328,6 +328,15 @@ def news():
     yield "news : « déjà exporté » au registre ne couvre pas la parution de 09:00", \
         demandees("2026-11-06T08:02:00", "2026-11-06T11:27:00", ["- news exporté — source : déclaré par l'utilisateur"])
 
+    # 23/12 : relevés de la veille 11:29, « 24 h à jour » au passage de 11:27 puis périmés dans l'heure
+    for ecran in ("Training (journal)", "Scouting staff"):
+        d4 = modifier(charger(), "divers", lambda l: l.__setitem__(slice(None), [x for x in l if ecran not in x["v"]]))
+        d4 = ajoute_divers(d4, "export", {"age_h": 24, "ecran": ecran, "ordre": 6, "statut": "🟩 à jour",
+                                          "pour_quoi": "x", "dernier_paris": "2026-11-05T11:29:00"})
+        d4["maintenant"] = dt.datetime(2026, 11, 6, 11, 27)
+        yield f"parution : {ecran} relevé hier 11:29 = demandé au passage de 11:27", any(
+            f"Exporte {ecran} (relevé du 2026-11-05" in x[1] for x in hn.bloc_exports(d4, [], JOUR, hn.lignes(d4, "jeux"))[0])
+
 
 def coupe_ua(equipe, n, game_type="League"):
     """16/12 : un match de coupe UA (ou de tournoi) porte le niveau de la compétition (UACUP) dans `equipe` ; le nom de notre
