@@ -230,5 +230,5 @@ fraicheur:
     - { ecran: Training (journal), mot: training, max_h: 24, au_dela: true, entite: training_plan, source: "sql/gold/093_hn_exports_news.sql (max_age_h 24) ; demandé au temps 1 depuis le 16/12" }
     - { ecran: Classement, mot: classement, max_h: 48, au_dela: true, entite: standing, source: "sql/gold/093_hn_exports_news.sql (max_age_h 48) ; demandé au temps 1 depuis le 16/12" }
     - { ecran: Scouting staff, mot: scouting staff, max_h: 24, au_dela: true, source: "repris du code le 03/12 (EXPORTS_UTILES, Scouting staff de plus de 24 h)" }
-    - { ecran: News du club, mot: news, max_h: 24, au_dela: true, source: "03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
+    - { ecran: News du club, mot: news, max_h: 24, au_dela: true, parution: "09:00", source: "23/12 : scouting et entraînement parus à 09:00 (silver.hn_club_news, relevés du 19 au 23/12) ; 03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
   verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)
