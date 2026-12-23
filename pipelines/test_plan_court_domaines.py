@@ -219,10 +219,10 @@ def cas_match_engine():
     l0 = next((x for x in sans.splitlines() if x.startswith("Match Engine")), "")
     yield "(a) sans fiche du jour : « aucune fiche du jour », aucune règle citée", \
         "aucune fiche du jour" in l0 and "plafond de 36 min" not in l0, l0
-    trop = ligue.replace("Boyer, Richard, Bonnet, Bourdon, Legrand, Fournier 36", "Boyer, Richard, Bonnet, Bourdon, Legrand, Fournier 40")
+    trop = ligue.replace("Fournier 36", "Fournier 40")
     l40 = next((x for x in pc.construire(res, donnees, JOUR, MAINT, police="", fiches=[(fiches[0][0], trop)]).splitlines()
                 if x.startswith("Match Engine")), "")
-    yield "(a) fiche à 40 min : le plafond n'est pas cité comme appliqué", "plafond de 36 min" not in l40, l40
+    yield "(a) fiche à 40 min : le plafond n'est pas cité comme appliqué", trop != ligue and "plafond de 36 min" not in l40, l40
     yield "rejeu sans fichier du jour écrit (outputs/basketvibe inchangé)", sorted(p.name for p in pc.SORTIE.iterdir()) == sortie, ""
 
 
