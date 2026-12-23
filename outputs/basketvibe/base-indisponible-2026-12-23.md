@@ -1,1 +1,2 @@
+🟥 base indisponible : plan non fiable : 16 requêtes sur 75 en échec (passage de 11:06) — que-faire, briefs et outputs du jour inchangés ; aucun agent lancé.
 🟥 vues périmées : rafraîchissement demandé à 10:56, non terminé — 1 page(s) BasketVibe en attente depuis 10:51 ; dernier rafraîchissement réussi le 23/12 à 10:56 (passage de 11:03) — que-faire, briefs et outputs du jour inchangés ; aucun agent lancé.
