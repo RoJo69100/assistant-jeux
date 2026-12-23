@@ -254,3 +254,21 @@ Confirmé par l'utilisateur (23/12) : deux styles utilisés dans un même tourno
 
 **Mise** : la simulation ne mise qu'à RG (10 points). Avec 10 tournois, l'énergie avant RG est d'environ 15 : 10 pour RG, environ 4 misables à Miami ou Madrid (+5 de niveau par point sur le tournoi, -1 ensuite). Régénération supposée aux semaines 4, 8, 12, 16, 20.
 
+### Finalistes de Wimbledon et exports à faire (ajout du 23/12)
+
+| Finaliste | Niveau | Mise | Styles, du 1er tour à la finale |
+|---|---|---|---|
+| QUETZAL (ATP) | 598 | 10 | Marathonien x3, puis En avant / Marathonien |
+| BERGSTRÖM (ATP) | 632 | 10 | Repérage x2, Marathonien x2, En avant x3 |
+| NIKIZUWA (WTA) | 588 | 10 | Prudence x2, En avant x5 |
+| CARPENTER (WTA) | 609 | 10 | Repérage x4, En avant x3 |
+
+Export pris avant la finale. Un seul tournoi : tendance à confirmer (économiser la forme au début, En avant à la fin).
+
+| Export | Quand | Sert à |
+|---|---|---|
+| Page Pronostics de chaque tournoi terminé (Grands Chelems et Masters sur terre d'abord) | une fois, puis à chaque tournoi | styles, mise, niveau, scores |
+| Fiche des finalistes | après le tournoi | points importants gagnés, nombre de tournois, repos |
+| Mes deux fiches et journaux | chaque semaine | évolution forme, mental, XP |
+| Mon match de Roland-Garros | une fois | poids réel du mental |
+
