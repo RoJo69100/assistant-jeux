@@ -12,7 +12,6 @@ Sources : règles fournies ; export du 18/12 (semaine 28, saison 1) : 2 fiches, 
 | 2 | ATP | XP disponible : CD/Revers jusqu'à 74, puis Puissance jusqu'à 24 |
 | 2 | WTA | XP disponible : Retour jusqu'à 24, Puissance jusqu'à 24, CD/Revers jusqu'à 49 |
 | 2 | les deux | Disposition : toujours ajouter, ne pas déplacer (voir § 6) |
-| 2 | les deux | Point de disposition en attente : le mettre sur Premiers tours (côté ATP il était sur Sang froid ; à changer si c'est encore possible) |
 
 ## 2. Ce qui était faux dans l'ancien plan
 
@@ -21,7 +20,7 @@ Sources : règles fournies ; export du 18/12 (semaine 28, saison 1) : 2 fiches, 
 | Marathonien pour la joueuse | Faux. En 2 sets gagnants, En avant (+20/+20/+20) fait mieux que Marathonien (0/+7/+14) : 63 % contre 55 % à niveau égal |
 | Monter CD/Effet ou Déplacement/Résistance au-delà de 24 en laissant des cases à 0 | Faux. Jusqu'à 24, l'XP ne s'érode pas |
 | Jouer peu pour se préserver | Faux. Un tournoi donne 9 à 11 XP contre 8 à l'entraînement ; risque de blessure nul si forme ≥ 80 et énergie ≥ 1 |
-| Dernier carré 5 et Sang froid 5 | Mal réparti (voir 3.7) |
+| Dernier carré 5 et Sang froid 5 | Juste pour gagner des titres (voir 3.7) |
 | Dates des baisses de mental (Miami, Wimbledon, US Open) | Juste |
 
 Ta question « tout à 23, juste sous le seuil ? » : oui sur le fond. Le seuil est 24.
@@ -104,11 +103,15 @@ Alternance : En avant ↔ Sprinter (2 sets) ; En avant ↔ Marathonien (Grand Ch
 
 ### 3.7 Dispositions
 ```
-valeur = Σ fréquence × poids × bonus(rang)
+P(titre) = Π_tours P(victoire | Δ_tour + bonus actifs à ce tour)
+set décisif : P = s² + 2s(1−s) × s(Δ + bonus Sang froid)
 ```
-- Sang froid pèse 1/3 : en 2 sets gagnants, P = s1·s2 + s1(1−s2)·s3 + (1−s1)·s2·s3, et la dérivée vaut 2s(1−s) pour chacun des trois sets.
-- Premiers tours : 60 à 85 % des matchs d'un joueur moyen à bon. Dernier carré : 5 à 20 %.
-- Optimum pour 18 points : **Premiers tours 10, Sang froid 8**, le reste à 0 (fréquences estimées, saison 1).
+- Objectif = le titre, pas le bonus moyen par match. Les premiers tours sont les plus nombreux mais les plus faciles.
+- Ordre : **Dernier carré jusqu'à 10, puis Sang froid jusqu'à 8**, Premiers tours en dernier. Dernier carré est le meilleur point suivant dans les 6 scénarios (favori, prétendant, niveau actuel × 250/500, tournoi en 2 semaines), pour les deux joueurs.
+- 7 points, profil prétendant (Δ de +80 à −20), 250/500 ATP : titre 35 % → 43 % (Dernier carré puis Sang froid), contre 37,5 % avec tout sur Premiers tours.
+- Hypothèses non vérifiées : force des adversaires à chaque tour, modèle en 2 sets gagnants.
+
+*Corrigé le 23/12 : la version précédente (« Premiers tours 10 ») maximisait le bonus moyen par match.*
 
 ### 3.8 Énergie
 - Miser m : +5m sur le tournoi, −m sur tous les matchs suivants.
@@ -165,11 +168,11 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 
 **Correction du 23/12** : un coaching mental donne +1 point de disposition **ou** 1 déplacement, pas les deux (utilisateur ; fiches du 18/12 et du 23/12 : le point ajouté a consommé le déplacement). Toujours ajouter.
 
-| Point Premiers tours | 4e | 5e | 6e | 7e | 8e | 9e | 10e |
-|---|---|---|---|---|---|---|---|
-| Niveau gagné aux premiers tours | +5 | +5 | +4 | +4 | +3 | +2 | +2 |
+| Point Dernier carré | 7e | 8e | 9e | 10e |
+|---|---|---|---|---|
+| Niveau gagné en demie et finale | +4 | +3 | +2 | +2 |
 
-- Cible : Premiers tours 10 (l'intersaison donne 3 points libres, donc 4 coachings au plus), puis Sang froid 8.
+- Cible : Dernier carré 10 (3 points libres à l'intersaison + 1 coaching), puis Sang froid 8 (voir 3.7).
 - Un tournoi (~10 XP) vaut plus qu'un coaching : +20 de niveau sur dur (poids 2) tout de suite, et +4 points de budget en saison 2 si la moulinette reprend 0,4 par XP.
 - **Inconnu décisif** : le seuil de la moulinette. Si la formule s'applique telle quelle à partir de 200, il faut finir à 199 et le coaching redevient le bon choix. À demander à l'admin.
 - XP : ATP CD/Revers jusqu'à 74, puis Puissance, Résistance, Volée ; WTA Retour, Puissance, Effet, Volée (jusqu'à 24). Une compétence à 0 en S48 ne recevra rien en saison 2, et chaque compétence y est plafonnée à sa valeur de fin de saison.
