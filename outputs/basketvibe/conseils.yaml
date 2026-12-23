@@ -4349,9 +4349,11 @@ conseils:
     joueur: Kavaliauskas
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-23'
+  detail:
+  - 'focus saisi sur Kavaliauskas = intense (attendu = intense) : oui'
+  - 'Kavaliauskas : pts/36 du match − pts/36 de saison : donnée manquante (attendu < 0)'
   source: fiche_ligue
 - id: C-214
   date: '2026-12-21'
@@ -4373,9 +4375,11 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-23'
+  detail:
+  - 'marge Q2 = −9 (attendu ≥ −3) : non'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-215
   date: '2026-12-21'
@@ -4405,9 +4409,12 @@ conseils:
     fenetre: match
     champ: minutes
     joueur: Bourdon
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-23'
+  detail:
+  - 'marge Q3 = 2 (attendu ≥ −3) : oui'
+  - 'Bernard min saisies et jouées = 12 (attendu = 12) : oui'
+  - 'Bourdon min saisies et jouées = 36 (attendu = 36) : oui'
   source: fiche_ligue
 - id: C-216
   date: '2026-12-22'
@@ -4415,6 +4422,56 @@ conseils:
     competition: amical
     jour: '2026-12-24'
     adversaire: ALMAFUERTE
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 1
+    fenetre: match
+    champ: offensive_focus
+    joueur: Lefebvre
+    quarts:
+    - 4
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 1
+    - 2
+    - 3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-217
+  date: '2026-12-23'
+  match:
+    competition: amical
+    jour: '2026-12-25'
+    adversaire: Nitra Outlaws
     journee: null
   reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
   critere:
