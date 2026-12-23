@@ -107,8 +107,8 @@ Exports à faire aujourd'hui : Training (journal) ; page du match PRO ; page du 
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-16-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-16-tactique-pro.md) : deux défaites de suite en ligue pour FRM |
-| 🟧 IMPORTANT | Tactique | Génère la fiche Huaraz Lamas (python -I pipelines/fiche_tactique_hockeynation.py HUA --ecrire) puis saisis-la : [outputs/hockeynation/briefs/2026-12-16-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-16-tactique-huaraz-lamas.md) |
+| 🟧 IMPORTANT | Tactique | Génère la fiche PRO (python -I pipelines/fiche_tactique_hockeynation.py PRO --ecrire) puis saisis-la : fiche non générée : deux défaites de suite en ligue pour FRM |
+| 🟧 IMPORTANT | Tactique | Génère la fiche Huaraz Lamas (python -I pipelines/fiche_tactique_hockeynation.py HUA --ecrire) puis saisis-la : fiche non générée |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
