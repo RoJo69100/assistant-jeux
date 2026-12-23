@@ -555,7 +555,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
             continue
         quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
-                f"Génère la fiche {nom} (python -I pipelines/fiche_tactique_hockeynation.py {eq} --ecrire) puis saisis-la : {liens.md(chemin)}")
+                # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente
+                f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer")
         acts.append(("🟧 IMPORTANT", "Tactique", quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")))
     for eq in EQUIPES_CLUB:
         if plan.get(eq):

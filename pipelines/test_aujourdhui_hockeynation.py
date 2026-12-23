@@ -270,7 +270,7 @@ def porte_fraicheur():
         t2 = plan(modifier(charger(), "divers", vieillir(ecran)))["temps2"]
         yield f"porte : {ecran} à 82 h → étape 0 en tête", t2.split("\n", 3)[2].startswith("## Étape 0") and ecran in t2
         yield f"porte : {ecran} à 82 h → aucune ligne de saisie de lineup PRO", \
-            "Saisis la lineup PRO" not in t2 and "Génère la fiche PRO" not in t2
+            "Saisis la lineup PRO" not in t2 and "Fiche PRO à venir" not in t2
 
 
 def depuis_passage():
@@ -556,13 +556,13 @@ def blocs_jamais_vides():
         "terminé" in c.get("Islande", ("",))[0] and "programme d'Islande" not in plan(d, fait=[])["temps1"]
     d = modifier(charger_frais(), "jeux", match_hors_club("HUA", "2026-11-07T00:15:00", False))
     p = plan(d, fait=[])
-    yield "Huaraz : match demain sans fiche du jour = ligne « Génère la fiche Huaraz Lamas » au temps 2", "Génère la fiche Huaraz Lamas" in p["temps2"]
+    yield "Huaraz : match demain sans fiche du jour = ligne « Fiche Huaraz Lamas à venir », sans commande", "Fiche Huaraz Lamas à venir" in p["temps2"] and "fiche_tactique_hockeynation.py" not in p["temps2"]
     yield "Huaraz : case fiche « à générer » avec la date du match", couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
     d = modifier(charger_frais(), "jeux", match_hors_club("HUA", "2026-11-06T14:00:00", False))
     modifier(d, "jeux", lambda l: l[-1].update(modifiable=False))
     p = plan(d, fait=[])
     yield "Huaraz : match déjà verrouillé (coup d'envoi − 1 h passé) = pas de fiche à générer", \
-        "Génère la fiche Huaraz Lamas" not in p["temps2"] and not couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
+        "Fiche Huaraz Lamas à venir" not in p["temps2"] and not couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
     yield "accord : « programme d'Islande », jamais « de Islande »", "de Islande" not in plan(
         modifier(charger_frais(), "jeux", match_hors_club("ISL", "2026-11-05T18:00:00", True)), fait=[])["temps1"]
     yield "requête jeux : les matchs d'Islande et d'Islande U21 (ni à domicile ni à l'extérieur « à nous ») sont lus par leur id", \

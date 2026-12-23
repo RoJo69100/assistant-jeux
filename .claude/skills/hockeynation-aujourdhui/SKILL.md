@@ -47,6 +47,8 @@ Un tableau, **une ligne par scout avec sa cible** : `gold.hn_scout_liste` (top p
 
 ### 4. Tactique PRO — seulement si déclenchée
 Déclencheurs (charte) : (a) lineup exportée d'avant le dernier changement (`gold.hn_exports_state`, ligne Lineups PRO) ; (b) case vide, hors poste, joueur parti (`select * from gold.hn_tactique_controle`, `gold.hn_saisie_lignes` où `controle <> 'ok'`) ; (c) un test arrive à échéance ; (d) deux défaites de suite (bloc 3) ; (e) nouveau joueur (`silver.hn_players`). Aucun déclencheur = bloc absent, pas de ligne « rien à faire ».
+Une ligne « Fiche … à venir » au temps 2 : génère la fiche toi-même, puis relance `--temps 2` pour avoir le lien ; ne demande jamais à l'utilisateur de lancer une commande (règle du 22/12).
+
 Si déclenchée, et dans tous les cas pour PRO, Islande, Islande U21 et Huaraz Lamas : **fiche tactique par équipe**, `python -I pipelines/fiche_tactique_hockeynation.py <PRO|ISL|ISL21|HUA> --ecrire` → `outputs/hockeynation/briefs/AAAA-MM-JJ-tactique-<équipe>.md` : tableau complet `poste | dans le jeu aujourd'hui | à saisir | raison | confiance` (lignes, paires, gardiens, PP1/PP2, PK4/PK3, 4 contre 4, gardien retiré, rôles, plan de jeu), cases qui changent marquées 🔁, prochain match et verrouillage (coup d'envoi − 1 h) en tête ; PRO : classement en tête, seuls changent les réglages que le registre soutient. Sans roster ou Lineups : composition idéale d'après le roster, dit en tête avec la page à exporter. Plus de « rendu figé » ni de lien (consigne du 25/11). Lineups B et C = copie de A.
 
 **Règles de test** (un réglage à la fois ; chacune avec ce qui prouvera l'erreur et son échéance en matchs, C4) :
