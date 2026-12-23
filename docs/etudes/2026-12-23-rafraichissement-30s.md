@@ -1,6 +1,6 @@
 # Rafraîchissement des vues en moins de 30 s — 23/12/2026
 
-Statut : approuvée le 23/12 ; lots 1 (047) et 3 (048) appliqués ; lot 2 obtenu par le lot 1 ; lots 4 et 5 à faire.
+Statut : approuvée le 23/12 ; lots 1 (047) et 3 (048) appliqués ; lot 2 obtenu par le lot 1 ; lot 4 (049) appliqué ; lot 5 à faire.
 
 ## Pourquoi
 Ce matin : exports finis à 10:51:24, vues à jour à 11:03:26 (trois rafraîchissements enchaînés de 5 à 6 min, plan sorti en code 2). Demande de l'utilisateur : un export d'un match ou du marché doit être pris en compte en 30 s.
@@ -58,6 +58,14 @@ Conséquence à accepter : les lectures directes des vues extraites voient l'ét
 ## Lot 3 — mesuré après application (23/12, demande de 12:14, pages BasketVibe et Hockey Nation en attente)
 Total **42,3 s** (165 s après le lot 1, 386 s avant). Extractions ≈ 23 s (stats de match 11,7 · matchs 6,1) · alertes 3 s (72) · classement 0,2 s (20) · joueurs par jour 0,8 s (22) · objectif 0,4 s (15). Attente avant démarrage : 32 s (job à la minute).
 Écart à la conception : une pièce n'est recalculée que si son jeu a une page en attente ; tout est recalculé en automatique et au premier rafraîchissement du jour.
+
+## Lot 4 — mesuré après application (23/12, 12:42 à 12:45)
+- Demande réelle de 12:44:25 : démarrage 12:44:31, fin 12:44:47 (**22 s** de la demande aux vues à jour, calcul 16,1 s ; aucune page de match nouvelle).
+- Simulations annulées en fin de transaction : export d'un match 21,0 s de calcul, du marché 15,5 s. Avec 10 s d'attente au pire : ≈ 31 s et 26 s.
+- `silver.bv_fixture_api_t` : 4 438 lignes, 0 manquante, 0 en trop ; 35 Mo (base 384 Mo sur 500).
+
+Écart à la conception (accord de l'utilisateur, 23/12) : les pages de match sont copiées dans une table au fil des arrivées, au lieu d'être recalculées entières.
+Non mesuré : un vrai export de match de bout en bout.
 
 ## Lots (un commit chacun, test écrit avant)
 | Lot | Contenu | Preuve |
