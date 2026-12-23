@@ -80,7 +80,17 @@ def perimes(jeu: str, etape: str, etat: list, lisible: bool = True) -> list:
     return out
 
 
-def exports_utiles(jeu: str, etat: list, a_dit) -> tuple:
+def avant_parution(releve, regle: dict, maintenant) -> bool:
+    """23/12 : l'écran paraît chaque jour à `parution` (heure de Paris) et le relevé est antérieur à la dernière parution."""
+    if not maintenant or "parution" not in regle or not releve:
+        return False
+    parution = dt.datetime.combine(maintenant.date(), dt.time.fromisoformat(regle["parution"]))
+    if parution > maintenant:
+        parution -= dt.timedelta(days=1)
+    return dt.datetime.fromisoformat(str(releve)[:19]) < parution
+
+
+def exports_utiles(jeu: str, etat: list, a_dit, maintenant=None) -> tuple:
     """([(priorité, action)], [écran]) : exports utiles du jeu au-delà de leur max_h (16/12 : le yaml seul décide, plus la colonne
     statut de la vue ; sans max_h, statut « à refaire »). Écran d'une porte : 🟥 URGENT et jamais exempté par le registre (la base
     fait foi, comme l'Étape 0 du temps 2) ; autre écran : 🟧 IMPORTANT, sauf s'il est déjà dit fait (a_dit(mot), aujourdhui.deja)."""
@@ -89,9 +99,12 @@ def exports_utiles(jeu: str, etat: list, a_dit) -> tuple:
     portes = ecrans_portes(jeu)
     for u in config(jeu).get("exports_utiles") or []:
         e = next((v for k, v in par.items() if k.startswith(u["ecran"])), None)
-        if e is None or (u["ecran"] not in portes and a_dit(u["mot"])):
+        if e is None:
             continue
-        if depasse(float(e.get("age_h") or 0), u) if "max_h" in u else "à refaire" in str(e.get("statut", "")):
+        manque = avant_parution(e.get("dernier_paris"), u, maintenant)  # la base fait foi : le registre n'exempte pas
+        if not manque and u["ecran"] not in portes and a_dit(u["mot"]):
+            continue
+        if manque or (depasse(float(e.get("age_h") or 0), u) if "max_h" in u else "à refaire" in str(e.get("statut", ""))):
             prio = "🟥 URGENT" if u["ecran"] in portes else "🟧 IMPORTANT"
             actions.append((prio, f"Exporte {u['ecran']} (relevé du {str(e['dernier_paris'])[:16].replace('T', ' ')}, {e['age_h']} h)"))
             a_faire.append(u["ecran"])

@@ -1,6 +1,6 @@
 # Rafraîchissement des vues en moins de 30 s — 23/12/2026
 
-Statut : **proposée, non approuvée**. Rien n'est appliqué en base.
+Statut : approuvée le 23/12 ; lot 1 appliqué (migration 047), lots 2 à 5 à faire.
 
 ## Pourquoi
 Ce matin : exports finis à 10:51:24, vues à jour à 11:03:26 (trois rafraîchissements enchaînés de 5 à 6 min, plan sorti en code 2). Demande de l'utilisateur : un export d'un match ou du marché doit être pris en compte en 30 s.
@@ -51,6 +51,9 @@ Non vérifié :
 Effet attendu (somme de mesures, pas une mesure) : export d'un match ≈ 20 s, du marché ≈ 10 s, tout BasketVibe d'un coup ≈ 35 s.
 
 Conséquence à accepter : les lectures directes des vues extraites voient l'état du **dernier rafraîchissement**, plus la page arrivée à l'instant.
+
+## Lot 1 — mesuré après application (23/12, demande de 11:54, journal du rafraîchissement)
+0 écart sur les ventes (11 lignes). Total **165 s** (avant : 386 s à 10:57). Extractions 17 s · ventes 7 s (avant 136) · rapport de match 2,7 s (51) · matchs adverses 4,6 s (38) · remplaçants 0,8 s (16) · alertes 72 s (87) · classement 20 s · joueurs par jour 22 s · objectif 15 s. Place : 31 Mo (base 338 Mo sur 500).
 
 ## Lots (un commit chacun, test écrit avant)
 | Lot | Contenu | Preuve |

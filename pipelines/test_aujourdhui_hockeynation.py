@@ -314,6 +314,20 @@ def news():
     base = hn.plan_du_jour(charger(), JOUR, FAIT, LEARNINGS, DEPUIS)
     yield "news : sans news en base, pas de section", "News depuis hier" not in base["temps1"]
 
+    # 23/12 : les News paraissent à 09:00 ; un relevé de 08:02 est « à jour » en âge mais n'a pas les nouvelles du jour
+    def demandees(releve, maintenant, fait=()):
+        d3 = modifier(charger(), "divers", lambda l: l.__setitem__(slice(None), [x for x in l if "News du club" not in x["v"]]))
+        d3 = ajoute_divers(d3, "export", {"age_h": 3, "ecran": "News du club", "ordre": 15, "statut": "🟩 à jour",
+                                          "pour_quoi": "x", "dernier_paris": releve})
+        d3["maintenant"] = dt.datetime.fromisoformat(maintenant)
+        return any("News du club" in x[1] for x in hn.bloc_exports(d3, list(fait), JOUR, hn.lignes(d3, "jeux"))[0])
+
+    yield "news : relevé avant 09:00, demandées après 09:00", demandees("2026-11-06T08:02:00", "2026-11-06T11:27:00")
+    yield "news : relevé après 09:00, pas redemandées", not demandees("2026-11-06T09:05:00", "2026-11-06T11:27:00")
+    yield "news : avant 09:00, le relevé de la veille après 09:00 suffit", not demandees("2026-11-05T11:00:00", "2026-11-06T08:30:00")
+    yield "news : « déjà exporté » au registre ne couvre pas la parution de 09:00", \
+        demandees("2026-11-06T08:02:00", "2026-11-06T11:27:00", ["- news exporté — source : déclaré par l'utilisateur"])
+
 
 def coupe_ua(equipe, n, game_type="League"):
     """16/12 : un match de coupe UA (ou de tournoi) porte le niveau de la compétition (UACUP) dans `equipe` ; le nom de notre

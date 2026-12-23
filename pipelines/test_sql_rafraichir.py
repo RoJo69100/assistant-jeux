@@ -303,7 +303,9 @@ def cas_coherence():
     s044 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("044_*.sql"))), "")
     for sig in (SIG_DEMANDE, SIG_RPC):  # 16/12 : redéfinies par 044 (critère BasketVibe du passage)
         yield f"044 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s044) and derniere_def(sig) == s044
-    for sig in (SIG_VUES, SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION):
+    s047 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("047_*.sql"))), "")
+    yield "047 : dernière définition de core.rafraichir_vues", bool(s047) and derniere_def(SIG_VUES) == s047
+    for sig in (SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION):
         yield f"043 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s043) and derniere_def(sig) == s043
     creneau = corps_fonction(s043, SIG_CRENEAU)
     creneaux = tuple(sorted(tuple(dt.time.fromisoformat(h) for h in m)
@@ -339,7 +341,7 @@ def cas_coherence():
         intervalle == 60 and f"p_debut_a > p_maintenant - interval '{intervalle} minutes'" in pure
     yield "décision : la demande explicite passe (p_force)", "when p_force then null" in pure
 
-    vues = corps_fonction(s043, SIG_VUES)
+    vues = corps_fonction(s047, SIG_VUES)
     yield "rafraichir_vues : heures lues sur les seules pages en attente, puis décision pure", \
         "p.id > coalesce(e.last_page_id, 0)" in vues and "max(p.inserted_at)" in vues and "min(p.inserted_at)" in vues \
         and "core.rafraichir_bloque(now(), false," in vues
@@ -407,7 +409,27 @@ def cas_critere_passage():
         "p.id > coalesce(e.last_page_id, 0) and lower(p.game) = any (core.rafraichir_jeux())" in vues
 
 
-JEUX = list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
+EXTRACTIONS = ("bv_my_team", "bv_fixtures", "bv_matches", "bv_match_player_stats", "bv_match_tactics", "bv_player_overview",
+               "bv_player_training", "bv_training_changes", "bv_player_salary_weekly")  # ordre : chacune après celles qu'elle lit
+
+
+def cas_extractions():
+    """23/12 (047, lot 1) : extractions des ventes matérialisées (docs/etudes/2026-12-23-rafraichissement-30s.md)."""
+    s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("047_*.sql"))), "")
+    yield "047 : migration présente, retour arrière en tête", bool(s) and "RETOUR EN ARRIÈRE" in s.split("\n\n", 1)[0]
+    listes = [tuple(re.findall(r"'(bv_[a-z_]+)'", m)) for m in re.findall(r"array\[([^\]]*'bv_[^\]]*)\]", s)]
+    yield "047 : les 9 extractions, même ordre à la création et au recalcul", listes == [EXTRACTIONS, EXTRACTIONS]
+    fn = corps_fonction(s, "create or replace function core.rafraichir_extractions(")
+    yield "047 : recalcul concurrent puis statistiques et journal", -1 < fn.find("refresh materialized view concurrently silver.%I") \
+        < fn.find("analyze silver.%I") and "insert into core.rafraichi_journal" in fn
+    vues = corps_fonction(s, SIG_VUES)
+    yield "047 : extractions recalculées avant les 8 vues", \
+        -1 < vues.find("core.rafraichir_extractions(") < vues.find("refresh materialized view")
+    yield "047 : vues silver inchangées pour leurs lecteurs (security_invoker, assistant_ro, index unique)", \
+        s.count("security_invoker = true") >= 2 and "grant select on silver.%I to assistant_ro" in s and "create unique index" in s
+
+
+JEUX = list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
     + list(cas_critere_passage())
 
 if __name__ == "__main__":
