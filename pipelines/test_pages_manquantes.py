@@ -81,7 +81,7 @@ def test_matchs_24h_une_ligne_chacun():
 
 
 def test_reel():
-    """Base réelle, lecture seule : les matchs joués sans period-box en base sont tous dans la section."""
+    """Base réelle, lecture seule : les matchs joués sans page en base (period-box, ou play-by-play depuis le 22/12) sont tous dans la section."""
     import aujourdhui as au
     import fraicheur
     import heure_paris
@@ -94,7 +94,7 @@ def test_reel():
     cols, rows = sqlmod.executer(
         "select f.opponent, f.day, f.scheduled_at at time zone 'Europe/Paris' as ce from core.fixture f where f.game = 'basketvibe' "
         "and f.played and f.day >= (now() at time zone 'Europe/Paris')::date - 14 and not exists (select 1 from silver.bv_fixture_api a "
-        "where a.fixture_id::text = f.fixture_id and a.part = 'period-box')")
+        "where a.fixture_id::text = f.fixture_id and a.part in ('period-box', 'play-by-play'))")
     sans_page = [dict(zip(cols, r)) for r in rows]
     texte = "\n".join(pc.lignes_pages_manquantes(d, maintenant))
     manque = [f"{r['opponent']} ({r['day']})" for r in sans_page
