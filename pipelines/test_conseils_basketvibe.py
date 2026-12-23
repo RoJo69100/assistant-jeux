@@ -188,7 +188,9 @@ def cas_ouverts_mesurables():
         isinstance(c["critere"], list) or len((c.get("non_mesurable") or c.get("motif_critere") or "").strip()) >= cs.MOTIF_MIN
         for c in ouv)
     yield "ouverts avec critère : match visé et types valides", all(
-        c.get("match") and all(k["type"] in cs.TYPES for k in c["critere"]) for c in ouv if isinstance(c["critere"], list))
+        c.get("match") and all(k["type"] in cs.TYPES for k in c["critere"]) for c in ouv if isinstance(c["critere"], list)
+        # conseil d'entraînement (critères « g ») : jugé à son échéance, pas sur un match
+        and not (c.get("echeance") and all(k["type"] == "g" for k in c["critere"])))
     c130 = next(c for c in tous if c["id"] == "C-130")  # conseil cran 4 / Perimeter ; joué : cran 2, zone Middle (bv_amical_reglage 22/11)
     base = {"joueurs": [{"name": "Baron", "min": 36, "defense_tier": 2, "over_36": 0}], "adverses": []}
     yield "C-130 : cran 2 et zone Middle jouées = non conforme", cs.juger(c130, {**base, "match": {"zone_jouee": "Middle"}})[0] == "non conforme"
