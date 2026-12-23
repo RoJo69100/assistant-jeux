@@ -1,7 +1,7 @@
 """Lecteurs de fichiers de `aujourdhui.py` (BasketVibe) : le travail déjà fait dans la journée, sans modèle ni agent.
 
 Chaque fonction lit `base` (= outputs/basketvibe, ou un jeu d'essai de même forme) et rend des dictionnaires ;
-aucune n'écrit. Critères L1 à L4 de docs/refonte-v3/journal-aujourdhui.md.
+aucune n'écrit. Critères L1 à L4 de docs/journal-aujourdhui.md.
   lire_tactique   L1  briefs `<jour>-tactique.md` et `-tactique-amical.md` : match, verrou, tests « Faux si »
   lire_restes     L3  lignes « reste à corriger / à faire » du registre `fait-<jour>.md`, un réglage par couple
   lire_cibles     L2  décisions d'achat ouvertes (learn.decision) + fin d'enchère en base + dossier + police

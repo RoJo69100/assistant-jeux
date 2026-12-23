@@ -1,4 +1,4 @@
-"""Que faire aujourd'hui Hockey Nation, sans modèle ni agent (critères H1 à H7 de docs/refonte-v3/journal-aujourdhui.md).
+"""Que faire aujourd'hui Hockey Nation, sans modèle ni agent (critères H1 à H7 de docs/journal-aujourdhui.md).
 
 Même plan que le skill hockeynation-aujourdhui, qui fait foi : 5 blocs en deux temps. Lecture seule, 10 requêtes au plus
 (executer() de sql.py), 60 secondes au plus. Réutilise match_engine_etat.py (registre des règles, intervalle de Wilson).
@@ -29,7 +29,7 @@ import sql as sqlmod  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/hockeynation"
-JOURNAL = RACINE / "docs/refonte-v3/journal-aujourdhui.md"
+JOURNAL = RACINE / "docs/journal-aujourdhui.md"
 EQUIPES = ("PRO", "FRM", "U21", "U17", "ISL", "ISL21", "HUA")  # ISL = équipe nationale d'Islande, ISL21 = Islande U21, HUA = Huaraz Lamas (tournoi)
 EQUIPES_CLUB = ("PRO", "FRM", "U21", "U17")  # coach pick order et entraînement : équipes du club seulement
 ACTIONS_MAX = 5

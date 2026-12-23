@@ -56,7 +56,7 @@ CONSEILS_INITIAUX = [
      "echeance": {"matchs": 5, "depuis": "2026-11-02", "game_type": "League", "equipe": "PRO"},
      "sources": ["aujourdhui_hockeynation.TESTS['pp_pk'] : « réglages jeu de puissance et infériorité : 5 matchs de ligue », depuis le 2026-11-02",
                  "outputs/hockeynation/learnings.md C-059 (02/11) : échec si PP < 20 % ET < 1 tir par minute de PP sur 5 matchs de ligue",
-                 "docs/refonte-v3/journal-aujourdhui.md H4c : date de la décision de PP1/PP2",
+                 "docs/journal-aujourdhui.md H4c : date de la décision de PP1/PP2",
                  "partie infériorité (PK) : aucun seuil écrit, pas de critère machine"],
      "hors_critere": ["infériorité (PK) : sans seuil écrit"],
      "critere": [

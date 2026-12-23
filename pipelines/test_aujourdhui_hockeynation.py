@@ -1,7 +1,7 @@
 """Test de pipelines/aujourdhui_hockeynation.py sur le relevé figé du 2026-11-06 (sans réseau ni base).
 
 Jeu d'essai : pipelines/jeu_essai/hockeynation/2026-11-06/ (8 requêtes du jour, registre, journal des enseignements).
-Un cas par critère H1 à H6 de docs/refonte-v3/journal-aujourdhui.md ; les cas « deux matchs sans équipe » et « lineup à
+Un cas par critère H1 à H6 de docs/journal-aujourdhui.md ; les cas « deux matchs sans équipe » et « lineup à
 18 cases vides » sont fabriqués ici à partir du relevé (la base du jour n'en contient pas).
 Lancer : python -I pipelines/test_aujourdhui_hockeynation.py   (code 1 si un cas se trompe)
 """

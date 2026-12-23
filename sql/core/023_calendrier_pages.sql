@@ -1,4 +1,4 @@
--- Calendrier, étape 5c (docs/refonte-v3/journal-aujourdhui.md, critère J3) : les pages calendrier reçues en bronze
+-- Calendrier, étape 5c (docs/journal-aujourdhui.md, critère J3) : les pages calendrier reçues en bronze
 -- donnent à core.fixture le jour, le coup d'envoi en UTC (fuseau lu dans la page, jamais supposé), le statut,
 -- le score, les équipes, la compétition et l'identifiant du match.
 -- Configuration lisible, sans code par jeu :

@@ -1,4 +1,4 @@
--- Étape 5f, L2 et L4 (docs/refonte-v3/journal-aujourdhui.md) : paramètres lus par pipelines/aujourdhui.py, jamais écrits dans le code.
+-- Étape 5f, L2 et L4 (docs/journal-aujourdhui.md) : paramètres lus par pipelines/aujourdhui.py, jamais écrits dans le code.
 -- Lignes seulement (aucun DDL). academie_valeur_high n'est PAS écrite : aucun joueur de catégorie High dans l'historique
 -- des transferts (requête et résultat au journal, étape 5f, L4).
 insert into core.game_params (game, key, value, source, verified_on) values

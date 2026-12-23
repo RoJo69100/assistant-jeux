@@ -3,7 +3,7 @@
 Réponds en français, court et précis. Si tu ne sais pas, dis-le. Ne devine jamais une règle de jeu : cite le skill ou la source.
 Pilote : **BasketVibe**. Objectif : plusieurs jeux, une décision quotidienne fondée sur les données et la connaissance sourcée, qui apprend de ses erreurs.
 Le plan est docs/ligne.yaml ; tout pourcentage par jeu vient de pipelines/avancement.py.
-Refonte en cours (v3) : `docs/refonte-v3/plan.md`, journal `docs/refonte-v3/journal.md`. Ancien CLAUDE.md : `docs/regles/archive/CLAUDE-2026-11-02.md` (chaque règle est classée dans `docs/regles/triage.md`).
+Ancien CLAUDE.md : `docs/regles/archive/CLAUDE-2026-11-02.md` (chaque règle est classée dans `docs/regles/triage.md`).
 
 ## Inviolables
 2. **Jamais d'achat, de vente ni d'enchère sans accord écrit de l'utilisateur.** Je propose, il exécute.
@@ -24,8 +24,8 @@ Refonte en cours (v3) : `docs/refonte-v3/plan.md`, journal `docs/refonte-v3/jour
 - Session : aucun texte entre les appels d'outil ; réponse finale de 5 lignes au plus (fait / faux / prochaine action) ; contrôles de sortie des hooks en une ligne.
 - Prompt d'exécution : plafond d'appels d'outil donné par l'utilisateur, sessions d'exécution en `/model sonnet` et `/effort medium`, Opus et extra-high pour la conception.
 
-## Agents (en attendant l'orchestrateur, phase 5 du plan)
-- Types propres dans `.claude/agents/` (match, academie, transferts, veille, analyste, police, data-scientist) ; jamais `general-purpose`. Donner le jeu et la règle d'horizon dans chaque demande. `tactique` et `entrainement` archivés le 03/12 (`docs/refonte-v3/archive/agents/`) : fiches et rapport d entraînement BasketVibe générés par le code. Toute consigne « lance l'agent tactique » = `python -I pipelines/fiche_amical_basketvibe.py <jour> <cle>` (amical) ou `python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>` (ligue, coupe) ; aucun agent.
+## Agents (en attendant l'orchestrateur)
+- Types propres dans `.claude/agents/` (match, academie, transferts, veille, analyste, police, data-scientist) ; jamais `general-purpose`. Donner le jeu et la règle d'horizon dans chaque demande. `tactique` et `entrainement` archivés le 03/12 : fiches et rapport d entraînement BasketVibe générés par le code. Toute consigne « lance l'agent tactique » = `python -I pipelines/fiche_amical_basketvibe.py <jour> <cle>` (amical) ou `python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>` (ligue, coupe) ; aucun agent.
 - Un agent ne tourne que si un export plus récent que son brief est arrivé. Plafond par passage : `docs/attentes/attentes.md` § 4.4 ; 20 agents d'analyse par semaine (hors `analyste` et `police`) ; j'annonce le nombre avant de lancer.
 - `police` seulement pour un gros transfert (`SEUIL_GROS_MONTANT` de `pipelines/police.py`, hooks testés par `test_police.py`) ; une défaite de ligue ou de coupe en base lance `analyste`, jamais un amical (arbitrage 15).
 - `data-scientist` (Opus) : à la demande, ou par le passage du lundi quand un déclencheur est atteint (`pipelines/me_veille.py`, règle du 02/12) ; 1 lancement par jour au plus, hors du plafond de 3 agents d'analyse par passage.

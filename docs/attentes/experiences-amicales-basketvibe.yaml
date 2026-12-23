@@ -1,5 +1,5 @@
-# File d'expériences amicales BasketVibe (critère H1, étape 5d, docs/refonte-v3/journal-aujourdhui.md).
-# Source : docs/refonte-v3/playbook-basketvibe.md, section « File d'expériences amicales » ; E1 validée par l'utilisateur le 2026-11-09.
+# File d'expériences amicales BasketVibe (critère H1, étape 5d, docs/journal-aujourdhui.md).
+# Source : docs/playbook-basketvibe.md, section « File d'expériences amicales » ; E1 validée par l'utilisateur le 2026-11-09.
 # Lu par pipelines/aujourdhui_sources.py (lire_experiences). 15/12 : l'expérience et le niveau du prochain amical ne suivent
 # plus l'ordre du fichier ni le registre : voir N_MAX_A_JOUER ci-dessous (experiences_deduites.choix). Historique (étape 5g, M3,
 # remplacé) : la suivante démarrait quand la précédente avait `amicaux_vises` amicaux vérifiés au registre fait-<jour>.md.
@@ -12,7 +12,7 @@
 # `debut` (M4) : aucun amical joué avant cette date ne compte. E1 validée le 2026-11-09 vers 16:00 Paris (journal 5d) ;
 #   l'amical du 09/11 (Garden City) était déjà joué.
 # `lecons` (étape 6b, S2) : leçons de learn.lesson que le verdict de l'expérience met à jour (identifiants courts,
-#   préfixe `basketvibe:` en base). Classement : docs/refonte-v3/journal-aujourdhui.md, « Revue hebdomadaire, étape 6b », S1.
+#   préfixe `basketvibe:` en base). Classement : docs/journal-aujourdhui.md, « Revue hebdomadaire, étape 6b », S1.
 #   Liste vide : aucune hypothèse ne correspond ; la leçon à créer est proposée en commentaire, jamais écrite en base ici.
 # `neutre` (18/11, DÉCIDÉ par Claude, contestable) : réglage de référence de gold.bv_amical_reglage, une dimension par
 #   expérience : agressivité uniforme cran 2 (E1:A), zone Perimeter (E1 constant, E5:A), au plus 1 joueur au focus de tir

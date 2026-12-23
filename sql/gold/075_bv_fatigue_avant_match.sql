@@ -1,4 +1,4 @@
--- Étape 5h, N3 (docs/refonte-v3/journal-aujourdhui.md) : fatigue projetée de chaque joueur qui doit jouer un match
+-- Étape 5h, N3 (docs/journal-aujourdhui.md) : fatigue projetée de chaque joueur qui doit jouer un match
 -- de ligue ou de coupe à venir, d'après la saisie du match (gold.bv_saisie_joueurs : minutes, agressivité) et
 -- gold.bv_fatigue_plan (fatigue stabilisée au samedi, rythme lun/mer/sam ; les amicaux n'y sont pas comptés).
 -- Zone verte = seuil_bas de la règle `fatigue` de core.alert_rule (aucun seuil écrit ici). Vue additive, lecture seule.

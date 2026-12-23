@@ -1,4 +1,4 @@
--- Étape 5g, M2 (docs/refonte-v3/journal-aujourdhui.md) : réglage réellement joué par amical, lu dans la page
+-- Étape 5g, M2 (docs/journal-aujourdhui.md) : réglage réellement joué par amical, lu dans la page
 -- « réglages utilisés » (`match-tactics-used`) via silver.bv_match_tactics. Vue additive, lecture seule.
 -- Sert à vérifier les amicaux de la file d'expériences (docs/attentes/experiences-amicales-basketvibe.yaml).
 -- Crans de l'API (0-4) ; écran = cran + 1 (docs/fiches/basketvibe/match.md:19).

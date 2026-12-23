@@ -1,4 +1,4 @@
--- Registre d'état, R1 + R2 + R3 (docs/refonte-v3/journal-aujourdhui.md) : une seule liste d'écrans BasketVibe.
+-- Registre d'état, R1 + R2 + R3 (docs/journal-aujourdhui.md) : une seule liste d'écrans BasketVibe.
 -- core.export_rule porte les 14 écrans ; gold.bv_exports_state en est redéfinie, mêmes colonnes, mêmes lignes.
 -- R2 : l'arrivée est lue dans bronze.raw_pages (toute page reçue, statut 200), plus dans silver.bv_api.
 -- R3 : un écran « optionnel si vide » sans page récente est « 🟩 optionnel », jamais « à refaire ».

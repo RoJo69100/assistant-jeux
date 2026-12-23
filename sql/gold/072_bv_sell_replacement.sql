@@ -1,4 +1,4 @@
--- Étape 5f, L1 (docs/refonte-v3/journal-aujourdhui.md) : pour chaque joueur, sa force à son meilleur poste, le remplaçant
+-- Étape 5f, L1 (docs/journal-aujourdhui.md) : pour chaque joueur, sa force à son meilleur poste, le remplaçant
 -- du même poste et l'écart, avec le salaire hebdomadaire économisé par une vente. Vue additive, lecture seule.
 -- Force = fit (sans la forme) pour le poste ET pour le remplaçant : une vente est définitive, la forme change chaque jour.
 -- (gold.bv_sell_candidates choisit best_slot sur fit et rank_in_slot sur fit_with_form ; incohérence non reprise ici.)

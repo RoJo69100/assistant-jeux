@@ -1,7 +1,7 @@
 """Test de pipelines/aujourdhui.py et aujourdhui_sources.py sur des données figées (sans réseau ni base).
 
 Jeu d'essai : pipelines/jeu_essai/2026-11-06/ (copie des briefs, du registre, des learnings et du dossier du 06/11).
-Critères L1-L4, F1-F2, D1 : docs/refonte-v3/journal-aujourdhui.md.
+Critères L1-L4, F1-F2, D1 : docs/journal-aujourdhui.md.
 Lancer : python pipelines/test_aujourdhui.py   (code 1 si un cas se trompe)
 """
 import datetime as dt

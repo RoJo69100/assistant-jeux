@@ -1,4 +1,4 @@
--- Plan du jour, étape 5d (docs/refonte-v3/journal-aujourdhui.md, critère H6) : les règles d'agenda de ligue
+-- Plan du jour, étape 5d (docs/journal-aujourdhui.md, critère H6) : les règles d'agenda de ligue
 -- BasketVibe à heure écrite (19:30, 19:45, 20:50) reçoivent un décalage en minutes relatif au coup d'envoi
 -- de core.fixture.scheduled_at. `heure` reste en repli (match sans coup d'envoi connu) ; gold.agenda et
 -- gold.bv_agenda ne changent pas : pipelines/aujourdhui.py recale la ligne quand le coup d'envoi est connu.

@@ -16,11 +16,7 @@ STATUTS = {"fait", "en_cours", "attend"}
 IDS = ["passage-fiable", "bv-juge", "hn-routine", "hn-juge", "niveau-1-tous", "matchengine"]
 MOTIFS = ("plan*", "refonte*", "conception*")
 # Plans existants le 15/12/2026, figés : tout autre fichier de ce nom est un plan parallèle.
-FIGES = {
-    "docs/refonte-v3/conception-5n-que-faire.md",
-    "docs/refonte-v3/plan-5n-que-faire.md",
-    "docs/refonte-v3/plan.md",
-}
+FIGES = set()
 
 
 def charger(chemin=LIGNE) -> list:

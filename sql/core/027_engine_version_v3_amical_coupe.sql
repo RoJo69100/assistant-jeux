@@ -1,4 +1,4 @@
--- Étape 6c-bis, critères W1 et W2 (docs/refonte-v3/journal-aujourdhui.md, « Versions du moteur, étape 6c-bis »).
+-- Étape 6c-bis, critères W1 et W2 (docs/journal-aujourdhui.md, « Versions du moteur, étape 6c-bis »).
 -- Migration additive : 2 lignes insérées, 1 ligne mise à jour (coupe v4). Aucun drop, aucun autre objet.
 
 -- W1 : amical v3 et coupe v3 de la saison 1.

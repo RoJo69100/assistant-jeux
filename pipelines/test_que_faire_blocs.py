@@ -1120,13 +1120,9 @@ def etat_entrainement(dernier):
 # ---- A6 : budget de durée du script ------------------------------------------------------------------------------
 def cas_a6():
     racine = DOSSIER.parent
-    plan = (racine / "docs/refonte-v3/plan-5n-que-faire.md").read_text(encoding="utf-8")
-    conception = (racine / "docs/refonte-v3/conception-5n-que-faire.md").read_text(encoding="utf-8")
     yield "test_budget_du_script_30_s", qfb.BUDGET_SECONDES == 30
     yield "test_parallele_inchange", auj.PARALLELE == 8
-    yield "test_plan_dit_30_s", "Durée du script : au plus 30 s" in plan and "au plus 15 s" not in plan
-    yield "test_conception_dit_30_s", "30 s" in conception and "les 15 s actuelles" not in conception
-    yield "test_journal_donne_la_raison_du_budget", "Budget du script : 30 s" in (racine / "docs/refonte-v3/journal-aujourdhui.md").read_text(encoding="utf-8")
+    yield "test_journal_donne_la_raison_du_budget", "Budget du script : 30 s" in (racine / "docs/journal-aujourdhui.md").read_text(encoding="utf-8")
 
 
 def composition_lignes(texte):

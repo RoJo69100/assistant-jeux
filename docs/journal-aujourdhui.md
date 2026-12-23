@@ -81,7 +81,7 @@ Mesure : avant et après chaque migration, nombre de lignes de `gold.bv_exports_
 Tests figés : Mes enchères non demandé ; saisie Garden City déclarée le 08/11 reconnue le 09/11 ; un type de page sans lecteur détecté.
 Preuve (étape 3) : comptes avant et après, `gold.bv_couverture_pages`, script rejoué ; tableau critère / commande / sortie collée.
 
-## Playbook (critères écrits le 2026-11-09, avant le fichier `docs/refonte-v3/playbook-basketvibe.md`)
+## Playbook (critères écrits le 2026-11-09, avant le fichier `docs/playbook-basketvibe.md`)
 
 Une routine = une ligne : déclencheur | condition | lancement (commande, vue ou fichier réel du dépôt, ou « à créer ») | ce qu'elle apprend | état | preuve. État : « existe » (un script ou une vue le fait déjà, dans le plan du jour), « à relier » (vue ou donnée présente, le plan du jour ne l'utilise pas), « à créer ». Preuve : fichier:ligne ou vue lue dans le tour d'écriture ; sinon « non vérifié ».
 
@@ -101,7 +101,7 @@ Une routine = une ligne : déclencheur | condition | lancement (commande, vue ou
 
 ## Plan du jour, étape 5a (critères écrits le 2026-11-09, avant le code)
 
-Source : `docs/refonte-v3/playbook-basketvibe.md`, liste « Étape 5 », actions 1, 2, 13, 15, 16. Fichiers modifiés : `pipelines/aujourdhui.py`, `aujourdhui_sources.py`, `test_aujourdhui.py`, skill `basketvibe-aujourdhui` ; aucune vue, migration ni règle.
+Source : `docs/playbook-basketvibe.md`, liste « Étape 5 », actions 1, 2, 13, 15, 16. Fichiers modifiés : `pipelines/aujourdhui.py`, `aujourdhui_sources.py`, `test_aujourdhui.py`, skill `basketvibe-aujourdhui` ; aucune vue, migration ni règle.
 
 | # | Critère |
 |---|---|
@@ -117,7 +117,7 @@ Source : `docs/refonte-v3/playbook-basketvibe.md`, liste « Étape 5 », actions
 
 ## Boucle d'apprentissage (critères écrits le 2026-11-09 13:30 Paris, avant toute lecture de `learn.decision`)
 
-Source : `docs/refonte-v3/playbook-basketvibe.md`, étape 5, action 19. Diagnostic en lecture seule : `docs/refonte-v3/diagnostic-boucle-apprentissage.md`. Aucune écriture en base, aucune vue ni règle modifiée.
+Source : `docs/playbook-basketvibe.md`, étape 5, action 19. Diagnostic en lecture seule : `docs/refonte-v3/diagnostic-boucle-apprentissage.md`. Aucune écriture en base, aucune vue ni règle modifiée.
 
 **Liste fermée des causes (B1), écrite avant de regarder.** Chaque conseil échu non jugé reçoit **une seule** cause : la première qui s'applique, dans cet ordre.
 | Code | Cause | Test |
@@ -204,7 +204,7 @@ Réponses de l'utilisateur : 1076 = pas misé ; E1 = oui, agressivité défensiv
 | # | Critère |
 |---|---|
 | F1 | La décision 1076 passe en `rejected` avec la note ci-dessus ; aucun autre statut n'est touché. |
-| F2 | `docs/refonte-v3/playbook-basketvibe.md`, file d'expériences amicales, ligne E1 : statut « validé par l'utilisateur le 2026-11-09 : agressivité défensive uniforme 2 puis 4 en amical ; le résultat de ces amicaux lui est indifférent ». Cette ligne seule change. |
+| F2 | `docs/playbook-basketvibe.md`, file d'expériences amicales, ligne E1 : statut « validé par l'utilisateur le 2026-11-09 : agressivité défensive uniforme 2 puis 4 en amical ; le résultat de ces amicaux lui est indifférent ». Cette ligne seule change. |
 | F3 | Diagnostic de l'amical Knight Jays du 07/11 (conseil 1075 ; `opp_fg2_pct` de `gold.bv_match_report`, `competition = 'friendly'`, valeur déjà bonne pour 1071). Cause choisie dans la liste fermée, écrite avant de regarder : (a) aucune page du match en bronze ; (b) pages en bronze mais aucune vue silver ne les lit ; (c) lues mais exclues par `gold.bv_match_report` ; (d) match absent de `core.fixture` ou non marqué joué ; (e) autre. Pour chaque hypothèse écartée, une requête collée (`bronze.raw_pages` par date et type de page autour du 07/11, `silver.bv_matches`, `core.fixture`, définition SQL de la vue). |
 | F4 | Pour chaque amical joué des 10 derniers jours (`core.fixture`) : présent ou non dans `gold.bv_match_report`, avec la date. Tableau collé. |
 | F5 | Cause (a) : liste exacte des pages à réexporter (box score, play-by-play, réglages utilisés, aperçu). Causes (b), (c), (e) : la plus petite correction, en une phrase, sans l'appliquer. |

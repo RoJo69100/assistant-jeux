@@ -1,4 +1,4 @@
-"""Revue hebdomadaire du modèle BasketVibe (étape 6a, critères R1-R9 de docs/refonte-v3/journal-aujourdhui.md).
+"""Revue hebdomadaire du modèle BasketVibe (étape 6a, critères R1-R9 de docs/journal-aujourdhui.md).
 
 Usage : python -I pipelines/revue_hebdo.py basketvibe [--jour AAAA-MM-JJ]
 Écrit outputs/basketvibe/revue-hebdo-AAAA-MM-JJ.md (une page, 60 lignes au plus) et l'instantané
@@ -25,7 +25,7 @@ import experiences_deduites as xd  # noqa: E402  (15/12 : compteur et décision 
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/basketvibe"
-PLAYBOOK = RACINE / "docs/refonte-v3/playbook-basketvibe.md"
+PLAYBOOK = RACINE / "docs/playbook-basketvibe.md"
 N_MIN_VERDICTS = 10  # R2 : sous ce nombre de verdicts, la part contredite est « n insuffisant » (consigne de l'étape 6a)
 JOURS_BLOQUEE = 14   # R3 : hypothèse sans nouvelle mesure depuis 14 jours (consigne de l'étape 6a)
 MAX_LIGNES = 60

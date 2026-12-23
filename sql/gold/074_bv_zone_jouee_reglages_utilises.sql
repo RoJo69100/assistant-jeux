@@ -1,4 +1,4 @@
--- Étape 5h, N1 (docs/refonte-v3/journal-aujourdhui.md) : gold.bv_zone_jouee lit la zone défensive des réglages
+-- Étape 5h, N1 (docs/journal-aujourdhui.md) : gold.bv_zone_jouee lit la zone défensive des réglages
 -- utilisés (`match-tactics-used`, via silver.bv_match_tactics) quand le match est joué, et la page d'avant-match
 -- (`match-tactics`) seulement pour un match à venir ou sans réglages utilisés. Remplace 025_bv_zone_jouee.sql
 -- (erreur du 09/11 : Middle d'après la page du 08/11, Perimeter joué). Colonnes d'origine inchangées, `source` ajoutée.

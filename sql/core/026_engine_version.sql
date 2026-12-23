@@ -1,4 +1,4 @@
--- Étape 6c, critères V1 et V2 (docs/refonte-v3/journal-aujourdhui.md, « Versions du moteur, étape 6c »).
+-- Étape 6c, critères V1 et V2 (docs/journal-aujourdhui.md, « Versions du moteur, étape 6c »).
 -- Migration additive : une table, ses lignes, une vue. Aucun drop.
 
 -- V1 : versions du moteur de match par jeu et par compétition. end_date nulle = version en cours.

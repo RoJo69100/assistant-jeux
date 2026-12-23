@@ -1,4 +1,4 @@
--- Registre d'état, R4 (docs/refonte-v3/journal-aujourdhui.md) : quelles pages reçues en bronze sont lues ?
+-- Registre d'état, R4 (docs/journal-aujourdhui.md) : quelles pages reçues en bronze sont lues ?
 -- Type de page = pour une capture API le chemin sans hôte ni paramètres, identifiants remplacés
 -- (uuid -> <id>, nombre -> <n>, club -> <slug>, région -> <code>) ; pour une page DOM « dom:<page_type> ».
 -- core.page_reader : motif (regex sur le type de page) -> vue qui le lit. Semée à la main à partir des motifs

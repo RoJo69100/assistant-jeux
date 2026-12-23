@@ -1,6 +1,6 @@
 # Playbook BasketVibe : ce qui se déclenche, ce qui s'apprend
 
-Écrit le 2026-11-09. Critères P1 à P8 : `docs/refonte-v3/journal-aujourdhui.md`, section « Playbook ».
+Écrit le 2026-11-09. Critères P1 à P8 : `docs/journal-aujourdhui.md`, section « Playbook ».
 
 Une routine = une ligne : déclencheur | condition | lancement | ce qu'elle apprend | état | preuve.
 - État : **existe** (un script ou une vue le fait déjà, dans le plan du jour `pipelines/aujourdhui.py`), **à relier** (la vue ou la donnée existe, le plan du jour ne l'utilise pas), **à créer**.

@@ -18,7 +18,7 @@ Le script calcule tout (vues gold, briefs, registre « déjà fait », décision
 5. **Exports réclamés** : toute ligne « export à faire : … » demande à l'utilisateur de faire l'export ; attends son « fait » avant de conclure sur ce bloc.
 6. **Hooks** : la réponse passe `forme.py` et `controle.py` ; si un hook rejette, corrige seulement la ligne rejetée et note le rejet dans le tableau « Rejets de hooks » du journal.
 7. **Registre « déjà fait »** : ce que l'utilisateur déclare (export fait, réglage saisi) s'inscrit dans `outputs/basketvibe/fait-AAAA-MM-JJ.md` ; le script le lit au passage suivant.
-8. **Porte** : chaque jour, demande à l'utilisateur ses quatre lignes (verdict, il manquait, en trop, faux) et inscris-les telles quelles dans le tableau « Retours de la Porte » de `docs/refonte-v3/journal-aujourdhui.md`.
+8. **Porte** : chaque jour, demande à l'utilisateur ses quatre lignes (verdict, il manquait, en trop, faux) et inscris-les telles quelles dans le tableau « Retours de la Porte » de `docs/journal-aujourdhui.md`.
 
 Le script écrit l'instantané `outputs/basketvibe/aujourdhui-AAAA-MM-JJ.md` (blocs seuls, sans consignes). Les heures viennent de la ligne « Heure de Paris » injectée à chaque message, jamais de `date`.
 

@@ -4,7 +4,7 @@ Depuis 5n T7, la sortie est le rendu en 11 blocs de que_faire_blocs.py (`rendre_
 session (agents à lancer) ; `plan()` reste le calcul des actions (au plus 8 lignes `HH:MM — action — détail (source)` par `rendre`,
 utilisé par les tests et par le bloc 1). Lit en lecture seule les vues gold (executer() de sql.py), la décision
 d'achat ouverte (learn.decision) et les fichiers du jour (aujourdhui_sources.py : briefs tactique, registre fait,
-dossier, police, learnings). Critères : docs/refonte-v3/journal-aujourdhui.md.
+dossier, police, learnings). Critères : docs/journal-aujourdhui.md.
 
 Usage :
   python -I pipelines/aujourdhui.py basketvibe [--jour AAAA-MM-JJ] [--maintenant HH:MM]
@@ -12,7 +12,7 @@ L'heure et le jour viennent de pipelines/heure_paris.py (jamais de l'horloge du 
 plus proposée. --maintenant HH:MM impose l'heure pour les tests : ni instantané, ni ligne de durée.
 Rejeu (--jour) : seules les vues qui savent lire un jour passé sont rejouées ; toutes les autres, qui lisent
 current_date ou now(), répondent « rejeu non disponible pour <vue> ». Chaque exécution ajoute une ligne à
-docs/refonte-v3/journal-aujourdhui.md. Une donnée absente s'écrit « il me manque X — export Y ».
+docs/journal-aujourdhui.md. Une donnée absente s'écrit « il me manque X — export Y ».
 Règles de décision : docs/attentes/regles-decision-basketvibe.yaml (EFF-1/5, TRF-1/4, FIN-1/5) ; une règle que
 le YAML ne porte pas est marquée « (à valider) ».
 """
@@ -34,7 +34,7 @@ import experiences_deduites as xd  # noqa: E402  (15/12 : compteur corrigé des 
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/basketvibe"
-JOURNAL = RACINE / "docs/refonte-v3/journal-aujourdhui.md"
+JOURNAL = RACINE / "docs/journal-aujourdhui.md"
 FENETRE = 7  # jours : durée de validité d'une clé de match sans date (R5)
 ECRANS_AMICAL = ("Amicaux (liste)", "Amical : tactique du match")  # core.export_rule ordres 3 et 4 (24 h)
 ACTIONS_MAX = 5 # + « Autres points » + « Garder » + « Exports » = 8 lignes au plus
