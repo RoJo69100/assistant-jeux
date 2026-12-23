@@ -242,3 +242,11 @@ Le poids du mental sur les points importants n'est pas chiffré par les règles.
 
 **Version « mental maximal » (10 tournois)** : S2 (si énergie >= 1), S6, S7, S9, Indian Wells, Miami, Monte-Carlo, S16, Madrid, S21 ; repos en S8, S14 et au début de Rome. À départager avec l'export du match de Roland-Garros.
 
+**Correction** : le tableau ci-dessus applique Mental d'acier partout, ce que les règles interdisent (pas le même style deux événements de suite, Coupe Davis comprise). En alternant : mental 152 au lieu de 163, niveau 623 (poids 0,25) ou 737 (poids 1).
+
+| S2 | S6 | S7 | S9 | IW | Miami | MC | S16 | Madrid | S21 | RG |
+|---|---|---|---|---|---|---|---|---|---|---|
+| En avant | Acier | En avant | Acier | En avant | Acier | En avant | Acier | En avant | Acier | En avant |
+
+Acier seulement en net favori, sinon Sprinter.
+
