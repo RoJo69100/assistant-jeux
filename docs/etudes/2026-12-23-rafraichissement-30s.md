@@ -1,0 +1,70 @@
+# Rafraîchissement des vues en moins de 30 s — 23/12/2026
+
+Statut : **proposée, non approuvée**. Rien n'est appliqué en base.
+
+## Pourquoi
+Ce matin : exports finis à 10:51:24, vues à jour à 11:03:26 (trois rafraîchissements enchaînés de 5 à 6 min, plan sorti en code 2). Demande de l'utilisateur : un export d'un match ou du marché doit être pris en compte en 30 s.
+
+## Objectif
+- Un export BasketVibe (match ou marché) : vues à jour **30 s** au plus après la demande.
+- Mêmes résultats qu'aujourd'hui (colonnes, types, règles de calcul).
+- Non-objectifs : changer le plan du jour, les userscripts, `bronze.raw_pages`, le délai de 15 min ; aller sur une offre payante.
+
+## Cause
+Chaque rafraîchissement refait les 8 vues depuis le JSON brut ; les vues extraites sont relues plusieurs fois et l'optimiseur estime mal leur volume (étude du 22/12). La demande n'est prise qu'au job de la minute suivante.
+
+## Mesures (23/12, base réelle, transaction annulée à chaque fois)
+Méthode : les vues `silver` lues par la chaîne sont copiées dans des tables temporaires, la chaîne est recréée au-dessus, puis chronométrée.
+
+| Calcul au-dessus des tables | s |
+|---|---|
+| ventes (`bv_sell_candidates`, aujourd'hui ≈ 125 s) : 11 lignes, 0 écart avec la vue en base | 1,2 |
+| état des exports | 3,3 |
+| objectif de match | 0,5 |
+| remplaçants, rapport de match | 0,2 chacun |
+| alertes par jeu (5), marché, calendrier, classement, matchs adverses, joueurs par jour | ≤ 0,1 chacun |
+| **somme** | **≈ 6** |
+
+| Extraction (préparation des tables) | s |
+|---|---|
+| BasketVibe, 18 objets en une fois | 27,4 |
+| dont `bv_api` 6,4 · `calendrier` 5,5 · stats de match 5,2 · `bv_matches` 1,3 · enchères 1,7 · classement 1,7 | |
+
+Non vérifié :
+- **l'assemblage de `daily_alerts` au-dessus des tables n'a pas fini** dans le délai d'essai (55 s, préparation comprise), alors que chaque morceau prend 0,1 à 3,3 s ;
+- aucune mesure de bout en bout sur la base matérialisée, ni pendant un autre rafraîchissement ;
+- place prise par les nouvelles tables (base : 306 Mo sur 500).
+
+## Approches
+- **A, proposée : une couche extraite matérialisée.** Chaque vue d'extraction lourde devient une vue matérialisée ; la vue `silver` du même nom la lit, donc ses lecteurs ne changent pas. Une table n'est refaite que si une page d'un type qu'elle lit est arrivée. Pas de logique incrémentale : chaque table est recalculée entière depuis le brut.
+- B : tables alimentées page par page. Le plus rapide, mais les règles d'extraction sont écrites deux fois et peuvent diverger du brut.
+- C : ne recalculer que les vues touchées, sans couche extraite. Un match relance quand même les calculs lourds.
+
+## Conception (A)
+1. Pour chaque extraction : `silver.<nom>_src` (définition actuelle), `silver.<nom>_m` (vue matérialisée de `_src`, index unique), `silver.<nom>` = `select * from _m`. `security_invoker` et droits de `assistant_ro` conservés.
+2. `core.extraction (nom, jeu, types_de_page, ordre)` : la liste des tables, ce que chacune lit, l'ordre de recalcul.
+3. `core.rafraichir_vues` : recalcule d'abord les tables dont un type de page a du nouveau (dans l'ordre), puis les 8 vues. Le rafraîchissement automatique de l'heure recalcule **tout** : il rattrape une dépendance oubliée.
+4. `daily_alerts` : chaque morceau (alertes par jeu, état des exports, calendrier, marché) est rangé dans une table avant l'assemblage.
+5. Job `rafraichir-demande` : toutes les 10 s au lieu de chaque minute (pg_cron 1.6.4 le permet).
+6. `passage_quotidien.py --apres-exports` : attend la fin du rafraîchissement au lieu de sortir en code 2.
+
+Effet attendu (somme de mesures, pas une mesure) : export d'un match ≈ 20 s, du marché ≈ 10 s, tout BasketVibe d'un coup ≈ 35 s.
+
+Conséquence à accepter : les lectures directes des vues extraites voient l'état du **dernier rafraîchissement**, plus la page arrivée à l'instant.
+
+## Lots (un commit chacun, test écrit avant)
+| Lot | Contenu | Preuve |
+|---|---|---|
+| 1 | chaîne des ventes | 0 écart, durée lue dans `core.rafraichi_journal` |
+| 2 | matchs et rapport | 0 écart |
+| 3 | alertes et le reste | assemblage de `daily_alerts` mesuré d'abord ; 0 écart |
+| 4 | recalcul par type de page, job à 10 s | export d'un match ≤ 30 s |
+| 5 | le passage attend | test de régression du code 2 |
+
+Chaque lot a son retour arrière en tête de migration (remettre le corps de `_src` dans la vue). Si un lot dépasse sa cible, on s'arrête et on le dit.
+
+## Laissé à la réalisation
+Liste exacte des extractions à matérialiser (les lourdes seulement), clés des index uniques, types de page de chaque table.
+
+## Gabarit « que faire »
+Reporté : aucun bloc de `docs/attentes/gabarit-que-faire-basketvibe.md` ne change, seule la vitesse des vues lues par le plan change.
