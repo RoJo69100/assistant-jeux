@@ -7,6 +7,17 @@
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (25 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U17 (21 joueurs, tableau ci-dessous) |
 
+Cibles des scouts :
+
+| Scout | Cible | Poste | Suivante |
+|---|---|---|---|
+| Darren McDonald | n° 5 Levi Freitag | RD | n° 11 Emil Skogen |
+| Frank Löffler | n° 2 Calum Brassard | LD | n° 18 Alikhan Aliev |
+| Patrik Táborský | n° 90 Vasyl Vydra | C | n° 6 Jun-ho Ma |
+| Rob Gardner | n° 54 Harvey Carroll | RW | n° 60 Alan Gleichner |
+| Ruben Koelewijn | n° 96 Oscar de Man | LW | n° 4 John McKibbin |
+| Zachary Guindon | n° 4 John McKibbin | LW | n° 13 Steven Boutin |
+
 Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 04/11) | Fiche tactique |

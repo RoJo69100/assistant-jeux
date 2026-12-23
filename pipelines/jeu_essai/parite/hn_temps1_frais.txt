@@ -8,14 +8,14 @@
 
 ## 2. Scouts
 
-| Scout | Cible | Poste | Nation | Catégorie | Rapports |
-|---|---|---|---|---|---|
-| Darren McDonald | n° 5 Levi Freitag | RD | Germany | B poste | 0 |
-| Frank Löffler | n° 2 Calum Brassard | LD | Canada | B poste | 0 |
-| Patrik Táborský | n° 90 Vasyl Vydra | C | Czechia | A poste + nation | 0 |
-| Rob Gardner | n° 54 Harvey Carroll | RW | United States | A poste + nation | 0 |
-| Ruben Koelewijn | n° 96 Oscar de Man | LW | Netherlands | A poste + nation | 0 |
-| Zachary Guindon | n° 4 John McKibbin | LW | Canada | A poste + nation | 0 |
+| Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
+|---|---|---|---|---|---|---|
+| Darren McDonald | n° 5 Levi Freitag | RD | Germany | B poste | 0 | n° 11 Emil Skogen |
+| Frank Löffler | n° 2 Calum Brassard | LD | Canada | B poste | 0 | n° 18 Alikhan Aliev |
+| Patrik Táborský | n° 90 Vasyl Vydra | C | Czechia | A poste + nation | 0 | n° 6 Jun-ho Ma |
+| Rob Gardner | n° 54 Harvey Carroll | RW | United States | A poste + nation | 0 | n° 60 Alan Gleichner |
+| Ruben Koelewijn | n° 96 Oscar de Man | LW | Netherlands | A poste + nation | 0 | n° 4 John McKibbin |
+| Zachary Guindon | n° 4 John McKibbin | LW | Canada | A poste + nation | 0 | n° 13 Steven Boutin |
 
 ## 3. Matchs joués de nos 7 équipes
 
