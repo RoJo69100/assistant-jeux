@@ -651,7 +651,7 @@ def main() -> int:
     donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     try:  # 23/12 : priorité draft des scouts ; illisible = dite, le plan reste rendu
         donnees["priorite"] = lire_priorite()
-    except Exception as e:
+    except (Exception, SystemExit) as e:  # sql.py sort par sys.exit quand la base est injoignable
         erreurs["priorité draft des scouts"] = str(e)
     donnees["maintenant"] = maintenant_paris()
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
