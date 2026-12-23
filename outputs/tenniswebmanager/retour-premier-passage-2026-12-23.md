@@ -274,6 +274,11 @@ Export pris avant la finale. Un seul tournoi : tendance à confirmer (économise
 
 ### Deviner le mental d'un adversaire (ajout du 23/12)
 
+```
+M = 100 au début de saison
+à chaque match : M += 0,1 x 0,76 x jeux du match   (0,15 si Mental d'acier)
+après Miami, Wimbledon, US Open : M = 100 + (M - 100) / 3
+```
 
 - 0,76 point important par jeu : mes statistiques ATP (263 points importants, 14 matchs, 347 jeux), soit 19 par match et non 25 comme dans la simulation (gain de mental surestimé d'environ 30 %).
 - Entrées : les tableaux exportés (scores et styles par tour). La fiche adverse n'est pas nécessaire.
