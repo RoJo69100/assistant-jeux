@@ -1,20 +1,16 @@
-<!-- généré le 2026-12-23 11:39 -->
+<!-- généré le 2026-12-23 12:14 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 60, 2026-12-23)
 
-Dernière capture il y a 3 h
+Dernière capture il y a moins d'1 h
 
-⚠ Base à 77 % de la limite (387 Mo sur 500, plan gratuit), croissance 4,7 Mo/jour sur 7 jours
+Base : 348 Mo sur 500 (plan gratuit), croissance 4,7 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de PRO (2026-12-21, Halifax Pirates) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de FRM (2026-12-21, Wallaceburg Lakers) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U21 (2026-12-23, New York Oxen U21) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de U17 (2026-12-18, Minneapolis Rabbits U17) |
-| 🟧 IMPORTANT | Export | Exporte la page du match d'avant de HUA (2026-12-22, Almaty Almighty) |
-| 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 23/12 01:00 ; programme relevé le 2026-12-09 18:47) |
+| 🟧 IMPORTANT | Export | Exporte Training (journal) (relevé du 2026-12-22 11:29, 25 h) |
+| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-22 11:29, 25 h) |
 
 ## 2. Scouts
 
@@ -31,33 +27,46 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 23/12 09:00 | Compétence +1 | Jukka Nokelainen | Defending niveau 6 |
+| 23/12 09:00 | Joueur scouté | Slavomír Obšut | League 3.3, par Ruben Koelewijn |
+| 23/12 09:00 | Joueur scouté | Håvard Simonsen | League 3.3, par Darren McDonald |
+| 23/12 09:00 | Joueur scouté | Dex Dijkstra | League 3.3, par Zachary Guindon |
 | 22/12 09:00 | Joueur scouté | Andrei Prokhorov | League 3.3, par Darren McDonald |
 
 ## 3. Matchs joués de nos 7 équipes
 
 | Équipe | Matchs (depuis le 21/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 22/12 17:00, programme relevé le 2026-12-22 11:30 ; prochain le 24/12 00:00 contre Cold Lake Crows | à générer : match le 24/12 00:00 (ligne Tactique du temps 2) |
-| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 22/12 19:00, programme relevé le 2026-12-22 11:30 ; prochain le 23/12 19:00 contre Worcester Sharks FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 1 joué(s) depuis le 21/12 (1 V, 0 D) ; prochain le 24/12 00:00 contre Cold Lake Crows | à générer : match le 24/12 00:00 (ligne Tactique du temps 2) |
+| FRM | 1 joué(s) depuis le 21/12 (0 V, 1 D) ; prochain le 23/12 19:00 contre Worcester Sharks FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 1 joué(s) depuis le 21/12 (1 V, 0 D) ; prochain le 23/12 17:00 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 21/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 21/12 (0 V, 1 D) ; prochain le 23/12 22:30 contre Pittsburgh Sea Lions ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 01:00, programme relevé le 2026-12-09 18:47 | à générer : match le 23/12 22:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 2 joué(s) depuis le 21/12 (0 V, 2 D) ; prochain le 23/12 22:30 contre Pittsburgh Sea Lions | à générer : match le 23/12 22:30 (ligne Tactique du temps 2) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
-| HUA | match de tournoi n° 39 du 2026-12-22 contre Almaty Almighty | Défaite | détail absent : exporte la page du match | aucune règle concernée |
-| U21 — expérience sans notre choix | match de playoffs n° 12 du 2026-12-23 contre New York Oxen U21 | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 39 du 2026-12-22 contre Almaty Almighty | Défaite | non mérité, sur 25 matchs | réalisation, pas volume : pour ; gardien sous le seuil d'arrêts : pour ; mises au jeu sans lien avec le résultat : pour |
+| PRO | match de coupe UA n° 16 du 2026-12-22 contre Vääna Väänikud | Victoire | mérité, sur 72 matchs | aucune règle concernée |
+| FRM — expérience sans notre choix | match de coupe UA n° 17 du 2026-12-22 contre Chincoteague Stallions | Défaite | mérité, sur 68 matchs | aucune règle concernée |
+| U21 — expérience sans notre choix | match de playoffs n° 12 du 2026-12-23 contre New York Oxen U21 | Victoire | mérité, sur 65 matchs | aucune règle concernée |
+| HUA | match de tournoi n° 40 du 2026-12-23 contre Brest Puck Bunnies | Défaite | mérité, sur 25 matchs | réalisation, pas volume : pour |
+
+| Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
+|---|---|---|---|---|
+| HUA | match de tournoi n° 39 du 2026-12-22 contre Almaty Almighty | force relative : xG 3.42 contre 2.95 · hasard : écart non décelable · tactique non mesurable | indéterminé : réalisation 6.1 % (IC95 1.7–19.6 %) contre 10.8 % en moyenne ; arrêts 82.8 % contre 90.0 % | non : volume contre nous dans 3 des 5 derniers matchs de ligue |
+| FRM — expérience sans notre choix | match de coupe UA n° 17 du 2026-12-22 contre Chincoteague Stallions | force relative : xG 2.50 contre 3.55 · hasard : écart non décelable · tactique non mesurable | non : xG 2.50 contre 3.55, tirs 25 contre 34 | non : volume contre nous dans 2 des 5 derniers matchs de ligue |
+| HUA | match de tournoi n° 40 du 2026-12-23 contre Brest Puck Bunnies | force relative : xG 2.54 contre 5.38 · hasard : écart non décelable · tactique non mesurable | non : xG 2.54 contre 5.38, tirs 24 contre 41 | oui : volume contre nous dans 3 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 287 sur 574 équipes-matchs ; D : nous 8.3 %, eux 13.4 % ; V : nous 13.4 %, eux 8.3 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.7–50.7 % contre IC95 49.3–51.3 %) (n = 287 sur 574 équipes-matchs ; D 49.7 % ; V 50.3 %)
-- PK plus bas en défaite : confirmé (n = 274 sur 574 équipes-matchs ; PK D 75.8 % (1214 sup. adverses) ; PK V 87.1 % ; 26 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 287 sur 574 équipes-matchs ; D 87.8 % (IC95 87.1–88.4 %) ; V 91.9 %)
+- réalisation, pas volume : confirmé (n = 297 sur 594 équipes-matchs ; D : nous 8.2 %, eux 13.3 % ; V : nous 13.3 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.8–50.8 % contre IC95 49.2–51.2 %) (n = 297 sur 594 équipes-matchs ; D 49.8 % ; V 50.2 %)
+- PK plus bas en défaite : confirmé (n = 282 sur 594 équipes-matchs ; PK D 75.9 % (1241 sup. adverses) ; PK V 87.3 % ; 30 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 297 sur 594 équipes-matchs ; D 87.9 % (IC95 87.2–88.5 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; page du match HUA ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Training (journal) ; Scouting staff
 
 # Hockey Nation — temps 2 : Agir (2026-12-23)
 
@@ -86,13 +95,13 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 21/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 22/12 17:00, programme relevé le 2026-12-22 11:30 ; prochain le 24/12 00:00 contre Cold Lake Crows | à générer : match le 24/12 00:00 (ligne Tactique du temps 2) |
-| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 22/12 19:00, programme relevé le 2026-12-22 11:30 ; prochain le 23/12 19:00 contre Worcester Sharks FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 1 joué(s) depuis le 21/12 (1 V, 0 D) ; prochain le 24/12 00:00 contre Cold Lake Crows | à générer : match le 24/12 00:00 (ligne Tactique du temps 2) |
+| FRM | 1 joué(s) depuis le 21/12 (0 V, 1 D) ; prochain le 23/12 19:00 contre Worcester Sharks FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 1 joué(s) depuis le 21/12 (1 V, 0 D) ; prochain le 23/12 17:00 contre New York Oxen U21 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 21/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 21/12 (0 V, 1 D) ; prochain le 23/12 22:30 contre Pittsburgh Sea Lions ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 01:00, programme relevé le 2026-12-09 18:47 | à générer : match le 23/12 22:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 2 joué(s) depuis le 21/12 (0 V, 2 D) ; prochain le 23/12 22:30 contre Pittsburgh Sea Lions | à générer : match le 23/12 22:30 (ligne Tactique du temps 2) |
 
 Ordre de choix PRO
 
@@ -202,4 +211,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : page du match PRO ; page du match FRM ; page du match U21 ; page du match U17 ; page du match HUA ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Training (journal) ; Scouting staff

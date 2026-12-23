@@ -99,7 +99,7 @@ def exports_utiles(jeu: str, etat: list, a_dit, maintenant=None) -> tuple:
     portes = ecrans_portes(jeu)
     for u in config(jeu).get("exports_utiles") or []:
         e = next((v for k, v in par.items() if k.startswith(u["ecran"])), None)
-        if e is None:
+        if e is None or u.get("apres_changement"):  # 23/12 : demandé par le jeu après un changement, jamais à l'âge
             continue
         manque = avant_parution(e.get("dernier_paris"), u, maintenant)  # la base fait foi : le registre n'exempte pas
         if not manque and u["ecran"] not in portes and a_dit(u["mot"]):
