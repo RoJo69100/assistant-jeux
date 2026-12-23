@@ -9,8 +9,9 @@ Sources : règles fournies ; export du 18/12 (semaine 28, saison 1) : 2 fiches, 
 | 1 | ATP | S'inscrire au Masters du Canada (S31) s'il ne l'est pas : le tableau se fige à la S30 |
 | 1 | WTA | Même chose pour le 1000 de la S31 (calendrier WTA non capturé : à vérifier) |
 | 1 | ATP | Umag (S30) : style **En avant** (Sprinter si En avant a servi au tournoi précédent), mise d'énergie 0 |
-| 2 | ATP | XP disponible : CD/Revers jusqu'à 74, puis Puissance jusqu'à 24 |
-| 2 | WTA | XP disponible : Retour jusqu'à 24, Puissance jusqu'à 24, CD/Revers jusqu'à 49 |
+| 2 | ATP | XP disponible : Résistance jusqu'à 24, puis Puissance 24, puis Déplacement et Résistance vers 49 (voir § 8) |
+| 2 | WTA | XP disponible : Effet jusqu'à 24, puis Retour 24, Puissance 24, puis Effet et CD/Revers vers 49 (voir § 8) |
+| 1 | WTA | S30 : garder le coaching mental programmé, point sur Dernier carré |
 | 2 | les deux | Disposition : toujours ajouter, ne pas déplacer (voir § 6) |
 
 ## 2. Ce qui était faux dans l'ancien plan
@@ -175,7 +176,7 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 - Cible : Dernier carré 10 (3 points libres à l'intersaison + 1 coaching), puis Sang froid 8 (voir 3.7).
 - Un tournoi (~10 XP) vaut plus qu'un coaching : +20 de niveau sur dur (poids 2) tout de suite, et +4 points de budget en saison 2 si la moulinette reprend 0,4 par XP.
 - **Inconnu décisif** : le seuil de la moulinette. Si la formule s'applique telle quelle à partir de 200, il faut finir à 199 et le coaching redevient le bon choix. À demander à l'admin.
-- XP : ATP CD/Revers jusqu'à 74, puis Puissance, Résistance, Volée ; WTA Retour, Puissance, Effet, Volée (jusqu'à 24). Une compétence à 0 en S48 ne recevra rien en saison 2, et chaque compétence y est plafonnée à sa valeur de fin de saison.
+- XP : ordre au § 1. Une compétence à 0 en S48 ne recevra rien en saison 2, et chaque compétence y est plafonnée à sa valeur de fin de saison.
 
 ## 7. Exports utiles (pas tous les jours)
 
@@ -183,3 +184,22 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 2. Le match de Roland-Garros.
 3. Pronostics avec « Barème des points » déplié.
 4. Tableau d'Umag.
+
+## 8. Programme si l'objectif est Roland-Garros saison 2
+
+Calendrier repris de la saison 1 (celui de la saison 2 n'est pas publié ; dates ATP de l'AO, Miami et RG supposées identiques à la WTA).
+
+| Période | Action |
+|---|---|
+| S30, saison 1 | ATP : Umag (En avant). WTA : coaching mental, Dernier carré +1 |
+| S31 à S47 | Tournois. ATP : coaching en S38 (aucun tournoi), Dernier carré +1 |
+| Avant S48 | Effet, Résistance, Déplacement, CD/Revers remplis : en saison 2 on ne replace que dans des compétences non vides, sans dépasser leur valeur de fin |
+| S48 | 3 points de disposition sur Dernier carré (10). Budget technique sur les 4 compétences « terre » d'abord |
+| Saison 2, S1 et S2 | Entraînement général tant que l'énergie est à 0 (risque de 10 ‰ par jeu) |
+| S3 à S13 | Tournois, mise 0 ; viser le top 32 Live |
+| S14 | Entraînement de surface terre (+15) |
+| S15 à S20 | Monte-Carlo / Charleston, 500, Madrid, Rome. Style : pas En avant à Rome |
+| S21 | Repos (mental courant au maximum, forme) |
+| S22 et S23 | RG : En avant, mise 10 |
+
+Points de contrôle : fenêtre d'intersaison (budget réel), sortie de Miami (mental), tirage de RG (tête de série, adversaires).
