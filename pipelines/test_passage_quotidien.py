@@ -838,7 +838,73 @@ def cas_exports_dabord():
         pq.MARQUE_EXPORTS in routine and "passage_quotidien.py --apres-exports" in routine and "--passage --repli --attendre" in routine
 
 
-CAS = [cas_exports_dabord, cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+def cas_attente_apres_exports():
+    """23/12 (lot 5) : le 23/12, plan lancé 11 min trop tôt → code 2. Après les exports, le passage attend les vues lui-même."""
+    f = getattr(pq, "attendre_rafraichissement", None)
+    yield "attente : attendre_rafraichissement existe", f is not None
+    if f is None:
+        return
+
+    def attendre(etats, appel=None, max_s=180):
+        """(message restant, nombre de demandes) avec des états successifs de vues_en_attente, sans base ni pause."""
+        import contextlib
+        import io
+        appels, garde, t = [], pq.vues_en_attente, [0]
+        pq.vues_en_attente = lambda _: etats.pop(0) if len(etats) > 1 else etats[0]
+
+        def demander():
+            appels.append(1)
+            return (appel or (lambda: "demandé"))()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                reste = f(None, max_s=max_s, appel=demander, pause=lambda s: t.__setitem__(0, t[0] + s), horloge=lambda: t[0])
+        finally:
+            pq.vues_en_attente = garde
+        return reste, len(appels)
+    yield "attente : rien en attente → aucune demande", attendre([None]) == (None, 0)
+    yield "attente : demande puis attend que plus aucune page ne reste", attendre(["vues périmées : x", "vues périmées : x", None]) == (None, 2)
+    yield "attente : bornée ; le message « vues périmées » reste", attendre(["vues périmées : x"], max_s=20) == ("vues périmées : x", 4)
+
+    def echec():
+        raise SystemExit("SUPABASE_URL absent")
+    yield "attente : demande impossible → pas de plantage, le message reste", attendre(["vues périmées : x"], appel=echec) == ("vues périmées : x", 1)
+
+    def passer(*options):
+        """(code de main(), attentes lancées, plan atteint) quand des pages sont en attente à l'arrivée."""
+        import contextlib
+        import io
+        import aujourdhui as auj
+        attentes, atteint = [], []
+
+        def rejouer():
+            atteint.append("plan")
+            raise RuntimeError("arrêt du test")
+        noms = ("etiqueter_experiences", "rejouer", "sonde_base", "vues_en_attente", "attendre_rafraichissement", "BASE")
+        sauve, argv, sql = {n: getattr(pq, n) for n in noms}, sys.argv, auj.charger_sql
+        pq.etiqueter_experiences, pq.rejouer, pq.sonde_base = (lambda: "ok"), rejouer, (lambda *a, **k: None)
+        pq.vues_en_attente = lambda *a, **k: None if attentes else "vues périmées : x"  # l'attente vide la file
+        pq.attendre_rafraichissement = lambda *a, **k: attentes.append(1)
+        auj.charger_sql = lambda: types.SimpleNamespace(executer=None)
+        sys.argv = ["passage_quotidien.py", "--sans-git", *options]
+        code, s = None, io.StringIO()
+        s.reconfigure = lambda **k: None
+        with tempfile.TemporaryDirectory() as t:
+            pq.BASE = Path(t)
+            try:
+                with contextlib.redirect_stdout(s):
+                    code = pq.main()
+            except RuntimeError:
+                pass
+            finally:
+                for n, v in sauve.items():
+                    setattr(pq, n, v)
+                sys.argv, auj.charger_sql = argv, sql
+        return code, len(attentes), atteint
+    yield "attente : --apres-exports, vues périmées → attend puis le plan sort (plus de code 2)", passer("--apres-exports") == (None, 1, ["plan"])
+    yield "attente : sans --apres-exports, comportement inchangé (code 2, aucune attente)", passer() == (2, 0, [])
+
+
+CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

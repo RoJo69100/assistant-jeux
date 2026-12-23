@@ -754,6 +754,30 @@ def vues_en_attente(executer):
     return f"vues périmées : {raison} — {n} page(s) BasketVibe en attente{depuis} ; {dernier}"
 
 
+# 23/12 (lot 5, docs/etudes/2026-12-23-rafraichissement-30s.md) : après les exports, le passage attend lui-même au lieu de sortir
+# en code 2 (23/12 : lancé avant la fin du rafraîchissement). Borné : rafraîchissement mesuré à 16-45 s ce jour-là.
+ATTENTE_APRES_EXPORTS_S = 180
+
+
+def attendre_rafraichissement(executer, max_s=ATTENTE_APRES_EXPORTS_S, appel=None, pause=time.sleep, horloge=time.monotonic):
+    """Demande le rafraîchissement et attend qu'aucune page BasketVibe ne reste en attente, `max_s` au plus. Rend le message
+    « vues périmées » restant, ou None. Demande impossible : le dit et rend le message."""
+    reste = vues_en_attente(executer)
+    t0 = horloge()
+    while reste and horloge() - t0 < max_s:
+        try:
+            if appel is None:
+                import rafraichir_avant_aujourdhui as ra
+                appel = ra.avec_repli(ra.appeler)
+            print(appel(), flush=True)
+        except (SystemExit, Exception) as x:  # noqa: BLE001 — le passage dira « base indisponible » avec le message
+            print(f"rafraîchissement non demandé : {x}")
+            break
+        pause(5)
+        reste = vues_en_attente(executer)
+    return reste
+
+
 # ---- Durée du rafraîchissement (03/12) -------------------------------------------------------------------------------------
 # Les jobs pg_cron coupent core.rafraichir_vues à 15 min (statement_timeout, 8 min jusqu'au 03/12, sql/core/037). Une coupure
 # annule la transaction : core.rafraichi_etat n'est pas mis à jour et les 8 vues restent périmées. assistant_ro ne lit pas
@@ -994,7 +1018,10 @@ def main() -> int:
     commit = None if a.sans_git else (lambda fs: commit_push(fs, auj0.heure_paris_naive().date(), base_sha=base_sha))
     h0 = auj0.heure_paris_naive()
     executer = auj0.charger_sql().executer
-    panne = sonde_base(executer) or vues_en_attente(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
+    panne = sonde_base(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
+    if not panne and a.apres_exports and vues_en_attente(executer):
+        attendre_rafraichissement(executer)  # 23/12 : pages des exports pas encore prises en compte
+    panne = panne or vues_en_attente(executer)
     if panne:
         return sortie_base_indisponible(h0.date(), h0, panne, commit=commit)
     depuis = horodatage_passage(BASE, h0.date()) if a.relance else None  # avant que rejouer() réécrive l'instantané

@@ -35,6 +35,9 @@ Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » 
 « Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
 ```
 
+23/12 (lot 5 du rafraîchissement) : `passage_quotidien.py --apres-exports` demande et attend lui-même le rafraîchissement quand des
+pages BasketVibe sont en attente (180 s au plus), au lieu de sortir en code 2 ; l'étape 1 bis reste valable telle quelle.
+
 22/12 (règle de l'utilisateur du 21/12, « exports d'abord ») : le passage s'arrête à la liste des exports quand un export dont le plan
 dépend manque (`outputs/basketvibe/exports-AAAA-MM-JJ.md`) ; l'utilisateur les fait, répond « fait » dans la même session, et le plan
 sort. Sans réponse, aucun que-faire ce jour-là. Les exports 🟩 n'arrêtent jamais le passage.

@@ -1,6 +1,6 @@
 # Rafraîchissement des vues en moins de 30 s — 23/12/2026
 
-Statut : approuvée le 23/12 ; lots 1 (047) et 3 (048) appliqués ; lot 2 obtenu par le lot 1 ; lot 4 (049) appliqué ; lot 5 à faire.
+Statut : approuvée le 23/12 ; lots 1 (047) et 3 (048) appliqués ; lot 2 obtenu par le lot 1 ; lots 4 (049) et 5 (le passage attend, 180 s au plus) faits.
 
 ## Pourquoi
 Ce matin : exports finis à 10:51:24, vues à jour à 11:03:26 (trois rafraîchissements enchaînés de 5 à 6 min, plan sorti en code 2). Demande de l'utilisateur : un export d'un match ou du marché doit être pris en compte en 30 s.
