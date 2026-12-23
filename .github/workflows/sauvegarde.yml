@@ -1,5 +1,4 @@
 # Sauvegarde hebdomadaire du bronze vers un dépôt PRIVÉ (voir docs/sauvegarde.md).
-# À copier tel quel dans .github/workflows/sauvegarde.yml du dépôt public assistant-jeux (bouton « Add file » sur GitHub).
 # Secrets du dépôt public (Settings > Secrets and variables > Actions) : SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, BRONZE_EXPORT_TOKEN,
 # BACKUP_REPO_TOKEN (jeton GitHub à droit « Contents : Read and write » limité au seul dépôt privé de sauvegardes).
 # Le dépôt privé s'appelle assistant-jeux-sauvegardes (même propriétaire) ; changer BACKUP_REPO ci-dessous sinon.
