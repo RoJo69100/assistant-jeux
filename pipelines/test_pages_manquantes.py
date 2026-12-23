@@ -83,6 +83,7 @@ def test_matchs_24h_une_ligne_chacun():
 def test_reel():
     """Base réelle, lecture seule : les matchs joués sans period-box en base sont tous dans la section."""
     import aujourdhui as au
+    import fraicheur
     import heure_paris
     import sql as sqlmod
     maintenant = heure_paris.paris().replace(tzinfo=None)
@@ -98,7 +99,7 @@ def test_reel():
     texte = "\n".join(pc.lignes_pages_manquantes(d, maintenant))
     manque = [f"{r['opponent']} ({r['day']})" for r in sans_page
               if f"{dt.date.fromisoformat(str(r['day'])[:10]):%d/%m} {r['opponent']}" not in texte
-              and not (r["ce"] and pc.__import__("fraicheur").DUREE_MATCH + dt.datetime.fromisoformat(str(r["ce"])[:19]) > maintenant)]
+              and not (r["ce"] and fraicheur.DUREE_MATCH + dt.datetime.fromisoformat(str(r["ce"])[:19]) > maintenant)]
     assert not manque, f"absents de la section : {manque}\n{texte}"
     print("   section réelle :", texte.replace("\n", " | "))
 
