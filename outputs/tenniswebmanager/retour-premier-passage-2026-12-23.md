@@ -256,6 +256,8 @@ Confirmé par l'utilisateur (23/12) : deux styles utilisés dans un même tourno
 
 ### Finalistes de Wimbledon et exports à faire (ajout du 23/12)
 
+**Règle du 23/12 (13h04)** : ne plus utiliser les styles ni les mises des autres joueurs lus dans les données du script. Le tableau et les exports ci-dessous qui s'appuient dessus, et le terme Mental d'acier de la section suivante pour les adversaires, sont à ignorer.
+
 | Finaliste | Niveau | Mise | Styles, du 1er tour à la finale |
 |---|---|---|---|
 | QUETZAL (ATP) | 598 | 10 | Marathonien x3, puis En avant / Marathonien |
