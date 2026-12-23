@@ -231,3 +231,14 @@ Un tournoi de 5 tours, à niveau égal :
 - Automatismes à RG : 24 avec le plan à 8 tournois ; monter à 30 coûte un entraînement de 8 XP (627 au lieu de 635).
 - Modélisé : forme, usure, risque de blessure (en espérance), remises à zéro du mental. Non modélisé : état fatigué ou diminué en cours de match, points de classement.
 
+### Si le mental pèse plus que prévu (ajout du 23/12)
+
+Le poids du mental sur les points importants n'est pas chiffré par les règles. Niveau à RG (et mental courant) selon ce poids, avec Mental d'acier à tous les tournois sans perte de matchs (vrai seulement en net favori) :
+
+| Poids d'un point de mental | 4 | 8 | 10 | 12 | 14 tournois |
+|---|---|---|---|---|---|
+| 0,25 (hypothèse initiale) | 644 (141) | 640 (151) | 626 (163) | 607 (170) | 557 (175) |
+| 1 | 750 (141) | 755 (154) | 748 (163) | 734 (170) | 688 (175) |
+
+**Version « mental maximal » (10 tournois)** : S2 (si énergie >= 1), S6, S7, S9, Indian Wells, Miami, Monte-Carlo, S16, Madrid, S21 ; repos en S8, S14 et au début de Rome. À départager avec l'export du match de Roland-Garros.
+
