@@ -1,6 +1,6 @@
 # Rafraîchissement des vues en moins de 30 s — 23/12/2026
 
-Statut : **proposée, non approuvée**. Rien n'est appliqué en base.
+Statut : approuvée le 23/12 ; lots 1 (047) et 3 (048) appliqués ; lot 2 obtenu par le lot 1 ; lots 4 et 5 à faire.
 
 ## Pourquoi
 Ce matin : exports finis à 10:51:24, vues à jour à 11:03:26 (trois rafraîchissements enchaînés de 5 à 6 min, plan sorti en code 2). Demande de l'utilisateur : un export d'un match ou du marché doit être pris en compte en 30 s.
@@ -51,6 +51,13 @@ Non vérifié :
 Effet attendu (somme de mesures, pas une mesure) : export d'un match ≈ 20 s, du marché ≈ 10 s, tout BasketVibe d'un coup ≈ 35 s.
 
 Conséquence à accepter : les lectures directes des vues extraites voient l'état du **dernier rafraîchissement**, plus la page arrivée à l'instant.
+
+## Lot 1 — mesuré après application (23/12, demande de 11:54, journal du rafraîchissement)
+0 écart sur les ventes (11 lignes). Total **165 s** (avant : 386 s à 10:57). Extractions 17 s · ventes 7 s (avant 136) · rapport de match 2,7 s (51) · matchs adverses 4,6 s (38) · remplaçants 0,8 s (16) · alertes 72 s (87) · classement 20 s · joueurs par jour 22 s · objectif 15 s. Place : 31 Mo (base 338 Mo sur 500).
+
+## Lot 3 — mesuré après application (23/12, demande de 12:14, pages BasketVibe et Hockey Nation en attente)
+Total **42,3 s** (165 s après le lot 1, 386 s avant). Extractions ≈ 23 s (stats de match 11,7 · matchs 6,1) · alertes 3 s (72) · classement 0,2 s (20) · joueurs par jour 0,8 s (22) · objectif 0,4 s (15). Attente avant démarrage : 32 s (job à la minute).
+Écart à la conception : une pièce n'est recalculée que si son jeu a une page en attente ; tout est recalculé en automatique et au premier rafraîchissement du jour.
 
 ## Lots (un commit chacun, test écrit avant)
 | Lot | Contenu | Preuve |
