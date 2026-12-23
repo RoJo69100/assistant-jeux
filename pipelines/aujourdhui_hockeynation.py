@@ -1,7 +1,7 @@
 """Que faire aujourd'hui Hockey Nation, sans modèle ni agent (critères H1 à H7 de docs/journal-aujourdhui.md).
 
 Même plan que le skill hockeynation-aujourdhui, qui fait foi : 5 blocs en deux temps. Lecture seule, 10 requêtes au plus
-(executer() de sql.py), 60 secondes au plus. Réutilise match_engine_etat.py (registre des règles, intervalle de Wilson).
+(executer() de sql.py), plus celles du classement de draft (priorité des scouts), 60 secondes au plus. Réutilise match_engine_etat.py (registre des règles, intervalle de Wilson).
   --temps 1  Lire : exports (bloc 1), scouts (bloc 2), matchs joués de nos 7 équipes (bloc 3)
   --temps 2  Agir : tactique PRO si déclenchée (bloc 4), entraînement (bloc 5), 5 actions au plus
 Écrit outputs/hockeynation/aujourdhui-AAAA-MM-JJ.md (les deux temps), que-faire-AAAA-MM-JJ.md (plan court du temps 1, compté
@@ -276,8 +276,24 @@ def adversaire(j):
 
 # ---------------------------------------------------------------- bloc 2 : scouts
 
+def noms_prioritaires(listes, par_ligue=30):
+    """Noms normalisés des cibles de draft à scouter d'abord (23/12) : conformes aux talents non vus, meilleur score d'abord.
+    listes = une sortie de draft_score_hockeynation.lignes_de par ligue ; 30 par ligue (seuil fixé par Claude, à valider)."""
+    res = []
+    for lg in listes:
+        res += sorted((l for l in lg if l[6] == "non vus" and not l[7]), key=lambda l: l[0], reverse=True)[:par_ligue]
+    return [nom_norme(l[2]) for l in sorted(res, key=lambda l: l[0], reverse=True)]
+
+
+def lire_priorite():
+    import draft_score_hockeynation as ds
+    d = ds.lire()
+    return noms_prioritaires([ds.lignes_de(d["classes"][ligue], d["effectif"]) for ligue in d["choix"]])
+
+
 def bloc_scouts(donnees, fait):
-    """[(scout, cible, poste, nation, catégorie, rapports)] : une ligne par scout ; cibles déclarées « déjà scouté » retirées (H2)."""
+    """[(scout, cible, poste, nation, catégorie, rapports, suivante)] : une ligne par scout ; « déjà scouté » retiré (H2).
+    Ordre : cibles de draft prioritaires (donnees["priorite"]), puis poste + nation, poste, nation."""
     retires = {nom_norme(d.get("name", "")) for d in divers(donnees, "declare")}
     retires |= {nom_norme(n.get("joueur")) for n in news(donnees) if n.get("type") == "scoute" and n.get("joueur")}  # 03/12 : News
     for l in fait:
@@ -287,14 +303,16 @@ def bloc_scouts(donnees, fait):
     res = []
     scouts = [s["scout"] for s in lignes(donnees, "scouts")] or sorted({c["scout"] for c in lignes(donnees, "cibles")})
     cibles = lignes(donnees, "cibles")
+    prio = {nom: i for i, nom in enumerate(donnees.get("priorite") or [])}
     for s in scouts:
         cands = [c for c in cibles if c["scout"] == s and not c.get("rapports") and not any(r and (r in nom_norme(c["joueur"]) or nom_norme(c["joueur"]) in r) for r in retires)]
-        cands.sort(key=lambda c: (CATEGORIES_SCOUT.get(c["categorie"], 9), c["rang"]))
+        cands.sort(key=lambda c: (prio.get(nom_norme(c["joueur"]), len(prio)), CATEGORIES_SCOUT.get(c["categorie"], 9), c["rang"]))
+        suivante = f"n° {cands[1]['rang']} {cands[1]['joueur']}" if len(cands) > 1 else "plus de cible"
         if cands:
             c = cands[0]
-            res.append((s, f"n° {c['rang']} {c['joueur']}", c["poste"], c["nation"], c["categorie"], c["rapports"] or 0))
+            res.append((s, f"n° {c['rang']} {c['joueur']}", c["poste"], c["nation"], c["categorie"], c["rapports"] or 0, suivante))
         else:
-            res.append((s, "aucune cible sans rapport", "", "", "", ""))
+            res.append((s, "aucune cible sans rapport", "", "", "", "", suivante))
     return res
 
 
@@ -529,7 +547,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t1 += ([base[0]["ligne"], ""] if base else [])
     t1 += ["## 1. Exports", ""]
     t1 += table(["Priorité", "Catégorie", "Action"], [(p, "Export", a) for p, a in actions1]) + [""] if actions1 else ["Aucun export au-delà de son seuil.", ""]
-    t1 += ["## 2. Scouts", ""] + (table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports"], scouts) if scouts else [scouts_vide(donnees)]) + [""]
+    t1 += ["## 2. Scouts", ""] + (table(["Scout", "Cible", "Poste", "Nation", "Catégorie", "Rapports", "Suivante"], scouts) if scouts else [scouts_vide(donnees)]) + [""]
     nouvelles = bloc_news(donnees)   # 03/12 : News du club (scoutés retirés des cibles ci-dessus)
     if nouvelles:
         t1 += ["News depuis hier (joueurs scoutés retirés des cibles) :", ""] + table(["Quand", "Quoi", "Qui", "Détail"], nouvelles) + [""]
@@ -569,6 +587,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t2 += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         t2 += ["Autres actions (" + str(len(acts) - ACTIONS_MAX) + ") : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
+    t2 += ["Cibles des scouts :", ""] + (table_scouts(scouts) if scouts else [scouts_vide(donnees)]) + [""]
     t2 += ["Fiches tactiques de nos 7 équipes :", ""] + table(entetes_cases, cases) + [""]
     for eq in EQUIPES_CLUB:
         if plan.get(eq):
@@ -578,6 +597,10 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
                            (entetes_cases, cases), None if scouts else scouts_vide(donnees))
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+
+
+def table_scouts(scouts):
+    return table(["Scout", "Cible", "Poste", "Suivante"], [(*s[:3], s[6]) for s in scouts])
 
 
 def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus, cases=None, scouts_vides=None):
@@ -596,7 +619,7 @@ def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, match
     q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
-    q += (table(["Scout", "Cible", "Poste"], [s[:3] for s in scouts]) if scouts else [scouts_vides or "Scouts — vide : cause inconnue"]) + [""]
+    q += (table_scouts(scouts) if scouts else [scouts_vides or "Scouts — vide : cause inconnue"]) + [""]
     if cases:
         q += table(*cases) + [""]
     q += ([capture[0]["ligne"]] if capture else [])
@@ -625,6 +648,10 @@ def main() -> int:
     jour = dt.date.fromisoformat(a.jour) if a.jour else maintenant_paris().date()
     debut = time.time()
     donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
+    try:  # 23/12 : priorité draft des scouts ; illisible = dite, le plan reste rendu
+        donnees["priorite"] = lire_priorite()
+    except Exception as e:
+        erreurs["priorité draft des scouts"] = str(e)
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
     res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique

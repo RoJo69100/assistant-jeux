@@ -569,11 +569,33 @@ def blocs_jamais_vides():
         all(hn.Q_JEUX.count(i) >= 2 for i in PROGRAMMES.values())
 
 
+def cible_suivante():
+    """23/12 (fusion de la tâche scouts dans le plan) : cible suivante, talents non vus de la draft devant, scouts au temps 2."""
+    cols = ["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"]
+    d = charger_frais()
+    d["scouts"] = (["scout", "nb_total"], [["A", 2], ["B", 1]])
+    d["cibles"] = (cols, [["A", "A poste + nation", 1, "Un Proche", "C", "Norway", 0],
+                          ["A", "C nation", 40, "Draft Voulu", "LD", "Norway", 0],
+                          ["B", "B poste", 7, "Seul Restant", "RD", "Latvia", 0]])
+    s = hn.bloc_scouts(d, [])
+    yield "suivante : la 2e cible du scout est donnée", s[0][1].endswith("Un Proche") and s[0][-1].endswith("Draft Voulu")
+    yield "suivante : « plus de cible » quand il n'en reste qu'une", s[1][-1] == "plus de cible"
+    d["priorite"] = ["draft voulu"]
+    s = hn.bloc_scouts(d, [])
+    yield "draft : une cible prioritaire passe devant la catégorie", s[0][1].endswith("Draft Voulu") and s[0][-1].endswith("Un Proche")
+    p = plan(d, fait=[])
+    yield "temps 2 : le tableau des scouts y figure avec la cible suivante", "Suivante" in p["temps2"] and "Un Proche" in p["temps2"]
+    l = [(60, 50, "Vu Fort", "C", 1, "", "SHO / -DEF", None), (80, 60, "Draft Voulu", "LD", 1, "", "non vus", None),
+         (90, 70, "Ecarte", "LD", 1, "", "non vus", "faible DEF"), (50, 80, "Draft Ensuite", "RD", 1, "", "non vus", None)]
+    yield "draft : priorité = conformes aux talents non vus, meilleur score d'abord", \
+        hn.noms_prioritaires([l]) == ["draft voulu", "draft ensuite"]
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition):
+                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
