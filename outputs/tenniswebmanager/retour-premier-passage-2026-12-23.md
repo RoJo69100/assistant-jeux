@@ -250,3 +250,7 @@ Le poids du mental sur les points importants n'est pas chiffré par les règles.
 
 Acier seulement en net favori, sinon Sprinter.
 
+Confirmé par l'utilisateur (23/12) : deux styles utilisés dans un même tournoi sont tous les deux bloqués au suivant.
+
+**Mise** : la simulation ne mise qu'à RG (10 points). Avec 10 tournois, l'énergie avant RG est d'environ 15 : 10 pour RG, environ 4 misables à Miami ou Madrid (+5 de niveau par point sur le tournoi, -1 ensuite). Régénération supposée aux semaines 4, 8, 12, 16, 20.
+
