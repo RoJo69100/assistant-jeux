@@ -11,7 +11,7 @@ Sources : règles fournies ; export du 18/12 (semaine 28, saison 1) : 2 fiches, 
 | 1 | ATP | Umag (S30) : style **En avant** (Sprinter si En avant a servi au tournoi précédent), mise d'énergie 0 |
 | 2 | ATP | XP disponible : CD/Revers jusqu'à 74, puis Puissance jusqu'à 24 |
 | 2 | WTA | XP disponible : Retour jusqu'à 24, Puissance jusqu'à 24, CD/Revers jusqu'à 49 |
-| 2 | les deux | Déplacer 1 disposition de Dernier carré vers Premiers tours (si le déplacement est encore ouvert) |
+| 2 | les deux | Disposition : toujours ajouter, ne pas déplacer (voir § 6) |
 | 2 | les deux | Point de disposition en attente : le mettre sur Premiers tours (côté ATP il était sur Sang froid ; à changer si c'est encore possible) |
 
 ## 2. Ce qui était faux dans l'ancien plan
@@ -163,15 +163,16 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 
 ## 6. Cap choisi le 23/12 : préparer la saison 2
 
-| | Coaching (jusqu'à Premiers tours 10) | XP des tournois, jusqu'à 24 chacune |
-|---|---|---|
-| ATP | +1 Premiers tours ; 1 déplacement Dernier carré → Premiers tours | Puissance, Résistance, Volée |
-| WTA | idem | Retour, Puissance, Effet, Volée |
+**Correction du 23/12** : un coaching mental donne +1 point de disposition **ou** 1 déplacement, pas les deux (utilisateur ; fiches du 18/12 et du 23/12 : le point ajouté a consommé le déplacement). Toujours ajouter.
 
-- Une compétence à 0 en S48 ne recevra aucun point à l'intersaison ; chaque compétence y est plafonnée à sa valeur de fin de saison.
-- La jauge de mental repart à 100 : la monter maintenant ne sert pas à la saison 2. Le coaching ne la monte pas.
-- Coaching : 2 à 3 semaines de plus au maximum après celle du 23/12.
-- Dispositions à l'intersaison (+3, soit 21) : Premiers tours 10, Sang froid 8, Dernier carré 3.
+| Point Premiers tours | 4e | 5e | 6e | 7e | 8e | 9e | 10e |
+|---|---|---|---|---|---|---|---|
+| Niveau gagné aux premiers tours | +5 | +5 | +4 | +4 | +3 | +2 | +2 |
+
+- Cible : Premiers tours 10 (l'intersaison donne 3 points libres, donc 4 coachings au plus), puis Sang froid 8.
+- Un tournoi (~10 XP) vaut plus qu'un coaching : +20 de niveau sur dur (poids 2) tout de suite, et +4 points de budget en saison 2 si la moulinette reprend 0,4 par XP.
+- **Inconnu décisif** : le seuil de la moulinette. Si la formule s'applique telle quelle à partir de 200, il faut finir à 199 et le coaching redevient le bon choix. À demander à l'admin.
+- XP : ATP CD/Revers jusqu'à 74, puis Puissance, Résistance, Volée ; WTA Retour, Puissance, Effet, Volée (jusqu'à 24). Une compétence à 0 en S48 ne recevra rien en saison 2, et chaque compétence y est plafonnée à sa valeur de fin de saison.
 
 ## 7. Exports utiles (pas tous les jours)
 
