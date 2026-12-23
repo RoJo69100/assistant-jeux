@@ -449,7 +449,46 @@ def cas_pieces():
         len(pieces) == 26 and sum(x[0] == "adapt" for x in pieces) == 21 and len(set(pieces)) == 26
 
 
-JEUX = list(cas_pieces()) + list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
+def cas_types():
+    """23/12 (049, lot 4) : une extraction n'est refaite que si une page d'un type qu'elle lit est arrivée ; job à 10 s."""
+    s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("049_*.sql"))), "")
+    yield "049 : migration présente, retour arrière en tête", bool(s) and "RETOUR EN ARRIÈRE" in s.split("\n\n", 1)[0]
+    sig = "create or replace function core.rafraichir_extractions("
+    yield "049 : dernière définition de core.rafraichir_extractions", bool(s) and derniere_def(sig) == s
+    fn = corps_fonction(s, sig)
+    lignes = re.findall(r"\('(bv_[a-z_]+)', (\d+), '([^']+)', (true|false)\)", s)
+    motifs = {n: m for n, _, m, _ in lignes}
+    yield "049 : les 9 extractions, dans l'ordre de 047", tuple(n for n, *_ in sorted(lignes, key=lambda x: int(x[1]))) == EXTRACTIONS
+    yield "049 : les 5 qui lisent mon club", {n for n, *_, c in lignes if c == "true"} == \
+        {"bv_fixtures", "bv_matches", "bv_match_player_stats", "bv_player_overview", "bv_player_salary_weekly"}
+    i = "11111111-1111-1111-1111-111111111111"
+    pages = {
+        "/auth/me type=schedule": {"bv_my_team"},
+        f"/leagues/{i}/seasons/{i}/fixtures type=standings": {"bv_fixtures"},
+        f"/leagues/{i}/seasons/{i}/fixtures/round/1 type=standings": set(),
+        f"/friendlies/{i}/preview type=friendly": {"bv_matches", "bv_match_player_stats"},
+        f"/fixtures/{i}/period-box?period=2 type=match": {"bv_match_player_stats"},
+        f"/cup-fixtures/{i}/play-by-play type=match": {"bv_match_player_stats"},
+        f"/friendlies/{i}/match-tactics-used type=friendly": {"bv_match_tactics"},
+        f"/teams/{i}/overview type=club": {"bv_player_overview", "bv_player_salary_weekly"},
+        f"/teams/{i}/training type=training": {"bv_player_training"},
+        f"/teams/{i}/training/recent-runs type=training": {"bv_training_changes"},
+        f"/players/{i}/season-profile type=player": {"bv_player_salary_weekly"},
+        " type=roster_tiles": {"bv_player_salary_weekly"},
+        "/transfer-auctions?page=1 type=transfers": set(),
+    }
+    faux = [u for u, attendu in pages.items()
+            if {n for n, m in motifs.items() if re.search(m, "https://basketvibe.com/api/v1" + u if u.startswith("/") else u)} != attendu]
+    yield f"049 : chaque type de page refait les seules extractions qui le lisent {faux}", bool(motifs) and not faux
+    yield "049 : tout refait en automatique et au premier rafraîchissement du jour (Paris)", \
+        "tout := p_decl = 'auto' or e.debut_a is null" in fn and fn.count("at time zone 'Europe/Paris')::date") == 2
+    yield "049 : pages de match copiées au fil des arrivées (marge d'id), la copie complète quand tout est refait", \
+        "s.capture_id > base" in fn and "- 2000" in fn and "base := 0" in fn and "not exists" in fn
+    yield "049 : mon club changé refait ce qui le lit", "x.lit_mon_club and club_change" in fn
+    yield "049 : job de demande toutes les 10 s", "cron.schedule('rafraichir-demande', '10 seconds'" in s
+
+
+JEUX = list(cas_types()) + list(cas_pieces()) +list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
     + list(cas_critere_passage())
 
 if __name__ == "__main__":
