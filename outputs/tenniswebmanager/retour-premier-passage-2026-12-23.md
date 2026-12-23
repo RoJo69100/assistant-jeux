@@ -213,3 +213,21 @@ Calcul : calendrier de la saison 1, budget de départ 150, 2,6 matchs par tourno
 **Mental** : +0,1 par point important, soit environ +2,5 par match en 2 sets gagnants et +4 en 3 sets gagnants ; les 2/3 au-dessus de 100 sautent après Miami ; le courant baisse de 0,5 à 1,5 par match et remonte au repos. Il pèse 1/4 d'un point de niveau.
 
 **XP** : les 8 compétences à 24 (aucune érosion), puis CD/Revers, Effet, Déplacement, Résistance à 49, une par une. Cet ordre donne 26 points de niveau de plus que « les 4 compétences terre à 49 d'abord ».
+
+### Styles, fatigue, automatismes (ajout du 23/12)
+
+Un tournoi de 5 tours, à niveau égal :
+
+| Style | Victoire | Titre | Matchs | Forme perdue | Mental max | Automatismes |
+|---|---|---|---|---|---|---|
+| En avant | 63 % | 9,9 % | 2,4 | 6,9 | +6,0 | +7 |
+| Sprinter | 59 % | 7,1 % | 2,3 | 5,4 | +5,6 | +7 |
+| Aucun | 50 % | 3,1 % | 1,9 | 4,6 | +4,8 | +6 |
+| Mental d'acier | 46 % | 2,0 % | 1,8 | 4,3 | +6,7 | +5 |
+| Repérage | 40 % | 1,0 % | 1,7 | 3,9 | +4,1 | +10 |
+| Prudence | 37 % | 0,7 % | 1,6 | 3,0 | +3,9 | +5 |
+
+- En avant / Sprinter en alternance. Mental d'acier seulement en net favori (écart >= 100). Prudence seulement pour un tournoi joué pour les XP.
+- Automatismes à RG : 24 avec le plan à 8 tournois ; monter à 30 coûte un entraînement de 8 XP (627 au lieu de 635).
+- Modélisé : forme, usure, risque de blessure (en espérance), remises à zéro du mental. Non modélisé : état fatigué ou diminué en cours de match, points de classement.
+
