@@ -161,7 +161,19 @@ Le spécialiste de surface est déjà dans le niveau affiché. Le classement de 
 - Barème des pronostics (non capturé).
 - Calendrier WTA ; poids du double.
 
-## 6. Exports utiles (pas tous les jours)
+## 6. Cap choisi le 23/12 : préparer la saison 2
+
+| | Coaching (jusqu'à Premiers tours 10) | XP des tournois, jusqu'à 24 chacune |
+|---|---|---|
+| ATP | +1 Premiers tours ; 1 déplacement Dernier carré → Premiers tours | Puissance, Résistance, Volée |
+| WTA | idem | Retour, Puissance, Effet, Volée |
+
+- Une compétence à 0 en S48 ne recevra aucun point à l'intersaison ; chaque compétence y est plafonnée à sa valeur de fin de saison.
+- La jauge de mental repart à 100 : la monter maintenant ne sert pas à la saison 2. Le coaching ne la monte pas.
+- Coaching : 2 à 3 semaines de plus au maximum après celle du 23/12.
+- Dispositions à l'intersaison (+3, soit 21) : Premiers tours 10, Sang froid 8, Dernier carré 3.
+
+## 7. Exports utiles (pas tous les jours)
 
 1. Fiches des deux joueurs (état réel).
 2. Le match de Roland-Garros.
