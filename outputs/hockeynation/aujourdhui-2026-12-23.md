@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-23 11:39 -->
+<!-- généré le 2026-12-23 11:49 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 60, 2026-12-23)
 
 Dernière capture il y a 3 h
 
-⚠ Base à 77 % de la limite (387 Mo sur 500, plan gratuit), croissance 4,7 Mo/jour sur 7 jours
+Base : 307 Mo sur 500 (plan gratuit), croissance 4,7 Mo/jour sur 7 jours
 
 ## 1. Exports
 
