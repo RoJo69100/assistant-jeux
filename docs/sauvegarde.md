@@ -1,12 +1,12 @@
 # Sauvegarde du bronze (plan Supabase Free : aucune sauvegarde automatique)
 
-Principe : un workflow GitHub Actions hebdomadaire (`docs/sauvegarde-workflow.yml`) lit le bronze par la RPC `export_bronze` (clé publishable + jeton dédié, sans clé de service) et pousse des fichiers `.ndjson.gz` dans un dépôt PRIVÉ. Aucun poste n'est nécessaire.
+Principe : un workflow GitHub Actions hebdomadaire (`.github/workflows/sauvegarde.yml`) lit le bronze par la RPC `export_bronze` (clé publishable + jeton dédié, sans clé de service) et pousse des fichiers `.ndjson.gz` dans un dépôt PRIVÉ. Aucun poste n'est nécessaire.
 
 **3 gestes**
 1. **Créer le dépôt privé** `assistant-jeux-sauvegardes` (même compte, vide) et un jeton GitHub fin (Settings > Developer settings > Fine-grained tokens) limité à ce seul dépôt, droit « Contents : Read and write ».
 2. **Créer le jeton d'export** : éditeur SQL Supabase, coller cette requête, la lancer UNE fois, copier le jeton affiché (il ne sera plus jamais visible ; seul son SHA-256 est enregistré) :
    `with t as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as jeton), ins as (insert into bronze.export_tokens (token_sha256, label) select encode(sha256(convert_to(jeton, 'UTF8')), 'hex'), 'github-actions' from t returning 1) select jeton from t, ins;`
-3. **Coller les 4 secrets** dans le dépôt public (Settings > Secrets and variables > Actions) : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (Settings > API du projet), `BRONZE_EXPORT_TOKEN` (le jeton du geste 2), `BACKUP_REPO_TOKEN` (le jeton GitHub du geste 1). Puis copier `docs/sauvegarde-workflow.yml` vers `.github/workflows/sauvegarde.yml` (GitHub > Add file). Premier passage : onglet Actions > « Sauvegarde du bronze » > Run workflow (environ 70 Mo comprimés, quelques minutes).
+3. **Coller les 4 secrets** dans le dépôt public (Settings > Secrets and variables > Actions) : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (Settings > API du projet), `BRONZE_EXPORT_TOKEN` (le jeton du geste 2), `BACKUP_REPO_TOKEN` (le jeton GitHub du geste 1). Le workflow est `.github/workflows/sauvegarde.yml`. Premier passage : onglet Actions > « Sauvegarde du bronze » > Run workflow (environ 70 Mo comprimés, quelques minutes).
 
 **Contrôle et échec** : chaque passage est incrémental (id > dernier id, `etat.json` du dépôt privé). Une ligne ✅/❌ par table compare le total sauvegardé au nombre de lignes d'id <= dernier id en base. Une ligne ❌ ou une table sans ✅ fait échouer le job (courriel GitHub) avant tout commit. GitHub désactive un workflow planifié d'un dépôt public sans activité pendant 60 jours : un commit le réactive.
 
