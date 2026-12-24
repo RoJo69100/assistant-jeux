@@ -4516,3 +4516,220 @@ conseils:
   verdict: null
   detail: []
   source: fiche_amical
+- id: C-218
+  date: '2026-12-24'
+  match: &id005
+    competition: coupe
+    jour: '2026-12-25'
+    adversaire: Landis Club
+    journee: 2
+  reglage: Intense (4) sur Fabre (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)
+  critere:
+  - type: e
+    mesure: focus saisi
+    vue: silver.bv_match_tactics (gold.bv_match_opp_focus)
+    comparaison: '='
+    seuil: intense
+    fenetre: match
+    champ: focus
+    joueur: Fabre
+  - type: a
+    mesure: pts/36 du match − pts/36 de saison
+    vue: silver.bv_match_player_stats (période 0)
+    comparaison: <
+    seuil: 0
+    fenetre: match contre saison de l'adversaire avant le match
+    joueur: Fabre
+    attendu: -8.8
+    hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-219
+  date: '2026-12-24'
+  match: *id005
+  reglage: Prévision Rôle et Off. focus
+  critere:
+  - type: p
+    mesure: prévisions Rôle et Off. focus dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: Bourdon
+      mesure: tirs36
+      attendu: 5.9
+      bas: 0
+      haut: 12.7
+    - qui: Richard
+      mesure: tirs36
+      attendu: 5.2
+      bas: 0
+      haut: 11.2
+    - qui: Fournier
+      mesure: tirs36
+      attendu: 14.4
+      bas: 7.9
+      haut: 21.0
+    - qui: Bonnet
+      mesure: tirs36
+      attendu: 18.1
+      bas: 10.3
+      haut: 25.9
+    - qui: Lefebvre
+      mesure: tirs36
+      attendu: 17.7
+      bas: 9.3
+      haut: 26.0
+    - qui: Bernard
+      mesure: tirs36
+      attendu: 12.3
+      bas: 7.0
+      haut: 17.6
+    - qui: Gimenez
+      mesure: tirs36
+      attendu: 18.0
+      bas: 12.4
+      haut: 23.6
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-220
+  date: '2026-12-24'
+  match: *id005
+  reglage: Prévision Tir
+  critere:
+  - type: p
+    mesure: prévisions Tir dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: Bourdon
+      mesure: tirs3_36
+      attendu: 4.0
+      bas: 0.1
+      haut: 7.8
+    - qui: Richard
+      mesure: tirs3_36
+      attendu: 0
+      bas: 0
+      haut: 0
+    - qui: Fournier
+      mesure: tirs3_36
+      attendu: 6.1
+      bas: 2.6
+      haut: 9.6
+    - qui: Bonnet
+      mesure: tirs3_36
+      attendu: 5.7
+      bas: 0.6
+      haut: 10.9
+    - qui: Lefebvre
+      mesure: tirs3_36
+      attendu: 1.4
+      bas: 0
+      haut: 5.1
+    - qui: Bernard
+      mesure: tirs3_36
+      attendu: 0.6
+      bas: 0
+      haut: 2.6
+    - qui: Gimenez
+      mesure: tirs3_36
+      attendu: 3.1
+      bas: 0.1
+      haut: 6.0
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-221
+  date: '2026-12-24'
+  match: *id005
+  reglage: Prévision Zone
+  critere:
+  - type: p
+    mesure: prévisions Zone dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: adversaire
+      mesure: adv2
+      attendu: 63.5
+      bas: 54.7
+      haut: 72.3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-222
+  date: '2026-12-24'
+  match:
+    competition: amical
+    jour: '2026-12-26'
+    adversaire: Woodland Witchers
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 1
+    fenetre: match
+    champ: offensive_focus
+    joueur: Lefebvre
+    quarts:
+    - 4
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 1
+    - 2
+    - 3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-223
+  date: '2026-12-24'
+  match: null
+  reglage: 'Rapport du 24/12 : tester Léo Besson (25 000) ; signer si High, ou Solid sans High avec compétence clé haute >= 55 ; Allard et Morin
+    non testés ; garder 100 000'
+  critere: à écrire
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: agent academie
+  motif_critere: 'test et signature d''académie : aucune vue ne porte le résultat du test'
