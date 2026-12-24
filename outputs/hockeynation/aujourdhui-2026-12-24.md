@@ -1,17 +1,17 @@
-<!-- généré le 2026-12-24 11:27 -->
+<!-- généré le 2026-12-24 14:36 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 61, 2026-12-24)
 
-Dernière capture il y a 3 h
+Dernière capture il y a moins d'1 h
 
-⚠ Base à 78 % de la limite (388 Mo sur 500, plan gratuit), croissance 15,9 Mo/jour sur 7 jours
+⚠ Base à 78 % de la limite (389 Mo sur 500, plan gratuit), croissance 15,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-23 08:03, 27 h) |
-| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-23 12:18, 23 h) |
-| 🟧 IMPORTANT | Export | Exporte News du club (relevé du 2026-12-23 11:57, 24 h) |
+| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-23 08:03, 31 h) |
+| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-23 11:57, 27 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 27 h) |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 23/12 22:30 ; programme relevé le 2026-12-09 18:47) |
 
 ## 2. Scouts
@@ -29,6 +29,11 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 24/12 09:00 | Compétence au maximum | Stanley Francis | Passing niveau 5 |
+| 24/12 09:00 | Compétence au maximum | Drew Berge | Discipline niveau 5 |
+| 24/12 09:00 | Joueur scouté | Christian Morf | League 3.3, par Rob Gardner |
+| 24/12 09:00 | Joueur scouté | Mika Öysti | League 3.3, par Patrik Táborský |
+| 24/12 09:00 | Joueur scouté | Jelle Oorschot | League 3.3, par Frank Löffler |
 | 23/12 09:00 | Compétence +1 | Jukka Nokelainen | Defending niveau 6 |
 | 23/12 09:00 | Joueur scouté | Slavomír Obšut | League 3.3, par Ruben Koelewijn |
 | 23/12 09:00 | Joueur scouté | Håvard Simonsen | League 3.3, par Darren McDonald |
@@ -38,13 +43,13 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 22/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; prochain le 24/12 21:00 contre Arizona Minions | vide : porte de fraîcheur fermée (Roster au-delà du seuil, Étape 0) |
+| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; prochain le 24/12 21:00 contre Arizona Minions | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
 | FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 19:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 1 joué(s) depuis le 22/12 (1 V, 0 D) ; aucun match à venir en base ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-23 11:59 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 22/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | à générer : match le 24/12 17:45 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -62,21 +67,22 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 297 sur 594 équipes-matchs ; D 87.9 % (IC95 87.2–88.5 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Roster ; Scouting staff ; News du club ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Roster ; Lineups PRO ; Matchs (programme) ; programme de Huaraz Lamas
 
 # Hockey Nation — temps 2 : Agir (2026-12-24)
 
-## Étape 0 : exporte Roster
+## Étape 0 : exporte Roster, Lineups PRO
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Roster — 27 h (relevé du 2026-12-23 08:03) — pourquoi : forme, fatigue et effectif des 4 équipes |
+| 🟥 URGENT | Export | exporte Roster — 31 h (relevé du 2026-12-23 08:03) — pourquoi : forme, fatigue et effectif des 4 équipes |
+| 🟥 URGENT | Export | exporte Lineups PRO — 27 h (relevé du 2026-12-23 11:57) — pourquoi : lignes en place, base de la fiche tactique |
 
 Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas selon la fiche [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
@@ -97,13 +103,13 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 22/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; prochain le 24/12 21:00 contre Arizona Minions | vide : porte de fraîcheur fermée (Roster au-delà du seuil, Étape 0) |
+| PRO | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; prochain le 24/12 21:00 contre Arizona Minions | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
 | FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 19:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | 1 joué(s) depuis le 22/12 (1 V, 0 D) ; aucun match à venir en base ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-23 11:59 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 22/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | à générer : match le 24/12 17:45 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
 
 Ordre de choix PRO
 
@@ -213,4 +219,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : Roster ; Scouting staff ; News du club ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Roster ; Lineups PRO ; Matchs (programme) ; programme de Huaraz Lamas
