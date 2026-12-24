@@ -1,7 +1,7 @@
 Amical contre Nitra Outlaws (25/12)
-Verrou : ven. 25/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 25/12 07:45)
-Adversaire : Nitra Outlaws (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-23 12:29 Paris ; effectif capturé 22/12 16:14 ; aperçu adverse absent -->
+Verrou : ven. 25/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 24/12
+Adversaire : Nitra Outlaws (aperçu du 23/12 14:51 : 12 joueurs) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
+<!-- généré le 2026-12-24 14:33 Paris ; effectif capturé 24/12 08:14 ; aperçu adverse 23/12 14:51 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -28,7 +28,18 @@ Adversaire : Nitra Outlaws (aucun aperçu en base) — test E3 niveau A : focus 
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Tous les joueurs de Nitra Outlaws | tous | 3 | Perimeter (1) |
+| Hruška | PG | 3 | Perimeter (1) |
+| Urban | PG | 3 | Perimeter (1) |
+| Farkaš | SG | 3 | Perimeter (1) |
+| Mészáros | SG | 3 | Perimeter (1) |
+| Fabian | SF | 3 | Perimeter (1) |
+| Koleník | SF | 3 | Perimeter (1) |
+| Kollár | SF | 3 | Perimeter (1) |
+| Dudáš | PF | 3 | Perimeter (1) |
+| Jakubec | PF | 3 | Perimeter (1) |
+| Valent | PF | 3 | Perimeter (1) |
+| Holub | C | 3 | Perimeter (1) |
+| Varga | C | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
@@ -62,18 +73,18 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 6, fatigue 0,8 (relevé 22/12 16:14)
-- Boyer : forme 6, fatigue 0,8 (relevé 22/12 16:14)
-- Richard : forme 6, fatigue 0,0 (relevé 22/12 16:14)
-- Bonnet : forme 6, fatigue 0,0 (relevé 22/12 16:14)
-- Leclerc : forme 6, fatigue 0,8 (relevé 22/12 16:14)
-- Bourdon : forme 6, fatigue 0,7 (relevé 22/12 16:14)
-- Gimenez : forme 6, fatigue 0,0 (relevé 22/12 16:14)
-- Lefebvre : forme 6, fatigue 0,2 (relevé 22/12 16:14)
-- Legrand : forme 6, fatigue 0,7 (relevé 22/12 16:14)
-- Bernard : forme 6, fatigue 0,8 (relevé 22/12 16:14)
-- Fournier : forme 6, fatigue 0,2 (relevé 22/12 16:14)
+- Baron : forme 6, fatigue 1,3 (relevé 24/12 08:14)
+- Boyer : forme 6, fatigue 1,1 (relevé 24/12 08:14)
+- Richard : forme 6, fatigue 0,0 (relevé 24/12 08:14)
+- Bonnet : forme 6, fatigue 0,0 (relevé 24/12 08:14)
+- Leclerc : forme 6, fatigue 1,1 (relevé 24/12 08:14)
+- Bourdon : forme 6, fatigue 1,0 (relevé 24/12 08:14)
+- Gimenez : forme 6, fatigue 0,0 (relevé 24/12 08:14)
+- Lefebvre : forme 6, fatigue 0,2 (relevé 24/12 08:14)
+- Legrand : forme 6, fatigue 0,9 (relevé 24/12 08:14)
+- Bernard : forme 6, fatigue 1,3 (relevé 24/12 08:14)
+- Fournier : forme 6, fatigue 0,2 (relevé 24/12 08:14)
 
 ### Adversaires
-Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Nitra Outlaws » ; focus 3, zone Perimeter (1).
+Aperçu exporté le 23/12 14:51 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Perimeter (1) pour tous.
 Aucun achat, vente ni enchère.
