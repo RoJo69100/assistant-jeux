@@ -1,17 +1,16 @@
-<!-- généré le 2026-12-24 15:02 -->
+<!-- généré le 2026-12-24 19:05 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 61, 2026-12-24)
 
 Dernière capture il y a moins d'1 h
 
-⚠ Base à 78 % de la limite (390 Mo sur 500, plan gratuit), croissance 15,9 Mo/jour sur 7 jours
+⚠ Base à 78 % de la limite (392 Mo sur 500, plan gratuit), croissance 15,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-23 11:57, 27 h) |
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 27 h) |
-| 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 23/12 22:30 ; programme relevé le 2026-12-09 18:47) |
+| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-23 11:57, 31 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 31 h) |
 
 ## 2. Scouts
 
@@ -48,25 +47,28 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 22/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 3 joué(s) depuis le 22/12 (0 V, 3 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
 | U21 — expérience sans notre choix | match de playoffs n° 12 du 2026-12-23 contre New York Oxen U21 | Victoire | mérité, sur 65 matchs | aucune règle concernée |
-| HUA | match de tournoi n° 40 du 2026-12-23 contre Brest Puck Bunnies | Défaite | mérité, sur 25 matchs | réalisation, pas volume : pour |
+| HUA | match de tournoi n° 40 du 2026-12-23 contre Brest Puck Bunnies | Défaite | mérité, sur 26 matchs | réalisation, pas volume : pour |
+| HUA | match de tournoi n° 41 du 2026-12-23 contre Pittsburgh Sea Lions | Défaite | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 42 du 2026-12-24 contre Bethany Baysiders | Défaite | mérité, sur 26 matchs | gardien sous le seuil d'arrêts : pour ; mises au jeu sans lien avec le résultat : pour |
 
 | Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
 |---|---|---|---|---|
 | HUA | match de tournoi n° 40 du 2026-12-23 contre Brest Puck Bunnies | force relative : xG 2.54 contre 5.38 · hasard : écart non décelable · tactique non mesurable | non : xG 2.54 contre 5.38, tirs 24 contre 41 | oui : volume contre nous dans 3 des 5 derniers matchs de ligue |
+| HUA | match de tournoi n° 42 du 2026-12-24 contre Bethany Baysiders | force relative : xG 2.96 contre 4.92 · hasard : écart non décelable · tactique non mesurable | non : xG 2.96 contre 4.92, tirs 24 contre 42 | oui : volume contre nous dans 3 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 297 sur 594 équipes-matchs ; D : nous 8.2 %, eux 13.3 % ; V : nous 13.3 %, eux 8.2 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.8–50.8 % contre IC95 49.2–51.2 %) (n = 297 sur 594 équipes-matchs ; D 49.8 % ; V 50.2 %)
-- PK plus bas en défaite : confirmé (n = 282 sur 594 équipes-matchs ; PK D 75.9 % (1241 sup. adverses) ; PK V 87.3 % ; 30 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 297 sur 594 équipes-matchs ; D 87.9 % (IC95 87.2–88.5 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 298 sur 596 équipes-matchs ; D : nous 8.3 %, eux 13.3 % ; V : nous 13.3 %, eux 8.3 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.8–50.9 % contre IC95 49.1–51.2 %) (n = 298 sur 596 équipes-matchs ; D 49.9 % ; V 50.1 %)
+- PK plus bas en défaite : confirmé (n = 282 sur 596 équipes-matchs ; PK D 75.9 % (1241 sup. adverses) ; PK V 87.3 % ; 32 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 298 sur 596 équipes-matchs ; D 87.9 % (IC95 87.2–88.5 %) ; V 91.9 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme) ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme)
 
 # Hockey Nation — temps 2 : Agir (2026-12-24)
 
@@ -74,7 +76,7 @@ Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme) ; programme de H
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Lineups PRO — 27 h (relevé du 2026-12-23 11:57) — pourquoi : lignes en place, base de la fiche tactique |
+| 🟥 URGENT | Export | exporte Lineups PRO — 31 h (relevé du 2026-12-23 11:57) — pourquoi : lignes en place, base de la fiche tactique |
 
 Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
 
@@ -107,7 +109,7 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 22/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 22/12 (0 V, 1 D) ; prochain le 24/12 17:45 contre Bethany Baysiders ; 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 22:30, programme relevé le 2026-12-09 18:47 | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 3 joué(s) depuis le 22/12 (0 V, 3 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | fiche du jour : [outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-24-tactique-huaraz-lamas.md) |
 
 Ordre de choix PRO
 
@@ -217,4 +219,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme) ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme)
