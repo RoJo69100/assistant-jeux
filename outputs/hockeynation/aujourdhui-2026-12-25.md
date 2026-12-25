@@ -1,25 +1,24 @@
-<!-- généré le 2026-12-25 11:28 -->
+<!-- généré le 2026-12-25 21:55 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 62, 2026-12-25)
 
-Dernière capture il y a 16 h
+Dernière capture il y a moins d'1 h
 
-⚠ Base à 79 % de la limite (394 Mo sur 500, plan gratuit), croissance 16,9 Mo/jour sur 7 jours
+⚠ Base à 79 % de la limite (395 Mo sur 500, plan gratuit), croissance 16,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-23 11:57, 48 h) |
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 47 h) |
-| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-12-23 08:02, 51 h) |
-| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-24 14:34, 21 h) |
-| 🟧 IMPORTANT | Export | Exporte News du club (relevé du 2026-12-24 14:33, 21 h) |
+| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-24 15:00, 31 h) |
+| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-23 11:57, 58 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 58 h) |
+| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-12-23 08:02, 62 h) |
 
 ## 2. Scouts
 
 | Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
 |---|---|---|---|---|---|---|
-| Darren McDonald | n° 45 Vladimirs Kūla | RD | Latvia | B poste | 0 | n° 16 Lucas Wagner |
+| Darren McDonald | n° 45 Vladimirs Kūla | RD | Latvia | B poste | 0 | n° 38 Roy Daigle |
 | Frank Löffler | n° 19 Alexandre Vachon | LD | Canada | B poste | 0 | n° 49 Hector Hutchinson |
 | Patrik Táborský | n° 25 Hyun-jung Bin | C | South Korea | B poste | 0 | n° 35 Oliver Büttner |
 | Rob Gardner | n° 49 Hector Hutchinson | LD | United States | C nation | 0 | n° 65 Christian Tessier |
@@ -30,6 +29,9 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 25/12 09:00 | Coach +1 | György Kovacs | Passing niveau 6 |
+| 25/12 09:00 | Compétence +1 | Petr Hrdlička | Passing niveau 7 |
+| 25/12 09:00 | Joueur scouté | Lucas Wagner | League 3.3, par Darren McDonald |
 | 24/12 09:00 | Compétence au maximum | Stanley Francis | Passing niveau 5 |
 | 24/12 09:00 | Compétence au maximum | Drew Berge | Discipline niveau 5 |
 | 24/12 09:00 | Joueur scouté | Christian Morf | League 3.3, par Rob Gardner |
@@ -40,9 +42,9 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 23/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : porte de fraîcheur fermée (Lineups PRO au-delà du seuil, Étape 0) |
-| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 19:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-23 11:59 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
+| FRM | vide : aucun match joué depuis le 23/12 ; prochain le 26/12 15:00 contre Duisburg Moskitos | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 23/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
@@ -50,28 +52,29 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
-| HUA | match de tournoi n° 42 du 2026-12-24 contre Bethany Baysiders | Défaite | mérité, sur 26 matchs | gardien sous le seuil d'arrêts : pour ; mises au jeu sans lien avec le résultat : pour |
+| HUA | match de tournoi n° 42 du 2026-12-24 contre Bethany Baysiders | Défaite | mérité, sur 27 matchs | gardien sous le seuil d'arrêts : pour ; mises au jeu sans lien avec le résultat : pour |
 
 | Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
 |---|---|---|---|---|
 | HUA | match de tournoi n° 42 du 2026-12-24 contre Bethany Baysiders | force relative : xG 2.96 contre 4.92 · hasard : écart non décelable · tactique non mesurable | non : xG 2.96 contre 4.92, tirs 24 contre 42 | oui : volume contre nous dans 3 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 298 sur 596 équipes-matchs ; D : nous 8.3 %, eux 13.3 % ; V : nous 13.3 %, eux 8.3 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.8–50.9 % contre IC95 49.1–51.2 %) (n = 298 sur 596 équipes-matchs ; D 49.9 % ; V 50.1 %)
-- PK plus bas en défaite : confirmé (n = 282 sur 596 équipes-matchs ; PK D 75.9 % (1241 sup. adverses) ; PK V 87.3 % ; 32 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 298 sur 596 équipes-matchs ; D 87.9 % (IC95 87.2–88.5 %) ; V 91.9 %)
+- réalisation, pas volume : confirmé (n = 300 sur 600 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.9–50.9 % contre IC95 49.1–51.1 %) (n = 300 sur 600 équipes-matchs ; D 49.9 % ; V 50.1 %)
+- PK plus bas en défaite : confirmé (n = 284 sur 600 équipes-matchs ; PK D 76.0 % (1245 sup. adverses) ; PK V 87.3 % ; 32 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 300 sur 600 équipes-matchs ; D 87.9 % (IC95 87.3–88.5 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme) ; Classement ; Scouting staff ; News du club
+Exports à faire aujourd'hui : Roster ; Lineups PRO ; Matchs (programme) ; Classement
 
 # Hockey Nation — temps 2 : Agir (2026-12-25)
 
-## Étape 0 : exporte Lineups PRO
+## Étape 0 : exporte Roster, Lineups PRO
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Lineups PRO — 48 h (relevé du 2026-12-23 11:57) — pourquoi : lignes en place, base de la fiche tactique |
+| 🟥 URGENT | Export | exporte Roster — 31 h (relevé du 2026-12-24 15:00) — pourquoi : forme, fatigue et effectif des 4 équipes |
+| 🟥 URGENT | Export | exporte Lineups PRO — 58 h (relevé du 2026-12-23 11:57) — pourquoi : lignes en place, base de la fiche tactique |
 
 Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
 
@@ -87,7 +90,7 @@ Cibles des scouts :
 
 | Scout | Cible | Poste | Suivante |
 |---|---|---|---|
-| Darren McDonald | n° 45 Vladimirs Kūla | RD | n° 16 Lucas Wagner |
+| Darren McDonald | n° 45 Vladimirs Kūla | RD | n° 38 Roy Daigle |
 | Frank Löffler | n° 19 Alexandre Vachon | LD | n° 49 Hector Hutchinson |
 | Patrik Táborský | n° 25 Hyun-jung Bin | C | n° 35 Oliver Büttner |
 | Rob Gardner | n° 49 Hector Hutchinson | LD | n° 65 Christian Tessier |
@@ -98,9 +101,9 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 23/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : porte de fraîcheur fermée (Lineups PRO au-delà du seuil, Étape 0) |
-| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 19:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-23 11:59 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : porte de fraîcheur fermée (Roster, Lineups PRO au-delà du seuil, Étape 0) |
+| FRM | vide : aucun match joué depuis le 23/12 ; prochain le 26/12 15:00 contre Duisburg Moskitos | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 23/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
@@ -214,4 +217,4 @@ Ordre de choix U17
 | 20 | Adams | PAS | Dyck |
 | 21 | van Hoorn | PAS | Dyck |
 
-Exports à faire aujourd'hui : Lineups PRO ; Matchs (programme) ; Classement ; Scouting staff ; News du club
+Exports à faire aujourd'hui : Roster ; Lineups PRO ; Matchs (programme) ; Classement
