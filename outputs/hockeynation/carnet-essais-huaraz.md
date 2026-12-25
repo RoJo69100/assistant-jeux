@@ -15,7 +15,7 @@ Valeurs lues dans l'export Lineups du 09/12 (elles ont pu changer depuis) : temp
 ## Essais
 | Essai | Match | Réglage changé | Saisi ? | Tirs pour | Tirs contre | Résultat | Lignes changées aussi ? |
 |---|---|---|---|---|---|---|---|
-| 1 | 26/12 01:45, Coeur d'Alene Goats | mentalité : offensive → normale | à confirmer | | | | |
+| 1 | 26/12 01:45, Coeur d'Alene Goats | mentalité : offensive → normale | oui (déclaré par l'utilisateur, 25/12 22:14) | | | | |
 
 ## Lecture
 - Source de l'essai 1 : avis de joueur, pas une règle (« plus de succès avec des réglages normaux qu'offensifs ou défensifs », a_ferk, Discord 22/06/2026, skill Hockey Nation, plan de jeu).
