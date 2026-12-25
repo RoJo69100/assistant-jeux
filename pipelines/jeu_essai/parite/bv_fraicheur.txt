@@ -12,7 +12,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -41,7 +41,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -71,7 +71,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -101,7 +101,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -130,7 +130,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -161,7 +161,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -177,21 +177,20 @@ exports périmés (police, achat, vente) : exporte le Marché (toutes les pages)
 
 #####
 [marche_5_finances_24]
-[{'porte': 'transferts', 'ecran': 'Finances', 'quoi': 'exporte la page Finances', 'pourquoi': 'police, achat, vente : trésorerie de moins de 24 h', 'age': 'export de 24 h (capture du 29/11 11:20)'}]
-['transferts']
+[]
+[]
 ## Étape 0 : exports à faire avant tout
 
 Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte la page Finances — export de 24 h (capture du 29/11 11:20) — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
 
 **Seuils de fraîcheur**
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -200,10 +199,9 @@ Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste d
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte la page Finances — export de 24 h (capture du 29/11 11:20) — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
 
 exports périmés (fiche tactique de ligue) : 
-exports périmés (police, achat, vente) : exporte la page Finances (export de 24 h (capture du 29/11 11:20))
+exports périmés (police, achat, vente) : 
 
 #####
 [entrainement_avant_dimanche]
@@ -221,7 +219,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -252,7 +250,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -269,7 +267,7 @@ exports périmés (police, achat, vente) :
 
 #####
 [tout_absent]
-[{'porte': 'tactique_ligue', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': 'fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)', 'age': 'jamais exporté'}, {'porte': 'tactique_amical', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': "fiche d'amical : forme et fatigue (Roster de moins de 72 h)", 'age': 'jamais exporté'}, {'porte': 'transferts', 'ecran': 'Marché (enchères)', 'quoi': 'exporte le Marché (toutes les pages)', 'pourquoi': 'achat, vente, enchère : prix du Marché de moins de 6 h', 'age': 'jamais exporté'}, {'porte': 'transferts', 'ecran': 'Finances', 'quoi': 'exporte la page Finances', 'pourquoi': 'police, achat, vente : trésorerie de moins de 24 h', 'age': 'jamais exporté'}, {'porte': 'entrainement', 'ecran': 'Entraînement', 'quoi': 'exporte la page Entraînement', 'pourquoi': 'entraînement : traitement du dimanche 04:00 non lu', 'age': 'jamais exporté'}]
+[{'porte': 'tactique_ligue', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': 'fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)', 'age': 'jamais exporté'}, {'porte': 'tactique_amical', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': "fiche d'amical : forme et fatigue (Roster de moins de 72 h)", 'age': 'jamais exporté'}, {'porte': 'transferts', 'ecran': 'Marché (enchères)', 'quoi': 'exporte le Marché (toutes les pages)', 'pourquoi': 'achat, vente, enchère : prix du Marché de moins de 6 h', 'age': 'jamais exporté'}, {'porte': 'transferts', 'ecran': 'Finances', 'quoi': 'exporte la page Finances', 'pourquoi': 'police, achat, vente : trésorerie relevée depuis le dimanche 04:00', 'age': 'jamais exporté'}, {'porte': 'entrainement', 'ecran': 'Entraînement', 'quoi': 'exporte la page Entraînement', 'pourquoi': 'entraînement : traitement du dimanche 04:00 non lu', 'age': 'jamais exporté'}]
 ['entrainement', 'tactique_amical', 'tactique_ligue', 'transferts']
 ## Étape 0 : exports à faire avant tout
 
@@ -279,14 +277,14 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 |---|---|---|
 | 🟥 URGENT | Export | exporte la page Équipe (Roster : forme, fatigue, effectif) — jamais exporté — pourquoi : fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h) ; fiche d'amical : forme et fatigue (Roster de moins de 72 h) |
 | 🟥 URGENT | Export | exporte le Marché (toutes les pages) — jamais exporté — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
-| 🟥 URGENT | Export | exporte la page Finances — jamais exporté — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
+| 🟥 URGENT | Export | exporte la page Finances — jamais exporté — pourquoi : police, achat, vente : trésorerie relevée depuis le dimanche 04:00 |
 | 🟥 URGENT | Export | exporte la page Entraînement — jamais exporté — pourquoi : entraînement : traitement du dimanche 04:00 non lu |
 
 **Seuils de fraîcheur**
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
 ## Étape 0 : exporte le Marché
@@ -298,7 +296,7 @@ Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste d
 | 🟥 URGENT | Export | exporte la page Équipe (Roster : forme, fatigue, effectif) — jamais exporté — pourquoi : fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h) |
 | 🟥 URGENT | Export | exporte la page Équipe (Roster : forme, fatigue, effectif) — jamais exporté — pourquoi : fiche d'amical : forme et fatigue (Roster de moins de 72 h) |
 | 🟥 URGENT | Export | exporte le Marché (toutes les pages) — jamais exporté — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
-| 🟥 URGENT | Export | exporte la page Finances — jamais exporté — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
+| 🟥 URGENT | Export | exporte la page Finances — jamais exporté — pourquoi : police, achat, vente : trésorerie relevée depuis le dimanche 04:00 |
 | 🟥 URGENT | Export | exporte la page Entraînement — jamais exporté — pourquoi : entraînement : traitement du dimanche 04:00 non lu |
 
 exports périmés (fiche tactique de ligue) : exporte la page Équipe (Roster : forme, fatigue, effectif) (jamais exporté)
@@ -306,7 +304,7 @@ exports périmés (police, achat, vente) : exporte le Marché (toutes les pages)
 
 #####
 [illisible]
-[{'porte': 'tactique_ligue', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': 'fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'transferts', 'ecran': 'Marché (enchères)', 'quoi': 'exporte le Marché (toutes les pages)', 'pourquoi': 'achat, vente, enchère : prix du Marché de moins de 6 h', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'transferts', 'ecran': 'Finances', 'quoi': 'exporte la page Finances', 'pourquoi': 'police, achat, vente : trésorerie de moins de 24 h', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'entrainement', 'ecran': 'Entraînement', 'quoi': 'exporte la page Entraînement', 'pourquoi': 'entraînement : traitement du dimanche 04:00 non lu', 'age': 'lecture impossible (base indisponible), relance le plan'}]
+[{'porte': 'tactique_ligue', 'ecran': 'Équipe (aperçu, joueurs)', 'quoi': 'exporte la page Équipe (Roster : forme, fatigue, effectif)', 'pourquoi': 'fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h)', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'transferts', 'ecran': 'Marché (enchères)', 'quoi': 'exporte le Marché (toutes les pages)', 'pourquoi': 'achat, vente, enchère : prix du Marché de moins de 6 h', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'transferts', 'ecran': 'Finances', 'quoi': 'exporte la page Finances', 'pourquoi': 'police, achat, vente : trésorerie relevée depuis le dimanche 04:00', 'age': 'lecture impossible (base indisponible), relance le plan'}, {'porte': 'entrainement', 'ecran': 'Entraînement', 'quoi': 'exporte la page Entraînement', 'pourquoi': 'entraînement : traitement du dimanche 04:00 non lu', 'age': 'lecture impossible (base indisponible), relance le plan'}]
 ## Étape 0 : exports à faire avant tout
 
 Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.
@@ -315,14 +313,14 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 |---|---|---|
 | 🟥 URGENT | Export | exporte la page Équipe (Roster : forme, fatigue, effectif) — lecture impossible (base indisponible), relance le plan — pourquoi : fiche de ligue : forme et fatigue du jour (Roster après le dimanche 04:00 et de moins de 24 h) |
 | 🟥 URGENT | Export | exporte le Marché (toutes les pages) — lecture impossible (base indisponible), relance le plan — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
-| 🟥 URGENT | Export | exporte la page Finances — lecture impossible (base indisponible), relance le plan — pourquoi : police, achat, vente : trésorerie de moins de 24 h |
+| 🟥 URGENT | Export | exporte la page Finances — lecture impossible (base indisponible), relance le plan — pourquoi : police, achat, vente : trésorerie relevée depuis le dimanche 04:00 |
 | 🟥 URGENT | Export | exporte la page Entraînement — lecture impossible (base indisponible), relance le plan — pourquoi : entraînement : traitement du dimanche 04:00 non lu |
 
 **Seuils de fraîcheur**
 
 - fiche tactique de ligue : Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h
 - fiche tactique d'amical : Roster de moins de 72 h
-- police, achat, vente : Marché de moins de 6 h, Finances de moins de 24 h
+- police, achat, vente : Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00
 - entraînement : page Entraînement postérieure au dernier dimanche 04:00
 
-[[('tactique_ligue', 'fiche tactique de ligue', "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h"), ('tactique_amical', "fiche tactique d'amical", 'Roster de moins de 72 h'), ('transferts', 'police, achat, vente', 'Marché de moins de 6 h, Finances de moins de 24 h'), ('entrainement', 'entraînement', 'page Entraînement postérieure au dernier dimanche 04:00')], {'tactique_ligue': 'fiche tactique de ligue', 'tactique_amical': "fiche tactique d'amical", 'transferts': 'police, achat, vente', 'entrainement': 'entraînement'}, 6, datetime.timedelta(seconds=7200), {'Équipe (aperçu, joueurs)': 'la page Équipe (Roster : forme, fatigue, effectif)', 'Marché (enchères)': 'le Marché (toutes les pages)', 'Mes enchères': 'la page Mes enchères', 'Finances': 'la page Finances', 'Entraînement': 'la page Entraînement'}, datetime.datetime(2026, 11, 29, 4, 0), ['tactique_amical', 'tactique_ligue', 'transferts', 'entrainement']]
+[[('tactique_ligue', 'fiche tactique de ligue', "Roster capturé après le dernier dimanche 04:00 et il y a moins de 24 h ; page du dernier match de ligue joué présente en base (box par quart OU aperçu d'après-match : contenu « match terminé », ou capturé à coup d'envoi + 2 h) ; aperçu de l'adversaire de moins de 24 h"), ('tactique_amical', "fiche tactique d'amical", 'Roster de moins de 72 h'), ('transferts', 'police, achat, vente', 'Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00'), ('entrainement', 'entraînement', 'page Entraînement postérieure au dernier dimanche 04:00')], {'tactique_ligue': 'fiche tactique de ligue', 'tactique_amical': "fiche tactique d'amical", 'transferts': 'police, achat, vente', 'entrainement': 'entraînement'}, 6, datetime.timedelta(seconds=7200), {'Équipe (aperçu, joueurs)': 'la page Équipe (Roster : forme, fatigue, effectif)', 'Marché (enchères)': 'le Marché (toutes les pages)', 'Mes enchères': 'la page Mes enchères', 'Finances': 'la page Finances', 'Entraînement': 'la page Entraînement'}, datetime.datetime(2026, 11, 29, 4, 0), ['tactique_amical', 'tactique_ligue', 'transferts', 'entrainement']]

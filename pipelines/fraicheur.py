@@ -11,7 +11,7 @@ docs/attentes/jeux/<jeu>.yaml, chacun avec sa source (porte(jeu, etape)) ; Hocke
   joué présente en base (box par quart OU aperçu d'après-match : contenu « terminé », ou capturé à coup d'envoi + 2 h, 21/12) ; aperçu de l'adversaire de moins de 24 h (seulement si un match de ligue ou de coupe est à jouer
   aujourd'hui ou demain) ;
 - tactique_amical : Roster de moins de 72 h (seulement si un amical est à jouer aujourd'hui ou demain, et si amical_auto est vrai : 18/12) ;
-- transferts (police, achat, vente) : Marché de moins de 6 h (01/12) et Finances de moins de 24 h (Mes enchères retirée le 30/11) ;
+- transferts (police, achat, vente) : Marché de moins de 6 h (01/12) et Finances postérieures au dernier dimanche 04:00 (25/12 ; Mes enchères retirée le 30/11) ;
 - entrainement : page Entraînement postérieure au dernier dimanche 04:00.
 
 Fonctions pures : `donnees` = {nom de requête: (colonnes, lignes)} lu par aujourdhui.lire_tout (gold.bv_exports_state,
@@ -309,8 +309,9 @@ def verifier(donnees, maintenant) -> list:
         trop_vieux("tactique_amical", ROSTER, f"fiche d'amical : forme et fatigue (Roster de moins de {h} h)", h)
     # 30/11 11:59 : Mes enchères retirée (« oublie Mes enchères » — page vide sans enchère ouverte)
     trop_vieux("transferts", MARCHE, f"achat, vente, enchère : prix du Marché de moins de {MARCHE_MAX_H} h", MARCHE_MAX_H)  # 02/12
-    h = _TRANSFERTS["finances"]["max_h"]
-    trop_vieux("transferts", FINANCES, f"police, achat, vente : trésorerie de moins de {h} h", h)
+    f = _TRANSFERTS["finances"]  # 25/12 : une fois par semaine, après le traitement du dimanche
+    trop_vieux("transferts", FINANCES, "police, achat, vente : trésorerie relevée depuis le dimanche 04:00", f.get("max_h"),
+               dernier_dimanche_4h(maintenant) if f.get("apres_traitement") else None)
     e = _BV["portes"]["entrainement"]["entrainement"]
     trop_vieux("entrainement", ENTRAINEMENT, "entraînement : traitement du dimanche 04:00 non lu", e.get("max_h"),
                dim if e.get("apres_traitement") else None)

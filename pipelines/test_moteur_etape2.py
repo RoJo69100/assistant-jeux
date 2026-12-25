@@ -58,9 +58,9 @@ def seuils_sources():
     seuils = [s for p in bv["portes"].values() for k, s in p.items() if isinstance(s, dict)]
     seuils += [bv["traitement"], bv["fenetre_match_jours"]] + [s for p in hnc["portes"].values() for s in p["exports"]] + hnc["exports_utiles"]
     yield f"chaque seuil des deux yaml a une source ({len(seuils)} seuils)", all(s.get("source") for s in seuils)
-    yield "BasketVibe : Marché 6 h, Roster de ligue 24 h après dimanche 04:00, amical 72 h, Finances 24 h (yaml)", (
+    yield "BasketVibe : Marché 6 h, Roster de ligue 24 h après dimanche 04:00, amical 72 h, Finances après dimanche 04:00 (yaml)", (
         fr.MARCHE_MAX_H, bv["portes"]["tactique_ligue"]["roster"]["max_h"], bv["portes"]["tactique_amical"]["roster"]["max_h"],
-        bv["portes"]["transferts"]["finances"]["max_h"], bv["traitement"]["jour"], bv["traitement"]["heure"]) == (6, 24, 72, 24, "dimanche", "04:00")
+        bv["portes"]["transferts"]["finances"]["apres_traitement"], bv["traitement"]["jour"], bv["traitement"]["heure"]) == (6, 24, 72, True, "dimanche", "04:00")
     yield "Hockey Nation : plus de PORTE_TACTIQUE_H ni d'EXPORTS_UTILES dans le code", not hasattr(hn, "PORTE_TACTIQUE_H") \
         and not hasattr(hn, "EXPORTS_UTILES")
 

@@ -627,9 +627,9 @@ fraicheur:
       roster: { max_h: 72, source: "règle de l'utilisateur du 30/11 (fiche d'amical = Roster de moins de 72 h)" }
     transferts:
       nom: police, achat, vente
-      texte: "Marché de moins de 6 h, Finances de moins de 24 h"
+      texte: "Marché de moins de 6 h, Finances postérieures au dernier dimanche 04:00"
       marche: { max_h: 6, source: "règles de l'utilisateur du 01/12 (Marché périmé après 6 h) et du 02/12 (Marché de plus de 6 h : aucune ligne d'achat ni de vente)" }
-      finances: { max_h: 24, source: "règle de l'utilisateur du 30/11 (police, achat, vente = Finances de moins de 24 h ; Mes enchères retirée le 30/11)" }
+      finances: { apres_traitement: true, source: "accord de l'utilisateur du 25/12 (Finances une fois par semaine, après le dimanche 04:00, police et achats compris ; le seuil de 24 h n'avait pas été demandé)" }
     entrainement:
       nom: entraînement
       texte: "page Entraînement postérieure au dernier dimanche 04:00"

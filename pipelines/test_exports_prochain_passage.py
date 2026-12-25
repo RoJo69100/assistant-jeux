@@ -84,11 +84,11 @@ def cas_contenu():
     ligne = fraicheur.ligne_exports_prochain_passage(donnees(), MAINT)
     items = liste(ligne)
     yield f"Marché exporté il y a 2 h : listé, en premier ({ligne})", items and "Marché" in items[0]
-    yield "Finances d'il y a 1 h (13 h au passage, seuil de 24 h) : pas listée", not any("Finances" in x for x in items)
-    yield "Finances d'il y a 14 h (26 h au passage) : listée en second",         any("Finances" in x for x in liste(fraicheur.ligne_exports_prochain_passage(donnees(finances=14.0), MAINT)))
+    yield "Finances d'après le dimanche 04:00 : pas listée", not any("Finances" in x for x in items)
+    yield "Finances d'avant le dimanche 04:00 : listée en second",         any("Finances" in x for x in liste(fraicheur.ligne_exports_prochain_passage(donnees(finances=150.0), MAINT)))
     yield "Entraînement du 14/12 (après le dimanche 04:00 du 13/12) : pas listé", not any("Entraînement" in x for x in items)
     yield "Roster d'hier sans match à jouer : pas listé (porte non évaluée)", not any("Roster" in x for x in items)
-    ligue = donnees(finances=14.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
+    ligue = donnees(finances=150.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
     items = liste(fraicheur.ligne_exports_prochain_passage(ligue, MAINT))
     yield "Roster d'hier + match de ligue demain : Roster listé", any("Roster" in x for x in items)
     yield "aperçu d'hier (38 h au passage) du match de ligue demain : aperçu listé avec l'adversaire", \
@@ -111,7 +111,7 @@ def cas_texte():
     passage, avant = attendu_du_vrai_fichier()
     debut = (dt.datetime.combine(JOUR + dt.timedelta(days=1), dt.time.fromisoformat(passage))
              - dt.timedelta(hours=fraicheur.MARCHE_MAX_H)).strftime("%H:%M")
-    d = donnees(finances=14.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
+    d = donnees(finances=150.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
     ligne = fraicheur.ligne_exports_prochain_passage(d, MAINT)
     voulu = (f"À exporter pour le plan de demain ({passage}) : demain entre {debut} et {avant} : le Marché (toutes les pages) ; "
              f"avant demain {avant} : la page Finances ; la page Équipe (Roster : forme, fatigue, effectif) ; l'aperçu du match contre Adv X (19/12)")
@@ -145,7 +145,7 @@ def cas_demande():
 
 def cas_limite():
     ms = [match(f"f{i}", "ligue", "2026-12-19", f"Adv {i}", apercu="2026-12-17T08:00:00") for i in (1, 2)]
-    d = donnees(finances=14.0, entrainement="2026-12-10T10:00:00", matchs=ms)
+    d = donnees(finances=150.0, entrainement="2026-12-10T10:00:00", matchs=ms)
     ligne = fraicheur.ligne_exports_prochain_passage(d, MAINT)
     items = liste(ligne)
     yield f"6 exports à refaire : 4 listés par défaut ({len(items)})", len(items) == 4
@@ -236,7 +236,7 @@ def sans_ligne(d, **kw):
 
 
 def cas_plans():
-    d = donnees(finances=14.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
+    d = donnees(finances=150.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
     court, detail, instantane = plans(d)
     voulu = fraicheur.ligne_exports_prochain_passage(d, MAINT)
     yield f"plan court sans lien de détail : la ligne est la dernière ligne de contenu ({dernier(court)[:80]})", dernier(court) == voulu
@@ -253,7 +253,7 @@ def cas_plans():
     yield "plan court : une seule ligne « À exporter pour »", sum(l.startswith(PREFIXE) for l in court.splitlines()) == 1
     yield "plan détaillé : une seule ligne « À exporter pour »", sum(l.startswith(PREFIXE) for l in detail.splitlines()) == 1
     ms = [match(f"f{i}", "ligue", "2026-12-19", f"Adv {i}", apercu="2026-12-17T08:00:00") for i in (1, 2)]
-    gros = donnees(finances=14.0, entrainement="2026-12-10T10:00:00", matchs=ms)
+    gros = donnees(finances=150.0, entrainement="2026-12-10T10:00:00", matchs=ms)
     court, detail, _ = plans(gros)
     yield "6 exports : le plan court coupe à 4 et le dit", "(+2 autre(s) : voir le plan détaillé)" in court
     yield "6 exports : le plan détaillé les liste TOUS", len(liste(next(l for l in detail.splitlines() if l.startswith(PREFIXE)))) == 6 \
@@ -262,7 +262,7 @@ def cas_plans():
 
 def cas_contrat_routine():
     """F1 : la routine copie « de # BasketVibe — à Détail : », 40 lignes au plus ; la ligne est dedans, avant « Détail : », jamais coupée."""
-    d = donnees(finances=14.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
+    d = donnees(finances=150.0, matchs=[match("f9", "ligue", "2026-12-19", "Adv X", apercu="2026-12-17T20:00:00")])
     voulu = fraicheur.ligne_exports_prochain_passage(d, MAINT)
     plein = plans(d, detail=DETAIL, lignes_jeunes=[f"- jeune de test {i}" for i in range(80)])[0].splitlines()
     yield f"plan plein (corps de 80 lignes) : 40 lignes au plus ({len(plein)})", len(plein) <= pc.LIGNES_MAX

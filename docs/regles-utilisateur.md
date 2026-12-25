@@ -6,6 +6,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-25 | Finances, exports | « pk tous les jours finances ? on a jamais dit ca », puis « oui » : la page Finances se demande une fois par semaine (après le dimanche 04:00), police et achats compris ; remplace le seuil de 24 h du 30/11. | `fraicheur.portes.transferts.finances` (basketvibe.yaml, `pipelines/test_finances_hebdo.py`) |
 | 2026-12-22 | Hockey Nation, choix de draft | « il joue chez moi on s'enfout, il faut voir par rapport au stat, au futur potentiel, à la place qu'on a dans l'équipe, aux postes » : le club d'origine d'un draftable ne compte pas ; même score pour tous (stats, potentiel, besoin au poste) ; « plus de stats » : stats 50, potentiel 30, besoin 20. | — |
 | 2026-12-22 | Hockey Nation, fin de saison | « il faut garder en tête que tu dois faire ça à la fin de la saison » : à chaque fin de saison, point d'intersaison complet (import draft, draft, contrats PRO, montées U21 et U17, départs, lineup de la saison suivante et trous). | — |
 | 2026-12-22 | Hockey Nation, effectif | « Je ne veux pas prolonger Blednov, je veux des joueurs formés chez moi ou des trades très jeunes » : un trou se comble d'abord par un joueur formé au club. | — |
