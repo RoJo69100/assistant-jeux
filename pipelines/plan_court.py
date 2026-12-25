@@ -185,6 +185,33 @@ def _perimee(fiche, m, donnees, maintenant):
         return None
 
 
+RESULTAT = {"W": "victoire", "L": "défaite", "D": "nul"}
+
+
+def bloc_matchs(donnees, jour, maintenant) -> list:
+    """25/12 (utilisateur : « qu'est ce qu'il y avait aujourd'hui ? ») : tête du plan court — match officiel encore à jouer
+    aujourd'hui, puis matchs joués depuis 24 h (officiels d'abord) avec leur résultat ; rien : aucune ligne."""
+    import fraicheur as fr
+    scores = {str(r.get("fixture_id")): r for r in _rows(donnees, "scores_joues")}
+    venir, joues = [], []
+    for r in _rows(donnees, "etat_match"):
+        genre, ce, d = r.get("competition_kind"), fr._dt(r.get("coup_envoi_paris")), fr._date(r.get("day"))
+        if ce is None or d is None:
+            continue
+        if not r.get("played"):
+            if genre in ("ligue", "coupe") and d == jour and ce > maintenant:
+                venir.append((ce, f"- à jouer aujourd'hui : {genre} {ce:%H:%M} {r['opponent']}"))
+            continue
+        if not maintenant - dt.timedelta(hours=24) <= ce <= maintenant:
+            continue
+        res = RESULTAT.get(str(r.get("my_result")), "résultat inconnu")
+        s = scores.get(str(r.get("fixture_id")))
+        score = f" {s['my_pts']}-{s['opp_pts']}" if s and s.get("my_pts") is not None else ""
+        joues.append(((genre == "amical", ce), f"- {genre} {d:%d/%m} {r['opponent']} : {res}{score}"))
+    lignes = [l for _, l in sorted(venir)] + [l for _, l in sorted(joues)]
+    return ["Match du jour :"] + lignes[:4] if lignes else []
+
+
 def matchs_24h(donnees, jour, maintenant) -> list:
     """09/12 : une ligne par match (ligue, coupe, amical) des 24 h à venir : sa fiche, sinon la porte qui la bloque, sinon la
     commande du générateur."""
@@ -638,6 +665,8 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
         lignes_jeunes = res.get("jeunes") or []
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
+    if donnees and (tete := bloc_matchs(donnees, jour, maintenant)):
+        L += tete + [""]
     if police is None:
         import aujourdhui_sources as src
         police = src.lire_police(SORTIE, jour)

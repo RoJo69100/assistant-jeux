@@ -1619,6 +1619,8 @@ REQUETES = {
     "adversaires_connus": "select fixture_id, count(*) as n from gold.bv_saisie_adversaires "
                           "where match_day >= (now() at time zone 'Europe/Paris')::date - 1 and fixture_id is not null group by fixture_id",
     "fatigue_roster": "select name, fatigue, day from gold.bv_roster_now",
+    "scores_joues": "select fixture_id, my_pts, opp_pts from gold.bv_match_report "
+                    "where match_day >= (now() at time zone 'Europe/Paris')::date - 1",
     "seuil_fatigue": "select seuil_bas from core.alert_rule where game = 'basketvibe' and rule_id = 'fatigue' and actif",
     "historique_global": "select max(captured_at at time zone 'Europe/Paris') as derniere_paris from bronze.raw_pages "
                          "where page_type = 'transfers_global-history'",
