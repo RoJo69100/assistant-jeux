@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-25 21:58 -->
+<!-- généré le 2026-12-25 22:00 -->
 ## Étape 0 : exporte le Marché
 
 Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste du plan suit.
@@ -11,9 +11,8 @@ Aucun achat, aucune vente ni enchère tant que ces exports manquent ; le reste d
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Composition | fiche du match amical contre Woodland Witchers (26/12) périmée (effectif du 24/12 08:14 dans la fiche, capture du 25/12 21:56 en base ; amical contre Nitra Outlaws joué le 25/12 08:00, après la fiche du 24/12 14:33 ; coupe contre Landis Club joué le 25/12 18:00, après la fiche du 24/12 14:33) : régénère-la à la même place 2026-12-26 woodland-witchers-26-12 --sortie [outputs/basketvibe/briefs/2026-12-24-tactique-amical-woodland-witchers-26-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-24-tactique-amical-woodland-witchers-26-12.md) — échéance 26/12 07:45 — données de 27,5 h |
-| 🟧 IMPORTANT | Composition | génère la fiche du match amical contre Dublin 9 (27/12) 2026-12-27 dublin-9-27-12 — échéance 27/12 07:45 |
-| 🟧 IMPORTANT | Analyse | agent analyste à lancer : défaite, match de coupe contre Landis Club (25/12) — ❌ écran : Baron focus offensif 1 (fiche 3) ; ❌ écran : Baron rôle 1 (fiche 3) ; ❌ écran : Baron tir 3 (fiche 2) ; ❌ écran : Baron agressivité 3 (fiche 5) ; ❌ écran : Boyer focus offensif 2 (fiche 3) ; ❌ écran : Boyer rôle 2 (fiche 3) ; ❌ écran : Boyer tir 3 (fiche 1) ; ❌ écran : Boyer agressivité 3 (fiche 5) ; ❌ écran : Richard tir 3 (fiche 1) ; ❌ écran : Richard agressivité 3 (fiche 5) ; ❌ écran : Bonnet rôle 5 (fiche 4) ; ❌ écran : Bonnet tir 5 (fiche 2) ; ❌ écran : Bonnet agressivité 3 (fiche 5) ; ❌ écran : Leclerc focus offensif 4 (fiche 3) ; ❌ écran : Leclerc rôle 4 (fiche 3) ; ❌ écran : Leclerc tir 5 (fiche 1) ; ❌ écran : Leclerc agressivité 3 (fiche 5) ; ❌ écran : Bourdon focus offensif 3 (fiche 1) ; ❌ écran : Bourdon rôle 3 (fiche 2) ; ❌ écran : Bourdon agressivité 3 (fiche 5) ; ❌ écran : Gimenez rôle 3 (fiche 5) ; ❌ écran : Gimenez tir 3 (fiche 2) ; ❌ écran : Gimenez agressivité 3 (fiche 5) ; ❌ écran : Lefebvre focus offensif 4 (fiche 5) ; ❌ écran : Lefebvre rôle 4 (fiche 3) ; ❌ écran : Lefebvre agressivité 3 (fiche 5) ; ❌ écran : Legrand agressivité 3 (fiche 5) ; ❌ écran : Bernard focus offensif 2 (fiche 3) ; ❌ écran : Bernard agressivité 3 (fiche 5) ; ❌ écran : Fournier focus offensif 2 (fiche 3) ; ❌ écran : Fournier rôle 2 (fiche 3) ; ❌ écran : Fournier tir 1 (fiche 3) ; ❌ écran : Fournier agressivité 3 (fiche 5) — données de 1,6 h |
+| 🟧 IMPORTANT | Composition | saisis et sauvegarde l'écran du match amical contre Dublin 9 (27/12) selon la fiche ([outputs/basketvibe/briefs/2026-12-25-tactique-amical-dublin-9-27-12.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-25-tactique-amical-dublin-9-27-12.md)) — échéance 27/12 07:45 |
+| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de coupe contre Landis Club (25/12) — ❌ écran : Baron focus offensif 1 (fiche 3) ; ❌ écran : Baron rôle 1 (fiche 3) ; ❌ écran : Baron tir 3 (fiche 2) ; ❌ écran : Baron agressivité 3 (fiche 5) ; ❌ écran : Boyer focus offensif 2 (fiche 3) ; ❌ écran : Boyer rôle 2 (fiche 3) ; ❌ écran : Boyer tir 3 (fiche 1) ; ❌ écran : Boyer agressivité 3 (fiche 5) ; ❌ écran : Richard tir 3 (fiche 1) ; ❌ écran : Richard agressivité 3 (fiche 5) ; ❌ écran : Bonnet rôle 5 (fiche 4) ; ❌ écran : Bonnet tir 5 (fiche 2) ; ❌ écran : Bonnet agressivité 3 (fiche 5) ; ❌ écran : Leclerc focus offensif 4 (fiche 3) ; ❌ écran : Leclerc rôle 4 (fiche 3) ; ❌ écran : Leclerc tir 5 (fiche 1) ; ❌ écran : Leclerc agressivité 3 (fiche 5) ; ❌ écran : Bourdon focus offensif 3 (fiche 1) ; ❌ écran : Bourdon rôle 3 (fiche 2) ; ❌ écran : Bourdon agressivité 3 (fiche 5) ; ❌ écran : Gimenez rôle 3 (fiche 5) ; ❌ écran : Gimenez tir 3 (fiche 2) ; ❌ écran : Gimenez agressivité 3 (fiche 5) ; ❌ écran : Lefebvre focus offensif 4 (fiche 5) ; ❌ écran : Lefebvre rôle 4 (fiche 3) ; ❌ écran : Lefebvre agressivité 3 (fiche 5) ; ❌ écran : Legrand agressivité 3 (fiche 5) ; ❌ écran : Bernard focus offensif 2 (fiche 3) ; ❌ écran : Bernard agressivité 3 (fiche 5) ; ❌ écran : Fournier focus offensif 2 (fiche 3) ; ❌ écran : Fournier rôle 2 (fiche 3) ; ❌ écran : Fournier tir 1 (fiche 3) ; ❌ écran : Fournier agressivité 3 (fiche 5) — données de 1,6 h |
 | 🟧 IMPORTANT | Académie/Draft | testé (capture du 25/12), rapport du 24/12 : Léo Besson (PG, low) : ignorer — aucun prospect à signer (règle de l'utilisateur du 26/11) |
 | 🟧 IMPORTANT | Entraînement | saisis et sauvegarde l'entraînement de la semaine : aucun changement : vérifie l'écran ([outputs/basketvibe/briefs/2026-12-21-entrainement.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-21-entrainement.md)) |
 
@@ -41,12 +40,8 @@ Pour comprendre le Match Engine, j'ai besoin de : exporte la page de notre match
 
 ## Bloc 7 — Analyse détaillée
 
-défaite du 25/12 : analyse non faite : à lancer
+défaite du 25/12 : analyse faite
 - Conseil C-217 à juger, échéance le 25/12 — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)
-- Conseil C-218 à juger, échéance le 25/12 — Intense (4) sur Fabre (plus gros volume de tirs, joué dans 2 des 3 derniers matchs)
-- Conseil C-219 à juger, échéance le 25/12 — Prévision Rôle et Off. focus
-- Conseil C-220 à juger, échéance le 25/12 — Prévision Tir
-- Conseil C-221 à juger, échéance le 25/12 — Prévision Zone
 - Conseil C-222 à juger, échéance le 26/12 — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)
 - Boucle d'apprentissage : 2 décisions à mesurer, 0 fait à relier
 

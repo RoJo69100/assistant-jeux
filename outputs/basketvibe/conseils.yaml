@@ -4542,9 +4542,11 @@ conseils:
     joueur: Fabre
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-25'
+  detail:
+  - 'focus saisi sur Fabre = normal (attendu = intense) : non'
+  - 'Fabre : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = −11,4 (attendu < 0) : oui'
   source: fiche_ligue
 - id: C-219
   date: '2026-12-24'
@@ -4594,9 +4596,11 @@ conseils:
       attendu: 18.0
       bas: 12.4
       haut: 23.6
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-25'
+  detail:
+  - 'prévisions Rôle et Off. focus dans l''intervalle (%) (4 sur 7 dans l''intervalle) [hors : Fournier 7,0 au lieu de 14,4 ; Bonnet 28,0 au lieu
+    de 18,1 ; Gimenez 8,0 au lieu de 18,0] = 57 (attendu ≥ 60) : non'
   source: fiche_ligue
 - id: C-220
   date: '2026-12-24'
@@ -4646,9 +4650,11 @@ conseils:
       attendu: 3.1
       bas: 0.1
       haut: 6.0
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-25'
+  detail:
+  - 'prévisions Tir dans l''intervalle (%) (4 sur 7 dans l''intervalle) [hors : Richard 3,0 au lieu de 0,0 ; Fournier 1,0 au lieu de 6,1 ; Bonnet
+    19,0 au lieu de 5,7] = 57 (attendu ≥ 60) : non'
   source: fiche_ligue
 - id: C-221
   date: '2026-12-24'
@@ -4668,9 +4674,11 @@ conseils:
       attendu: 63.5
       bas: 54.7
       haut: 72.3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-25'
+  detail:
+  - 'prévisions Zone dans l''intervalle (%) (0 sur 1 dans l''intervalle) [hors : réussite adverse à 2 52,1 au lieu de 63,5] = 0 (attendu ≥ 60)
+    : non'
   source: fiche_ligue
 - id: C-222
   date: '2026-12-24'
@@ -4733,3 +4741,53 @@ conseils:
   detail: []
   source: agent academie
   motif_critere: 'test et signature d''académie : aucune vue ne porte le résultat du test'
+- id: C-224
+  date: '2026-12-25'
+  match:
+    competition: amical
+    jour: '2026-12-27'
+    adversaire: Dublin 9
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 1
+    fenetre: match
+    champ: offensive_focus
+    joueur: Lefebvre
+    quarts:
+    - 4
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 1
+    - 2
+    - 3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
