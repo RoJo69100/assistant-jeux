@@ -1,6 +1,7 @@
 # Règles actives — remplace `regles-apprises.md` (archivé le 2026-11-03)
 Format : `Quand <déclencheur> → <action>. Contrôle : <fichier>`. Une règle N ou K reste ici seulement si un test, une garde ou un hook la vérifie ; les autres : `docs/regles/archive/actives-2026-12-21.md` (texte d'origine des règles gardées compris). Classes : `docs/regles/triage.md`. Anciennes retraites : `docs/regles/archive/actives-2026-11-30.md`.
 ## N — avec contrôle
+N55. Quand je rends le plan après un match → il s'ouvre sur le match du jour, son résultat et les réglages joués contre la fiche. Contrôle : `pipelines/test_matchs_joues.py`.
 N52. Quand une page paraît à heure fixe (News, scouting) → demande d'export sur la `parution`, pas sur l'âge. Contrôle : `pipelines/test_aujourdhui_hockeynation.py`.
 N53. Quand j'ajoute ou durcis une demande d'export → je vérifie d'abord que le plan lit cette page. Contrôle : `pipelines/test_aujourdhui_hockeynation.py` (Training).
 N54. Quand je change un rendu de plan → `test_parite_moteur.py` et `test_moteur_etape2.py` lancés avant le commit. Contrôle : ces deux tests.
@@ -17,9 +18,11 @@ E9. Quand je crée ou modifie une tâche planifiée → dépôt rattaché vérif
 E10. Quand je fusionne deux tâches → chaque tableau rendu par l'ancienne figure dans la réponse de la nouvelle. (hook à écrire)
 E11. Quand je propose une préparation (fin de saison, draft) → `outputs/<jeu>/` (faits, décisions) lu dans le même tour. (`deja-fait` ; hook à écrire)
 K7. Quand l'utilisateur donne une consigne → je l'applique ; je ne la refuse qu'avec une preuve citée (règle, source, chiffre). Contrôle : `pipelines/controle.py` g (« je ne peux pas » sans preuve).
+K8. Quand j'attribue un seuil ou une règle à l'utilisateur → sa phrase citée le demande, sinon j'écris « choisi par Claude ». (hook à écrire)
 S3. Défaite de ligue ou de coupe en base → `analyste` dans le même tour (hook à écrire) ; amical BasketVibe perdu = test jugé à son échéance (arbitrage 15).
 S4. `police` > 3 min ou 12 appels → brouillon « police partielle » ; pas de 2e passe (`.claude/agents/police.md`, S1 du 2026-11-05 ; aucun hook).
 S5. « Mon équipe » pour recrues ou scouts → cible = besoin de MON effectif.
+E12. Quand l'utilisateur dit qu'il manque quelque chose → requête sur les matchs et les captures du jour avant de répondre. (hook à écrire)
 E6. Quand je dis « absent » ou « aucune source » → d'abord une requête sur `bronze.raw_pages` et les sources Discord/chat du jeu. (`controle.py` j, `kb.py` 4.4)
 E7. Quand je prépare un plan du jour → calendrier de moins de 12 h et registre `fait-…` lus dans le même tour, sinon première ligne « exporte le calendrier ». (`gold.agenda`, 1.4)
 E8. Quand je propose un achat → `capacite_invest` moins les dépenses déjà décidées couvre le prix, sinon la cible est abandonnée. (`gold.buy_targets`, 2.4)
