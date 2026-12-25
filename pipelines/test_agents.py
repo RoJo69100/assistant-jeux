@@ -60,6 +60,9 @@ def fautes(chemin: Path) -> list[str]:
         f.append("Bash absent : aucun accès à la base (pipelines/sql.py)")
     if d.get("model") not in MODELES:
         f.append(f"model « {d.get('model')} » hors {sorted(MODELES)}")
+    # 25/12 : la veille s'est arrêtée au refus de sql.py alors que la lecture Discord a sa commande
+    if chemin.stem == "veille" and "jeux_lite.py lire-discord" not in chemin.read_text(encoding="utf-8"):
+        f.append("commande de lecture Discord absente (python -I pipelines/jeux_lite.py lire-discord)")
     return f
 
 
