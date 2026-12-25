@@ -188,7 +188,42 @@ def _perimee(fiche, m, donnees, maintenant):
 RESULTAT = {"W": "victoire", "L": "défaite", "D": "nul"}
 
 
-def bloc_matchs(donnees, jour, maintenant) -> list:
+def _fiche_jouee(genre, adversaire, d, jour):
+    import etat_jour as ej
+    return ej.lire_fiche(SORTIE, jour, {"adversaire": adversaire, "genre": genre, "jour": d})
+
+
+def ligne_reglages(joues, fiche) -> str:
+    """25/12 (utilisateur) : réglages joués (page du match) contre la fiche, joueurs entrés en jeu seulement."""
+    import etat_jour as ej
+    import liens
+    if not joues:
+        return "réglages joués : inconnus (page du match non exportée)"
+    if not fiche or not fiche.get("joueurs"):
+        return "pas de fiche pour ce match, réglages non comparés"
+    ecarts, communs = {}, {}
+    for j in joues:
+        if not float(j.get("min") or 0) > 0:
+            continue
+        f = next((x for x in fiche["joueurs"] if ej._meme(x["nom"], j["name"])), None)
+        if f is None:
+            continue
+        for cle, libelle in ej.CHAMPS_ECRAN[1:]:  # les minutes jouées dépendent des fautes : non comparées
+            if f.get(cle) is not None and j.get(cle) is not None and int(j[cle]) != int(f[cle]):
+                ecarts.setdefault(f["nom"], []).append((libelle, int(j[cle]), int(f[cle])))
+    compares = [j for j in joues if float(j.get("min") or 0) > 0 and any(ej._meme(x["nom"], j["name"]) for x in fiche["joueurs"])]
+    agr = [[e for e in v if e[0] == "agressivité"] for v in ecarts.values()]
+    if len(compares) > 1 and len(agr) == len(compares) and all(agr) and len({a[0] for a in agr}) == 1:
+        communs = agr[0][0]
+        ecarts = {k: [e for e in v if e != communs] for k, v in ecarts.items()}
+    parts = [f"{nom} " + ", ".join(f"{l} {a} (fiche {b})" for l, a, b in v) for nom, v in ecarts.items() if v]
+    if communs:
+        parts.append(f"{communs[0]} {communs[1]} (fiche {communs[2]}) pour tous")
+    lien = liens.md(f"outputs/basketvibe/{fiche['fichier']}")
+    return (f"réglages joués ≠ fiche {lien} : " + " ; ".join(parts)) if parts else f"réglages joués = fiche {lien}"
+
+
+def bloc_matchs(donnees, jour, maintenant, fiche_de=_fiche_jouee) -> list:
     """25/12 (utilisateur : « qu'est ce qu'il y avait aujourd'hui ? ») : tête du plan court — match officiel encore à jouer
     aujourd'hui, puis matchs joués depuis 24 h (officiels d'abord) avec leur résultat ; rien : aucune ligne."""
     import fraicheur as fr
@@ -207,7 +242,13 @@ def bloc_matchs(donnees, jour, maintenant) -> list:
         res = RESULTAT.get(str(r.get("my_result")), "résultat inconnu")
         s = scores.get(str(r.get("fixture_id")))
         score = f" {s['my_pts']}-{s['opp_pts']}" if s and s.get("my_pts") is not None else ""
-        joues.append(((genre == "amical", ce), f"- {genre} {d:%d/%m} {r['opponent']} : {res}{score}"))
+        ligne = f"- {genre} {d:%d/%m} {r['opponent']} : {res}{score}"
+        siens = [x for x in _rows(donnees, "reglages_joues") if str(x.get("fixture_id")) == str(r.get("fixture_id"))]
+        try:
+            ligne += " — " + ligne_reglages(siens, fiche_de(genre, r["opponent"], d, jour) if siens else None)
+        except Exception as x:  # noqa: BLE001 — jamais de silence
+            ligne += f" — réglages non comparés ({type(x).__name__})"
+        joues.append(((genre == "amical", ce), ligne))
     lignes = [l for _, l in sorted(venir)] + [l for _, l in sorted(joues)]
     return ["Match du jour :"] + lignes[:4] if lignes else []
 

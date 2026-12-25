@@ -37,6 +37,31 @@ CAS = [
     ("plan court : le bloc suit le titre, avant « Exports à faire »",
      next(i for i, l in enumerate(plan) if "Landis Club" in l) < next(i for i, l in enumerate(plan) if l.startswith("Exports à faire"))),
 ]
+# réglages joués contre la fiche (25/12 : après chaque match, les écarts d'office)
+RJ = ["fixture_id", "name", "min", "off", "role", "tir", "agress"]
+FICHE = {"fichier": "briefs/2026-12-24-tactique-coupe-landis-club-25-12.md", "joueurs": [
+    {"nom": "Bonnet", "minutes": 36, "off": 5, "role": 4, "tir": 2, "agress": 5},
+    {"nom": "Richard", "minutes": 36, "off": 1, "role": 1, "tir": 1, "agress": 5},
+    {"nom": "Baron", "minutes": 0, "off": 3, "role": 3, "tir": 2, "agress": 5}]}
+
+
+def regl(lignes, fiche=FICHE):
+    d = donnees([COUPE], [("c1", 92, 106)])
+    d["reglages_joues"] = (RJ, lignes)
+    return "\n".join(pc.bloc_matchs(d, JOUR, MAINT, fiche_de=lambda *_: fiche))
+
+
+ecart = regl([("c1", "Thibault Bonnet", 36, 5, 5, 5, 3), ("c1", "Oscar Richard", 36, 1, 1, 3, 3), ("c1", "Nolan Baron", 0, 1, 1, 3, 3)])
+egal = regl([("c1", "Thibault Bonnet", 36, 5, 4, 2, 5)])
+CAS += [
+    ("écarts nommés joueur par joueur", "Bonnet rôle 5 (fiche 4), tir 5 (fiche 2)" in ecart and "Richard tir 3 (fiche 1)" in ecart),
+    ("même écart d'agressivité pour tous : dit une fois", ecart.count("agressivité") == 1 and "agressivité 3 (fiche 5) pour tous" in ecart),
+    ("joueur resté sur le banc : ignoré", "Baron" not in ecart),
+    ("lien vers la fiche", "2026-12-24-tactique-coupe-landis-club-25-12.md" in ecart),
+    ("saisie conforme : dite", "réglages joués = fiche" in egal),
+    ("pas de fiche : dit, sans comparaison", "pas de fiche" in regl([("c1", "Thibault Bonnet", 36, 5, 4, 2, 5)], None)),
+    ("page du match non exportée : réglages inconnus", "réglages joués : inconnus" in regl([])),
+]
 for nom, ok in CAS:
     print(("OK    " if ok else "ÉCHEC ") + nom)
 sys.exit(0 if all(ok for _, ok in CAS) else 1)

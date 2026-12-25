@@ -1621,6 +1621,10 @@ REQUETES = {
     "fatigue_roster": "select name, fatigue, day from gold.bv_roster_now",
     "scores_joues": "select fixture_id, my_pts, opp_pts from gold.bv_match_report "
                     "where match_day >= (now() at time zone 'Europe/Paris')::date - 1",
+    # paliers de la page du match : 0 à 4 en base, 1 à 5 à l'écran
+    "reglages_joues": "select fixture_id, name, min, offensive_focus_tier + 1 as off, role_tier + 1 as role, shot_tier + 1 as tir, "
+                      "defense_tier + 1 as agress from gold.bv_match_player_lines "
+                      "where match_day >= (now() at time zone 'Europe/Paris')::date - 1",
     "seuil_fatigue": "select seuil_bas from core.alert_rule where game = 'basketvibe' and rule_id = 'fatigue' and actif",
     "historique_global": "select max(captured_at at time zone 'Europe/Paris') as derniere_paris from bronze.raw_pages "
                          "where page_type = 'transfers_global-history'",
