@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-25 21:55 -->
+<!-- généré le 2026-12-25 21:59 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 62, 2026-12-25)
 
 Dernière capture il y a moins d'1 h
 
-⚠ Base à 79 % de la limite (395 Mo sur 500, plan gratuit), croissance 16,9 Mo/jour sur 7 jours
+⚠ Base à 79 % de la limite (396 Mo sur 500, plan gratuit), croissance 16,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
@@ -48,7 +48,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 23/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 23/12 (0 V, 1 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | à générer : match le 26/12 01:45 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 23/12 (0 V, 1 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | fiche du jour : [outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports 
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas selon la fiche [outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
 | 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
@@ -107,7 +107,7 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 23/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
-| Huaraz Lamas | 1 joué(s) depuis le 23/12 (0 V, 1 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | à générer : match le 26/12 01:45 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 23/12 (0 V, 1 D) ; prochain le 26/12 01:45 contre Coeur d'Alene Goats | fiche du jour : [outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-25-tactique-huaraz-lamas.md) |
 
 Ordre de choix PRO
 
