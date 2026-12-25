@@ -1,7 +1,7 @@
 Amical contre Woodland Witchers (26/12)
-Verrou : sam. 26/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 26/12 07:45)
-Adversaire : Woodland Witchers (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-24 14:33 Paris ; effectif capturé 24/12 08:14 ; aperçu adverse absent -->
+Verrou : sam. 26/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 25/12
+Adversaire : Woodland Witchers (aperçu du 24/12 18:28 : 12 joueurs) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
+<!-- généré le 2026-12-25 22:01 Paris ; effectif capturé 25/12 21:56 ; aperçu adverse 24/12 18:28 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -28,7 +28,18 @@ Adversaire : Woodland Witchers (aucun aperçu en base) — test E3 niveau A : fo
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Tous les joueurs de Woodland Witchers | tous | 3 | Perimeter (1) |
+| Harahap | PG | 3 | Perimeter (1) |
+| Hasibuan | PG | 3 | Perimeter (1) |
+| Permana | PG | 3 | Perimeter (1) |
+| Anggara | SG | 3 | Perimeter (1) |
+| Lesmana | SG | 3 | Perimeter (1) |
+| Zulkarnain | SG | 3 | Perimeter (1) |
+| Aditya | SF | 3 | Perimeter (1) |
+| Ramadhan | SF | 3 | Perimeter (1) |
+| Iskandar | PF | 3 | Perimeter (1) |
+| Wijaya | PF | 3 | Perimeter (1) |
+| Firmansyah | C | 3 | Perimeter (1) |
+| Sihombing | C | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
@@ -62,18 +73,18 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Blessés exclus : aucun ; aucun contrôle de fatigue en amical (règle du 24/11, M§1.2).
 
 ### Forme et fatigue (information)
-- Baron : forme 6, fatigue 1,3 (relevé 24/12 08:14)
-- Boyer : forme 6, fatigue 1,1 (relevé 24/12 08:14)
-- Richard : forme 6, fatigue 0,0 (relevé 24/12 08:14)
-- Bonnet : forme 6, fatigue 0,0 (relevé 24/12 08:14)
-- Leclerc : forme 6, fatigue 1,1 (relevé 24/12 08:14)
-- Bourdon : forme 6, fatigue 1,0 (relevé 24/12 08:14)
-- Gimenez : forme 6, fatigue 0,0 (relevé 24/12 08:14)
-- Lefebvre : forme 6, fatigue 0,2 (relevé 24/12 08:14)
-- Legrand : forme 6, fatigue 0,9 (relevé 24/12 08:14)
-- Bernard : forme 6, fatigue 1,3 (relevé 24/12 08:14)
-- Fournier : forme 6, fatigue 0,2 (relevé 24/12 08:14)
+- Baron : forme 6, fatigue 1,5 (relevé 25/12 21:56)
+- Boyer : forme 6, fatigue 1,3 (relevé 25/12 21:56)
+- Richard : forme 6, fatigue 0,0 (relevé 25/12 21:56)
+- Bonnet : forme 6, fatigue 0,0 (relevé 25/12 21:56)
+- Leclerc : forme 6, fatigue 1,3 (relevé 25/12 21:56)
+- Bourdon : forme 6, fatigue 1,2 (relevé 25/12 21:56)
+- Gimenez : forme 6, fatigue 0,0 (relevé 25/12 21:56)
+- Lefebvre : forme 6, fatigue 0,2 (relevé 25/12 21:56)
+- Legrand : forme 6, fatigue 1,1 (relevé 25/12 21:56)
+- Bernard : forme 6, fatigue 1,5 (relevé 25/12 21:56)
+- Fournier : forme 6, fatigue 0,2 (relevé 25/12 21:56)
 
 ### Adversaires
-Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Woodland Witchers » ; focus 3, zone Perimeter (1).
+Aperçu exporté le 24/12 18:28 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Perimeter (1) pour tous.
 Aucun achat, vente ni enchère.
