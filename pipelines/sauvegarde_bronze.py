@@ -29,7 +29,7 @@ LOT = 100
 JOURS_ALERTE = 10
 # Lignes supprimées de la base APRÈS avoir été sauvegardées : (date, nombre). La sauvegarde les garde ; la base ne les a plus.
 # Toute nouvelle purge ajoute une ligne ici, sinon la vérification signale un écart.
-PURGES = {"discord_messages": [("2026-12-11", 155938)]}
+PURGES = {"discord_messages": [("2026-12-11", 155938)], "raw_pages": [("2026-12-26", 6083)]}
 
 
 class ErreurExport(Exception):

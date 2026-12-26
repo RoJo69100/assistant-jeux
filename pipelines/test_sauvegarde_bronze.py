@@ -17,8 +17,12 @@ def cas():
         yield "purge connue retranchée : identique", sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
         base["n"] = 52809
         yield "une ligne perdue en plus : écart", not sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
+        base["n"] = 100 - 6083
+        yield "purge raw_pages du 26/12 retranchée : identique", sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
+        sb.PURGES, purges = {}, sb.PURGES
         base["n"] = 99
         yield "table sans purge : égalité exigée", not sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
+        sb.PURGES = purges
     finally:
         sb.config_rpc, sb.executer = garde
 
