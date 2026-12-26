@@ -653,6 +653,34 @@ def regles_26_12():
     yield "26/12 : heure limite du jour en tête du temps 1 et du que-faire", \
         attendu in p["temps1"].split("## 1.")[0] and attendu in p["que_faire"].split("| Priorité")[0]
 
+    # « pk tu me redonnes tjrs les scouts » : un scout en mission n'a rien à placer tant que les News ne le libèrent pas
+    def scouts(news, fait=()):
+        d = charger_frais()
+        d["scouts"] = (["scout", "nb_total"], [["A", 2], ["B", 2]])
+        d["cibles"] = (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"],
+                       [("A", "B poste", 1, "Un", "C", "Norway", 0), ("B", "B poste", 2, "Deux", "C", "Norway", 0)])
+        for s in ("A", "B"):
+            d = ajoute_divers(d, "mission", {"scout": s, "day": "2026-11-05"})
+        for n in news:
+            d = ajoute_divers(d, "news", n)
+        return plan(d, fait=list(fait))
+    fini = {"quand": "2026-11-06T09:00:00", "type": "scoute", "joueur": "Autre", "scout": "A"}
+    p = scouts([fini])
+    yield "26/12 : seul le scout libéré par les News reçoit une cible", \
+        [l[0] for l in lignes_table(p["que_faire"], "Scout |")] == ["A"]
+    yield "26/12 : les autres sont dits en mission, rien à placer", "En mission, rien à placer : B" in p["que_faire"]
+    p = scouts([fini], fait=["- 11:00 — scouts faits (déclaré par l'utilisateur)."])
+    yield "26/12 : cible déclarée placée après la News = plus redonnée", \
+        not lignes_table(p["temps1"], "Scout |") and "En mission, rien à placer : A, B" in p["temps1"]
+    p = scouts([dict(fini, quand="2026-11-05T09:00:00")])
+    yield "26/12 : News antérieure à la mission en cours = scout toujours en mission", not lignes_table(p["temps2"], "Scout |")
+
+    sans = modifier(charger_frais(), "jeux", lambda l: l.__setitem__(slice(None), [x for x in l if x["equipe"] != "PRO" or x["my_result"]]))
+    sans = modifier(sans, "divers", lambda l: [l.append({"k": "case", "v": json.dumps({"controle": "vide"})}) for _ in range(3)])
+    p = plan(sans, fait=[])
+    yield "26/12 : sans match PRO à préparer, aucune fiche ni lineup PRO annoncée, même déclencheur présent", \
+        "Fiche PRO à venir" not in p["temps2"] and "Saisis la lineup PRO" not in p["temps2"] and "déclencheur PRO" not in p["temps1"]
+
 
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
