@@ -2,7 +2,9 @@
 
 Spec : docs/superpowers/specs/2026-12-26-fiche-depuis-preset-design.md. Appelé par fiche_ligue_basketvibe.py ; fonctions pures sauf lire().
 Le cinq et les réglages du preset sont recopiés. Changements permis, chacun avec sa raison : (1) blessé, parti ou place vide → meilleur
-ajustement au poste ; (2) fatigue estimée au-dessus du seuil → un quart de moins (yaml fiche_ligue.preset.quarts_repos), jamais 0 minute.
+ajustement au poste ; (2) fatigue estimée au-dessus du seuil → un quart de moins (yaml fiche_ligue.preset.quarts_repos), jamais 0 minute ;
+(3) adversaire qui freine les meilleurs marqueurs plus que la ligue (indice déduit, « Remettre le focus », 26/12) → le meilleur marqueur sert
+de leurre, le meilleur des autres prend le jeu dans chacun de ses quarts (Off. focus et Rôle seulement ; yaml fiche_ligue.anticipation).
 Test : python -I pipelines/test_preset_ligue_basketvibe.py
 """
 import json
@@ -70,11 +72,42 @@ def reglages(donnees: dict, cfg: dict) -> dict:
     return {j["nom"]: tuple(p.get(j["nom"]) or (e["off_focus"], e["role"], e["tir"], e["agress"])) for j in donnees["joueurs"]}
 
 
-def tete(donnees: dict, changements: list) -> list:
-    """Lignes de tête de la fiche : preset, changements, marque."""
+def reglages_focus(donnees: dict, cfg: dict, cinq: dict) -> tuple:
+    """(réglages, lignes « Anticipation » de l'annexe, changement ou None, risque ou None) : preset, plus leurre et relais si conseillés."""
+    import fiche_ligue_basketvibe as fl
+    import neutralisation_basketvibe as nb
+    import reglages_ligue_basketvibe as rg
+    reg, A = reglages(donnees, cfg), cfg["fiche"]["anticipation"]
+    lignes, plan_b = fl.anticipation(donnees, cfg, cinq, {n: v[0] for n, v in reg.items()})
+    if not lignes:
+        return reg, [], None, None
+    quarts = cfg["tactique"]["quarts"]
+    joue = lambda n: [q for q in quarts if n in cinq[q].values()]  # noqa: E731
+    neu = donnees.get("neutralisation") or {}
+    ind, tem = neu.get("indice") or {}, neu.get("temoin") or {}
+    if plan_b:
+        reg.update({n: (k, k, *reg[n][2:]) for n, k in plan_b.items()})
+        (leurre, k), *relais = plan_b.items()
+        return reg, lignes, (f"Off. focus et Rôle : {leurre} {k} (leurre), " + ", ".join(
+            f"{n} {x} ({', '.join(q for q in joue(n) if q in joue(leurre))})" for n, x in relais)
+            + f" — {ind['equipe']} freine les meilleurs marqueurs plus que la ligue ({nb._v(ind['moyenne'])} pts/36 contre {nb._v(tem['moyenne'])}, "
+              "déduit)"), None
+    p36 = {j["nom"]: rg.pts36(j, cfg["fiche"]["reglages"]) for j in donnees["joueurs"] if joue(j["nom"])}
+    n = max((x for x in p36 if p36[x] is not None), key=lambda x: (p36[x], x), default=None)
+    if n is None:
+        return reg, lignes, None, None
+    v = nb.verdict(ind, tem) if ind and tem else "inconnu"
+    return reg, lignes, None, (f"Focus adverse : {v} ({ind.get('n') or 0} match(s) mesuré(s)), preset gardé ; si {n} est visé en Intense, "
+                               f"≈ {p36[n] + A['effet_intense']['estime']:.0f} pts/36 au lieu de {p36[n]:.0f}")
+
+
+def tete(donnees: dict, changements: list, focus=None, risque=None) -> list:
+    """Lignes de tête de la fiche : preset, changements, risque du focus adverse, marque."""
+    changements = changements + ([focus] if focus else [])
     nom = donnees["preset"]["nom"]
     choix = f" (choisis « {nom} » à l'écran : la coupe peut en proposer un autre)" if donnees["match"]["kind"] == "coupe" else ""
     return [f"Preset « {nom} »{choix} : " + ("; ".join(changements).replace("; ", " ; ") if changements else "tel quel, seul l'Écran 3 est à saisir"),
+            *([risque] if risque else []),
             f"{MARQUE} {nom}, page du {fa._hm(donnees['preset']['export'])} -->"]
 
 

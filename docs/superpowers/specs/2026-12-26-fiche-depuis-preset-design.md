@@ -26,7 +26,7 @@ Chaque changement est écrit en tête de fiche avec sa raison ; sans changement 
 
 ## Règles remplacées, pour la ligue et la coupe seulement
 - 36 min au plus : le preset fait jouer Bonnet et Gimenez 48 min, et ces 3 matchs de décembre ont été gagnés.
-- Jeunes en Q2 et Q3 (03/12), réglages calculés par joueur (05/12, 09/12, 22/12), agressivité 5 en coupe (22/12), leurre (22/12).
+- Jeunes en Q2 et Q3 (03/12), réglages calculés par joueur (05/12, 09/12, 22/12), agressivité 5 en coupe (22/12). Le leurre (22/12), retiré d'abord, est remis le 26/12 (utilisateur : « Remettre le focus ») : 4e changement permis, seulement si l'adversaire freine les marqueurs plus que la ligue.
 - Les amicaux ne changent pas : ils servent aux tests.
 
 ## Construction

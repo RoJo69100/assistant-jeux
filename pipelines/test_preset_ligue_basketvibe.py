@@ -113,6 +113,41 @@ def cas():
     yield "coupe : même preset, à choisir à l'écran", code == 0 and cinq_de(texte)["Q2"] == B and "choisis « League Tactic »" in texte.split("## À saisir")[0]
     yield "coupe : réglages du preset, pas d'agressivité 5", all(v[3] == 3 for v in reglages(texte).values())
 
+    # 26/12 (utilisateur : « Remettre le focus ») : adversaire qui freine les marqueurs plus que la ligue → leurre et relais
+    def freine(ic=(-12.4, -3.7), **k):
+        d = donnees(**k)
+        d["neutralisation"] = {"indice": {"equipe": "BC Gelrode", "n": 15, "moyenne": -7.8, "ic": ic, "exclus": 0, "details": []},
+                               "temoin": {"n": 1048, "moyenne": -2.4, "ic": (-3.0, -1.8), "exclus": 0}}
+        return d
+
+    tete = lambda x: x.split("## À saisir")[0]  # noqa: E731
+    code, texte = fl.generer(freine(), CFG)
+    r = reglages(texte)
+    yield "freine : Bonnet leurre (3, 3), son tir et son agressivité gardés", r["Bonnet"] == (3, 3, 5, 3), r["Bonnet"]
+    yield "freine : relais par quart, Lefebvre (Q1, Q3) et Legrand (Q2, Q4) à 5", r["Lefebvre"] == (5, 5, 1, 3) and r["Legrand"] == (5, 5, 1, 3), r
+    yield "freine : les autres gardent le preset", all(r[n] == REG[n] for n in REG if n not in ("Bonnet", "Lefebvre", "Legrand"))
+    yield "freine : cinq du preset gardé", cinq_de(texte)["Q1"] == A and cinq_de(texte)["Q2"] == B
+    yield "freine : changement et raison en tête", ("tel quel" not in tete(texte) and "Bonnet 3 (leurre)" in tete(texte)
+                                                  and "Lefebvre 5 (Q1, Q3)" in tete(texte) and "Legrand 5 (Q2, Q4)" in tete(texte)
+                                                  and "−7,8" in tete(texte) and "−2,4" in tete(texte)), tete(texte)
+    ecarts = vf.verifier(texte, donnees_validateur(freine()), REGLES)
+    yield "freine : fiche valide et conforme", code == 0 and not ecarts and qfb.controle_forme_fiche(texte) == [], ecarts[:3]
+    texte = fl.generer(freine(ic=(-9.0, -1.0)), CFG)[1]
+    yield "indistinct de la ligue : preset gardé, risque écrit en tête", (reglages(texte)["Bonnet"] == (5, 5, 5, 3) and "tel quel" in tete(texte)
+                                                                        and "Focus adverse" in tete(texte) and "Bonnet" in tete(texte)), tete(texte)
+    x = donnees()
+    x["neutralisation"] = {"indice": {"equipe": "X", "n": 0, "moyenne": None, "ic": None, "exclus": 0, "details": []},
+                           "temoin": {"n": 1048, "moyenne": -2.4, "ic": (-3.0, -1.8), "exclus": 0}}
+    texte = fl.generer(x, CFG)[1]
+    yield "0 match : inconnu, preset gardé", reglages(texte)["Bonnet"] == (5, 5, 5, 3) and "inconnu" in tete(texte), tete(texte)
+    x["neutralisation"] = None
+    yield "indice absent : fiche générée quand même", fl.generer(x, CFG)[0] == 0
+    x = freine()
+    x["preset"]["cinq"]["Q2"]["PF"] = x["preset"]["cinq"]["Q4"]["PF"] = "Lefebvre"
+    x["preset"]["cinq"]["Q1"]["PF"], x["preset"]["cinq"]["Q1"]["SF"] = "Legrand", "Lefebvre"
+    r = reglages(fl.generer(x, CFG)[1])
+    yield "un seul relais s'il joue tous les quarts du leurre", r["Lefebvre"][:2] == (5, 5) and r["Legrand"] == REG["Legrand"], r
+
     # plan du jour : la fiche partie du preset n'est pas dite fautive à 48 min ni à plus de 22 de fatigue
     joueurs = [{"nom": "Bonnet", "minutes": 48}]
     ev = {"type": "match", "genre": "ligue", "adversaire": "X", "coup_envoi": None, "jour": None,
