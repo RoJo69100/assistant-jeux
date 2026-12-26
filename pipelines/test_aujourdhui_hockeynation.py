@@ -334,8 +334,8 @@ def news():
         d4 = ajoute_divers(d4, "export", {"age_h": 24, "ecran": ecran, "ordre": 6, "statut": "🟩 à jour",
                                           "pour_quoi": "x", "dernier_paris": "2026-11-05T11:29:00"})
         d4["maintenant"] = dt.datetime(2026, 11, 6, 11, 27)
-        yield f"parution : {ecran} relevé hier 11:29 = demandé au passage de 11:27", any(
-            f"Exporte {ecran} (relevé du 2026-11-05" in x[1] for x in hn.bloc_exports(d4, [], JOUR, hn.lignes(d4, "jeux"))[0])
+        yield f"parution : {ecran} relevé hier 11:29 = plus demandé (26/12, les News suffisent)", not any(
+            f"Exporte {ecran}" in x[1] for x in hn.bloc_exports(d4, [], JOUR, hn.lignes(d4, "jeux"))[0])
 
 
 def coupe_ua(equipe, n, game_type="League"):
@@ -402,8 +402,8 @@ def source_unique():
     _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "temps 1 : journal Training vieux sans changement d'entraînement = pas demandé (23/12)", \
         "Training (journal)" not in faire
-    yield "temps 1 : Matchs, Lineups PRO et Classement au-delà du seuil sont demandés", \
-        {"Matchs (programme)", "Lineups PRO", "Classement"} <= set(faire)
+    yield "temps 1 : Matchs et Lineups PRO au-delà du seuil sont demandés, jamais le Classement (26/12)", \
+        {"Matchs (programme)", "Lineups PRO"} <= set(faire) and "Classement" not in faire
     d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
     p = plan(d, fait=[])
     t1, t2 = exports_temps1(p["temps1"]), exports_temps2(p["temps2"])
@@ -616,11 +616,21 @@ def cible_suivante():
         hn.noms_prioritaires([l]) == ["draft voulu", "draft ensuite"]
 
 
+def regles_26_12():
+    """26/12 (utilisateur) : « pk tu veux le classement », « pk scouting staff avec le news tu peux pas t'en sortir »."""
+    d = modifier(charger(), "divers", vieillir("Classement", 300))
+    d = modifier(d, "divers", vieillir("Scouting staff", 300))
+    faire = plan(d, fait=[])["a_faire"]
+    yield "26/12 : Classement jamais demandé à l'âge (le plan ne le lit pas)", "Classement" not in faire
+    yield "26/12 : Scouting staff jamais demandé à l'âge (les News suffisent)", "Scouting staff" not in faire
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
-                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante):
+                   heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
+                   regles_26_12):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
