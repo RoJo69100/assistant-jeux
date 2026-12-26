@@ -1,17 +1,17 @@
-<!-- généré le 2026-12-26 15:59 -->
+<!-- généré le 2026-12-26 17:14 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 63, 2026-12-26)
 
 ⏰ Huaraz Lamas : match à 19:45, saisie avant 18:45
 
-Dernière capture il y a moins d'1 h
+Dernière capture il y a 1 h
 
-⚠ Base à 80 % de la limite (398 Mo sur 500, plan gratuit), croissance 15,4 Mo/jour sur 7 jours
+⚠ Base à 80 % de la limite (399 Mo sur 500, plan gratuit), croissance 15,4 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 76 h) — sans résultat : PRO 24/12 00:00 contre Cold Lake Crows ; PRO 24/12 21:00 contre Arizona Minions ; U21 23/12 17:00 contre New York Oxen U21 |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 77 h) — sans résultat : PRO 24/12 00:00 contre Cold Lake Crows ; PRO 24/12 21:00 contre Arizona Minions ; U21 23/12 17:00 contre New York Oxen U21 |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 26/12 01:45 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 26/12 01:45 contre Coeur d'Alene Goats |
 
 ## 2. Scouts
@@ -62,10 +62,9 @@ Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas selon la fiche [outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md) |
-| 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix PRO (21 joueurs, tableau ci-dessous) |
-| 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix FRM (22 joueurs, tableau ci-dessous) |
-| 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U21 (24 joueurs, tableau ci-dessous) |
-| 🟧 IMPORTANT | Entraînement | Vérifie et ressaisis l'ordre de choix U17 (21 joueurs, tableau ci-dessous) |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 3 case(s), tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 9 case(s), tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement U17 : 2 case(s), tableau ci-dessous |
 
 Cibles des scouts :
 
@@ -88,112 +87,35 @@ Fiches tactiques de nos 7 équipes :
 | Islande U21 | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
 | Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 26/12 01:45, programme relevé le 2026-12-24 19:05 ; prochain le 26/12 19:45 contre Muskegon Mud Sharks | fiche du jour : [outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md) |
 
-Ordre de choix PRO
+Entraînement PRO (relevé du jeu le 24/12 14:42)
 
-| Ordre | Joueur | Compétence | Coach |
-|---|---|---|---|
-| 1 | Jasiński | SHO | Gschwend |
-| 2 | Kabát | SKA | Herman |
-| 3 | Hakkarainen | DSC | Németh |
-| 4 | Carpentier | DEF |  |
-| 5 | Spinka | SHO | Gschwend |
-| 6 | Stone | PAS | Baier |
-| 7 | Bélanger | CHK | Németh |
-| 8 | Nokelainen | DEF |  |
-| 9 | Kovalev | END | Baier |
-| fin de liste | Seppälä | aucune compétence ouverte |  |
-| fin de liste | Blednov | aucune compétence ouverte |  |
-| fin de liste | de Bruin | aucune compétence ouverte |  |
-| fin de liste | Munk | aucune compétence ouverte |  |
-| fin de liste | Flink | aucune compétence ouverte |  |
-| fin de liste | Papež | aucune compétence ouverte |  |
-| fin de liste | Yokoyama | aucune compétence ouverte |  |
-| fin de liste | Lubowitz | aucune compétence ouverte |  |
-| fin de liste | Marquardt | aucune compétence ouverte |  |
-| fin de liste | Lauper | aucune compétence ouverte |  |
-| fin de liste | Conte | aucune compétence ouverte |  |
-| fin de liste | Burns | aucune compétence ouverte |  |
+| Quoi | Saisi en jeu | À mettre |
+|---|---|---|
+| Rang 7 | Nokelainen | Bélanger |
+| Rang 8 | Bélanger | Nokelainen |
+| Compétence de Carpentier | PAS | DEF |
 
-Ordre de choix FRM
+Entraînement FRM : rien à changer (relevé du jeu le 24/12 14:47)
 
-| Ordre | Joueur | Compétence | Coach |
-|---|---|---|---|
-| 1 | Ahtola | CHK | Blake |
-| 2 | Koukal | DEF | Gauvin |
-| 3 | Bach | SHO | Skaug |
-| 4 | Zhitnik | SKA | Gauvin |
-| 5 | Kaneda | END | Beňo |
-| 6 | Fink | SKA | Gauvin |
-| 7 | Matouš | BLO | Skaug |
-| 8 | Hateboer | DEF | Gauvin |
-| 9 | van den Berg | DEF | Gauvin |
-| 10 | von Arx | SKA | Gauvin |
-| fin de liste | Gmür | aucune compétence ouverte |  |
-| fin de liste | Busch | aucune compétence ouverte |  |
-| fin de liste | Vahvanen | aucune compétence ouverte |  |
-| fin de liste | Juras | aucune compétence ouverte |  |
-| fin de liste | Jaworski | aucune compétence ouverte |  |
-| fin de liste | Ahmala | aucune compétence ouverte |  |
-| fin de liste | Berg | aucune compétence ouverte |  |
-| fin de liste | Višňovský | aucune compétence ouverte |  |
-| fin de liste | Kerr | aucune compétence ouverte |  |
-| fin de liste | Stampfli | aucune compétence ouverte |  |
-| fin de liste | Suomela | aucune compétence ouverte |  |
-| fin de liste | Chromý | aucune compétence ouverte |  |
+Entraînement U21 (relevé du jeu le 24/12 14:54)
 
-Ordre de choix U21
+| Quoi | Saisi en jeu | À mettre |
+|---|---|---|
+| Rang 13 | Hrdlička | Barrett |
+| Rang 14 | Bashirian | Hrdlička |
+| Rang 15 | Hawkins | Bashirian |
+| Rang 16 | Barrett | Hawkins |
+| Rang 19 | Pagac | Cooper |
+| Rang 20 | Cooper | Pagac |
+| Rang 21 | Arhosuo | Hirano |
+| Rang 22 | Hirano | Krenn |
+| Rang 23 | Krenn | Arhosuo |
 
-| Ordre | Joueur | Compétence | Coach |
-|---|---|---|---|
-| 1 | Carbone | PAS | Fellner |
-| 2 | Beaudin | PAS | Fellner |
-| 3 | Francis | SKA | Fellner |
-| 4 | Roponen | PAS | Fellner |
-| 5 | Signer | POS | Fellner |
-| 6 | Koudela | DEF | Ahmala |
-| 7 | Berge | SHO | Kovacs |
-| 8 | Arnold | PAS | Fellner |
-| 9 | Přikryl | SHO | Kovacs |
-| 10 | Dosymkhanov | DEF | Ahmala |
-| 11 | Bischoff | DEF | Ahmala |
-| 12 | Daněk | SKA | Fellner |
-| 13 | Barrett | SKA | Fellner |
-| 14 | Hrdlička | PAS | Fellner |
-| 15 | Bashirian | SHO | Kovacs |
-| 16 | Hawkins | SKA | Fellner |
-| 17 | Krejčí | POS | Fellner |
-| 18 | Drouin | SKA | Fellner |
-| 19 | Cooper | PAS | Fellner |
-| 20 | Pagac | SKA | Fellner |
-| 21 | Hirano | PAS | Fellner |
-| 22 | Krenn | SKA | Fellner |
-| 23 | Arhosuo | DSC | Ahmala |
-| fin de liste | Öhgren | aucune compétence ouverte |  |
+Entraînement U17 (relevé du jeu le 24/12 14:58)
 
-Ordre de choix U17
-
-| Ordre | Joueur | Compétence | Coach |
-|---|---|---|---|
-| 1 | Koivu | PAS | Dyck |
-| 2 | Lauridsen | PAS | Dyck |
-| 3 | Matomäki | SKA | Dunka |
-| 4 | Lebeda | CHK | Dyck |
-| 5 | Moss | PAS | Dyck |
-| 6 | Peter | SKA | Dunka |
-| 7 | Caron | SHO | Dyck |
-| 8 | Palmer | PAD | Dunka |
-| 9 | van Gerwen | DEF | Dunka |
-| 10 | Hardie | SKA | Dunka |
-| 11 | Marchenko | CHK | Dyck |
-| 12 | Antonsen | SKA | Dunka |
-| 13 | Dunn | SHO | Dyck |
-| 14 | Sluka | PAD | Dunka |
-| 15 | Vandervort | CHK | Dyck |
-| 16 | Klose | SHO | Dyck |
-| 17 | Duguay | CHK | Dyck |
-| 18 | Sauytbay | SKA | Dunka |
-| 19 | Varjus | CHK | Dyck |
-| 20 | Adams | PAS | Dyck |
-| 21 | van Hoorn | PAS | Dyck |
+| Quoi | Saisi en jeu | À mettre |
+|---|---|---|
+| Rang 16 | Duguay | Klose |
+| Rang 17 | Klose | Duguay |
 
 Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
