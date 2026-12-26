@@ -429,8 +429,8 @@ def reglages_joueurs(donnees, cfg, cinq, fat) -> tuple:
     """({nom: (Off. focus, Rôle, Tir, Agress.)} à l'écran, lignes « Anticipation ») : mêmes valeurs pour le rendu et les prévisions."""
     import reglages_ligue_basketvibe as rg  # 05/12 : écran 2 joueur par joueur
     F, quarts, joueurs = cfg["fiche"], cfg["tactique"]["quarts"], donnees["joueurs"]
-    if donnees.get("preset"):  # 26/12 : réglages du preset, ni calcul ni leurre
-        return pl.reglages(donnees, cfg), []
+    if donnees.get("preset"):  # 26/12 : réglages du preset ; leurre et relais si l'adversaire freine les marqueurs
+        return pl.reglages_focus(donnees, cfg, cinq)[:2]
     RG, e2 = F.get("reglages"), F["ecran2_neutre"]
     if not RG:
         return {j["nom"]: (e2["off_focus"], e2["role"], e2["tir"], e2["agress"]) for j in joueurs}, []
@@ -471,7 +471,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
          f"Adversaire : {m['opponent']} (aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs) — "
          + (f"Intense sur {intense[0]} (plus gros volume de tirs), Normal ailleurs" if intense else "Normal pour tous (parts de tirs inconnues)"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse {_hm(adv[0]['export'])} -->",
-         *(pl.tete(donnees, changements) if base else []),
+         *(pl.tete(donnees, changements, *pl.reglages_focus(donnees, cfg, cinq)[2:]) if base else []),
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
     L += [f"| {q} | " + " | ".join(fa.va.echapper(cinq[q][s]) for s in POSTES) + " |" for q in quarts + [prol]]
     L += ["### Écran 2 — Consignes",
@@ -582,7 +582,10 @@ def anticipation(donnees, cfg, cinq, of_) -> tuple:
         pb = A["plan_b_off_focus"]
         apres = None if p36[n] is None else p36[n] + E["estime"]
         if A.get("leurre"):  # 22/12 (utilisateur) : le marqueur visé sert de leurre, le relais prend le jeu
-            texte_b = f"{n} Off. focus et Rôle {A['leurre']} (leurre), {b} Off. focus et Rôle {A['relais']}"
+            relais = {b: A["relais"]}
+            if donnees.get("preset") and b:  # 26/12 : un relais par quart ; 4 s'il partage un quart avec le premier relais
+                relais.update({x: A["relais"] - any(b in cinq[q].values() for q in qs) for x, qs in reprend.items() if x != b})
+            texte_b = f"{n} Off. focus et Rôle {A['leurre']} (leurre), " + ", ".join(f"{x} Off. focus et Rôle {k}" for x, k in relais.items())
         else:
             texte_b = f"{n} Off. focus {min(of_.get(n), pb)}, {b} Off. focus {max(of_.get(b), pb)}" if b else ""
         ligne = (f"- {n} (Off. focus {of_.get(n)}, {v(p36[n])} pts/36 de ligue) : si Intense, ≈ {v(apres)} pts/36"
@@ -591,7 +594,7 @@ def anticipation(donnees, cfg, cinq, of_) -> tuple:
         L.append(ligne)
         if conseille and b and A.get("leurre"):
             if not plan_b:  # un seul leurre : le meilleur marqueur ; les autres gardent le plan A
-                plan_b = {n: A["leurre"], b: A["relais"]}
+                plan_b = {n: A["leurre"], **relais}
         elif conseille and b:
             plan_b[n] = min(of_.get(n), pb)
             plan_b[b] = max(plan_b.get(b, of_.get(b)), pb)
@@ -602,7 +605,8 @@ def annexe_preset(donnees, exclus) -> list:
     """26/12 : d'où viennent le cinq et les réglages ; « Exclus » ne cite que les blessés (un joueur fatigué joue un quart de moins)."""
     p = donnees["preset"]
     return [f"### Composition et réglages : preset « {p['nom']} » (utilisateur 26/12, `fiche_ligue.preset`)",
-            "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant ou un joueur fatigué. "
+            "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué ou un "
+            "adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). "
             "Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).",
             f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items() if v.startswith('blessé')) or 'aucun'}."]
 
