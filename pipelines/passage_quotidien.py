@@ -902,12 +902,13 @@ def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None)
     print(texte)
     if not commit:
         return 0
-    ok, msg = commit([str(f.relative_to(RACINE)) if f.is_relative_to(RACINE) else str(f)])
+    d = f.parent  # 26/12 : tout le dossier (instantané, étiquettes) — un fichier laissé non suivi déclenche le contrôle de session
+    ok, msg = commit([str(d.relative_to(RACINE)) if d.is_relative_to(RACINE) else str(d)])
     print(f"git : {msg}")
     return 0 if ok else 1
 
 
-# ---- Rejeu du plan ---------------------------------------------------------------------------------------------------------
+# ---- Rejeu du plan---------------------------------------------------------------------------------------------------------
 
 def rejouer():
     """(jour, maintenant, rendu du plan, lignes d'état, sources, alerte) : lectures et rendu de aujourdhui.py, instantané écrit."""

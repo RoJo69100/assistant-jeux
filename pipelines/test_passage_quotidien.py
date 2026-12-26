@@ -96,7 +96,12 @@ def cas_rendu():
 
 
 def cas_git():
-    run = executeur([0, 1, 0, 1, 0])  # add, diff (changements), commit, push en échec, push
+    with tempfile.TemporaryDirectory() as t:  # 26/12 : l'instantané non commité déclenchait le contrôle de fin de session
+        vus = []
+        pq.sortie_exports(JOUR, dt.datetime(2026, 11, 17, 10, 40), ["x"], [], base=t,
+                          commit=lambda fs: (vus.extend(fs), (True, "ok"))[1])
+        yield "git 26/12 : « exports d'abord » commite le dossier du jeu, instantané compris", vus == [str(Path(t))]
+    run =executeur([0, 1, 0, 1, 0])  # add, diff (changements), commit, push en échec, push
     ok, msg = pq.commit_push(["outputs/basketvibe/que-faire-2026-11-17.md"], JOUR, executer=run, branche="b", attente=lambda s: None)
     cmds = [" ".join(c[:3]) for c in run.appels]
     yield "git : add, commit, push réessayé après un échec réseau", ok and cmds[0].startswith("git add") and cmds[2].startswith("git commit") \
