@@ -515,11 +515,11 @@ def appliquer_controles(ev, reel, cfg) -> dict:
         fj = fiche.get("joueurs", [])
         fiche["defauts"] = controle_adversaire(fiche.get("adversaire"), ev["adversaire"], _commande_ev(ev)) \
             + (controle_blessures(fj, reel.get("blessures", {}), ev["jour"]) if ev.get("jour") else []) \
-            + controle_minutes(fj, cfg["minutes_max"]) \
+            + ([] if fiche.get("preset") else controle_minutes(fj, cfg["minutes_max"])) \
             + (controle_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
                                 cfg.get("fatigue_signal", FATIGUE_SIGNAL))
                if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None
-               and not reel.get("fatigue_inconnue") else [])  # 24/11 : jamais en amical (coût ≈ 1/10, M§1.2) ; 30/11 : Roster périmé
+               and not reel.get("fatigue_inconnue") and not fiche.get("preset") else [])  # 24/11 : jamais en amical (coût ≈ 1/10, M§1.2) ; 30/11 : Roster périmé
         fiche["infos"] = (infos_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
                                         cfg.get("fatigue_signal", FATIGUE_SIGNAL), inconnue=bool(reel.get("fatigue_inconnue")))
                           if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None else [])  # 25/11
@@ -1777,6 +1777,7 @@ def lire_fiche(base, jour, ev):
                                  "tir": _entier(c[10]), "agress": _entier(c[11])})
     agr = {j["agress"] for j in fiche["joueurs"] if j["minutes"] > 0}
     fiche["agress_test"] = agr.pop() if len(agr) == 1 else None
+    fiche["preset"] = "<!-- base : preset" in texte  # 26/12 : preset_ligue_basketvibe.MARQUE
     return fiche
 
 

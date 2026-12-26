@@ -50,7 +50,7 @@ Interdits : « preset inchangé », « si », seuil générique, joueur non nomm
 | 19 | Agressivité réellement jouée au dernier plan | `select name, min, defense_tier+1 as agress from gold.bv_match_player_lines where fixture_id = <id>` (écran = tier + 1) | Comparer au plan annoncé : un « agressivité 1 » non saisi reste au défaut du preset (3) | C-106 prescrivait agress 1 ; J1 02/11 joué à 3 pour les 10 joueurs | 2026-11-04 : preset League Tactic = agress 3 partout, à changer joueur par joueur |
 
 ## Ligue / coupe
-Preset « League Tactic », re-sélectionné sur chaque match planifié ; meilleure composition. Coupe : fatigue nulle, cinq à 48 min possible mais −20 % après 36 min (L-026).
+Preset « League Tactic », re-sélectionné sur chaque match planifié ; meilleure composition. Coupe : même preset ; ses 48 min sont gardées (utilisateur 26/12, remplace ≤ 36 min en ligue et en coupe ; L-026).
 
 ## Amical (`docs/fiches/basketvibe/resume.md` § Rythme)
 Composition de **test** choisie le jour même par l'agent tactique à partir des données du jour, chiffres cités et hypothèses signalées, selon la fiche tactique §2 bis, dans l'ordre : minutes aux jeunes de 21 ans ou moins ; un seul réglage testé à la fois (E1 à E5) ; titulaires de la ligue protégés les jours de ligue, fatigue ajoutée calculée en SQL ; minutes réparties entre les joueurs. Jamais reprise du dernier amical ni du dernier brief. Pas de preset. Aucun export d'aperçu à demander.

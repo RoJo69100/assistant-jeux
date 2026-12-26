@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import que_faire_blocs as qfb  # noqa: E402  (controle_forme_fiche : contrat de forme commun)
+import preset_ligue_basketvibe as pl  # noqa: E402  (26/12 : fiche partie du preset)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au générateur de fiche)
 import validateur as va  # noqa: E402  (03/12 : lecture des tableaux et contraintes communes, moteur unique étape 3)
 
@@ -61,6 +62,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         if len(noms) != 5 or len(set(noms)) != 5:
             ecart("cinq_par_quart", f"Écran 1 {q}", ", ".join(noms), "5 joueurs différents")
 
+    du_preset = pl.part_du_preset(f["texte"])
     # Écran 2 : joueurs, minutes, postes, consignes
     joueurs = {j["nom"]: j for j in donnees.get("joueurs", [])}
     lignes2 = [l for l in f["ecran2"] if (va.col(l, "Joueur") or "").strip()]
@@ -87,7 +89,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         if mn != attendu:
             ecart("minutes_quarts", f"Écran 2 {nom} Min", mn, attendu)
         jouees = sum(1 for q in quarts if nom in cinq.get(q, {}).values()) * R["minutes_par_quart"]  # minutes de l'écran 1
-        if jouees > R["minutes_max"]["valeur"]:
+        if jouees > R["minutes_max"]["valeur"] and not du_preset:  # 26/12 : le preset de l'utilisateur garde ses 48 min
             ecart("minutes_max", f"Écran 1 {nom}", jouees, f"≤ {R['minutes_max']['valeur']}")
         total += attendu
         j = joueurs.get(nom)
@@ -113,7 +115,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         for l in lignes2:
             nom = va.col(l, "Joueur").strip()
             mn = va.entier(va.col(l, "Min")) or 0
-            if mn and estimees.get(nom, 0) > F["seuil_remplacer"]:
+            if mn and estimees.get(nom, 0) > F["seuil_remplacer"] and not du_preset:  # 26/12 : un quart de moins, jamais hors du cinq
                 ecart("fatigue", f"Écran 2 {nom}", f"{mn} min, fatigue estimée {estimees[nom]}", f"0 min au-delà de {F['seuil_remplacer']}")
         annexe = f["texte"].split("\n---\n", 1)[-1]
         for nom, avant, apres in re.findall(r"([A-ZÀ-Ý][\w’'-]+) (\d+(?:[,.]\d+)?) → (\d+(?:[,.]\d+)?)", annexe):

@@ -1,0 +1,153 @@
+"""26/12 (utilisateur : « oui partir du preset ») : la fiche de ligue et de coupe recopie le preset « League Tactic » et ne le change que
+pour un blessé ou un partant, un joueur fatigué (un quart de moins) et l'adversaire (écran 3). Sans base.
+  python -I pipelines/test_preset_ligue_basketvibe.py   (code 1 si un cas se trompe)
+"""
+import copy
+import json
+import sys
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import etat_jour as ej  # noqa: E402
+import fiche_ligue_basketvibe as fl  # noqa: E402
+import preset_ligue_basketvibe as pl  # noqa: E402
+import que_faire_blocs as qfb  # noqa: E402
+import valider_fiche_basketvibe as vf  # noqa: E402
+from test_fiche_ligue_basketvibe import bloc, cinq_de, donnees_validateur  # noqa: E402
+
+CFG, REGLES = fl.charger_config(), vf.charger_regles()
+FIXTURE = ICI / "jeu_essai" / "fiche_ligue" / "bc-gelrode-09-12-2026-12-09-1113.json"
+A, B = ["Richard", "Bonnet", "Gimenez", "Lefebvre", "Fournier"], ["Boyer", "Bonnet", "Gimenez", "Legrand", "Bernard"]
+REG = {"Baron": (1, 1, 3, 3), "Bernard": (2, 2, 1, 3), "Bonnet": (5, 5, 5, 3), "Bourdon": (3, 3, 3, 3), "Boyer": (2, 2, 3, 3),
+       "Fournier": (2, 2, 1, 3), "Gimenez": (3, 3, 3, 3), "Lefebvre": (4, 4, 1, 3), "Legrand": (3, 3, 1, 3), "Richard": (1, 1, 3, 3)}
+
+
+def preset(**k):
+    cinq = {q: dict(zip(fl.POSTES, c)) for q, c in zip(("Q1", "Q2", "Q3", "Q4", "Prol."), (A, B, A, B, A))}
+    return {"nom": "League Tactic", "export": "2026-12-08T18:00", "cinq": cinq, "reglages": {n: list(v) for n, v in REG.items()}, **k}
+
+
+def donnees(fatigues=None, blesses=(), partis=(), kind="ligue", **k):
+    """Fixture réelle du 09/12, tous reposés sauf `fatigues`."""
+    d = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    d["preset"] = preset(**k)
+    d["match"]["kind"] = kind
+    d["joueurs"] = [j for j in d["joueurs"] if j["nom"] not in partis]
+    for j in d["joueurs"]:
+        j["fatigue"], j["releve"] = (fatigues or {}).get(j["nom"], 5.0), d["maintenant"][:10] + "T09:00"
+        j["blesse_jusqu_au"] = "2027-01-31" if j["nom"] in blesses else None
+    return d
+
+
+def minutes(c, nom):
+    return 12 * sum(nom in c[q].values() for q in ("Q1", "Q2", "Q3", "Q4"))
+
+
+def complet(c):
+    return all(len(set(x.values())) == 5 and None not in x.values() for x in c.values())
+
+
+def reglages(texte):
+    return {l.split("|")[1].strip(): tuple(int(x) for x in l.split("|")[9:13]) for l in texte.splitlines()
+            if l.startswith("| ") and l.count("|") == 13 and not l.startswith("| Joueur")}
+
+
+def cas():
+    d = donnees()
+    ref = d["preset"]["cinq"]
+    c, ch = pl.composer(d, CFG)
+    code, texte = fl.generer(d, CFG)
+    yield "reposés : cinq du preset recopié, aucun changement", c == ref and ch == []
+    yield "fiche générée, cinq du preset à l'écran 1", code == 0 and cinq_de(texte)["Q1"] == A and cinq_de(texte)["Q2"] == B, texte[:200]
+    yield "48 min gardées", minutes(c, "Bonnet") == 48 and "| Bonnet | SG | SG | SG | SG | SG | SG | 48 | 5 | 5 | 5 | 3 |" in texte
+    yield "réglages du preset", all(v == REG.get(n, (3, 3, 3, 3)) for n, v in reglages(texte).items()) and len(reglages(texte)) == len(d["joueurs"])
+    yield "« preset tel quel » dit en tête", "tel quel" in texte.split("## À saisir")[0]
+    yield "l'écran 3 suit l'adversaire", "- [ ] Intense (4) : Desmet (SF) seul ; Normal (3) pour les autres" in bloc(texte, "## Après sauvegarde, vérifie")
+    yield "forme de fiche", qfb.controle_forme_fiche(texte) == [], qfb.controle_forme_fiche(texte)
+    ecarts = vf.verifier(texte, donnees_validateur(d), REGLES)
+    yield "validateur sans écart à 48 min", not ecarts, ecarts[:3]
+    yield "plus de limite à 36 min ni de jeunes imposés dans le texte", "à plus de 36 min" not in texte and "un jeune entre en" not in texte
+    yield "déterministe, données intactes", fl.generer(copy.deepcopy(d), CFG) == (code, texte) and d["preset"]["cinq"] == preset()["cinq"]
+
+    f = donnees({"Bonnet": 26.0, "Lefebvre": 26.0})
+    c, ch = pl.composer(f, CFG)
+    yield "fatigué (Q1 à Q4) : Q2 en moins, 36 min", minutes(c, "Bonnet") == 36 and "Bonnet" not in c["Q2"].values(), c
+    yield "fatigué absent de Q2 : Q3 en moins, jamais 0", minutes(c, "Lefebvre") == 12 and "Lefebvre" not in c["Q3"].values(), c
+    yield "cinq complets, deux changements avec leur raison", complet(c) and len(ch) == 2 and all("fatigue estimée 26,0 > 22" in x for x in ch), ch
+    yield "les autres places ne bougent pas", all(c[q][s] == ref[q][s] for q in ref for s in ref[q]
+                                                 if (q, s) not in (("Q2", "SG"), ("Q3", "PF")))
+    code, texte = fl.generer(f, CFG)
+    ecarts = vf.verifier(texte, donnees_validateur(f), REGLES)
+    yield "validateur : un joueur fatigué qui joue est accepté", code == 0 and not ecarts, ecarts[:3]
+    yield "changements en tête de fiche", all(x in texte.split("## À saisir")[0] for x in ch)
+    yield "fatigue à 22 : pas de changement", pl.composer(donnees({"Bonnet": 22.0}), CFG)[1] == []
+    u = donnees({"Bonnet": 26.0})
+    next(j for j in u["joueurs"] if j["nom"] == "Bonnet")["releve"] = None
+    yield "fatigue inconnue : pas de changement", pl.composer(u, CFG)[1] == []
+    seul = donnees({"Legrand": 30.0})
+    seul["preset"]["cinq"]["Q4"]["PF"] = "Lefebvre"
+    yield "un seul quart : gardé, jamais 0 minute", minutes(pl.composer(seul, CFG)[0], "Legrand") == 12
+    tous = donnees({j["nom"]: 30.0 for j in d["joueurs"]})
+    c, ch = pl.composer(tous, CFG)
+    yield "personne de reposé : le preset reste", c == ref and all("aucun remplaçant reposé" in x for x in ch) and ch, ch
+
+    for nom, x in (("blessé", donnees(blesses=["Bonnet"])), ("parti", donnees(partis=["Bonnet"]))):
+        c, ch = pl.composer(x, CFG)
+        code, texte = fl.generer(x, CFG)
+        yield f"{nom} : remplacé dans tous ses quarts", minutes(c, "Bonnet") == 0 and "Bonnet" not in c["Prol."].values() and complet(c), c
+        yield f"{nom} : raison écrite, fiche valide", nom in " ".join(ch) and code == 0 and not vf.verifier(texte, donnees_validateur(x), REGLES), ch
+    inconnu = donnees()
+    inconnu["preset"]["cinq"]["Q1"]["SG"] = None  # joueur du preset absent de l'effectif, nom inconnu
+    c, ch = pl.composer(inconnu, CFG)
+    yield "place vide du preset : comblée", complet(c) and c["Q1"]["SG"] not in (None, *A), (c["Q1"], ch)
+    sans = donnees()
+    del sans["preset"]["reglages"]["Boyer"]
+    yield "joueur sans réglage dans le preset : 3 partout", reglages(fl.generer(sans, CFG)[1])["Boyer"] == (3, 3, 3, 3)
+
+    x = donnees()
+    x["preset"] = None
+    code, texte = fl.generer(x, CFG)
+    yield "preset introuvable : Étape 0, aucune fiche", code == fl.PORTE and texte.startswith("Étape 0") and "League Tactic" in texte, texte
+    code, texte = fl.generer(donnees(kind="coupe"), CFG)
+    yield "coupe : même preset, à choisir à l'écran", code == 0 and cinq_de(texte)["Q2"] == B and "choisis « League Tactic »" in texte.split("## À saisir")[0]
+    yield "coupe : réglages du preset, pas d'agressivité 5", all(v[3] == 3 for v in reglages(texte).values())
+
+    # plan du jour : la fiche partie du preset n'est pas dite fautive à 48 min ni à plus de 22 de fatigue
+    joueurs = [{"nom": "Bonnet", "minutes": 48}]
+    ev = {"type": "match", "genre": "ligue", "adversaire": "X", "coup_envoi": None, "jour": None,
+          "fiche": {"adversaire": "X", "joueurs": joueurs}}
+    cfg = {"matchs": {"ligue": {"controle_fatigue": True}}, "minutes_max": 36, "fatigue_signal": 22}
+    reel = {"fatigue": {"Thibault Bonnet": 30.0}, "seuil_fatigue": 20}
+    yield "plan : fiche d'avant toujours contrôlée", len(ej.appliquer_controles(ev, reel, cfg)["fiche"]["defauts"]) == 2
+    ev["fiche"]["preset"] = True
+    yield "plan : fiche partie du preset, aucun défaut", ej.appliquer_controles(ev, reel, cfg)["fiche"]["defauts"] == []
+
+    # lecture : cinq du dernier preset du bon nom, réglages de la dernière page non sauvegardée, identifiants traduits
+    ids = {f"id-{n}": n for n in REG}
+    inv = {n: i for i, n in ids.items()}
+
+    def lignes(q):
+        if "lineup_by_quarter" in q:
+            return [{"cinq": json.dumps([[inv.get(n, n) for n in x] for x in (A, B, A, B, ["id-parti", *A[1:]])]), "export": "2026-12-08T18:00:00"}]
+        return [{"reglages": [{"player_id": inv[n], "offensive_focus_tier": v[0] - 1, "role_tier": v[1] - 1, "shot_tier": v[2] - 1,
+                               "defense_tier": v[3] - 1} for n, v in REG.items()]}]
+    p = pl.lire(lignes, "'2026-12-09T11:13'", "League Tactic", ids)
+    yield "lecture : cinq et réglages traduits", (list(p["cinq"]["Q2"].values()) == B and tuple(p["reglages"]["Bonnet"]) == (5, 5, 5, 3)
+                                                  and p["cinq"]["Prol."]["PG"] is None), p
+    yield "lecture : preset ou réglages absents → None", pl.lire(lambda q: [], "''", "League Tactic", ids) is None
+
+
+def main():
+    ok = ko = 0
+    for nom, res, *detail in cas():
+        ok, ko = ok + bool(res), ko + (not res)
+        if not res:
+            print("ÉCHEC", nom, *detail)
+    print(f"{ok}/{ok + ko}")
+    return 1 if ko else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
