@@ -3349,11 +3349,12 @@ conseils:
   match: null
   reglage: 'Académie 10/12 : ignorer Kevin Laurent (PG, Decent, clés ≤ 50) ; investissement 100 000 maintenu'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2026-12-26'
   detail: []
   source: agent academie
   motif_critere: ignorer = absence de nouveau junior dans gold.bv_roster_now ; jauge silver.bv_academy_weekly à suivre vers 90 %
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-198
   date: '2026-12-15'
   match:
@@ -4787,6 +4788,56 @@ conseils:
     - 1
     - 2
     - 3
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-225
+  date: '2026-12-26'
+  match:
+    competition: amical
+    jour: '2026-12-28'
+    adversaire: Auckland City
+    journee: null
+  reglage: 'test E3 niveau A : focus offensif Primary (5 à l''écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 3
+    fenetre: match
+    champ: offensive_focus
+    joueur: Lefebvre
+    quarts:
+    - 1
+    - 2
+    - 3
+  - type: e
+    mesure: quarts en Off. focus 5 (Primary, offensive_focus_tier = 4)
+    vue: silver.bv_match_tactics (gold.bv_amical_reglage)
+    comparaison: '='
+    seuil: 1
+    fenetre: match
+    champ: offensive_focus
+    joueur: Legrand
+    quarts:
+    - 4
   statut: ouvert
   verdict: null
   detail: []
