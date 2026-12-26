@@ -475,17 +475,12 @@ def que_faire():
         yield "que-faire : la porte passage-7j compte 1 jour sur 7 après une exécution", "1/7 que-faire" in preuve
         texte = f.read_text(encoding="utf-8") if f.exists() else ""
         lignes = texte.splitlines()
-        yield "que-faire : 40 lignes au plus", 0 < len(lignes) <= 40
-        yield "que-faire : 5 actions au plus (tableau Priorité | Catégorie | Action)", 0 < len(lignes_table(texte, "Priorité")) <= hn.ACTIONS_MAX
-        yield "que-faire : cite la décision des deux temps (skill hockeynation-aujourdhui)", "hockeynation-aujourdhui" in texte
-        yield "que-faire : se termine par « dis « actions » » puis la ligne des exports", \
-            lignes[-2:] == ["Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : aucun"] if len(lignes) >= 2 else False
         yield "que-faire : passe forme.py", texte != "" and forme.fautes_de(texte, "hockeynation") == []
         aujourdhui = (dossier / "aujourdhui-2026-11-06.md").read_text(encoding="utf-8") if (dossier / "aujourdhui-2026-11-06.md").exists() else ""
         yield "que-faire : renvoie au plan complet aujourdhui-AAAA-MM-JJ.md (toujours écrit)", "aujourdhui-2026-11-06.md" in texte and "temps 2" in aujourdhui
     d = modifier(modifier(avec_match_pro(charger_frais()), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
     q = hn.plan_du_jour(d, JOUR, [], LEARNINGS, DEPUIS)["que_faire"]
-    yield "que-faire : les exports du temps 1 y sont, Roster en 🟥", "| 🟥 URGENT | Export | Exporte Roster" in q and "Exporte Matchs (programme)" in q
+    yield "que-faire : les exports du temps 1 y sont, Roster compris", any(l.startswith("Exports à faire : ") and "Roster" in l and "Matchs (programme)" in l for l in q.splitlines())
 
 
 PROGRAMMES = {"PRO": "50cf5f9e-4fb2-4469-9f57-e291fe5ce3cd", "FRM": "9c3df9ae-5e1b-4b3b-a9d3-3b593b5c18e9",
@@ -559,7 +554,7 @@ def blocs_jamais_vides():
     """Point 7 du 16/12 : rien sur le scouting, l'Islande, l'Islande U21 et Huaraz Lamas. Chaque bloc (Scouts ; matchs et fiche
     tactique de nos 7 équipes) affiche son contenu ou « vide : <cause> », dans le temps 1, le temps 2 et le que-faire."""
     p = plan(charger_frais(), fait=[])
-    for ou in ("temps1", "que_faire"):
+    for ou in ("temps1",):
         c = couverture_de(p[ou])
         yield f"couverture ({ou}) : une ligne par équipe, les 7, aucune case vide", \
             set(c) == set(NOMS_EQUIPES) and all(m.strip() and f.strip() for m, f in c.values())
@@ -568,7 +563,7 @@ def blocs_jamais_vides():
     yield "couverture : fiche FRM = « vide : » avec sa cause", c.get("FRM", ("", ""))[1].startswith("vide : ")
     yield "couverture : le temps 2 dit la fiche de chacune des 7 équipes", set(couverture_de(p["temps2"])) == set(NOMS_EQUIPES)
     yield "scouts : le que-faire montre le tableau des scouts (une ligne par scout)", len(lignes_table(p["que_faire"], "Scout")) == 6
-    yield "que-faire : 40 lignes au plus avec la couverture", len(p["que_faire"].splitlines()) <= 40
+    yield "que-faire : les 7 équipes sont nommées, aucun bloc effacé en silence", all(n in p["que_faire"] for n in NOMS_EQUIPES)
     d = charger_frais()
     d["scouts"], d["cibles"] = (["scout", "nb_total"], []), (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"], [])
     p = plan(d, fait=[])
@@ -651,7 +646,7 @@ def regles_26_12():
     p = plan(d, fait=[])
     attendu = "Huaraz Lamas : match à 19:45, saisie avant 18:45"
     yield "26/12 : heure limite du jour en tête du temps 1 et du que-faire", \
-        attendu in p["temps1"].split("## 1.")[0] and attendu in p["que_faire"].split("| Priorité")[0]
+        attendu in p["temps1"].split("## 1.")[0] and "contre Mud Sharks, 19:45 — avant 18:45" in p["que_faire"]
 
     # « pk tu me redonnes tjrs les scouts » : un scout en mission n'a rien à placer tant que les News ne le libèrent pas
     def scouts(news, fait=()):
@@ -709,6 +704,52 @@ def regles_26_12():
         not hn.rien_a_saisir("**Lineups absent ou vide**\n| L1 C | | Un |\n")
 
 
+def forme_basketvibe():
+    """26/12 : « te rapprocher de celui de BasketVibe » (maquette approuvée) : saisie d'abord, puis une ligne par sujet."""
+    def court(d, fait=()):
+        return plan(d, fait=list(fait))["que_faire"]
+
+    def sans_cap(d):
+        return modifier(d, "divers", lambda l: l.__setitem__(slice(None), [x for x in l if x["k"] != "cap"]))
+
+    def base():
+        return sans_cap(modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks"))))
+    q = court(ajoute_divers(base(), "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": 1740000}))
+    titres = ["## À saisir aujourd'hui", "### Huaraz Lamas contre Mud Sharks, 19:45 — avant 18:45", "### Scouts", "\n---\n",
+              "Matchs : ", "News : ", "Exports à faire : ", "Décisions : aucune", "Finances : ", "Prochain match : ",
+              "À exporter pour demain : ", "Détail : "]
+    pos = [q.find(t) for t in titres]
+    yield "forme : les blocs de la maquette, dans l'ordre", -1 not in pos and pos == sorted(pos)
+    yield "forme : titre « Que faire — Hockey Nation — JJ/MM/AAAA »", q.startswith("# Que faire — Hockey Nation — 06/11/2026")
+    yield "forme : aucun tableau de priorités", "| Priorité |" not in q
+    yield "forme : marge sous le plafond dite avec sa date", \
+        "Finances : marge sous le plafond 1 740 000 $ (relevé du 04/11) — rien à faire" in q
+    yield "forme : passe forme.py", forme.fautes_de(q, "hockeynation") == []
+    q = court(ajoute_divers(base(), "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": -5000}))
+    yield "forme : plafond négatif en tête et dans les décisions", \
+        -1 < q.find("🟥 URGENT") < q.find("## À saisir") and "Décisions : repasser sous le plafond salarial" in q
+    yield "forme : salary cap non relevé = dit", "Finances : vide : salary cap absent de la base" in court(base())
+    q = court(modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-07T00:15:00", "Goats"))))
+    yield "forme : match de demain daté, limite la veille", "Huaraz Lamas contre Goats, 07/11 00:15 — avant 06/11 23:15" in q
+    vide = modifier(charger_frais(), "jeux", lambda l: l.__setitem__(slice(None), []))
+    for cle in ("plan", "scouts", "cibles"):
+        vide[cle] = (vide[cle][0], [])
+    q = court(vide)
+    yield "forme : rien à saisir = dit, aucun titre vide", "Rien à saisir." in q and "### Entraînement" not in q
+
+    def entrainement(n, ordre):
+        d = charger_frais()
+        d["plan"] = (["team_level", "ordre", "joueur", "competence", "coach"],
+                     [("U21", i, f"J{i}", "SKA", "Coach") for i in range(1, n + 1)])
+        d = ajoute_divers(d, "saisi_ordre", {"team_level": "U21", "noms": ordre, "releve": "2026-11-05T14:54:00"})
+        return court(d)
+    q = entrainement(4, ["J2", "J1", "J4", "J3"])
+    yield "forme : plusieurs rangs = tableau horizontal", "| Rang | 1 | 2 | 3 | 4 |" in q and "| À mettre | J1 | J2 | J3 | J4 |" in q
+    yield "forme : deux rangs = une ligne", "Rang 1 : J1 · Rang 2 : J2" in entrainement(2, ["J2", "J1"])
+    yield "forme : entraînement conforme = « rien à changer » daté", \
+        "Entraînement U21 : rien à changer (relevé du jeu le 05/11 14:54)" in entrainement(2, ["J1", "J2"])
+
+
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
             "home": "Nous", "away": contre, "home_is_mine": True, "detail": False, "status": "scheduled", "passe": False,
@@ -720,7 +761,7 @@ if __name__ == "__main__":
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12):
+                   regles_26_12, forme_basketvibe):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

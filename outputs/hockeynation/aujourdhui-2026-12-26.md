@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-26 17:20 -->
+<!-- généré le 2026-12-26 18:06 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 63, 2026-12-26)
 
 ⏰ Huaraz Lamas : match à 19:45, saisie avant 18:45
 
-Dernière capture il y a 1 h
+Dernière capture il y a moins d'1 h
 
 ⚠ Base à 80 % de la limite (399 Mo sur 500, plan gratuit), croissance 15,4 Mo/jour sur 7 jours
 
@@ -11,7 +11,7 @@ Dernière capture il y a 1 h
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 77 h) — sans résultat : PRO 24/12 00:00 contre Cold Lake Crows ; PRO 24/12 21:00 contre Arizona Minions ; U21 23/12 17:00 contre New York Oxen U21 |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 78 h) — sans résultat : PRO 24/12 00:00 contre Cold Lake Crows ; PRO 24/12 21:00 contre Arizona Minions ; FRM 26/12 15:00 contre Duisburg Moskitos ; U21 23/12 17:00 contre New York Oxen U21 |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 26/12 01:45 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 26/12 01:45 contre Coeur d'Alene Goats |
 
 ## 2. Scouts
@@ -39,7 +39,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | Équipe | Matchs (depuis le 24/12) | Fiche tactique |
 |---|---|---|
 | PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : aucun match à venir en base |
-| FRM | vide : aucun match joué depuis le 24/12 ; prochain le 26/12 15:00 contre Duisburg Moskitos | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 26/12 15:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 24/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |
@@ -79,7 +79,7 @@ Fiches tactiques de nos 7 équipes :
 | Équipe | Matchs (depuis le 24/12) | Fiche tactique |
 |---|---|---|
 | PRO | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 24/12 00:00, programme relevé le 2026-12-23 11:58 ; aucun match à venir en base | vide : aucun match à venir en base |
-| FRM | vide : aucun match joué depuis le 24/12 ; prochain le 26/12 15:00 contre Duisburg Moskitos | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| FRM | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 26/12 15:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 23/12 17:00, programme relevé le 2026-12-25 21:53 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 24/12 ; aucun match à venir en base | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : 5 terminé(s) sans résultat en base (le programme ne donne pas le score) ; aucun match à venir en base | vide : aucun match à venir en base |

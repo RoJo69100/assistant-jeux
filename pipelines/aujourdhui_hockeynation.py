@@ -670,6 +670,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t1 += ["Dis « actions » pour passer au temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
+    fiches_jour = {}  # 26/12 : texte de la fiche par équipe, pour le plan court
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
     # 16/12 : aussi quand l'équipe joue aujourd'hui ou demain sans fiche du jour (skill : fiche « dans tous les cas » pour ces 4 équipes)
     for eq, nom, suffixe in FICHES_TACTIQUE:
@@ -681,11 +682,13 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
             continue
         if (RACINE / chemin).exists() and rien_a_saisir((RACINE / chemin).read_text(encoding="utf-8")):
+            fiches_jour[eq] = f"Rien à changer : la lineup exportée est celle de la fiche {liens.md(chemin)}"
             continue
         quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
                 # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente
                 f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer")
-        acts.append(("🟧 IMPORTANT", "Tactique", quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")))
+        fiches_jour[eq] = quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")
+        acts.append(("🟧 IMPORTANT", "Tactique", fiches_jour[eq]))
     saisi = ecarts_entrainement(donnees, plan)
     for eq in EQUIPES_CLUB:
         if eq in saisi:
@@ -712,8 +715,9 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         elif plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
-    qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus,
-                           (entetes_cases, cases), None if scouts else scouts_vide(donnees), limites, occupes)
+    etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
+    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_vide(donnees))
+    qf = que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire, matchs, nouvelles, capture, inconnus)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
 
@@ -722,31 +726,104 @@ def table_scouts(scouts):
     return table(["Scout", "Cible", "Poste", "Suivante"], [(*s[:3], s[6]) for s in scouts])
 
 
-def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus, cases=None, scouts_vides=None, limites=(), occupes=()):
-    """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py) :
-    plan court du temps 1 (40 lignes au plus, consigne de l'utilisateur), 5 actions au plus. Les deux temps restent (décision de l'utilisateur, skill hockeynation-aujourdhui,
-    Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md.
-    16/12 (point 7) : les scouts (une ligne par scout, ou « vide : <cause> ») et la couverture de nos 7 équipes y figurent."""
-    acts = list(urgent) + [(p, "Export", a) for p, a in exports]
-    if matchs:
-        v = sum(1 for m in matchs if m[2] == "Victoire")
-        acts.append(("🟩 SUIVI", "Analyse", f"Lis l'analyse des {len(matchs)} matchs joués ({v} victoires, {len(matchs) - v} défaites) dans le plan complet"))
-    ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
-    acts.sort(key=lambda a: ordre[a[0]])
-    q = [f"# Hockey Nation — que faire ({jour:%d/%m/%Y}, jour de saison {jour_saison})", "",
-         "Plan en deux temps (décision de l'utilisateur, skill hockeynation-aujourdhui) : ici le temps 1, sans saisie.", ""]
-    for limite in limites:
-        q += [limite, ""]
-    q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
-    if acts[ACTIONS_MAX:]:
-        q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]
-    q += (table_scouts(scouts) + [""] if scouts else [] if occupes else [scouts_vides or "Scouts — vide : cause inconnue", ""]) + ligne_en_mission(occupes)
-    if cases:
-        q += table(*cases) + [""]
-    q += ([capture[0]["ligne"]] if capture else [])
-    q += ([f"{sum(1 for m in matchs if m[0] == 'équipe inconnue')} match(s) d'une équipe inconnue : voir le plan complet"] if inconnus else [])
-    q += [f"Plan complet : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md", "",
-          "Dis « actions » pour le temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
+def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_absents):
+    """26/12 (maquette approuvée) : « À saisir aujourd'hui » : matchs à préparer, entraînement (cases à changer), scouts."""
+    out, conformes, a_saisir = list(etape0), [], bool(etape0)
+    for eq, nom, _ in FICHES_TACTIQUE:
+        j = match_a_preparer(jeux, eq, jour)
+        texte = fiches_jour.get(eq) or ("Aucune saisie de lineup avant les exports de l'étape 0." if j and eq == "PRO" and porte else None)
+        if not texte:
+            continue
+        titre = f"### {nom}"
+        if j:
+            d = vers_dt(j["scheduled_at"])
+            limite, f = d - dt.timedelta(hours=1), "%H:%M" if d.date() == jour else "%d/%m %H:%M"
+            titre += f" contre {adversaire(j) or 'adversaire inconnu'}, {d:{f}} — avant {limite:{f}}"
+        out += [titre, "", texte, ""]
+        a_saisir = a_saisir or not texte.startswith("Rien à changer")
+    for eq in EQUIPES_CLUB:
+        if eq in saisi:
+            releve_jeu, ecarts = saisi[eq]
+            if not ecarts:
+                conformes.append(f"Entraînement {eq} : rien à changer (relevé du jeu le {releve_jeu:%d/%m %H:%M})")
+                continue
+            out += [f"### Entraînement {eq} (relevé du jeu le {releve_jeu:%d/%m %H:%M})", ""]
+            if not all(q.startswith("Rang ") for q, _, _ in ecarts):
+                out += table(["Quoi", "Saisi en jeu", "À mettre"], ecarts) + [""]
+            elif len(ecarts) <= 2:
+                out += [" · ".join(f"{q} : {voulu}" for q, _, voulu in ecarts), ""]
+            else:
+                out += table(["Rang", *(q[5:] for q, _, _ in ecarts)], [["À mettre", *(voulu for _, _, voulu in ecarts)]]) + [""]
+        elif plan.get(eq):
+            out += [f"### Ordre de choix {eq} (sans relevé du jeu : vérifie et ressaisis)", ""]
+            out += table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
+        else:
+            continue
+        a_saisir = True
+    for ligne in conformes:
+        out += [ligne, ""]
+    if scouts:
+        out += ["### Scouts", ""] + table(["Scout", "À placer", "Poste"], [s[:3] for s in scouts]) + [""]
+    elif not occupes:
+        out += [scouts_absents, ""]
+    out += ligne_en_mission(occupes)
+    return out if a_saisir or scouts else out + ["Rien à saisir.", ""]
+
+
+def dollars(n):
+    return f"{n:,}".replace(",", " ") + " $"
+
+
+def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire, matchs, nouvelles, capture, inconnus):
+    """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py).
+    26/12 (utilisateur : la forme de BasketVibe, maquette approuvée) : ce qu'il faut saisir, puis une ligne par sujet ; c'est
+    aussi la sortie du temps 2. Le détail (temps 1 et 2) reste dans aujourdhui-AAAA-MM-JJ.md."""
+    q = [f"# Que faire — Hockey Nation — {jour:%d/%m/%Y}", "", f"Jour de saison {jour_saison}.", ""]
+    q += [f"🟥 URGENT · {urgent[0][2]}", ""] if urgent else []
+    q += [capture[0]["ligne"], ""] if capture and capture[0]["ligne"].startswith("⚠") else []
+    q += ["## À saisir aujourd'hui", ""] + saisies + ["---", ""]
+
+    bilan, sans, calmes = [], [], []
+    for eq in EQUIPES:
+        joues = [m[2] for m in matchs if m[0].split(" —")[0] == eq]
+        passes = etat_equipe(jeux, eq, jour)[0]
+        if joues:
+            bilan.append(f"{NOMS[eq]} {joues.count('Victoire')} V, {joues.count('Défaite')} D")
+        if passes:
+            sans.append(f"{NOMS[eq]} {len(passes)}")
+        if not joues and not passes:
+            calmes.append(NOMS[eq])
+    parts = (["joués : " + " ; ".join(bilan)] if bilan else []) + (["passés sans résultat en base : " + ", ".join(sans)] if sans else [])
+    parts += ["rien à signaler : " + ", ".join(calmes)] if calmes else []
+    if inconnus:
+        parts.append(f"{sum(1 for m in matchs if m[0] == 'équipe inconnue')} match(s) d'une équipe inconnue, voir le détail")
+    q += ["Matchs : " + " ; ".join(parts), ""]
+
+    montees = [f"{qui} {detail} ({quoi.lower()})".replace("  ", " ") for _, quoi, qui, detail in nouvelles if quoi != TYPES_NEWS["scoute"]]
+    scoutes = [qui for _, quoi, qui, _ in nouvelles if quoi == TYPES_NEWS["scoute"]]
+    montees += ["scoutés : " + ", ".join(scoutes)] if scoutes else []
+    q += ["News : " + (" ; ".join(montees) if montees else "rien depuis hier"), ""]
+    q += ["Exports à faire : " + (" ; ".join(a_faire) if a_faire else "aucun"), ""]
+
+    cap = next(iter(divers(donnees, "cap")), None)
+    negatif = bool(cap) and cap.get("cap_space", 0) < 0
+    q += ["Décisions : " + ("repasser sous le plafond salarial" if negatif else "aucune"), ""]
+    if not cap or cap.get("cap_space") is None:
+        q += ["Finances : vide : salary cap absent de la base", ""]
+    else:
+        vu = vers_dt(cap.get("captured_at"))
+        releve_cap = f"(relevé du {vu:%d/%m})" if vu else "(date du relevé inconnue)"
+        q += [f"Finances : plafond négatif, {dollars(cap['cap_space'])} {releve_cap} — −30 % en match" if negatif else
+              f"Finances : marge sous le plafond {dollars(cap['cap_space'])} {releve_cap} — rien à faire", ""]
+
+    avenir = sorted(((vers_dt(j["scheduled_at"]), eq, j) for eq in EQUIPES for j in etat_equipe(jeux, eq, jour)[2]), key=lambda x: x[0])
+    pro = next((x for x in avenir if x[1] == "PRO"), None)
+    autre = next((x for x in avenir if x[1] != "PRO"), None)
+    prochains = [f"{NOMS[eq]} {d:%d/%m %H:%M} contre {adversaire(j) or 'adversaire inconnu'}" for d, eq, j in sorted(filter(None, (pro, autre)), key=lambda x: x[0])]
+    prochains += [] if pro else ["aucun match PRO à venir en base"]
+    q += ["Prochain match : " + " ; ".join(prochains), ""]
+    q += ["À exporter pour demain : News du club (après 09:00)", "",
+          f"Détail : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md"]
     return "\n".join(q)
 
 
@@ -778,7 +855,7 @@ def main() -> int:
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
     res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique
     sys.stdout.reconfigure(encoding="utf-8")
-    print(res["temps1"] if a.temps == 1 else res["temps2"])
+    print(res["temps1"] if a.temps == 1 else res["que_faire"])
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
         for f in rmh.ecrire(res["par_match"], date=jour.isoformat()):
             print(f"Rapport de match écrit : {f.relative_to(RACINE)}")
