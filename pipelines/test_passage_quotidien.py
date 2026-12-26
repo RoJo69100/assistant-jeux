@@ -262,6 +262,13 @@ def cas_police():
         yield "plan : la ligne reste une proposition (aucun ordre au jeu)", \
             all(a[0] in ("python", "claude") for a in appels) and "Interdit : aucun achat" in appels[1][2]
     yield "seuil inchangé : 250 000", pq.SEUIL == 250_000
+    # 26/12 : aucune police lancée = aucun fichier police écrit, donc jamais cité (nom nu qui bloquait la fusion dans main)
+    rien = pq.que_faire(dt.date(2026, 11, 18), "", [], [], None,
+                        polices=[{"nom": "X", "max": 300_000, "lance": False, "raison": "échec", "heure": None}])
+    yield "police : aucune lancée → aucun fichier police cité", "police-2026-11-18.md" not in rien
+    une = pq.que_faire(dt.date(2026, 11, 18), "", [], [], None,
+                       polices=[{"nom": "X", "max": 300_000, "lance": True, "raison": None, "heure": None}])
+    yield "police : une lancée → fichier police cité", "police-2026-11-18.md" in une
 
 
 @regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
