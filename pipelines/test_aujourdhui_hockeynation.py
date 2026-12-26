@@ -701,6 +701,13 @@ def regles_26_12():
     yield "26/12 : une seule action d'entraînement, comptée", \
         "Change l'entraînement PRO : 3 case(s), tableau ci-dessous" in t2 and "ressaisis" not in t2
 
+    # une fiche comparée au jeu sans aucune case à changer n'est pas une action
+    lue = "Lineup A lue dans l'export Lineups du 05/11 22:14. 🔁 = case à changer.\n\n| poste | dans le jeu | à saisir |\n|---|---|---|\n"
+    yield "26/12 : fiche sans case à changer = rien à saisir", hn.rien_a_saisir(lue + "| L1 C | Un | Un |\n")
+    yield "26/12 : fiche avec une case à changer = à saisir", not hn.rien_a_saisir(lue + "| L1 C | Un | 🔁 Deux |\n")
+    yield "26/12 : fiche sans lineup lue (composition idéale) = à saisir", \
+        not hn.rien_a_saisir("**Lineups absent ou vide**\n| L1 C | | Un |\n")
+
 
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,

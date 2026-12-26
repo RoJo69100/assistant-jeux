@@ -559,6 +559,11 @@ def ecarts_entrainement(donnees, plan):
     return res
 
 
+def rien_a_saisir(fiche):
+    """26/12 : fiche comparée à la lineup exportée et aucune case marquée à changer."""
+    return "Lineup A lue dans l'export Lineups" in fiche and not any(l.startswith("|") and "🔁" in l for l in fiche.splitlines())
+
+
 # ---------------------------------------------------------------- rendu
 
 def table(entetes, rows):
@@ -674,6 +679,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             continue
         chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{suffixe}.md"
         if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
+            continue
+        if (RACINE / chemin).exists() and rien_a_saisir((RACINE / chemin).read_text(encoding="utf-8")):
             continue
         quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
                 # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente

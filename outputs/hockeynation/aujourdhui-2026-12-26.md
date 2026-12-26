@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-26 17:14 -->
+<!-- généré le 2026-12-26 17:20 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 63, 2026-12-26)
 
 ⏰ Huaraz Lamas : match à 19:45, saisie avant 18:45
@@ -61,7 +61,6 @@ Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas selon la fiche [outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-26-tactique-huaraz-lamas.md) |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 3 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 9 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U17 : 2 case(s), tableau ci-dessous |
