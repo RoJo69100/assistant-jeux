@@ -564,7 +564,7 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
     if polices:
         n = sum(1 for r in polices if r["lance"])
         t += [f"Police : {n} lancée{'s' if n > 1 else ''} sur {len(polices)} (maximum > {_fr(SEUIL)}, fin dans {HORIZON_POLICE_H} h, "
-              f"{POLICES_MAX} au plus) → police-{jour.isoformat()}.md", ""]
+              f"{POLICES_MAX} au plus)" + (f" → police-{jour.isoformat()}.md" if n else ""), ""]  # 26/12 : 0 lancée, pas de fichier
         t += [f"- {l}" for l in polices_non_lancees(polices)] + ([""] if polices_non_lancees(polices) else [])
     t += gardes + ([""] if gardes else [])
     t += [saisie] if saisie else []

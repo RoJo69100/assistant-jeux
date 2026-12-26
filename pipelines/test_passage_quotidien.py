@@ -286,6 +286,9 @@ def cas_police():
         yield "plan : la ligne reste une proposition (aucun ordre au jeu)", \
             all(a[0] in ("python", "claude") for a in appels) and "Interdit : aucun achat" in appels[1][2]
     yield "seuil inchangé : 250 000", pq.SEUIL == 250_000
+    zero = pq.que_faire(JOUR, "", [], [], None, [{"nom": "X", "max": 300000, "lance": False, "raison": "r"}])
+    yield "police 26/12 : 0 lancée → aucun fichier police cité (lien mort = fusion bloquée)", \
+        "0 lancée" in zero and f"police-{JOUR.isoformat()}.md" not in zero
 
 
 @regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
