@@ -4,13 +4,14 @@
 Code 0 = tout est du chemin rapide (liste vide comprise) ; code 1 = un fichier au moins l'est pas, il est nommé sur stdout.
 Chemins : outputs/** et docs/avancement.md (règle du 21/12) ; docs/etudes/** et docs/fiches/<jeu>/resume.md, que le passage
 quotidien du lundi écrit aussi (commit bc8daa5 du 21/12 : mesuré sur les 7 derniers jours, c'est le seul écart).
+26/12 : docs/journal-aujourdhui.md, journal de durée écrit par chaque passage Hockey Nation (un test rouge étranger le bloquait).
 Tests : test_chemin_rapide.py.
 """
 
 import fnmatch
 import sys
 
-MOTIFS = ("outputs/*", "docs/avancement.md", "docs/etudes/*", "docs/fiches/*/resume.md")
+MOTIFS = ("outputs/*", "docs/avancement.md", "docs/journal-aujourdhui.md", "docs/etudes/*", "docs/fiches/*/resume.md")
 
 
 def hors_chemin(fichiers) -> list[str]:

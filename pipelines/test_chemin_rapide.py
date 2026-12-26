@@ -13,6 +13,7 @@ CAS = [
     ("avancement", hors_chemin(["docs/avancement.md"]), []),
     ("étude et résumé du lundi", hors_chemin(["docs/etudes/2026-12-21-match-engine.md", "docs/etudes/match-engine-etat.json",
                                              "docs/fiches/basketvibe/resume.md"]), []),
+    ("journal des passages", hors_chemin(["docs/journal-aujourdhui.md", "outputs/hockeynation/que-faire-2026-12-26.md"]), []),
     ("liste vide", hors_chemin([]), []),
     ("code", hors_chemin(["outputs/a.md", "pipelines/aujourdhui.py"]), ["pipelines/aujourdhui.py"]),
     ("workflow", hors_chemin([".github/workflows/fusion-claude.yml"]), [".github/workflows/fusion-claude.yml"]),
