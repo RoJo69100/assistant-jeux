@@ -564,7 +564,7 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
     if polices:
         n = sum(1 for r in polices if r["lance"])
         t += [f"Police : {n} lancée{'s' if n > 1 else ''} sur {len(polices)} (maximum > {_fr(SEUIL)}, fin dans {HORIZON_POLICE_H} h, "
-              f"{POLICES_MAX} au plus) → police-{jour.isoformat()}.md", ""]
+              f"{POLICES_MAX} au plus)" + (f" → police-{jour.isoformat()}.md" if n else ""), ""]  # 26/12 : 0 lancée, pas de fichier
         t += [f"- {l}" for l in polices_non_lancees(polices)] + ([""] if polices_non_lancees(polices) else [])
     t += gardes + ([""] if gardes else [])
     t += [saisie] if saisie else []
@@ -902,12 +902,13 @@ def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None)
     print(texte)
     if not commit:
         return 0
-    ok, msg = commit([str(f.relative_to(RACINE)) if f.is_relative_to(RACINE) else str(f)])
+    d = f.parent  # 26/12 : tout le dossier (instantané, étiquettes) — un fichier laissé non suivi déclenche le contrôle de session
+    ok, msg = commit([str(d.relative_to(RACINE)) if d.is_relative_to(RACINE) else str(d)])
     print(f"git : {msg}")
     return 0 if ok else 1
 
 
-# ---- Rejeu du plan ---------------------------------------------------------------------------------------------------------
+# ---- Rejeu du plan---------------------------------------------------------------------------------------------------------
 
 def rejouer():
     """(jour, maintenant, rendu du plan, lignes d'état, sources, alerte) : lectures et rendu de aujourdhui.py, instantané écrit."""
@@ -1028,7 +1029,8 @@ def main() -> int:
     print(etiqueter_experiences())  # avant le plan : le niveau du prochain amical suit l'étiquette écrite
     jour, maintenant, rendu, etats, S, alerte, cfg, ctx = rejouer()
     if alerte:  # échec massif des lectures du plan : rien n'est écrasé
-        return sortie_base_indisponible(jour, maintenant, alerte, commit=commit)
+        # 26/12 : les étiquettes sont peut-être écrites → tout outputs/, rien de non suivi
+        return sortie_base_indisponible(jour, maintenant, alerte, commit=commit and (lambda fs: commit(["outputs"])))
     if not (a.apres_exports or a.relance):  # 22/12 : exports d'abord
         avant, facultatifs = exports_a_faire(ctx, jour, maintenant, S)
         if avant:
