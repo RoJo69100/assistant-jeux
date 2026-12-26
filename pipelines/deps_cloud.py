@@ -16,7 +16,11 @@ MODULES = ("psycopg", "yaml")  # yaml : PyYAML, lu par le plan du jour (expérie
 
 
 def main() -> int:
-    if os.environ.get("CLAUDE_CODE_REMOTE") != "true" or all(importlib.util.find_spec(m) for m in MODULES):
+    if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
+        return 0
+    # 26/12 : une branche fusionnée puis supprimée reste connue en local → fausse alerte « commits non poussés »
+    subprocess.run(["git", "config", "fetch.prune", "true"], cwd=RACINE, capture_output=True, text=True)
+    if all(importlib.util.find_spec(m) for m in MODULES):
         return 0
     r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(RACINE / "requirements.txt")],
                        capture_output=True, text=True)
