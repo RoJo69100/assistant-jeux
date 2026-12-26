@@ -1,18 +1,18 @@
-<!-- généré le 2026-12-26 11:28 -->
+<!-- généré le 2026-12-26 15:22 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 63, 2026-12-26)
 
 Dernière capture il y a moins d'1 h
 
-⚠ Base à 79 % de la limite (397 Mo sur 500, plan gratuit), croissance 15,4 Mo/jour sur 7 jours
+⚠ Base à 80 % de la limite (398 Mo sur 500, plan gratuit), croissance 15,4 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-24 15:00, 44 h) |
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 71 h) |
-| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-12-23 08:02, 75 h) |
-| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-25 21:54, 14 h) |
+| 🟥 URGENT | Export | Exporte Roster (relevé du 2026-12-24 15:00, 48 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-23 11:58, 75 h) |
+| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-12-23 08:02, 79 h) |
+| 🟧 IMPORTANT | Export | Exporte Scouting staff (relevé du 2026-12-25 21:54, 17 h) |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 26/12 01:45 ; programme relevé le 2026-12-24 19:05) |
 
 ## 2. Scouts
@@ -72,7 +72,7 @@ Exports à faire aujourd'hui : Roster ; Matchs (programme) ; Classement ; Scouti
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Roster — 44 h (relevé du 2026-12-24 15:00) — pourquoi : forme, fatigue et effectif des 4 équipes |
+| 🟥 URGENT | Export | exporte Roster — 48 h (relevé du 2026-12-24 15:00) — pourquoi : forme, fatigue et effectif des 4 équipes |
 
 Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
 
