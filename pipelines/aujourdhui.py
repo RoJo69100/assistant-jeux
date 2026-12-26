@@ -1744,6 +1744,9 @@ def main() -> int:
         if not a.maintenant:
             journaliser(a.jour or "aujourd'hui", time.time() - debut, n, ref)
         return code
+    if not a.jour:  # 26/12 : lue à part, son échec ne supprime pas le plan
+        import suivi_fiches
+        suivi_fiches.charger(lire_tout, sqlmod.executer, donnees)
     fait = lire_fait(jour)
     S = lire_sources(donnees, jour)
     res = plan(donnees, erreurs, jour, maintenant, fait, S)

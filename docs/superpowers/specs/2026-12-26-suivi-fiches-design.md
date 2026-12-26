@@ -1,4 +1,4 @@
-# Suivi des fiches sur les matchs officiels — conception (26/12/2026, à valider par l'utilisateur)
+# Suivi des fiches sur les matchs officiels — conception (26/12/2026, approuvée par l'utilisateur : « Coder la ligne »)
 
 ## Pourquoi
 L'utilisateur, le 26/12 : « on a aucune piste d'amélioration », « je pensais qu'on était proche de la vérité ». Le plan compare déjà les
@@ -38,8 +38,8 @@ Sous « Match du jour », ou seule en tête s'il n'y a pas de match :
 - Aucun conseil n'est tiré de la ligne ; elle compte, elle n'explique pas.
 
 ## Construction
-- Une requête de plus dans `pipelines/etat_jour.py`, une fonction dans `pipelines/plan_court.py`, un test hors base écrit avant le code.
-- Requête en échec : « suivi non calculé », le plan sort quand même.
+- `pipelines/suivi_fiches.py`, appelé par `pipelines/plan_court.py`, un test hors base écrit avant le code.
+- Requête lue à part du lot commun (une requête en échec dans ce lot supprime le plan) : « non calculé », le plan sort quand même.
 - Règle de l'utilisateur ajoutée dans `docs/regles-utilisateur.md`. Ni export, ni agent, ni migration.
 
 ## Hors périmètre

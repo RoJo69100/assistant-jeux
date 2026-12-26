@@ -706,7 +706,11 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
         lignes_jeunes = res.get("jeunes") or []
     L = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", ""]
-    if donnees and (tete := bloc_matchs(donnees, jour, maintenant)):
+    import suivi_fiches  # 26/12 : matchs officiels comptés selon que la fiche a été suivie, peu suivie ou absente
+    tete = bloc_matchs(donnees, jour, maintenant) if donnees else []
+    if donnees and (suivi := suivi_fiches.ligne(donnees, _fiche_jouee)):
+        tete = tete + [suivi]
+    if tete:
         L += tete + [""]
     if police is None:
         import aujourdhui_sources as src
