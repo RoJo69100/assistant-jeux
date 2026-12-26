@@ -1,7 +1,7 @@
 Amical contre Dublin 9 (27/12)
 Verrou : dim. 27/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 27/12 07:45)
 Adversaire : Dublin 9 (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-25 22:01 Paris ; effectif capturé 25/12 21:56 ; aperçu adverse absent -->
+<!-- généré le 2026-12-26 15:22 Paris ; effectif capturé 26/12 09:28 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
