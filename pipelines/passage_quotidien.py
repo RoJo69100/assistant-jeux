@@ -1029,7 +1029,8 @@ def main() -> int:
     print(etiqueter_experiences())  # avant le plan : le niveau du prochain amical suit l'étiquette écrite
     jour, maintenant, rendu, etats, S, alerte, cfg, ctx = rejouer()
     if alerte:  # échec massif des lectures du plan : rien n'est écrasé
-        return sortie_base_indisponible(jour, maintenant, alerte, commit=commit)
+        # 26/12 : les étiquettes sont peut-être écrites → tout outputs/, rien de non suivi
+        return sortie_base_indisponible(jour, maintenant, alerte, commit=commit and (lambda fs: commit(["outputs"])))
     if not (a.apres_exports or a.relance):  # 22/12 : exports d'abord
         avant, facultatifs = exports_a_faire(ctx, jour, maintenant, S)
         if avant:

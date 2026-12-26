@@ -96,6 +96,25 @@ def cas_rendu():
 
 
 def cas_git():
+    import aujourdhui as auj  # 26/12 : « plan non fiable » après les étiquettes → tout outputs/ commité, rien de non suivi
+    with tempfile.TemporaryDirectory() as t:
+        vus = []
+        remplace = {"BASE": Path(t), "restaurer": lambda: (None, ""), "sonde_base": lambda e: None,
+                    "vues_en_attente": lambda e: None, "etiqueter_experiences": lambda: "",
+                    "rejouer": lambda: (JOUR, dt.datetime(2026, 11, 17, 10, 40), "", [], {}, "plan non fiable", {}, None),
+                    "commit_push": lambda fs, *a, **k: (vus.extend(fs), (True, "ok"))[1]}
+        avant = {k: getattr(pq, k) for k in remplace}
+        sql, argv = auj.charger_sql, sys.argv
+        try:
+            for k, v in remplace.items():
+                setattr(pq, k, v)
+            auj.charger_sql, sys.argv = (lambda: types.SimpleNamespace(executer=None)), ["passage_quotidien.py"]
+            pq.main()
+        finally:
+            for k, v in avant.items():
+                setattr(pq, k, v)
+            auj.charger_sql, sys.argv = sql, argv
+        yield "git 26/12 : « plan non fiable » commite outputs/ entier", vus == ["outputs"]
     with tempfile.TemporaryDirectory() as t:  # 26/12 : l'instantané non commité déclenchait le contrôle de fin de session
         vus = []
         pq.sortie_exports(JOUR, dt.datetime(2026, 11, 17, 10, 40), ["x"], [], base=t,
