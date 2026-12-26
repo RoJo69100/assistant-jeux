@@ -426,6 +426,10 @@ fiche_ligue:
   # Composition : maximise la somme de fit_with_form (gold.bv_slot_fit) sur Q1-Q4 et la prolongation (consigne 03/12) ;
   # emplacement permis si height_eff ≥ tactique.height_eff_min ; fatigue estimée au coup d'envoi > tactique.fatigue.seuil_remplacer
   # = hors du cinq ; départage stable : à fit égal (0,1 près), jeune de l'académie, puis âge, puis nom.
+  # 26/12 (utilisateur : « partir du preset ») : cinq et réglages recopiés de ce preset ; blessé ou parti remplacé ; fatigue estimée au-dessus de
+  # tactique.fatigue.seuil_remplacer = un quart de moins (premier de quarts_repos où le joueur joue), jamais 0 minute. Remplace, en ligue et en
+  # coupe, objectif, jeunes_ligue, reglages (sauf zone), marqueurs, coupes_sans_fatigue et la limite de 36 min : gardés pour les données d'avant.
+  preset: { nom: "League Tactic", quarts_repos: [Q2, Q3], source: "docs/superpowers/specs/2026-12-26-fiche-depuis-preset-design.md" }
   objectif: fit_with_form
   # 22/12 (utilisateur : Bonnet « monstre » derrière Bourdon) : départage par les matchs joués. Points de fit ajoutés = poids × (éval / 36 min
   # du joueur − moyenne de l'équipe) sur 60 jours, ramenée vers la moyenne (108 min), bornés à ± borne. poids 0,30 = rapport des deux effets sur

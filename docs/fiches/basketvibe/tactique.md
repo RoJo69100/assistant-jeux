@@ -11,7 +11,7 @@ Lue par l'agent `tactique` après `commun.md`. Contenu repris de l'agent BasketV
 ## Règles propres au jeu
 1. **Contrôle ta tactique en SQL avant de la rendre** : écris le plan dans une requête (`values (...)`) et vérifie avec une requête :
    - 5 joueurs différents par quart-temps, chacun sur un emplacement PG, SG, SF, PF, C ;
-   - **aucun joueur au-delà de 3 quarts-temps** (36 min, puis −20 % [M§5.7]) ;
+   - **aucun joueur au-delà de 3 quarts-temps** (36 min, puis −20 % [M§5.7]) ; sans objet en ligue et en coupe depuis le 26/12 : la fiche recopie le preset « League Tactic », 48 min comprises (utilisateur) ;
    - pour chaque joueur et emplacement, `height_eff` ≥ 95 dans `gold.bv_slot_fit` (sinon justifie-le) ;
    - fatigue stabilisée de chaque joueur selon ses minutes et son agressivité (`gold.bv_fatigue_plan`) : vise la zone verte (≤ 20) pour les titulaires ;
    - **fatigue de ce match** (règle de l'utilisateur du 25/11) : la pénalité est fixée au coup d'envoi [basketvibe-joueurs, 06-fatigue] ; estime-la = relevé − (0,5 + 10 %) par nuit entre le relevé (`gold.bv_roster_now.day`) et le match. Ne coupe **jamais** de minutes pour une fatigue estimée de 20 à 22 (une ligne d'annexe suffit) ; au-delà de 22, remplace le joueur dans le cinq plutôt que de lui retirer des minutes ;
@@ -36,7 +36,7 @@ Lue par l'agent `tactique` après `commun.md`. Contenu repris de l'agent BasketV
 - **Cinqs** : un tableau Q1, Q2, Q3, Q4, OT × PG, SG, SF, PF, C. Les rotations par quart-temps sont le levier contre les 36 min [M§5.7] ; en v4, la fatigue d'un match à l'autre compte aussi [News 2026-10-17].
 - **Consignes par joueur** : passe ↔ tir, focus offensif, focus de tir, agressivité défensive. Une ligne par joueur, avec le libellé de l'écran et le cran, et la raison en quelques mots (profil de compétences [M§7.1]).
 - **Depth chart** : pour chaque emplacement, 2 ou 3 remplaçants dans l'ordre [M§6.2.2].
-- Rappel de saisie (ligue et coupe, utilisateur 17/11) : faire le preset de l'adversaire pour voir ses joueurs, puis régler zone et focus défensif et sauvegarder le match ; plus de preset « League Tactic » à re-sélectionner (remplace [Com 2026-09-05]). Verrouillage à 19:45 (ligue) [M§6.5].
+- Rappel de saisie (ligue et coupe, utilisateur 17/11) : faire le preset de l'adversaire pour voir ses joueurs, puis régler zone et focus défensif et sauvegarder le match ; plus de preset « League Tactic » à re-sélectionner (remplace [Com 2026-09-05]). Verrouillage à 19:45 (ligue) [M§6.5]. Depuis le 26/12, la fiche recopie « League Tactic » ; en coupe, le choisir à l'écran (utilisateur).
 
 ### 2. Ajustement à l'adversaire du prochain match (case E8)
 - Lis `gold.bv_next_opponents` (1re ligne) et nos matchs passés contre lui.

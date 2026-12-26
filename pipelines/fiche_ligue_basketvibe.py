@@ -9,6 +9,9 @@
   Roster après le dernier dimanche 04:00 et de moins de 24 h, page du dernier match de ligue joué (box par quart OU aperçu
   d'après-match : contenu « terminé » ou capturé à coup d'envoi + 2 h, 21/12 ; la règle est dans fraicheur.verifier, cette fiche
   lui passe `apercu`, `page` et `apercu_fini`).
+- 26/12 (utilisateur : « partir du preset ») : le cinq et les réglages sont ceux du preset (`donnees["preset"]`,
+  preset_ligue_basketvibe.py) ; seuls un blessé, la fatigue et l'écran 3 les changent. Les règles de composition et de réglages
+  ci-dessous ne servent plus qu'aux données figées d'avant, sans clé `preset`.
 - Règles : docs/attentes/jeux/basketvibe.yaml, blocs `fiche_ligue` et `tactique`. Composition : somme de fit_with_form maximale
   (Q1-Q4 et prolongation), 5 joueurs différents par quart, height_eff ≥ 95, 36 min au plus, aucun blessé, fatigue estimée > 22
   hors du cinq. Jeunes de l'académie (ligue, décision de l'utilisateur du 03/12) : en Q2 ou Q3 seulement, 2 au plus par quart,
@@ -26,6 +29,7 @@ import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flo
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
 import previsions_basketvibe as pv  # noqa: E402  (22/12 : prévisions jugées après le match)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
+import preset_ligue_basketvibe as pl  # noqa: E402  (26/12 : la fiche part du preset de l'utilisateur)
 import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
 
@@ -83,6 +87,9 @@ def porte(donnees: dict):
     if not any(r[0] == m["fixture_id"] and maintenant.date() <= _d(r[2]) <= maintenant.date() + dt.timedelta(days=1) for r in rows):
         manq.append({"quoi": f"reviens le {(_d(m['day']) - dt.timedelta(days=1)):%d/%m} : la fiche se fait la veille ou le jour du match "
                              "(aperçu de moins de 24 h, fraicheur.py)"})
+    if "preset" in donnees and donnees["preset"] is None:
+        manq.append({"quoi": "exporte la page de tactique d'un match de ligue pas encore sauvegardé : preset "
+                             f"« {charger_config()['fiche']['preset']['nom']} » introuvable en base"})
     if not manq:
         return None
     return "\n".join(f"Étape 0 : {x['quoi']}" + (f" ({x['age']})" if x.get("age") else "") for x in manq)
@@ -172,7 +179,10 @@ def etaler_marqueurs(cinq: dict, donnees: dict, cfg: dict) -> tuple:
 
 
 def plan(donnees: dict, cfg: dict) -> tuple:
-    """plan_fit(), puis marqueurs étalés sur les quarts (etaler_marqueurs, 22/12)."""
+    """Preset de l'utilisateur (26/12) ; données figées sans preset : plan_fit(), puis marqueurs étalés (etaler_marqueurs, 22/12)."""
+    if donnees.get("preset"):
+        cinq = pl.composer(donnees, cfg)[0]
+        return cinq, cinq, {}
     cinq, ref, jeunes = plan_fit(donnees, cfg)
     return etaler_marqueurs(cinq, donnees, cfg)[0], ref, jeunes
 
@@ -419,6 +429,8 @@ def reglages_joueurs(donnees, cfg, cinq, fat) -> tuple:
     """({nom: (Off. focus, Rôle, Tir, Agress.)} à l'écran, lignes « Anticipation ») : mêmes valeurs pour le rendu et les prévisions."""
     import reglages_ligue_basketvibe as rg  # 05/12 : écran 2 joueur par joueur
     F, quarts, joueurs = cfg["fiche"], cfg["tactique"]["quarts"], donnees["joueurs"]
+    if donnees.get("preset"):  # 26/12 : réglages du preset, ni calcul ni leurre
+        return pl.reglages(donnees, cfg), []
     RG, e2 = F.get("reglages"), F["ecran2_neutre"]
     if not RG:
         return {j["nom"]: (e2["off_focus"], e2["role"], e2["tir"], e2["agress"]) for j in joueurs}, []
@@ -451,12 +463,15 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
     intense = [a for a, (f, _) in foc.items() if f >= R["focus_intense_max"]["niveau_min"]]
     parts = parts_tirs(donnees, cfg)
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
+    base = donnees.get("preset")  # 26/12
+    changements = pl.composer(donnees, cfg)[1] if base else []
     L = [titre(m),
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
          f"preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
          f"Adversaire : {m['opponent']} (aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs) — "
          + (f"Intense sur {intense[0]} (plus gros volume de tirs), Normal ailleurs" if intense else "Normal pour tous (parts de tirs inconnues)"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse {_hm(adv[0]['export'])} -->",
+         *(pl.tete(donnees, changements) if base else []),
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
     L += [f"| {q} | " + " | ".join(fa.va.echapper(cinq[q][s]) for s in POSTES) + " |" for q in quarts + [prol]]
     L += ["### Écran 2 — Consignes",
@@ -475,7 +490,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           ("- [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau" if RG and RG.get("role") else
            f"- [ ] Off. focus, Tir et Agress. joueur par joueur comme le tableau ; Rôle {e2['role']} pour les {n}" if RG else
            f"- [ ] Off. focus {e2['off_focus']}, Rôle {e2['role']}, Tir {e2['tir']}, Agress. {e2['agress']} pour les {n}")
-          + f" ; aucun joueur à plus de {R['minutes_max']['valeur']} min, 5 joueurs différents par quart",
+          + ("" if base else f" ; aucun joueur à plus de {R['minutes_max']['valeur']} min") + (" ; " if base else ", ") + "5 joueurs différents par quart",
           *verifs_ecrans(cinq, quarts + [prol], adv, foc, F),  # 09/12 (utilisateur) : meneur, Intense, zones hors Middle
           "## À exporter ensuite",
           f"La page du match {m['opponent']} ({d:%d/%m}) une fois sauvegardé, avant {verrou:%H:%M} ; après le match, la page du match.",
@@ -484,25 +499,26 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           "(`fiche_ligue`, `tactique`).", "",
           *(ant + [""] if ant else []),  # 09/12 : raisonnement et plan B en annexe (FORME_FICHE, que_faire_blocs.ANTICIPATION)
           *annexe_reglages(donnees, cfg, reg, fat, foc),
+          *(annexe_preset(donnees, exclus) if base else [
           "### Composition (somme de `fit_with_form` maximale, `gold.bv_slot_fit`)",
           f"- Somme Q1-Q4 : {somme_fit(cinq, donnees['fit'], quarts)} sur 20 emplacements ; prolongation : "
           f"{somme_fit(cinq, donnees['fit'], [prol])}. Emplacement permis si `height_eff` ≥ {R['height_eff_min']['valeur']} ; "
           f"{R['minutes_max']['valeur']} min au plus ; départage : jeune de l'académie à fit égal, puis âge, puis nom.",
-          f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items()) or 'aucun'}.",
+          f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items()) or 'aucun'}."]),
           ""]
-    if bm := bonus_matchs(donnees, cfg):
+    if not base and (bm := bonus_matchs(donnees, cfg)):
         L[-1:-1] = ["- Matchs joués (points ajoutés au fit pour départager, 60 jours) : " + ", ".join(
             f"{n} {x:+.1f}".replace(".", ",").replace("-", "−") for n, x in sorted(bm.items(), key=lambda z: -z[1])) + " (utilisateur 22/12)."]
     M = F.get("marqueurs")
-    if M and RG and (top := meilleurs_marqueurs(cinq, donnees, cfg)):
+    if not base and M and RG and (top := meilleurs_marqueurs(cinq, donnees, cfg)):
         compte = {q: sum(x in top for x in cinq[q].values()) for q in quarts}
         L[-1:-1] = [f"- Marqueurs ({', '.join(top)}) sur le terrain : " + ", ".join(f"{q} {x}" for q, x in compte.items())
                     + f" ; {M['par_quart']} au moins par quart (utilisateur 22/12)"
                     + ("" if min(compte.values()) >= M["par_quart"] else " — **impossible à fit égal**") + "."]
     L += pv.lignes(pv.prevoir(donnees, cfg, reg, foc, mins) if RG else [])
-    L += annexe_jeunes(donnees, cfg, cinq, ref, jeunes)
+    L += [] if base else annexe_jeunes(donnees, cfg, cinq, ref, jeunes)
     L += ["### Fatigue estimée au coup d'envoi (relevé − (0,5 + 10 %) par nuit ; > "
-          f"{R['fatigue']['seuil_remplacer']} = hors du cinq)"]
+          f"{R['fatigue']['seuil_remplacer']} = {'un quart de moins' if base else 'hors du cinq'})"]
     for j in joueurs:
         e = fat[j["nom"]]
         if e is None:
@@ -582,6 +598,15 @@ def anticipation(donnees, cfg, cinq, of_) -> tuple:
     return L, plan_b
 
 
+def annexe_preset(donnees, exclus) -> list:
+    """26/12 : d'où viennent le cinq et les réglages ; « Exclus » ne cite que les blessés (un joueur fatigué joue un quart de moins)."""
+    p = donnees["preset"]
+    return [f"### Composition et réglages : preset « {p['nom']} » (utilisateur 26/12, `fiche_ligue.preset`)",
+            "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant ou un joueur fatigué. "
+            "Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).",
+            f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items() if v.startswith('blessé')) or 'aucun'}."]
+
+
 def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
     """Annexe des réglages du 05/12 : une ligne par joueur (fatigue, pts/36, Trois − Deux) et par adversaire (part de tirs à 3)."""
     import reglages_ligue_basketvibe as rg
@@ -628,6 +653,9 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
         L.append(f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))} → Agress. {a_} ; pts/36 {v(rg.pts36(j, RG))} → Off. focus {o_} ; "
                  f"Trois − Deux {v(e)} → Tir {t_}" + (f" (plafond {plaf}, {j['poste']})" if plaf < 5 else "")
                  + (f" ; Passe {v(j.get('passe'))} → Rôle {r_}" if RG.get("role") else ""))
+    if donnees.get("preset"):  # 26/12 : réglages du preset ; restent la fatigue (lue par le plan) et les zones
+        L = ["### Zones (`fiche_ligue.reglages.zone`)"] + [f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))}" for j in
+                                                            fa.ordre_ecran(donnees["joueurs"])]
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
              f"moins de {RG['zone']['fga_min']} tirs = Middle — {(RG['zone'].get('seuils') or RG['zone'])['source']}")
     z = donnees.get("zones") or {}
@@ -719,9 +747,11 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
         f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {lit(match['team_id'])} "
         f"and p.day between {lit(jour - dt.timedelta(days=7))} and {lit(jour)}), j as (select max(day) d from c) "
-        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, c.two_point, c.three_point, c.passing, "
+        "select distinct on (c.player_id) c.player_id, c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, c.two_point, c.three_point, c.passing, "
         "(select bp.academy_junior from silver.bv_players bp where bp.player_id = c.player_id) as academie from c "
         "where c.day = (select d from j) order by c.player_id, c.paris desc")
+    preset = pl.lire(lignes, av, charger_config()["fiche"]["preset"]["nom"],
+                     {str(r["player_id"]): fa.nom_court(r["name"]) for r in roster if r.get("player_id")})
     fit = {}
     for h in lignes("select name, slot, height_eff, fit_with_form from gold.bv_slot_fit"):
         fit.setdefault(fa.nom_court(h["name"]), {})[h["slot"]] = {
@@ -800,7 +830,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
         "zones": zones, "adresse_adv": adresse_adv,
         "neutralisation": neutralisation,
-        "fit": fit,
+        "fit": fit, "preset": preset,
         "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],
     }
 
