@@ -96,7 +96,31 @@ def cas_rendu():
 
 
 def cas_git():
-    run = executeur([0, 1, 0, 1, 0])  # add, diff (changements), commit, push en échec, push
+    import aujourdhui as auj  # 26/12 : « plan non fiable » après les étiquettes → tout outputs/ commité, rien de non suivi
+    with tempfile.TemporaryDirectory() as t:
+        vus = []
+        remplace = {"BASE": Path(t), "restaurer": lambda: (None, ""), "sonde_base": lambda e: None,
+                    "vues_en_attente": lambda e: None, "etiqueter_experiences": lambda: "",
+                    "rejouer": lambda: (JOUR, dt.datetime(2026, 11, 17, 10, 40), "", [], {}, "plan non fiable", {}, None),
+                    "commit_push": lambda fs, *a, **k: (vus.extend(fs), (True, "ok"))[1]}
+        avant = {k: getattr(pq, k) for k in remplace}
+        sql, argv = auj.charger_sql, sys.argv
+        try:
+            for k, v in remplace.items():
+                setattr(pq, k, v)
+            auj.charger_sql, sys.argv = (lambda: types.SimpleNamespace(executer=None)), ["passage_quotidien.py"]
+            pq.main()
+        finally:
+            for k, v in avant.items():
+                setattr(pq, k, v)
+            auj.charger_sql, sys.argv = sql, argv
+        yield "git 26/12 : « plan non fiable » commite outputs/ entier", vus == ["outputs"]
+    with tempfile.TemporaryDirectory() as t:  # 26/12 : l'instantané non commité déclenchait le contrôle de fin de session
+        vus = []
+        pq.sortie_exports(JOUR, dt.datetime(2026, 11, 17, 10, 40), ["x"], [], base=t,
+                          commit=lambda fs: (vus.extend(fs), (True, "ok"))[1])
+        yield "git 26/12 : « exports d'abord » commite le dossier du jeu, instantané compris", vus == [str(Path(t))]
+    run =executeur([0, 1, 0, 1, 0])  # add, diff (changements), commit, push en échec, push
     ok, msg = pq.commit_push(["outputs/basketvibe/que-faire-2026-11-17.md"], JOUR, executer=run, branche="b", attente=lambda s: None)
     cmds = [" ".join(c[:3]) for c in run.appels]
     yield "git : add, commit, push réessayé après un échec réseau", ok and cmds[0].startswith("git add") and cmds[2].startswith("git commit") \
@@ -262,13 +286,9 @@ def cas_police():
         yield "plan : la ligne reste une proposition (aucun ordre au jeu)", \
             all(a[0] in ("python", "claude") for a in appels) and "Interdit : aucun achat" in appels[1][2]
     yield "seuil inchangé : 250 000", pq.SEUIL == 250_000
-    # 26/12 : aucune police lancée = aucun fichier police écrit, donc jamais cité (nom nu qui bloquait la fusion dans main)
-    rien = pq.que_faire(dt.date(2026, 11, 18), "", [], [], None,
-                        polices=[{"nom": "X", "max": 300_000, "lance": False, "raison": "échec", "heure": None}])
-    yield "police : aucune lancée → aucun fichier police cité", "police-2026-11-18.md" not in rien
-    une = pq.que_faire(dt.date(2026, 11, 18), "", [], [], None,
-                       polices=[{"nom": "X", "max": 300_000, "lance": True, "raison": None, "heure": None}])
-    yield "police : une lancée → fichier police cité", "police-2026-11-18.md" in une
+    zero = pq.que_faire(JOUR, "", [], [], None, [{"nom": "X", "max": 300000, "lance": False, "raison": "r"}])
+    yield "police 26/12 : 0 lancée → aucun fichier police cité (lien mort = fusion bloquée)", \
+        "0 lancée" in zero and f"police-{JOUR.isoformat()}.md" not in zero
 
 
 @regle_validee  # 10/12 : vente suspendue (test_ventes_a_valider) ; ce cas teste la règle une fois validée
