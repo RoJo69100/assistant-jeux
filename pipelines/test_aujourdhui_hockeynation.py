@@ -75,6 +75,11 @@ def vieillir(ecran, age, statut="🟧 à refaire"):
     return f
 
 
+def avec_match_pro(d):
+    """26/12 : Roster et Lineups PRO ne sont demandés qu'avec un match PRO à préparer ; les cas de fraîcheur en posent un."""
+    return modifier(d, "jeux", lambda l: l.append(match_a_venir("PRO", "2026-11-06T21:00:00", "Ours")))
+
+
 def charger_frais():
     """16/12 : relevé où tous les exports du plan sont sous leur seuil (le Classement du 06/11 a 70 h, seuil 48 h du yaml)."""
     return modifier(charger(), "divers", vieillir("Classement", 5, "🟩 à jour"))
@@ -84,7 +89,7 @@ def h1():
     base = charger_frais()
     a, faire = hn.bloc_exports(base, FAIT, JOUR, hn.lignes(base, "jeux"))
     yield "H1 : tout est à jour, aucun export demandé", a == [] and faire == []
-    d = modifier(charger_frais(), "divers", vieillir("Roster", 30))
+    d = modifier(avec_match_pro(charger_frais()), "divers", vieillir("Roster", 30))
     a, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
     yield "H1 : Roster à refaire et absent du registre = demandé", faire == ["Roster"] and "Exporte Roster" in a[0][1]
     a, faire = hn.bloc_exports(d, FAIT, JOUR, hn.lignes(d, "jeux"))
@@ -260,14 +265,14 @@ def porte_fraicheur():
                         e["age_h"], e["statut"] = 82, "🟧 à refaire"
                         r["v"] = json.dumps(e, ensure_ascii=False)
         return f
-    d = charger()
+    d = avec_match_pro(charger())
     d["divers"] = None   # 01/12 : vue illisible (délai) affichée « absent de la base »
     t2 = plan(d)["temps2"]
     yield "porte : vue illisible dite illisible, jamais « absent de la base »", "absent de la base" not in t2 and "illisible" in t2
-    frais = plan(charger())["temps2"]
+    frais = plan(avec_match_pro(charger()))["temps2"]
     yield "porte : exports frais, pas d'étape 0", "Étape 0" not in frais
     for ecran in ("Lineups PRO", "Roster"):
-        t2 = plan(modifier(charger(), "divers", vieillir(ecran)))["temps2"]
+        t2 = plan(modifier(avec_match_pro(charger()), "divers", vieillir(ecran)))["temps2"]
         yield f"porte : {ecran} à 82 h → étape 0 en tête", t2.split("\n", 3)[2].startswith("## Étape 0") and ecran in t2
         yield f"porte : {ecran} à 82 h → aucune ligne de saisie de lineup PRO", \
             "Saisis la lineup PRO" not in t2 and "Fiche PRO à venir" not in t2
@@ -396,7 +401,7 @@ def source_unique():
     yield "source unique : seuil de Matchs (programme) = 1 jour (24 h)", utiles.get("Matchs (programme)", {}).get("max_h") == 24
     yield "source unique : la porte tactique PRO n'a aucun seuil en double (lu dans exports_utiles)", \
         all("max_h" not in s and s["ecran"] in utiles for p in cfg["portes"].values() for s in p["exports"])
-    d = charger_frais()
+    d = avec_match_pro(charger_frais())
     for ecran, age in (("Matchs (programme)", 30), ("Lineups PRO", 30), ("Training (journal)", 30), ("Classement", 50)):  # Training : voir ci-dessous (23/12)
         d = modifier(d, "divers", vieillir(ecran, age))
     _, faire = hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))
@@ -404,7 +409,7 @@ def source_unique():
         "Training (journal)" not in faire
     yield "temps 1 : Matchs et Lineups PRO au-delà du seuil sont demandés, jamais le Classement (26/12)", \
         {"Matchs (programme)", "Lineups PRO"} <= set(faire) and "Classement" not in faire
-    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
+    d = modifier(modifier(avec_match_pro(charger_frais()), "divers", vieillir("Roster", 30)), "divers", vieillir("Lineups PRO", 30))
     p = plan(d, fait=[])
     t1, t2 = exports_temps1(p["temps1"]), exports_temps2(p["temps2"])
     yield "cohérence : les deux temps listent les mêmes exports", set(t1) == set(t2) and {"Roster", "Lineups PRO"} <= set(t1)
@@ -478,7 +483,7 @@ def que_faire():
         yield "que-faire : passe forme.py", texte != "" and forme.fautes_de(texte, "hockeynation") == []
         aujourdhui = (dossier / "aujourdhui-2026-11-06.md").read_text(encoding="utf-8") if (dossier / "aujourdhui-2026-11-06.md").exists() else ""
         yield "que-faire : renvoie au plan complet aujourdhui-AAAA-MM-JJ.md (toujours écrit)", "aujourdhui-2026-11-06.md" in texte and "temps 2" in aujourdhui
-    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
+    d = modifier(modifier(avec_match_pro(charger_frais()), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
     q = hn.plan_du_jour(d, JOUR, [], LEARNINGS, DEPUIS)["que_faire"]
     yield "que-faire : les exports du temps 1 y sont, Roster en 🟥", "| 🟥 URGENT | Export | Exporte Roster" in q and "Exporte Matchs (programme)" in q
 
@@ -623,6 +628,24 @@ def regles_26_12():
     faire = plan(d, fait=[])["a_faire"]
     yield "26/12 : Classement jamais demandé à l'âge (le plan ne le lit pas)", "Classement" not in faire
     yield "26/12 : Scouting staff jamais demandé à l'âge (les News suffisent)", "Scouting staff" not in faire
+
+    # Roster et Lineups PRO : seulement s'il y a un match PRO à préparer (aujourd'hui ou demain)
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 48)), "divers", vieillir("Lineups PRO", 48))
+    sans = modifier(d, "jeux", lambda l: l.__setitem__(slice(None), [x for x in l if x["equipe"] != "PRO" or x["my_result"]]))
+    p = plan(sans, fait=[])
+    yield "26/12 : sans match PRO à préparer, ni Roster ni Lineups PRO demandés", \
+        not {"Roster", "Lineups PRO"} & set(p["a_faire"])
+    yield "26/12 : sans match PRO à préparer, pas d'Étape 0 au temps 2", "Étape 0" not in p["temps2"]
+    d = modifier(modifier(charger_frais(), "divers", vieillir("Roster", 48)), "divers", vieillir("Lineups PRO", 48))
+    avec = modifier(d, "jeux", lambda l: l.append(match_a_venir("PRO", "2026-11-06T21:00:00", "Ours")))
+    yield "26/12 : match PRO le jour même, Roster et Lineups PRO demandés", \
+        {"Roster", "Lineups PRO"} <= set(plan(avec, fait=[])["a_faire"])
+
+
+def match_a_venir(eq, quand, contre):
+    return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
+            "home": "Nous", "away": contre, "home_is_mine": True, "detail": False, "status": "scheduled", "passe": False,
+            "modifiable": True}
 
 
 if __name__ == "__main__":

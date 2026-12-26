@@ -237,6 +237,15 @@ def en_mots(texte):
 
 # ---------------------------------------------------------------- bloc 1 : exports
 
+def match_a_preparer(jeux, eq, jour):
+    """26/12 : prochain match de `eq` encore saisissable, aujourd'hui ou demain ; None sinon."""
+    ouverts = [j for j in etat_equipe(jeux, eq, jour)[2] if j.get("modifiable") is not False]
+    cible = min(ouverts, key=lambda j: vers_dt(j["scheduled_at"]), default=None)
+    return cible if cible and vers_date(cible["scheduled_at"]) <= jour + dt.timedelta(days=1) else None
+
+
+EXPORTS_DE_MATCH_PRO = ("Roster", "Lineups PRO")  # 26/12 : sans match PRO à préparer, aucun usage le jour même
+
 def bloc_exports(donnees, fait, jour, jeux):
     """[(priorité, action)], [export à faire aujourd'hui]. Un export du registre n'est jamais redemandé (H1)."""
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
@@ -244,6 +253,9 @@ def bloc_exports(donnees, fait, jour, jeux):
     texte = "\n".join(fait)
     actions, a_faire = fraicheur.exports_utiles("hockeynation", etat_exports(donnees), lambda mot: auj.deja(texte, mot, MOTS_FAIT),
                                                 donnees.get("maintenant"))  # 23/12 : News parues à 09:00
+    if not match_a_preparer(jeux, "PRO", jour):
+        gardes = [(a, f) for a, f in zip(actions, a_faire) if f not in EXPORTS_DE_MATCH_PRO]
+        actions, a_faire = [a for a, _ in gardes], [f for _, f in gardes]
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
@@ -555,6 +567,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     motifs = declencheurs(donnees, fait, jour, jeux)
     # 03/12 (moteur unique, étape 2) : porte commune ; la base fait foi, pas le registre (30/11) ; vue en délai ≠ absente (01/12)
     porte = fraicheur.perimes("hockeynation", "tactique_pro", etat_exports(donnees), lisible=bool(donnees.get("divers")))
+    if not match_a_preparer(jeux, "PRO", jour):
+        porte = []
     cases, a_generer = couverture(donnees, jour, depuis, jeux, matchs, porte, motifs)   # 16/12 : aucun bloc vide en silence
     entetes_cases = ["Équipe", f"Matchs (depuis le {depuis:%d/%m})", "Fiche tactique"]
     t1 += ["## 3. Matchs joués de nos 7 équipes", ""] + table(entetes_cases, cases) + [""]
