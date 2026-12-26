@@ -41,7 +41,7 @@ def age(ecran, h, statut):
 
 
 def porte_hn():
-    d = th.modifier(th.charger(), "divers", age("Roster", 30, "🟧 à refaire"))
+    d = th.modifier(th.avec_match_pro(th.charger()), "divers", age("Roster", 30, "🟧 à refaire"))
     d = th.modifier(d, "divers", age("Lineups PRO", 2, "🟩 à jour"))
     t2 = th.plan(d)["temps2"]
     yield "HN Roster 30 h, Lineups 2 h → « ## Étape 0 : exporte Roster » en tête", t2.split("\n", 3)[2] == "## Étape 0 : exporte Roster"

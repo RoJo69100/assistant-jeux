@@ -1,11 +1,12 @@
 # Hockey Nation — temps 1 : Lire (jour de saison 13, 2026-11-06)
 
+⏰ PRO : match à 21:00, saisie avant 20:00
+
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟥 URGENT | Export | Exporte Roster (relevé du 2026-11-06 16:24, 30 h) |
-| 🟧 IMPORTANT | Export | Exporte Classement (relevé du 2026-11-03 23:51, 70 h) |
 
 ## 2. Scouts
 
@@ -50,4 +51,4 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : aucun match (n = 0 sur 0 équipes-matchs ; D — (IC95 —) ; V —)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Roster ; Classement
+Exports à faire aujourd'hui : Roster

@@ -112,12 +112,12 @@ def hockeynation():
                         e["age_h"], e["statut"] = age, statut
                         r["v"] = json.dumps(e, ensure_ascii=False)
         return f
-    variantes = {"frais": th.charger(), "roster_30": th.modifier(th.charger(), "divers", vieillir("Roster", 30)),
-                 "roster_24": th.modifier(th.charger(), "divers", vieillir("Roster", 24, "🟩 à jour")),
-                 "lineups_82": th.modifier(th.charger(), "divers", vieillir("Lineups PRO", 82)),
-                 "scouting_25": th.modifier(th.charger(), "divers", vieillir("Scouting staff", 25, "🟩 à jour")),
-                 "illisible": dict(th.charger(), divers=None)}
-    sans_lineups = th.charger()
+    variantes = {"frais": th.avec_match_pro(th.charger()), "roster_30": th.modifier(th.avec_match_pro(th.charger()), "divers", vieillir("Roster", 30)),
+                 "roster_24": th.modifier(th.avec_match_pro(th.charger()), "divers", vieillir("Roster", 24, "🟩 à jour")),
+                 "lineups_82": th.modifier(th.avec_match_pro(th.charger()), "divers", vieillir("Lineups PRO", 82)),
+                 "scouting_25": th.modifier(th.avec_match_pro(th.charger()), "divers", vieillir("Scouting staff", 25, "🟩 à jour")),
+                 "illisible": dict(th.avec_match_pro(th.charger()), divers=None)}
+    sans_lineups = th.avec_match_pro(th.charger())
     th.modifier(sans_lineups, "divers", lambda l: l.remove(next(r for r in l if r["k"] == "export" and "Lineups PRO" in r["v"])))
     variantes["lineups_absent"] = sans_lineups
     out["hn_porte"] = "\n".join(f"[{k}] {porte(d)!r}" for k, d in variantes.items())
@@ -130,9 +130,9 @@ def hockeynation():
             jeux = hn.lignes(d, "jeux")
             lignes.append(f"[{f.name} / {k}] {hn.bloc_exports(d, fait, th.JOUR, jeux)!r}")
     out["hn_bloc_exports"] = "\n".join(lignes)
-    out["hn_temps1_frais"] = th.plan(th.charger())["temps1"]
+    out["hn_temps1_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps1"]
     out["hn_temps1_roster_30"] = th.plan(variantes["roster_30"])["temps1"]
-    out["hn_temps2_frais"] = th.plan(th.charger())["temps2"]
+    out["hn_temps2_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps2"]
     return out
 
 
