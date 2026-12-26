@@ -681,6 +681,33 @@ def regles_26_12():
     yield "26/12 : sans match PRO à préparer, aucune fiche ni lineup PRO annoncée, même déclencheur présent", \
         "Fiche PRO à venir" not in p["temps2"] and "Saisis la lineup PRO" not in p["temps2"] and "déclencheur PRO" not in p["temps1"]
 
+    # 02/12 puis 26/12 : comparer à ce qui est saisi en jeu, ne demander que ce qui change
+    def entrainement(ordre, reglage):
+        d = charger_frais()
+        d["plan"] = (["team_level", "ordre", "joueur", "competence", "coach"],
+                     [("PRO", 1, "Alpha", "SKA", "Coach"), ("PRO", 2, "Beta", "DEF", "Coach"), ("PRO", 3, "Gamma", "PAS", "Coach")])
+        d = ajoute_divers(d, "saisi_ordre", {"team_level": "PRO", "noms": ordre, "releve": "2026-11-05T14:42:00"})
+        d = ajoute_divers(d, "saisi_reglage", {"team_level": "PRO", "reglage": reglage, "releve": "2026-11-05T14:42:00"})
+        return plan(d, fait=[])["temps2"]
+    t2 = entrainement(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "DEF", "Gamma": "PAS"})
+    yield "26/12 : ordre et compétences déjà saisis = aucune action d'entraînement", \
+        "| Entraînement |" not in t2 and "Ordre de choix PRO" not in t2
+    yield "26/12 : l'entraînement conforme est dit, avec la date du relevé", \
+        "Entraînement PRO : rien à changer (relevé du jeu le 05/11 14:42)" in t2
+    t2 = entrainement(["Beta", "Alpha"], {"Alpha": "SKA", "Beta": "DEF", "Gamma": "SHO"})
+    lignes = lignes_table(t2, "Quoi | Saisi en jeu")
+    yield "26/12 : seuls les écarts sont listés (2 rangs, 1 compétence)", lignes == [
+        ["Rang 1", "Beta", "Alpha"], ["Rang 2", "Alpha", "Beta"], ["Compétence de Gamma", "SHO", "PAS"]]
+    yield "26/12 : une seule action d'entraînement, comptée", \
+        "Change l'entraînement PRO : 3 case(s), tableau ci-dessous" in t2 and "ressaisis" not in t2
+
+    # une fiche comparée au jeu sans aucune case à changer n'est pas une action
+    lue = "Lineup A lue dans l'export Lineups du 05/11 22:14. 🔁 = case à changer.\n\n| poste | dans le jeu | à saisir |\n|---|---|---|\n"
+    yield "26/12 : fiche sans case à changer = rien à saisir", hn.rien_a_saisir(lue + "| L1 C | Un | Un |\n")
+    yield "26/12 : fiche avec une case à changer = à saisir", not hn.rien_a_saisir(lue + "| L1 C | Un | 🔁 Deux |\n")
+    yield "26/12 : fiche sans lineup lue (composition idéale) = à saisir", \
+        not hn.rien_a_saisir("**Lineups absent ou vide**\n| L1 C | | Un |\n")
+
 
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,

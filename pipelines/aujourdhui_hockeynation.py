@@ -63,6 +63,14 @@ union all select 'controle', to_jsonb(x) from gold.hn_tactique_controle x
 union all select 'case', to_jsonb(l) from gold.hn_saisie_lignes l where l.controle <> 'ok'
 union all select 'training', jsonb_build_object('team_level', team_level, 'dernier', max(captured_at), 'joueurs', count(*)) from silver.hn_training_log group by team_level
 union all select 'mission', jsonb_build_object('scout', scout, 'day', day) from silver.hn_scouting_assignments
+union all select 'saisi_ordre', jsonb_build_object('team_level', t.level, 'releve', a.captured_at at time zone 'Europe/Paris',
+ 'noms', (select jsonb_agg(x.p->>'lastname' order by x.n) from jsonb_array_elements(a.body->'ordered') with ordinality x(p, n)))
+ from (select distinct on (endpoint) endpoint, captured_at, body from silver.hn_api where route = '/club/:id/coach-pick-order'
+ order by endpoint, captured_at desc) a join silver.hn_my_teams t on t.team_id::text = split_part(a.endpoint, '/', 3)
+union all select 'saisi_reglage', jsonb_build_object('team_level', t.level, 'releve', a.captured_at at time zone 'Europe/Paris',
+ 'reglage', (select jsonb_object_agg(p->>'lastname', p->>'trainingOn') from jsonb_array_elements(a.body->'players') p where p->>'trainingOn' is not null))
+ from (select distinct on (endpoint) endpoint, captured_at, body from silver.hn_api where route = '/club/:id/training-settings'
+ order by endpoint, captured_at desc) a join silver.hn_my_teams t on t.team_id::text = split_part(a.endpoint, '/', 3)
 union all select 'declare', to_jsonb(d) from silver.hn_declared d where d.detail ilike '%déjà scouté%'
 union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.game = 'hockeynation'
 union all select 'base', to_jsonb(b) from gold.base_taille b
@@ -530,6 +538,32 @@ def bloc_entrainement(donnees):
     return res
 
 
+def ecarts_entrainement(donnees, plan):
+    """26/12 : {équipe: (relevé, [(quoi, saisi en jeu, à mettre)])} du plan contre ce qui est saisi (ordre de choix : les rangs
+    saisis ; compétence : `trainingOn`, PRO et FRM). Une équipe sans relevé est absente : son plan reste à vérifier en entier."""
+    res = {}
+    ordres = {s["team_level"]: s for s in divers(donnees, "saisi_ordre")}
+    reglages = {s["team_level"]: s for s in divers(donnees, "saisi_reglage")}
+    for eq in EQUIPES_CLUB:
+        if not plan.get(eq) or eq not in ordres:
+            continue
+        cible = [j for rang, j, _, _ in plan[eq] if rang != "fin de liste"]
+        ecarts = [(f"Rang {i}", saisi, voulu) for i, (saisi, voulu) in enumerate(zip(ordres[eq]["noms"] or [], cible), 1)
+                  if nom_norme(saisi) != nom_norme(voulu)]
+        reg = {nom_norme(k): v for k, v in ((reglages.get(eq) or {}).get("reglage") or {}).items()}
+        for _, joueur, comp, _coach in plan[eq]:
+            actuel = reg.get(nom_norme(joueur))
+            if eq in ("PRO", "FRM") and actuel and comp != "aucune compétence ouverte" and actuel != comp:
+                ecarts.append((f"Compétence de {joueur}", actuel, comp))
+        res[eq] = (vers_dt(ordres[eq]["releve"]), ecarts)
+    return res
+
+
+def rien_a_saisir(fiche):
+    """26/12 : fiche comparée à la lineup exportée et aucune case marquée à changer."""
+    return "Lineup A lue dans l'export Lineups" in fiche and not any(l.startswith("|") and "🔁" in l for l in fiche.splitlines())
+
+
 # ---------------------------------------------------------------- rendu
 
 def table(entetes, rows):
@@ -646,12 +680,18 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{suffixe}.md"
         if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
             continue
+        if (RACINE / chemin).exists() and rien_a_saisir((RACINE / chemin).read_text(encoding="utf-8")):
+            continue
         quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
                 # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente
                 f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer")
         acts.append(("🟧 IMPORTANT", "Tactique", quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")))
+    saisi = ecarts_entrainement(donnees, plan)
     for eq in EQUIPES_CLUB:
-        if plan.get(eq):
+        if eq in saisi:
+            if saisi[eq][1]:
+                acts.append(("🟧 IMPORTANT", "Entraînement", f"Change l'entraînement {eq} : {len(saisi[eq][1])} case(s), tableau ci-dessous"))
+        elif plan.get(eq):
             acts.append(("🟧 IMPORTANT", "Entraînement", f"Vérifie et ressaisis l'ordre de choix {eq} ({len(plan[eq])} joueurs, tableau ci-dessous)"))
     ordre = {"🟥 URGENT": 0, "🟧 IMPORTANT": 1, "🟩 SUIVI": 2}
     acts.sort(key=lambda a: ordre[a[0]])
@@ -664,7 +704,12 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t2 += ["Cibles des scouts :", ""] + (table_scouts(scouts) + [""] if scouts else sans_scout) + ligne_en_mission(occupes)
     t2 += ["Fiches tactiques de nos 7 équipes :", ""] + table(entetes_cases, cases) + [""]
     for eq in EQUIPES_CLUB:
-        if plan.get(eq):
+        if eq in saisi:
+            releve_jeu, ecarts = saisi[eq]
+            entete = f"relevé du jeu le {releve_jeu:%d/%m %H:%M}"
+            t2 += ([f"Entraînement {eq} ({entete})", ""] + table(["Quoi", "Saisi en jeu", "À mettre"], ecarts) if ecarts
+                   else [f"Entraînement {eq} : rien à changer ({entete})"]) + [""]
+        elif plan.get(eq):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus,
