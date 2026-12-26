@@ -244,6 +244,22 @@ def match_a_preparer(jeux, eq, jour):
     return cible if cible and vers_date(cible["scheduled_at"]) <= jour + dt.timedelta(days=1) else None
 
 
+def heures_limites(jeux, jour):
+    """26/12 : « <équipe> : match à HH:MM, saisie avant HH:MM » (coup d'envoi − 1 h) des équipes à fiche qui jouent ce jour."""
+    res = []
+    for eq, nom, _ in FICHES_TACTIQUE:
+        j = match_a_preparer(jeux, eq, jour)
+        if j and vers_date(j["scheduled_at"]) == jour:
+            d = vers_dt(j["scheduled_at"])
+            res.append(f"⏰ {nom} : match à {d:%H:%M}, saisie avant {d - dt.timedelta(hours=1):%H:%M}")
+    return res
+
+
+def sans_resultat(eq, passes):
+    """26/12 : les matchs passés sans résultat, nommés (équipe, date, adversaire)."""
+    return " ; ".join(f"{NOMS[eq]} {quand(j)} contre {adversaire(j) or 'adversaire inconnu'}" for j in passes)
+
+
 EXPORTS_DE_MATCH_PRO = ("Roster", "Lineups PRO")  # 26/12 : sans match PRO à préparer, aucun usage le jour même
 
 def bloc_exports(donnees, fait, jour, jeux):
@@ -256,6 +272,10 @@ def bloc_exports(donnees, fait, jour, jeux):
     if not match_a_preparer(jeux, "PRO", jour):
         gardes = [(a, f) for a, f in zip(actions, a_faire) if f not in EXPORTS_DE_MATCH_PRO]
         actions, a_faire = [a for a, _ in gardes], [f for _, f in gardes]
+    noms = " ; ".join(sans_resultat(eq, p) for eq in EQUIPES_CLUB if (p := etat_equipe(jeux, eq, jour)[0]))
+    if noms:
+        actions = [(prio, a + f" — sans résultat : {noms}" if f == "Matchs (programme)" else a)
+                   for (prio, a), f in zip(actions, a_faire)]
     pour_pages = {}
     for j in jeux:
         if j.get("my_result") and j.get("equipe") in EQUIPES:
@@ -271,7 +291,7 @@ def bloc_exports(donnees, fait, jour, jeux):
         perimes = etat_equipe(jeux, eq, jour)[0]
         if perimes:
             actions.append(("🟧 IMPORTANT", f"Exporte le programme {de(NOMS[eq])} ({len(perimes)} match(s) passé(s) sans résultat "
-                                           f"depuis le {quand(perimes[0])} ; {releve(progs, eq)})"))
+                                           f"depuis le {quand(perimes[0])} ; {releve(progs, eq)}) — sans résultat : {sans_resultat(eq, perimes)}"))
             a_faire.append(f"programme {de(NOMS[eq])}")
     training = {t["team_level"]: t for t in divers(donnees, "training")}
     change = derniere_ligne(fait, jour, ("entraînement", "entrainement", "training"), ("changé", "modifié", "saisi"))
@@ -555,6 +575,9 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     if urgent:
         t1 += table(["Priorité", "Catégorie", "Action"], urgent) + [""]
     capture = divers(donnees, "capture")   # brique collecte (migration 077)
+    limites = heures_limites(jeux, jour)
+    for limite in limites:
+        t1 += [limite, ""]
     t1 += ([capture[0]["ligne"], ""] if capture else [])
     base = divers(donnees, "base")   # brique base (migration 078)
     t1 += ([base[0]["ligne"], ""] if base else [])
@@ -609,7 +632,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     qf = que_faire_du_jour(jour, jour_saison, urgent, actions1, a_faire, scouts, matchs, capture, inconnus,
-                           (entetes_cases, cases), None if scouts else scouts_vide(donnees))
+                           (entetes_cases, cases), None if scouts else scouts_vide(donnees), limites)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
 
@@ -618,7 +641,7 @@ def table_scouts(scouts):
     return table(["Scout", "Cible", "Poste", "Suivante"], [(*s[:3], s[6]) for s in scouts])
 
 
-def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus, cases=None, scouts_vides=None):
+def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, matchs, capture, inconnus, cases=None, scouts_vides=None, limites=()):
     """16/12 : que-faire du jour (outputs/hockeynation/que-faire-AAAA-MM-JJ.md, compté par la porte P d'avancement.py) :
     plan court du temps 1 (40 lignes au plus, consigne de l'utilisateur), 5 actions au plus. Les deux temps restent (décision de l'utilisateur, skill hockeynation-aujourdhui,
     Méthode § 4 : aucune saisie avant « actions ») ; le plan complet est dans aujourdhui-AAAA-MM-JJ.md.
@@ -631,6 +654,8 @@ def que_faire_du_jour(jour, jour_saison, urgent, exports, a_faire, scouts, match
     acts.sort(key=lambda a: ordre[a[0]])
     q = [f"# Hockey Nation — que faire ({jour:%d/%m/%Y}, jour de saison {jour_saison})", "",
          "Plan en deux temps (décision de l'utilisateur, skill hockeynation-aujourdhui) : ici le temps 1, sans saisie.", ""]
+    for limite in limites:
+        q += [limite, ""]
     q += table(["Priorité", "Catégorie", "Action"], acts[:ACTIONS_MAX]) + [""]
     if acts[ACTIONS_MAX:]:
         q += [f"Autres actions ({len(acts) - ACTIONS_MAX}) : " + " ; ".join(a[2] for a in acts[ACTIONS_MAX:]), ""]

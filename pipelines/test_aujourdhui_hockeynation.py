@@ -641,6 +641,18 @@ def regles_26_12():
     yield "26/12 : match PRO le jour même, Roster et Lineups PRO demandés", \
         {"Roster", "Lineups PRO"} <= set(plan(avec, fait=[])["a_faire"])
 
+    # « quels matchs pro ? » : les matchs sans résultat sont nommés ; l'heure limite de saisie est dite en tête
+    passe = dict(match_a_venir("PRO", "2026-11-05T00:00:00", "Cold Lake Crows"), game_id="passe-pro", passe=True)
+    d = modifier(charger_frais(), "divers", vieillir("Matchs (programme)", 48))
+    d = modifier(d, "jeux", lambda l: l.append(passe))
+    ligne = next((a for _, a in hn.bloc_exports(d, [], JOUR, hn.lignes(d, "jeux"))[0] if "Matchs (programme)" in a), "")
+    yield "26/12 : l'export des matchs nomme le match sans résultat", "PRO 05/11 00:00 contre Cold Lake Crows" in ligne
+    d = modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks")))
+    p = plan(d, fait=[])
+    attendu = "Huaraz Lamas : match à 19:45, saisie avant 18:45"
+    yield "26/12 : heure limite du jour en tête du temps 1 et du que-faire", \
+        attendu in p["temps1"].split("## 1.")[0] and attendu in p["que_faire"].split("| Priorité")[0]
+
 
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
