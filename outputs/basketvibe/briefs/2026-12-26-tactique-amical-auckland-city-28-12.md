@@ -1,7 +1,7 @@
 Amical contre Auckland City (28/12)
 Verrou : lun. 28/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 28/12 07:45)
 Adversaire : Auckland City (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-26 15:23 Paris ; effectif capturé 26/12 09:28 ; aperçu adverse absent -->
+<!-- généré le 2026-12-27 11:31 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
