@@ -2109,3 +2109,5 @@ HEAD dans origin/main : oui
 | 2026-12-27 11:27 | hockeynation temps 1 (2026-12-27) | 17.4 | 10 |
 | 2026-12-27 11:28 | hockeynation temps 2 (2026-12-27) | 14.1 | 10 |
 | 2026-12-27 11:28 | hockeynation temps 2 (2026-12-27) | 12.7 | 10 |
+| 2026-12-27 11:33 | hockeynation temps 1 (2026-12-27) | 42.3 | 10 |
+| 2026-12-27 11:33 | hockeynation temps 2 (2026-12-27) | 19.2 | 10 |
