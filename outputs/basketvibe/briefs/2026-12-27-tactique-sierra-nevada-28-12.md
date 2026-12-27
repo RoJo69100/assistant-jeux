@@ -1,10 +1,10 @@
 J1 : Sierra Nevada (28/12)
 Verrou : lun. 28/12 19:45 (match 20:00, à domicile) — preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui 27/12
-Adversaire : Sierra Nevada (aperçu du 26/12 15:17 : 12 joueurs) — Intense sur Hola (plus gros volume de tirs), Normal ailleurs
-<!-- généré le 2026-12-27 11:31 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 26/12 15:17 -->
+Adversaire : Sierra Nevada (aperçu du 27/12 12:03 : 12 joueurs) — Intense sur Hola (plus gros volume de tirs), Normal ailleurs
+<!-- généré le 2026-12-27 12:05 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
 Preset « League Tactic » : tel quel, seul l'Écran 3 est à saisir
 Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est visé en Intense, ≈ 17 pts/36 au lieu de 27
-<!-- base : preset League Tactic, page du 26/12 15:17 -->
+<!-- base : preset League Tactic, page du 27/12 12:03 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
