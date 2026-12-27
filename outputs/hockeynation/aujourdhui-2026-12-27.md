@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-27 11:27 -->
+<!-- généré le 2026-12-27 11:28 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 1, 2026-12-27)
 
 ⏰ Huaraz Lamas : match à 19:15, saisie avant 18:15
