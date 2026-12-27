@@ -40,7 +40,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : aucun match joué depuis le 25/12 ; prochain le 27/12 19:15 contre Wilhelmsburg Cormorettes | à générer : match le 27/12 19:15 (ligne Tactique du temps 2) |
+| Huaraz Lamas | vide : aucun match joué depuis le 25/12 ; prochain le 27/12 19:15 contre Wilhelmsburg Cormorettes | fiche du jour : [outputs/hockeynation/briefs/2026-12-27-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-27-tactique-huaraz-lamas.md) |
 
 Aucun match joué depuis le dernier passage.
 
@@ -57,7 +57,6 @@ Exports à faire aujourd'hui : aucun
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 3 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 9 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U17 : 2 case(s), tableau ci-dessous |
@@ -81,7 +80,7 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : aucun match joué depuis le 25/12 ; prochain le 27/12 19:15 contre Wilhelmsburg Cormorettes | à générer : match le 27/12 19:15 (ligne Tactique du temps 2) |
+| Huaraz Lamas | vide : aucun match joué depuis le 25/12 ; prochain le 27/12 19:15 contre Wilhelmsburg Cormorettes | fiche du jour : [outputs/hockeynation/briefs/2026-12-27-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-27-tactique-huaraz-lamas.md) |
 
 Entraînement PRO (relevé du jeu le 24/12 14:42)
 
