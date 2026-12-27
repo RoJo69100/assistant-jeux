@@ -76,6 +76,10 @@ union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.gam
 union all select 'base', to_jsonb(b) from gold.base_taille b
 union all select 'news', to_jsonb(n) from (select quand, type, joueur, competence, niveau, scout, coach, ligue from silver.hn_club_news
  where type <> 'autre' and quand >= (date_trunc('day', now() at time zone 'Europe/Paris') - interval '1 day') at time zone 'Europe/Paris') n
+union all select 'roster_equipe', jsonb_build_object('team_level', team_level, 'dernier_paris', max(captured_at) at time zone 'Europe/Paris')
+ from silver.hn_player_snapshots group by team_level
+union all select 'agents_libres', jsonb_build_object('dernier_paris', max(captured_at) at time zone 'Europe/Paris')
+ from silver.hn_api where endpoint like '/free-agent-center/%' and endpoint not like '%window-status%'
 union all select 'programme', jsonb_build_object('team_id', substring(endpoint from '/team/([0-9a-f-]{36})/'),
  'dernier_paris', max(captured_at) at time zone 'Europe/Paris', 'age_h', round(extract(epoch from now() - max(captured_at)) / 3600))
  from silver.hn_api where route = '/team/:id/schedule' and captured_at > now() - interval '60 days' group by endpoint"""
@@ -271,6 +275,21 @@ def sans_resultat(eq, passes):
 
 EXPORTS_DE_MATCH_PRO = ("Roster", "Lineups PRO")  # 26/12 : sans match PRO à préparer, aucun usage le jour même
 
+def avant_saison(donnees):
+    """27/12 : [(écran, relevé, pourquoi)] relevés avant le jour 1 de la saison en cours, donc périmés (effectifs, coachs…)."""
+    today = divers(donnees, "today")
+    rosters = {r["team_level"]: r.get("dernier_paris") for r in divers(donnees, "roster_equipe")}
+    if not today or not today[0].get("day1") or not rosters:
+        return []
+    jour1 = vers_date(today[0]["day1"])
+    dates = {e["ecran"]: e.get("dernier_paris") for e in divers(donnees, "export")}
+    dates["Free Agent Center"] = next((a.get("dernier_paris") for a in divers(donnees, "agents_libres")), None)
+    ecrans = [(f"Roster {eq}", rosters.get(eq), "âge, montées, draftés, contrats") for eq in EQUIPES_CLUB]
+    ecrans += [(u["ecran"], dates[u["ecran"]], u["pourquoi"])
+               for u in fraicheur.config("hockeynation").get("nouvelle_saison") or [] if u["ecran"] in dates]
+    return [(e, r, p) for e, r, p in ecrans if not r or vers_dt(r).date() < jour1]
+
+
 def bloc_exports(donnees, fait, jour, jeux):
     """[(priorité, action)], [export à faire aujourd'hui]. Un export du registre n'est jamais redemandé (H1)."""
     # 03/12 (moteur unique, étape 2) : âges des exports utiles lus par fraicheur.exports_utiles (hockeynation.yaml)
@@ -281,6 +300,13 @@ def bloc_exports(donnees, fait, jour, jeux):
     if not match_a_preparer(jeux, "PRO", jour):
         gardes = [(a, f) for a, f in zip(actions, a_faire) if f not in EXPORTS_DE_MATCH_PRO]
         actions, a_faire = [a for a, _ in gardes], [f for _, f in gardes]
+    perimes = avant_saison(donnees)
+    if perimes:  # 27/12 : la base fait foi, le registre n'exempte pas
+        ecrans = {e for e, _, _ in perimes}
+        gardes = [(a, f) for a, f in zip(actions, a_faire) if f not in ecrans and f != "Roster"]
+        actions = [("🟥 URGENT", f"Exporte {e} (" + (f"relevé du {vers_dt(r):%d/%m %H:%M}, avant la nouvelle saison" if r else "jamais relevé") + f") — {p}")
+                   for e, r, p in perimes] + [a for a, _ in gardes]
+        a_faire = [e for e, _, _ in perimes] + [f for _, f in gardes]
     noms = " ; ".join(sans_resultat(eq, p) for eq in EQUIPES_CLUB if (p := etat_equipe(jeux, eq, jour)[0]))
     if noms:
         actions = [(prio, a + f" — sans résultat : {noms}" if f == "Matchs (programme)" else a)
@@ -689,6 +715,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
                 f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer")
         fiches_jour[eq] = quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")
         acts.append(("🟧 IMPORTANT", "Tactique", fiches_jour[eq]))
+    attente = [e.split()[1] for e, _, _ in avant_saison(donnees) if e.startswith("Roster ")]
+    plan = {eq: v for eq, v in plan.items() if eq not in attente}  # 27/12 : jamais d'entraînement sur l'effectif d'avant
     saisi = ecarts_entrainement(donnees, plan)
     for eq in EQUIPES_CLUB:
         if eq in saisi:
@@ -717,6 +745,10 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
     saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_vide(donnees))
+    if attente:
+        saisies = [x for x in saisies if x != "Rien à saisir."]
+        for eq in attente:
+            saisies += [f"Entraînement {eq} : après l'export Roster {eq} (effectif relevé avant la nouvelle saison)", ""]
     qf = que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire, matchs, nouvelles, capture, inconnus)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}

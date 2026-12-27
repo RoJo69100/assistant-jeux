@@ -231,4 +231,11 @@ fraicheur:
     - { ecran: Classement, mot: classement, demande: false, max_h: 48, au_dela: true, entite: standing, source: "sql/gold/093_hn_exports_news.sql (max_age_h 48) ; demandé au temps 1 depuis le 16/12" }
     - { ecran: Scouting staff, mot: scouting staff, demande: false, max_h: 24, au_dela: true, parution: "09:00", source: "23/12 : parution de 09:00 (déduite des News, à confirmer) ; repris du code le 03/12 (EXPORTS_UTILES, Scouting staff de plus de 24 h)" }
     - { ecran: News du club, mot: news, max_h: 24, au_dela: true, parution: "09:00", source: "23/12 : scouting et entraînement parus à 09:00 (silver.hn_club_news, relevés du 19 au 23/12) ; 03/12 : News du club demandées (docs/fiches/hockeynation/resume.md, Tactique : export demandé après 24 h)" }
+  # 27/12 (utilisateur) : au changement de saison, tout relevé d'avant le jour 1 (gold.hn_today.day1) est périmé, quel que soit
+  # son âge et même sans match PRO proche ; les 4 Roster sont demandés un par un (avant_saison, aujourdhui_hockeynation.py).
+  nouvelle_saison:
+    - { ecran: Coaching staff, pourquoi: "coachs en poste, embauches ouvertes jours 1 à 35" }
+    - { ecran: Scouting staff, pourquoi: "scouts en poste avant le début du scouting, jour 4" }
+    - { ecran: Club finances, pourquoi: "salaires et plafond de la saison" }
+    - { ecran: Free Agent Center, pourquoi: "agents libres ouverts jours 1 à 35, Frenzy au jour 3" }
   verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)

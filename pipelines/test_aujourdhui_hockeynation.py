@@ -750,6 +750,42 @@ def forme_basketvibe():
         "Entraînement U21 : rien à changer (relevé du jeu le 05/11 14:54)" in entrainement(2, ["J1", "J2"])
 
 
+def nouvelle_saison():
+    """27/12 (utilisateur : « c'est une nouvelle saison, tu devrais me demander tous les effectifs ») : au jour 1, le plan
+    disait « aucun export » et donnait l'entraînement sur les effectifs de la saison d'avant (aucun match PRO proche)."""
+    def base(day1, releves):
+        def jour1(lst):
+            for x in lst:
+                if x["k"] == "today":
+                    v = x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])
+                    x["v"] = json.dumps({**v, "day1": day1}, ensure_ascii=False)
+        d = modifier(modifier(charger_frais(), "divers", jour1), "divers", lambda l: [x.update(v=json.dumps(
+            {**(x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])), "dernier_paris": "2026-11-05T16:19:22"}, ensure_ascii=False))
+            for x in l if x["k"] == "export" and "Scouting staff" in str(x["v"])])  # le jeu d'essai l'a relevé le jour même
+        d = modifier(d, "jeux", lambda l: l.__setitem__(slice(None), [x for x in l if x["equipe"] != "PRO" or x["my_result"]]))
+        d["plan"] = (["team_level", "ordre", "joueur", "competence", "coach"],
+                     [("U21", 1, "J1", "SKA", "Coach"), ("U21", 2, "J2", "SKA", "Coach")])
+        d = ajoute_divers(d, "saisi_ordre", {"team_level": "U21", "noms": ["J2", "J1"], "releve": "2026-11-05T14:54:00"})
+        for eq, r in releves.items():
+            d = ajoute_divers(d, "roster_equipe", {"team_level": eq, "dernier_paris": r})
+        return ajoute_divers(d, "agents_libres", {"dernier_paris": releves["U17"]})
+    vieux, neuf, club = "2026-11-05T15:00:00", "2026-11-06T10:00:00", ("PRO", "FRM", "U21", "U17")
+    p = plan(base("2026-11-06", dict.fromkeys(club, vieux)), fait=[])
+    yield "nouvelle saison : les 4 effectifs d'avant le jour 1 sont demandés, sans match PRO proche", \
+        {f"Roster {eq}" for eq in club} <= set(p["a_faire"])
+    yield "nouvelle saison : coachs, scouts, finances et agents libres demandés", \
+        {"Coaching staff", "Scouting staff", "Club finances", "Free Agent Center"} <= set(p["a_faire"])
+    yield "nouvelle saison : aucun entraînement sur un effectif de la saison d'avant", \
+        "Rang 1 : J1" not in p["que_faire"] and "Entraînement U21 : après l'export Roster U21" in p["que_faire"]
+    p = plan(base("2026-11-06", {"PRO": neuf, "FRM": vieux, "U21": neuf, "U17": neuf}), fait=[])
+    yield "nouvelle saison : seul l'effectif pas réexporté reste demandé", \
+        [f for f in p["a_faire"] if f.startswith("Roster ")] == ["Roster FRM"]
+    yield "nouvelle saison : effectif réexporté = entraînement rendu", "Rang 1 : J1" in p["que_faire"]
+    p = plan(base("2026-10-25", dict.fromkeys(club, vieux)), fait=[])
+    yield "en cours de saison : effectifs relevés après le jour 1 = rien de plus", \
+        not any(f.startswith("Roster") or f == "Free Agent Center" for f in p["a_faire"])
+
+
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
             "home": "Nous", "away": contre, "home_is_mine": True, "detail": False, "status": "scheduled", "passe": False,
@@ -761,7 +797,7 @@ if __name__ == "__main__":
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12, forme_basketvibe):
+                   regles_26_12, forme_basketvibe, nouvelle_saison):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
