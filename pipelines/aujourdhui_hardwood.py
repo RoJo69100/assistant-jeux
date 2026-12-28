@@ -512,7 +512,7 @@ def points_sans_bourse(d, fait, points, suivante, fiche):
         part, reste = divmod(points, len(juniors))
         suite = " · ".join(f"{b['prospect']} {part + (1 if i < reste else 0)}" for i, b in enumerate(juniors))
     else:
-        suite = "lance Prospect Search (USA Central) avec Class Jr puis JC Fr, puis dis « fait »"
+        suite = "lance Prospect Search (USA Central) en décochant « next year only », Class Jr puis JC Fr, puis dis « fait »"
     return [(URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"{debut} : {suite}")], fiche, [note]
 
 

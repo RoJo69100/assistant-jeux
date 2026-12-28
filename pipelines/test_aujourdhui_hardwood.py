@@ -399,7 +399,7 @@ def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
     d["board"] = [b for b in d["board"] if b["class"] not in ("HS JR", "JC FR")]
     p = plan(d)
     (a,) = actions(p, "Académie/Draft")
-    assert "42 points" in a and "Class Jr puis JC Fr" in a and "1 - 10" in a, a
+    assert "42 points" in a and "next year only" in a and "Class Jr puis JC Fr" in a and "1 - 10" in a, a
     assert "offre de bourse" not in a and rangees(p, "Recrues")
     d["board"] += [dict(d["board"][0], prospect=n, **{"class": c}, pot=pot, state="Ohio")
                    for n, c, pot in (("Jo Junior", "HS JR", 13), ("Al Juco", "JC FR", 12))]
