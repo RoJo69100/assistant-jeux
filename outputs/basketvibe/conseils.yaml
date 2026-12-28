@@ -5080,9 +5080,10 @@ conseils:
     - 1
     - 2
     - 3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-28'
+  detail:
+  - remplacé par C-237 (fiche régénérée)
   source: fiche_amical
 - id: C-231
   date: '2026-12-27'
@@ -5515,3 +5516,32 @@ conseils:
   verdict: null
   detail: []
   source: fiche_ligue
+- id: C-237
+  date: '2026-12-28'
+  match:
+    competition: amical
+    jour: '2026-12-29'
+    adversaire: Barcelona Jaguars
+    journee: null
+  reglage: 'test E2 niveau A : focus de tir 5 à l''écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon) (agressivité écran 3, zone Perimeter,
+    focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
