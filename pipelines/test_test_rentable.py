@@ -75,7 +75,7 @@ def test_coherence_plan_court_detail_routine():
     assert c == r == d, f"plan court {c} ; détail {d} ; routine {r}"
     assert "Fernando Estrada" not in c, c
     ligne = next((l for l in court.splitlines() if "Estrada" in l), "")
-    assert "ignorer" in ligne and "125 000" in ligne, ligne
+    assert ("ignorer" in ligne or ligne.startswith("| 🟩 SUIVI") and "écarté" in ligne) and "125 000" in ligne, ligne  # 28/12 : ligne du tableau Transferts
 
 
 def rentable_suppose(cas):
