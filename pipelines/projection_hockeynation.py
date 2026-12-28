@@ -406,7 +406,11 @@ EN_BASE = "Effectif lu en base"  # ligne de la fiche écrite depuis la base ; sa
 
 def effectif_base():
     """L'effectif des 4 équipes lu en base ; une note absente reste inconnue (jamais 0) ; un joueur en route compte dans son équipe d'arrivée."""
-    vers = {n: e for n, e in _module("sql").executer(Q_EN_ROUTE)[1] if e in EQUIPES}
+    s = _module("sql")
+    vers = {n: e for n, e in s.executer(Q_EN_ROUTE)[1] if e in EQUIPES}
+    vus = {n: str(v) for n, v in s.executer(Q_VU_ROSTER)[1]}
+    f = HN / "mouvements-declares.json"
+    vers.update(declares(json.loads(f.read_text(encoding="utf-8")) if f.exists() else [], vus))
     return arrivees([{**j, "note": j["note"] or None} for j in inter.lire()], vers)
 
 
@@ -418,6 +422,17 @@ Q_EN_ROUTE = """select y.nom, q.niveau from (select distinct on (id) id, nom, ve
  from silver.hn_api, jsonb_array_elements(body->'players') e where route = '/team/:id/roster' and body->>'own' = 'true'
  and captured_at > now() - interval '4 days') x order by id, captured_at desc) y
  join (select distinct team_id::text as tid, team_level as niveau from silver.hn_players) q on q.tid = y.vers"""
+
+
+# dernier relevé d'un de nos rosters où figure chaque joueur (UTC)
+Q_VU_ROSTER = """select nom, to_char(max(captured_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI') as vu from (
+ select (e->>'firstname') || ' ' || (e->>'lastname') as nom, captured_at from silver.hn_api, jsonb_array_elements(body->'players') e
+ where route = '/team/:id/roster' and body->>'own' = 'true' and captured_at > now() - interval '30 days') x group by nom"""
+
+
+def declares(mouvements, vus):
+    """{nom: équipe} des mouvements dits par l'utilisateur ([{nom, equipe, depuis (UTC)}]) ; un roster relevé après la déclaration l'emporte."""
+    return {m["nom"]: m["equipe"] for m in mouvements if vus.get(m["nom"], "") < m["depuis"]}
 
 
 def arrivees(joueurs, vers):

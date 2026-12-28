@@ -59,6 +59,8 @@ CAS = [
      and "En trop en PRO" in md and "En trop en PRO" in page),
     ("personne en trop : aucune phrase", p.phrase_en_trop([p.annee(plein[:3], 0, R)]) == ""),
     ("en route : compté dans l'équipe d'arrivée", [x["equipe"] for x in p.arrivees([j("K", "PRO", "RW", 19, 56), j("A", "PRO", "RW", 21, 55)], {"X K": "U21"})] == ["U21", "PRO"]),
+    ("mouvement déclaré : appliqué tant qu'aucun roster plus récent ne montre le joueur", p.declares([{"nom": "X H", "equipe": "FRM", "depuis": "2026-12-28T20:42"}], {"X H": "2026-12-28T09:04"}) == {"X H": "FRM"}
+     and p.declares([{"nom": "X H", "equipe": "FRM", "depuis": "2026-12-28T20:42"}], {"X H": "2026-12-28T21:30"}) == {}),
     ("30 ans et plus : gardé un an si le remplaçant est trop faible, pas s'il fait l'affaire", [(p.court(v), p.court(x)) for v, x in garde] == [("Bon", "Petit")]),
     ("potentiel max sous la note des remplaçants : jamais prolongé", p.a_prolonger([nul], R) == ([], []) and p.a_n(nul, 1, R) is None and p.a_n(nul, 0, R) is not None
      and "À ne pas prolonger, potentiel max sous 65 : Nul (47)." in p.phrase_contrats([nul], 28, R)),

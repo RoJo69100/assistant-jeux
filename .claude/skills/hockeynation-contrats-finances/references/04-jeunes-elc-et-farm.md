@@ -5,6 +5,6 @@
 - FRM → PRO : ELC jusqu'à 24 ans (durée selon l'âge et la fenêtre : 3 ans à 18-21 ans ; 22 ans → 3 ans avant la fenêtre I, 2 ans après ; 23 ans → 2 puis 1 ; 24 ans → 1 an, avant la fenêtre I seulement). 25 ans et plus : négociation, à conclure **avant la fin de saison** sinon il part. FRM de 25+ ans noté 70+ : demande lui-même un contrat PRO au jour 1.
 - Contrat Farm : sans salaire, durée indéfinie, signable **seulement à 21 ans**, effet à 22 ans. Un U21 non signé part à 22 ans.
 - Contrats PRO signés : actifs la saison suivante ; « Activate Now » possible avant la fermeture de la fenêtre I.
-- Rétrograder : seulement un joueur sous ELC (vers U21 s'il a 21 ans ou moins) ; plus de salaire PRO pendant ce temps ; 3 jours avant de le rappeler ; interdit après le jour 35 ; **impossible pour un joueur signé comme agent libre**.
+- Rétrograder : seulement un joueur sous ELC (vers U21 s'il a 21 ans ou moins) ; plus de salaire PRO pendant ce temps ; 3 jours avant de le rappeler ; interdit après le jour 35 ; **impossible pour un joueur signé comme agent libre** [guide] — contredit pour un agent libre signé en ELC : Kaneda et Dosymkhanov, agents libres du 27/10 sous ELC, sont descendus le 29/10 puis le 28/12, et le salaire de Dosymkhanov (194 000 $) est sorti du plafond aussitôt [Obs base, 2026-12-28].
 - FRM : 30 joueurs et 30 contrats au maximum ; au-delà en début de saison, libérations **au hasard** (plus de 15 attaquants, 8 défenseurs ou 3 gardiens).
 

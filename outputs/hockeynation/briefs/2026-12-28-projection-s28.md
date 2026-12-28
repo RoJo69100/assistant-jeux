@@ -60,7 +60,7 @@ Pour être titulaire PRO en S31, un joueur acheté aujourd'hui doit avoir : 64 �
 
 | Poste | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| C | ⬛ Chromý 57 | 🟥 Višňovský 55 | 🟩 Bach 55 | **TROU** |
+| C | 🟩 Hrdlička 59 | ⬛ Chromý 57 | 🟥 Višňovský 55 | 🟩 Bach 55 |
 | LW | 🟩 Ahtola 63 | ⬛ Kerr 59 | 🟩 Zhitnik 51 | 🟩 Daněk 42 |
 | RW | 🟩 Jaworski 65 | 🟩 Hateboer 61 | 🟥 Fink 59 | 🟩 Roponen 51 |
 | LD | 🟩 Juras 67 | 🟥 Busch 61 | 🟥 von Arx 58 |  |
@@ -71,14 +71,14 @@ Pour être titulaire PRO en S31, un joueur acheté aujourd'hui doit avoir : 64 �
 
 | Poste | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| C | 🟩 Hrdlička 59 | 🟩 Francis 48 | 🟥 Hirano 47 | 🟦 Huel 43 |
-| LW | 🟩 Berge 51 | 🟥 van Hoorn 50 | 🟩 Přikryl 48 | 🟦 Dellandrea 46 |
+| C | 🟩 Francis 48 | 🟥 Hirano 47 | 🟦 Dellandrea 46 | 🟦 Huel 43 |
+| LW | 🟩 Berge 51 | 🟥 van Hoorn 50 | 🟩 Přikryl 48 | 🟩 Barrett 42 |
 | RW | 🟩 Kaneda 56 | 🟦 Rosenbaum 45 | 🟥 Hawkins 43 | 🟦 Carbone 43 |
 | LD | 🟥 Krenn 47 | 🟩 Dosymkhanov 43 | 🟦 Garcia 42 |  |
 | RD | 🟥 Pagac 51 | 🟩 Collins 47 | 🟩 Marchenko 42 |  |
 | G | 🟥 Nakipov 42 | 🟩 Signer 39 |  |  |
 
-En plus : 🟦 Beaudin C 41, 🟩 Barrett LW 42, 🟥 Bashirian LW 41, 🟩 Koudela LD 39, 🟩 Bischoff RD 42.
+En plus : 🟦 Beaudin C 41, 🟥 Bashirian LW 41, 🟩 Koudela LD 39, 🟩 Bischoff RD 42.
 
 ## U17 aujourd'hui
 
