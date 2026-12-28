@@ -1662,6 +1662,12 @@ def test_2026_12_28_hardwood_trois_cibles_pas_six():
     t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
 
 
+@regle("2026-12-28", "le nombre de recrutement est lié au nombres de joueurs qui part")
+def test_2026_12_28_hardwood_cibles_selon_les_departs():
+    import test_aujourdhui_hardwood as t
+    t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
+
+
 @regle("2026-12-28", "la règle des jeunes du 03/12 revient en ligue")
 def test_2026_12_28_jeunes_sur_le_preset_sans_defaire_les_autres_regles():
     import test_preset_ligue_basketvibe as t
