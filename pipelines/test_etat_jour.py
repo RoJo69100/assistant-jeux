@@ -1256,8 +1256,25 @@ def cas_prix_cinq():
     vs = (["position", "ps", "age", "fee", "sold_on"], [vente(54.5 + i / 5, 300000 + 10000 * i, poste="SG", age=24) for i in range(5)])
     avant = ej.offres_du_jour(dict(p, annonces_actives=ann, prix_cases_poste=pal), O, 1000000, dt.datetime(2026, 12, 28, 12))
     apres = ej.offres_du_jour(dict(p, annonces_actives=ann, prix_cases_poste=pal, ventes_cinq=vs), O, 1000000, dt.datetime(2026, 12, 28, 12))
+    sans = {k: v for k, v in O.items() if k != "renfort_majeur"}
+    normal = ej.offres_du_jour(dict(p, annonces_actives=ann, prix_cases_poste=pal, ventes_cinq=vs), sans, 1000000, dt.datetime(2026, 12, 28, 12))
     yield "recrue du cinq : refusée au palier (200 000), proposée au prix voisin (320 000)", [x["nom"] for x in avant["offres"]] == [] \
-        and [(x["nom"], x["type"], x["max"]) for x in apres["offres"]] == [("Tom Gain", "amélioration", 320000)]
+        and [(x["nom"], x["type"], x["max"]) for x in normal["offres"]] == [("Tom Gain", "amélioration", 320000)]
+    yield "renfort majeur (+5 et plus dans le cinq) : enchère max = vente comparable la plus chère (340 000)", \
+        [(x["nom"], x["max"], x["gain_fit"] >= 5) for x in apres["offres"]] == [("Tom Gain", 340000, True)]
+
+
+def cas_renfort_majeur():
+    """28/12 (utilisateur : « oui ok jusqu'à 1 680 000 ») : au-dessus de la médiane seulement pour un joueur qui ajoute au moins 5 à notre cinq."""
+    R, case = O["renfort_majeur"], {"median": 1200000, "p75": 1500000, "maxi": 2100000, "fenetre": 1.0}
+    f = lambda gain, cap=5000000, c=case: ej.plafond_renfort(1200000, c, gain, cap, O)  # noqa: E731
+    yield "yaml : + 5 au moins, 1 680 000 au plus", (R["gain_min"], R["max"]) == (5.0, 1680000)
+    yield "gain de 4,9 : la médiane reste le plafond", f(4.9) == 1200000 and f(None) == 1200000
+    yield "gain de 5 : jusqu'à 1 680 000, jamais plus, même si une vente comparable a fait 2 100 000", f(5) == 1680000 and f(9) == 1680000
+    yield "jamais au-dessus de la vente comparable la plus chère", f(6, c=dict(case, maxi=1400000)) == 1400000
+    yield "jamais au-dessus de la capacité", f(6, cap=1300000) == 1300000
+    yield "sans ventes de note voisine (tranche de 5 points) : la médiane", f(9, c=dict(case, fenetre=None)) == 1200000
+    yield "sans la clé au yaml : la médiane", ej.plafond_renfort(1200000, case, 9, 5000000, {}) == 1200000 and ej.plafond_renfort(None, case, 9, 5000000, O) is None
 
 
 def cas_sans_revente():
@@ -1388,7 +1405,7 @@ def cas_commande_fiche():
         and "date '2027-01-15'" in ej.sql_revente_stock(dt.date(2027, 1, 15))
 
 
-CAS = [cas_prix_cinq, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+CAS = [cas_prix_cinq, cas_renfort_majeur, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_matchs_adversaire_28, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

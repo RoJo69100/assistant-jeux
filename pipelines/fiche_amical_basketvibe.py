@@ -25,6 +25,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import calcul_reglages_basketvibe as cr  # noqa: E402  (28/12)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
 import experiences_deduites as xd  # noqa: E402  (15/12 : colonnes du compteur corrigé)
 import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
@@ -360,7 +361,8 @@ def reglages_reels(donnees: dict, cfg: dict, cinq: dict):
     role = rg.role(js, cinq, quarts, off, RG)
     res = {j["nom"]: (off[j["nom"]], role[j["nom"]], rg.tir(j, RG)) for j in js}
     vol = donnees.get("zones") or {}
-    zones = {a["nom"]: rg.zone(vol.get(a["nom"]), RG["zone"]) for a in donnees["apercu"]}
+    Z = cr.regle_zone(RG["zone"], donnees.get("effets"))
+    zones = {a["nom"]: rg.zone(vol.get(a["nom"]), Z) for a in donnees["apercu"]}
     v2 = lambda x: "inconnu" if x is None else f"{x:.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
     v1 = lambda x: "inconnu" if x is None else f"{x:.1f}".replace(".", ",")  # noqa: E731
     L = ["### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)",
@@ -412,6 +414,17 @@ def annexe_tireurs(tir5: list, reels) -> list:
                 "il monte à 4 ou 5 en ligue, sinon il descend.", ""]
 
 
+def annexe_defense(defense: dict) -> list:
+    """Annexe du test de défense : ce qu'on cherche, pourquoi il ne gêne pas l'autre test, ce que le résultat change."""
+    a, b = defense["noms"]
+    return [f"### Test {defense['id']} en défense, en même temps (utilisateur 28/12)",
+            f"- Question : la zone {b} fait-elle rater plus de tirs à 2 qu'elle n'en donne à 3, par rapport à {a} ? Relevé du 28/12 : Rim −3,4 points de % à 2 et +11,0 à 3 "
+            "(14 matchs), Perimeter +2,1 et −2,8 (36 matchs).",
+            "- Les deux tests ne se mélangent pas : celui-ci se lit sur les tirs de l'adversaire, l'autre sur les nôtres.",
+            f"- Même match, même poste, un adversaire sur deux : ≈ {defense['amicaux']} amicaux suffisent pour les tirs à 3.",
+            "- Ce que ça change : les zones de l'écran 3 en ligue sont recalculées sur ce relevé.", ""]
+
+
 # ---- Rendu ------------------------------------------------------------------------------------------------------------------
 
 def ordre_ecran(joueurs: list) -> list:
@@ -454,7 +467,23 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     except Impossible as x:
         return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
     reels = None if prim else reglages_reels(donnees, cfg, cinq)  # 28/12 : nos réglages de ligue, le test par-dessus
-    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, reels, tir5)
+    defense = None if not reels or reg.get("zone_test") else test_defense(donnees, fichier_experiences)
+    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, reels, tir5, defense)
+
+
+def test_defense(donnees: dict, fichier=None):
+    """28/12 (utilisateur : « tu ne peux pas faire 2 tests en même temps ? ») : {"id", "zones": {adversaire: zone}, "noms": les deux zones, "amicaux"} du test
+    de défense (yaml des expériences, `test_defense`), joué en plus du test d'attaque ; None sans aperçu de l'adversaire ou sans la clé."""
+    import yaml
+    T = (yaml.safe_load(Path(fichier or xd.FICHIER_EXPERIENCES).read_text(encoding="utf-8")) or {}).get("test_defense")
+    if not T or not donnees.get("apercu"):
+        return None
+    return {**T, "noms": T["zones"], "zones": cr.zones_alternees(donnees["apercu"], T["zones"], _d(donnees["match"]["day"]))}
+
+
+def par_zone(defense: dict, F: dict) -> str:
+    """« Perimeter (1) : A, B ; Rim (5) : C, D »."""
+    return " ; ".join(f"{z} ({F['zones_ecran'][z]}) : {', '.join(n for n, x in defense['zones'].items() if x == z)}" for z in defense["noms"])
 
 
 def criteres_test(reg: dict, cfg: dict, prim=None) -> list:
@@ -497,8 +526,10 @@ def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
 
 
-def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=None, tir5=()) -> str:
+def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=None, tir5=(), defense=None) -> str:
     import aujourdhui as auj
+    if defense:
+        reels = {**reels, "zones": defense["zones"]}
     noms_t = [x[0] for x in tir5]
     noms_p = [n for n, _ in prim["primary"]] if prim else []
     off = lambda nom: cfg["off_focus_ligue"]["primary"] if nom in noms_p else reg["off_focus"]  # noqa: E731
@@ -523,6 +554,7 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
              + (f" ({' et '.join(noms_t)})" if noms_t else "") + (", le reste = nos réglages de ligue" if reels else "") if test
              else "réglages de ligue par joueur, aucun test" if reels else "aucun test en cours : réglage neutre")
+    t_txt += f" ; en plus, test {defense['id']} en défense : à chaque poste, un adversaire sur deux en {defense['noms'][0]}, l'autre en {defense['noms'][1]}" if defense else ""
     releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
     eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
@@ -553,7 +585,8 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     L += [f"- [ ] {ligne_primary(prim, quarts, reg['off_focus'])}"] if prim else []
     L += [f"- [ ] Test : Tir 5 pour {' et '.join(noms_t)}"] if noms_t else []
     L += [f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
-          f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous",
+          (f"- [ ] Adversaires : focus {reg['focus']} pour tous ; zones : {par_zone(defense, F)}" if defense else
+           f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous"),
           "## À exporter ensuite",
           f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M})" + (", pour lire le test." if test or not reels else "."),
           "---", "## Annexe — pourquoi", "",
@@ -561,6 +594,7 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
           "(`fiche_amical`, `tactique`).", ""]
     L += [f"⚠ {avertissement}", ""] if avertissement else []  # 17/12 : porte de la page de l'amical précédent = avertissement
     L += annexe_tireurs(tir5, reels) if tir5 else []
+    L += annexe_defense(defense) if defense else []
     L += reels["lignes"] if reels else []
     L += [] if reels or tir5 else ["### Test (donné par le code)",
           (f"{auj.texte_test(test[0], test[1])} — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` "
@@ -670,7 +704,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
                      "releve": s(r["paris"])[:16] if r["paris"] else None, "deux": r.get("two_point"), "trois": r.get("three_point"),
                      "passe": r.get("passing"), "adresse": adresse.get(r["name"]) or {}} for r in roster],
-        "zones": vt.zones_apercu(volumes, [a["adversaire"] for a in apercu]),
+        "zones": vt.zones_apercu(volumes, [a["adversaire"] for a in apercu]), "effets": cr.effets_mesures(),
         "height_eff": hauteurs,
         "minutes_ligue": [{"nom": nom_court(r["name"]), "minutes": float(r["minutes"] or 0)} for r in minutes],
         "pts_ligue": [{"nom": nom_court(r["name"]), "pts": float(r["pts"] or 0), "min": float(r["mins"] or 0)} for r in pts],

@@ -1,7 +1,7 @@
 Amical contre Barcelona Jaguars (29/12)
 Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 28/12
-Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon), le reste = nos réglages de ligue
-<!-- généré le 2026-12-28 16:15 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
+Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon), le reste = nos réglages de ligue ; en plus, test E6 en défense : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim
+<!-- généré le 2026-12-28 16:59 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -28,24 +28,24 @@ Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E2
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Miranda | PG | 3 | Middle (3) |
-| Sanz | PG | 3 | Middle (3) |
-| Alfaro | SG | 3 | Middle (3) |
-| Delgado | SG | 3 | Middle (3) |
-| Quintana | SG | 3 | Middle (3) |
-| Acevedo | SF | 3 | Middle (3) |
-| Suárez | SF | 3 | Middle (3) |
-| Núñez | PF | 3 | Middle (3) |
-| Torres | PF | 3 | Middle (3) |
-| Alcántara | C | 3 | Middle (3) |
-| Arce | C | 3 | Middle (3) |
-| Avila | C | 3 | Middle (3) |
+| Miranda | PG | 3 | Rim (5) |
+| Sanz | PG | 3 | Perimeter (1) |
+| Alfaro | SG | 3 | Rim (5) |
+| Delgado | SG | 3 | Perimeter (1) |
+| Quintana | SG | 3 | Rim (5) |
+| Acevedo | SF | 3 | Perimeter (1) |
+| Suárez | SF | 3 | Rim (5) |
+| Núñez | PF | 3 | Perimeter (1) |
+| Torres | PF | 3 | Rim (5) |
+| Alcántara | C | 3 | Perimeter (1) |
+| Arce | C | 3 | Rim (5) |
+| Avila | C | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)
 - [ ] Test : Tir 5 pour Baron et Bourdon
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
-- [ ] Adversaires : focus 3 et zone Middle (3) pour tous
+- [ ] Adversaires : focus 3 pour tous ; zones : Perimeter (1) : Sanz, Delgado, Acevedo, Núñez, Alcántara, Avila ; Rim (5) : Miranda, Alfaro, Quintana, Suárez, Torres, Arce
 ## À exporter ensuite
 La page du match amical Barcelona Jaguars (29/12) après le match (~08:55), pour lire le test.
 ---
@@ -58,6 +58,12 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 - Baron : points par tir à 3 moins points par tir à 2 = −0,04, entre −0,32 et +0,24 (248 tirs à 2, 124 à 3), Tir 2 en ligue aujourd'hui.
 - Bourdon : points par tir à 3 moins points par tir à 2 = +0,19, entre −0,13 et +0,51 (148 tirs à 2, 112 à 3), Tir 3 en ligue aujourd'hui.
 - Ce que ça change : son Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris ; s'il rapporte plus à 3 points, il monte à 4 ou 5 en ligue, sinon il descend.
+
+### Test E6 en défense, en même temps (utilisateur 28/12)
+- Question : la zone Rim fait-elle rater plus de tirs à 2 qu'elle n'en donne à 3, par rapport à Perimeter ? Relevé du 28/12 : Rim −3,4 points de % à 2 et +11,0 à 3 (14 matchs), Perimeter +2,1 et −2,8 (36 matchs).
+- Les deux tests ne se mélangent pas : celui-ci se lit sur les tirs de l'adversaire, l'autre sur les nôtres.
+- Même match, même poste, un adversaire sur deux : ≈ 10 amicaux suffisent pour les tirs à 3.
+- Ce que ça change : les zones de l'écran 3 en ligue sont recalculées sur ce relevé.
 
 ### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)
 - Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2.
@@ -72,7 +78,7 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 - Legrand : pts/36 19,7 → Off. focus 5 ; points par tir 1,12, Passe 40 → Rôle 4 ; à 2 1,20 (752 tirs), à 3 0,74 (149 tirs) → Tir 1
 - Bernard : pts/36 13,0 → Off. focus 3 ; points par tir 0,95, Passe 40 → Rôle 2 ; à 2 1,00 (696 tirs), à 3 0,68 (120 tirs) → Tir 1
 - Fournier : pts/36 11,4 → Off. focus 3 ; points par tir 1,02, Passe 40 → Rôle 3 ; à 2 0,98 (354 tirs), à 3 1,16 (101 tirs) → Tir 3
-- Zones : tirs connus pour 0 adversaire sur 12 ; inconnu = Middle (aucun décalage).
+- Zones : celles du test E6 (aucun tir de ces joueurs en base).
 - Tirs : mesure du 28/12 (`docs/etudes/mesures-tactique-2026-12-28.md`) ; points de ligue : fiche du 28/12 10:57.
 
 ### Composition (règles `fiche_amical`)

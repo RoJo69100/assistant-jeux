@@ -30,7 +30,9 @@ import yaml  # noqa: E402
 YAML_REEL = _src.FICHIER_EXPERIENCES  # 28/12 : lu tel quel par cas_test_tireurs
 _conf = yaml.safe_load(YAML_REEL.read_text(encoding="utf-8"))
 _ferme = Path(tempfile.mkdtemp()) / "experiences-file-fermee.yaml"  # aucun test : nos réglages de ligue seuls (cas_reglages_reels)
-_ferme.write_text(yaml.safe_dump({**_conf, "tests_en_pause": {"depuis": "2026-12-28"}}, allow_unicode=True), encoding="utf-8")
+_ferme.write_text(yaml.safe_dump({**{k: v for k, v in _conf.items() if k != "test_defense"}, "tests_en_pause": {"depuis": "2026-12-28"}}, allow_unicode=True), encoding="utf-8")
+SANS_DEFENSE = Path(tempfile.mkdtemp()) / "experiences-sans-test-de-defense.yaml"  # 28/12 : le test d'attaque seul
+SANS_DEFENSE.write_text(yaml.safe_dump({k: v for k, v in _conf.items() if k != "test_defense"}, allow_unicode=True), encoding="utf-8")
 _conf["experiences"] = [{k: v for k, v in e.items() if k != "servi_par_la_base"} for e in _conf["experiences"]]
 # VRAI_YAML = le vrai fichier d'expériences sans la marque `servi_par_la_base` : la fiche d'un test E3 niveau A reste testée
 VRAI_YAML = Path(tempfile.mkdtemp()) / "experiences-e3-proposee.yaml"
@@ -211,6 +213,7 @@ def cas_regle_n_max():
     yield from cas_e3()
     yield from cas_reglages_reels()
     yield from cas_test_tireurs()
+    yield from cas_test_defense()
 
 
 # 16/12 : pts et minutes de la saison de ligue (fictifs). Gimenez a le meilleur pts/36 mais 0 min (titulaire ménagé) ; Bernard
@@ -323,7 +326,7 @@ def cas_test_tireurs():
     """28/12 (utilisateur : « traiter ces données et en faire quelque chose ») : vrai YAML, nos réglages de ligue + E2 niveau A : Tir 5 pour les
     deux joueurs dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points."""
     h = avec_tirs(charger("hannover-01-12-2202"))
-    code, txt = fa.generer(h, CFG, YAML_REEL)
+    code, txt = fa.generer(h, CFG, SANS_DEFENSE)
     sans = fa.generer(h, CFG, _ferme)[1]
     e1, e2, e3 = ecrans(txt)
     l, s = {x["Joueur"]: x for x in e2}, {x["Joueur"]: x for x in ecrans(sans)[1]}
@@ -349,6 +352,35 @@ def cas_test_tireurs():
     comptes = xd.compter([r], yaml.safe_load(YAML_REEL.read_text(encoding="utf-8")))[0]["comptes"]
     yield "E2 A joué : compté E2 A et, par nos réglages de ligue, E3 A", ("E2", "A") in comptes and ("E3", "A") in comptes
     yield "E2 A sans tirs dans les données : impossible, jamais au hasard", fa.generer(avec_pts(charger("hannover-01-12-2202")), CFG, YAML_REEL)[0] == fa.IMPOSSIBLE
+
+
+def cas_test_defense():
+    """28/12 (utilisateur : « pourquoi la défense tout à 3 ? tu ne peux pas faire 2 tests en même temps ? ») : vrai YAML = test d'attaque E2 A + test de
+    défense E6 dans le même amical : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim."""
+    h = avec_tirs(charger("hannover-01-12-2202"))
+    code, txt = fa.generer(h, CFG, YAML_REEL)
+    seul = fa.generer(h, CFG, SANS_DEFENSE)[1]
+    (a1, a2, a3), (s1, s2, s3) = ecrans(txt), ecrans(seul)
+    zones = {x["Adversaire"]: x["Zone"] for x in a3}
+    postes = {}
+    for x in a3:
+        postes.setdefault(x["Poste"], []).append(x["Zone"])
+    yield "E6 : la zone n'est plus la même pour tous (Perimeter et Rim, jamais Middle)", code == 0 and set(zones.values()) == {"Perimeter (1)", "Rim (5)"}
+    yield "E6 : à chaque poste de deux adversaires ou plus, les deux zones", any(len(z) > 1 for z in postes.values()) and all(len(set(z)) == 2 for z in postes.values() if len(z) > 1)
+    yield "E6 : composition et consignes de nos joueurs inchangées, focus défensif 3", (a1, a2) == (s1, s2) and {x["Focus défensif (1-5)"] for x in a3} == {"3"}
+    yield "E6 : les deux tests sont dits à la ligne 3, le test d'attaque reste celui déclaré", vf.test_declare(txt) == ("E2", "A") and "en plus, test E6 en défense" in txt.splitlines()[2]
+    controle = next(l for l in txt.splitlines() if l.startswith("- [ ] Adversaires"))
+    yield "E6 : « vérifie » donne les noms par zone", "Perimeter (1) : " in controle and "Rim (5) : " in controle and all(n in controle for n in zones)
+    yield "E6 : l'annexe dit ce qu'on cherche et ce que ça change", "### Test E6 en défense, en même temps" in txt and "Ce que ça change" in txt.split("### Test E6")[1]
+    yield "E6 : forme de fiche conforme", qfb.controle_forme_fiche(txt) == []
+    d = dict(donnees_validateur(h, txt), test_attendu={"id": "E2", "niveau": "A"})
+    ko = [e["regle"] for e in vf.verifier(txt, vf.completer_test(d, REGLES), REGLES) if e["bloquante"]]
+    yield f"E6 : validateur sans écart bloquant ({ko})", ko == []
+    import experiences_deduites as xd
+    r = reglage_073(tactique_jouee(txt), "e6", h["match"]["day"][:10], h["match"]["opponent"])
+    comptes = xd.compter([r], yaml.safe_load(YAML_REEL.read_text(encoding="utf-8")))[0]["comptes"]
+    yield "E6 : le test d'attaque E2 A reste compté quand les zones alternent", ("E2", "A") in comptes
+    yield "E6 : sans aperçu de l'adversaire, pas de test de défense", fa.test_defense(dict(h, apercu=[]), YAML_REEL) is None
 
 
 def _case(texte, nom, colonne, valeur):

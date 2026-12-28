@@ -139,6 +139,9 @@ offres:
   # reste la médiane (règle du 22/12). Seuils fixés par Claude. Moins de ventes_min ventes : plus grande fenêtre si elle garde
   # case_min_ventes ventes, sinon palier d'avant (etat_jour.case_cinq).
   prix_cinq: { jours: 60, ps_fenetre: [1, 1.5, 2, 2.5], ventes_min: 5 }
+  # 28/12 (utilisateur : « oui ok jusqu'à 1 680 000 ») : un joueur qui ajoute au moins gain_min points à notre cinq peut dépasser la médiane, jusqu'à la
+  # vente comparable la plus chère, jamais au-dessus de max ni de la capacité
+  renfort_majeur: { gain_min: 5.0, max: 1680000 }
   # 22/12 (utilisateur : « garder de quoi payer les salaires et l'académie, c'est suffisant ») : plus de part de 25 % ; la réserve d'une
   # semaine de charges est déjà retirée de la capacité (capacite_invest)
   amelioration:
@@ -448,6 +451,18 @@ fiche_ligue:
   # marqueurs plus que la ligue = leurre et un relais par quart (anticipation, « Remettre le focus », 26/12). Remplace, en ligue et en
   # coupe, objectif, jeunes_ligue, reglages (sauf zone), marqueurs, coupes_sans_fatigue et la limite de 36 min : gardés pour les données d'avant.
   preset: { nom: "League Tactic", quarts_repos: [Q2, Q3], source: "docs/superpowers/specs/2026-12-26-fiche-depuis-preset-design.md" }
+  # 28/12 (utilisateur : « comment tu as choisi Off. focus, Rôle, Tir, à l'arrache ? fais pour changer l'équipe ») : le preset est corrigé là où nos
+  # tirs le contredisent (pipelines/calcul_reglages_basketvibe.py). Points attendus = tirs du joueur × ses points par tir ; total de l'équipe constant.
+  calcul:
+    tirs_equipe: 78           # tirs d'une équipe par match (5 543 tirs sur 71 matchs, mesures-tactique-2026-12-28)
+    tirs36: 11.7              # par joueur et par 36 min aux crans 3 (78 × 36 / 240)
+    tirs36_min: 3
+    effets: { role: 2.70, focus: 1.32 }   # tirs / 36 min par cran ; repli : le dernier relevé mesures-tactique-*.md l'emporte
+    a_priori: { tirs: 100, p2: 1.116, p3: 0.891 }   # points par tir du jeu (55,8 % à 2, 29,7 % à 3) ; poids fixé par Claude
+    part3: { 1: 0.16, 2: 0.26, 3: 0.36, 4: 0.52, 5: 0.65 }   # part de tirs à 3 par cran de Tir : vue chez nous aux crans 1 (15-17 %), 3 (36 %), 5 (65 %) ; 2 et 4 entre les deux
+    crans_max: 2              # au plus 2 crans par match, le match suivant dit si on continue (fixé par Claude)
+    probabilite_min: 0.90     # gain sûr à 90 % (fixé par Claude)
+    gain_min: 0.2             # points par match (fixé par Claude)
   objectif: fit_with_form
   # 22/12 (utilisateur : Bonnet « monstre » derrière Bourdon) : départage par les matchs joués. Points de fit ajoutés = poids × (éval / 36 min
   # du joueur − moyenne de l'équipe) sur 60 jours, ramenée vers la moyenne (108 min), bornés à ± borne. poids 0,30 = rapport des deux effets sur
@@ -505,6 +520,7 @@ fiche_ligue:
       effet_defendu: 0.03
       effet_ouvert: 0.05
       # 22/12 : effets mesurés sur 65 matchs (Perimeter : 2P% +2,5, 3P% −2,5 ; Rim : 2P% −1,8, 3P% +10,3) → bascules 40 % et 10 %
+      mesure: { perimeter: [0.25, 0.50], rim: [0.05, 0.20] }   # 28/12 : bascules recalculées sur le dernier relevé, dans ces bornes (fixées par Claude)
       seuils: { perimeter: 0.40, rim: 0.10, source: "docs/etudes/2026-12-22-curseurs-et-defense.md ; utilisateur 22/12" }
       fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs sur la fenêtre (intense.fenetre.matchs_max) = Middle
       neutre: Middle

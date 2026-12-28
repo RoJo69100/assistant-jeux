@@ -1,7 +1,7 @@
 """Base des fiches de ligue et de coupe BasketVibe : le preset de l'utilisateur (26/12/2026, « oui partir du preset »).
 
 Spec : docs/superpowers/specs/2026-12-26-fiche-depuis-preset-design.md. Appelé par fiche_ligue_basketvibe.py ; fonctions pures sauf lire().
-Le cinq et les réglages du preset sont recopiés. Changements permis, chacun avec sa raison : (0) 28/12 : jamais plus de 36 min par joueur,
+Le cinq et les réglages du preset sont recopiés. Changements permis (28/12 : aussi un réglage que nos tirs contredisent, calcul_reglages_basketvibe), chacun avec sa raison : (0) 28/12 : jamais plus de 36 min par joueur,
 sauf en coupe sans fatigue (plafonner) ; (1) blessé, parti ou place vide → meilleur
 ajustement au poste ; (2) fatigue estimée au-dessus du seuil → un quart de moins (yaml fiche_ligue.preset.quarts_repos), jamais 0 minute ;
 (3) adversaire qui freine les meilleurs marqueurs plus que la ligue (indice déduit, « Remettre le focus », 26/12) → le meilleur marqueur sert
@@ -10,6 +10,7 @@ Test : python -I pipelines/test_preset_ligue_basketvibe.py
 """
 import json
 
+import calcul_reglages_basketvibe as cr
 import fiche_amical_basketvibe as fa
 
 POSTES = fa.POSTES
@@ -79,7 +80,26 @@ def reglages(donnees: dict, cfg: dict) -> dict:
 
 
 def reglages_focus(donnees: dict, cfg: dict, cinq: dict) -> tuple:
-    """(réglages, lignes « Anticipation » de l'annexe, changement ou None, risque ou None) : preset, plus leurre et relais si conseillés."""
+    """(réglages, lignes « Anticipation » de l'annexe, changement ou None, risque ou None) : preset, leurre et relais si conseillés, puis les
+    réglages que nos tirs contredisent (28/12, calcul_reglages_basketvibe.ajuster)."""
+    reg, lignes, focus, risque = _leurre_relais(donnees, cfg, cinq)
+    reg, faits = _calcul(donnees, cfg, cinq, reg)
+    return reg, lignes, " ; ".join(x for x in (focus, cr.phrase(faits)) if x) or None, risque
+
+
+def _calcul(donnees, cfg, cinq, reg):
+    p = reglages(donnees, cfg)
+    return cr.ajuster(donnees, cfg, cinq, reg, fige={n for n in reg if reg[n][:2] != p[n][:2]})
+
+
+def annexe_calcul(donnees, cfg, cinq) -> list:
+    """Lignes d'annexe du calcul : une par joueur aligné."""
+    reg, faits = _calcul(donnees, cfg, cinq, _leurre_relais(donnees, cfg, cinq)[0])
+    return cr.annexe(donnees, cfg, cinq, reg, faits)
+
+
+def _leurre_relais(donnees: dict, cfg: dict, cinq: dict) -> tuple:
+    """reglages_focus sans le calcul sur nos tirs."""
     import fiche_ligue_basketvibe as fl
     import neutralisation_basketvibe as nb
     import reglages_ligue_basketvibe as rg

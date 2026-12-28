@@ -1,8 +1,8 @@
 J1 : Sierra Nevada (28/12)
 Verrou : lun. 28/12 19:45 (match 20:00, à domicile) — preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui 28/12
 Adversaire : Sierra Nevada (aperçu du 27/12 12:03 : 12 joueurs) — Intense sur Hola (plus gros volume de tirs), Normal ailleurs
-<!-- généré le 2026-12-28 10:56 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
-Preset « League Tactic » : Q2 SG : Bourdon remplace Bonnet (36 min au plus) ; Q3 SF : Bourdon remplace Gimenez (36 min au plus)
+<!-- généré le 2026-12-28 16:59 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
+Preset « League Tactic » : Q2 SG : Bourdon remplace Bonnet (36 min au plus) ; Q3 SF : Bourdon remplace Gimenez (36 min au plus) ; Tir : Bonnet 5 → 3, Gimenez 3 → 1, Boyer 3 → 1 ; Rôle : Gimenez 3 → 5, Bernard 2 → 1, Fournier 2 → 1 (+2,2 points par match attendus, sur nos tirs)
 Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est visé en Intense, ≈ 17 pts/36 au lieu de 27
 <!-- base : preset League Tactic, page du 27/12 12:03 -->
 ## À saisir
@@ -18,16 +18,16 @@ Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est v
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Baron | PG | — | — | — | — | — | 0 | 1 | 1 | 3 | 3 |
-| Boyer | PG | — | PG | — | PG | — | 24 | 2 | 2 | 3 | 3 |
+| Boyer | PG | — | PG | — | PG | — | 24 | 2 | 2 | 1 | 3 |
 | Richard | PG | PG | — | PG | — | PG | 24 | 1 | 1 | 3 | 3 |
-| Bonnet | SG | SG | — | SG | SG | SG | 36 | 5 | 5 | 5 | 3 |
+| Bonnet | SG | SG | — | SG | SG | SG | 36 | 5 | 5 | 3 | 3 |
 | Leclerc | SG | — | — | — | — | — | 0 | 4 | 4 | 5 | 3 |
 | Bourdon | SF | — | SG | SF | — | — | 24 | 3 | 3 | 3 | 3 |
-| Gimenez | SF | SF | SF | — | SF | SF | 36 | 3 | 3 | 3 | 3 |
+| Gimenez | SF | SF | SF | — | SF | SF | 36 | 3 | 5 | 1 | 3 |
 | Lefebvre | PF | PF | — | PF | — | PF | 24 | 4 | 4 | 1 | 3 |
 | Legrand | PF | — | PF | — | PF | — | 24 | 3 | 3 | 1 | 3 |
-| Bernard | C | — | C | — | C | — | 24 | 2 | 2 | 1 | 3 |
-| Fournier | C | C | — | C | — | C | 24 | 2 | 2 | 1 | 3 |
+| Bernard | C | — | C | — | C | — | 24 | 2 | 1 | 1 | 3 |
+| Fournier | C | C | — | C | — | C | 24 | 2 | 1 | 1 | 3 |
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
@@ -63,6 +63,18 @@ Fiche générée par `pipelines/fiche_ligue_basketvibe.py` (aucun agent) ; règl
 Anticipation (hypothèse) : plan B non appliqué (inconnu), les tableaux gardent le plan A — focus adverse déduit, jamais observé (aucune page ne l'enregistre) ; détail par joueur ci-dessous.
 - Bonnet (Off. focus 5, 26,9 pts/36 de ligue) : si Intense, ≈ 17,1 pts/36 [13,4 ; 20,7] ; volume repris par Lefebvre (25,3 pts/36, Q1, Q3) ; plan B : Bonnet Off. focus et Rôle 3 (leurre), Lefebvre Off. focus et Rôle 5, Legrand Off. focus et Rôle 5
 - Lefebvre (Off. focus 4, 25,3 pts/36 de ligue) : si Intense, ≈ 15,5 pts/36 [11,8 ; 19,1] ; volume repris par Bonnet (26,9 pts/36, Q1, Q3) ; plan B : Lefebvre Off. focus et Rôle 3 (leurre), Bonnet Off. focus et Rôle 5
+
+### Off. focus, Rôle et Tir : calcul sur nos tirs (`fiche_ligue.calcul`, utilisateur 28/12)
+- Un cran de Rôle = +2,7 tirs / 36 min, un cran d'Off. focus = +1,3 (mesuré le 28/12 sur nos matchs) ; le Tir règle la part de tirs à 3. Un réglage du preset change si le gain est sûr à 90 % et vaut au moins 0,2 point par match, de 2 crans au plus.
+- Boyer : 1,14 point par tir à 2 (427 tirs), 0,92 à 3 (183 tirs) → Tir 3 → 1 (+0,3 point par match, sûr à 99 %)
+- Bernard : 1,01 point par tir à 2 (696 tirs), 0,78 à 3 (120 tirs) → Rôle 2 → 1 (+0,3 point par match, sûr à 100 %)
+- Legrand : 1,19 point par tir à 2 (752 tirs), 0,80 à 3 (149 tirs) → preset gardé
+- Fournier : 1,01 point par tir à 2 (354 tirs), 1,03 à 3 (101 tirs) → Rôle 2 → 1 (+0,2 point par match, sûr à 99 %)
+- Lefebvre : 1,19 point par tir à 2 (571 tirs), 0,96 à 3 (112 tirs) → preset gardé
+- Gimenez : 1,22 point par tir à 2 (290 tirs), 1,05 à 3 (185 tirs) → Tir 3 → 1 (+0,4 point par match, sûr à 95 %) ; Rôle 3 → 5 (+0,4 point par match, sûr à 99 %)
+- Bonnet : 1,20 point par tir à 2 (229 tirs), 1,08 à 3 (432 tirs) → Tir 5 → 3 (+0,7 point par match, sûr à 92 %)
+- Richard : 1,19 point par tir à 2 (111 tirs), 0,78 à 3 (56 tirs) → preset gardé
+- Bourdon : 1,04 point par tir à 2 (148 tirs), 1,04 à 3 (112 tirs) → preset gardé
 
 ### Zones (`fiche_ligue.reglages.zone`)
 - Baron : fatigue estimée 1,2

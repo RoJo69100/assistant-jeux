@@ -443,6 +443,30 @@ def test_2026_12_28_amical_reglages_de_ligue():
     _tous_ok((c[0], c[1]) for c in TF.cas_test_tireurs())
 
 
+@regle("2026-12-28", "« Comment tu as choisi off. focus")
+def test_2026_12_28_reglages_calcules():
+    import test_calcul_reglages_basketvibe as TC
+    _tous_ok((c[0], c[1]) for c in [*TC.cas(), *TC.cas_fiche(), *TC.cas_releve()])
+
+
+@regle("2026-12-28", "« Pourquoi la défense tout à 3")
+def test_2026_12_28_deux_tests_en_amical():
+    import test_calcul_reglages_basketvibe as TC
+    _tous_ok((c[0], c[1]) for c in [*TC.cas_defense(), *TF.cas_test_defense()])
+
+
+@regle("2026-12-28", "« oui ok jusqu'à 1 680 000 »")
+def test_2026_12_28_renfort_majeur():
+    _tous_ok(TE.cas_renfort_majeur())
+
+
+@regle("2026-12-28", "« Tu dois apprendre des choses")
+def test_2026_12_28_mesures_chaque_jour():
+    import test_previsions_basketvibe as TP
+    TP.test_mesures_appris()
+    TP.test_mesures_du_lundi()
+
+
 @regle("2026-12-28", "« Pourquoi on revient à 0 à chaque saison")
 def test_2026_12_28_adversaire_saison_precedente():
     import volume_tirs_basketvibe as vt

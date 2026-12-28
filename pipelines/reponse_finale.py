@@ -68,9 +68,9 @@ def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
-               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=()) -> str:
+               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=()) -> str:
     """Réponse finale complète : titre, UN tableau, puis les lignes Agents, agents non lancés, Détail et git. `exports_avant` : exports
-    qui ferment une porte du plan (🟥) ; `exports_apres` : les autres (🟩)."""
+    qui ferment une porte du plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf."""
     lignes = [("🟥 URGENT", "Export", _court(e)) for e in exports_avant] + [("🟩 SUIVI", "Export", _court(e)) for e in exports_apres]
     lignes += rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites)
     lignes += rangs_transferts(rangs_marche)
@@ -79,7 +79,7 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     lignes.sort(key=lambda r: ordre.get(r[0][:1], 3))  # tri stable : 🟥 puis 🟧 puis 🟩, l'ordre d'origine gardé dans chaque classe
     t = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
     t += [f"| {p} | {c} | {a} |" for p, c, a in lignes] or ["| 🟩 SUIVI | Question | aucune action ouverte aujourd'hui |"]
-    t += ["", agents.strip()] + [l for l in non_lances] + ([f"Détail : {lien_plan}"] if lien_plan else []) + [f"git : {git}"]
+    t += [""] + ([f"Appris : {' ; '.join(appris)}".replace("Off. focus", "focus offensif")] if appris else []) + [agents.strip()] + [l for l in non_lances] + ([f"Détail : {lien_plan}"] if lien_plan else []) + [f"git : {git}"]
     return "\n".join(t) + "\n"
 
 

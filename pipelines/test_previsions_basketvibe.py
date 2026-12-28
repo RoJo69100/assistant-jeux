@@ -71,6 +71,25 @@ def test_marqueurs_etales():
     assert fl.etaler_marqueurs(cinq, un, CFG) == (cinq, {})  # un seul marqueur connu : rien
 
 
+def test_mesures_appris():
+    """28/12 (« tu dois apprendre des choses ») : ce que le relevé du jour établit de neuf est rendu en clair, comparé au relevé d'avant, pas à lui-même."""
+    import datetime as dt
+    import tempfile
+    from types import SimpleNamespace as NS
+    import passage_quotidien as pq
+    import reponse_finale as rf
+    l = lambda x: f"points par tir | {x} | +0.02 [-0.01 ; +0.05] | -0.06 [-0.09 ; -0.03] * | +0.00 [-0.02 ; +0.02]"  # noqa: E731
+    sortie = lambda x: lambda c, **k: NS(returncode=0, stdout=l(x) if "curseurs" in c[-1] else "", stderr="")  # noqa: E731
+    with tempfile.TemporaryDirectory() as d:
+        assert not [x for x in pq.mesures_tactique(dt.date(2026, 12, 28), sortie("+0.09 [-0.01 ; +0.17]"), d) if x.startswith("appris")]
+        for _ in range(2):  # relancé le même jour : même réponse
+            r = pq.mesures_tactique(dt.date(2026, 12, 29), sortie("+0.09 [+0.01 ; +0.17] *"), d)
+            assert r[1:] == ["appris : points par tir, un cran de Rôle : établi (+0,09 [+0,01 ; +0,17])"], r
+    t = rf.construire(dt.date(2026, 12, 29), dt.datetime(2026, 12, 29, 0, 30), "", [], [], "Agents : aucun", [], "poussé", None, exports_avant=["le Marché (toutes les pages)"],
+                      appris=["défense, zone Rim, réussite adverse à 2 : établi (−3,4)", "tirs / 36, un cran de Off. focus : établi (+1,3)"])
+    assert "Appris : défense, zone Rim, réussite adverse à 2 : établi (−3,4) ; tirs / 36, un cran de focus offensif : établi (+1,3)" in t and rf.fautes(t) == [], (t, rf.fautes(t))
+
+
 def test_mesures_du_lundi():
     import datetime as dt
     import tempfile
@@ -78,7 +97,7 @@ def test_mesures_du_lundi():
     import passage_quotidien as pq
     faux = lambda c, **k: NS(returncode=int("defense" in c[-1]), stdout="tableau", stderr="panne")  # noqa: E731
     with tempfile.TemporaryDirectory() as d:
-        assert pq.mesures_tactique(dt.date(2026, 12, 22), faux, d) == [] and not list(Path(d).iterdir())  # mardi
+        assert pq.mesures_tactique(dt.date(2026, 12, 22), faux, d)[0].startswith("mesures de la tactique : mesures-tactique-2026-12-22.md")  # un mardi : chaque jour depuis le 28/12
         r = pq.mesures_tactique(dt.date(2026, 12, 28), faux, d)
         assert r == ["mesures de la tactique : mesures-tactique-2026-12-28.md ; en échec : defense_adversaires"], r
         assert "tableau" in (Path(d) / "mesures-tactique-2026-12-28.md").read_text(encoding="utf-8")
