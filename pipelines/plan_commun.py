@@ -95,7 +95,7 @@ def derniere_capture(captures, maintenant):
 # Registre, exports, rendu
 # ---------------------------------------------------------------------------
 # Une ligne « - [21:24] Exports Composition … » dit qu'une page est arrivée, pas que le réglage est saisi dans le jeu.
-LIGNE_EXPORT = re.compile(r"^\s*-\s*(\[[^\]]*\]\s*)?(nouveaux\s+)?(ré)?exports?\b")
+LIGNE_EXPORT = re.compile(r"^\s*-\s*(\[[^\]]*\]\s*)*(nouveaux\s+)?(ré)?exports?\b")
 
 
 def fait_pour(fait: str, mots: tuple, verbes: tuple = (), noms: dict | None = None, equipe=None) -> bool:

@@ -170,11 +170,11 @@ def captures(maintenant):
     joueurs = [{"id": uid(n), "name": nom, "role": role, "secondaryRoles": appris, "number": n, "age": age, "height": 190,
                 "preferredHand": "right", "country": "FR", "overall": note, "wage": salaire, "injured": blesse,
                 "suspended": False, "retiring": False, "forSale": False, "attributes": {"workEthic": 40, "shooting": 12},
-                "trainingProgress": {}, "roleOveralls": notes_par_role(n, role, note)}
+                "trainingProgress": {}, "courtOveralls": {"attack": notes_par_role(n, role, note), "defense": {}}}
                for n, nom, role, appris, age, note, salaire, blesse, _ in JOUEURS]
     parti = {"id": uid(99), "name": "Old Parti", "role": "LB", "secondaryRoles": [], "age": 25, "overall": 30, "wage": 90,
              "injured": False, "suspended": False, "retiring": False, "forSale": False, "attributes": {},
-             "roleOveralls": {r: 30 for r in ROLES}}
+             "courtOveralls": {"attack": {r: 30 for r in ROLES}, "defense": {}}}
     tactique = {"attackFormation": "5-1", "defenseFormation": "6-0", "autoFilled": False,
                 "defenseSpots": {"pivot": "RB"}, "attackDirection": "right-center", "aggression": "normal", "orders": [],
                 "assignments": [{"simulationRole": poste, "playerId": uid(n)} for poste, n in SEPT.items()],
