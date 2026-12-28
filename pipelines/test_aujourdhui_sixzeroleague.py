@@ -1,0 +1,450 @@
+"""Que faire Six Zero League : un cas par règle, sans base (données de jeu_essai/sixzeroleague.py).
+
+  python -I pipelines/test_aujourdhui_sixzeroleague.py   (code 1 si un cas se trompe)
+
+Chaque fonction cite la règle qu'elle garde (R-, A- = docs/attentes/attentes.md ; « u JJ/MM » = docs/regles-utilisateur.md,
+docs/fiches/sixzeroleague/ ou consigne Six Zero League). Une remarque de l'utilisateur sur ce jeu = un cas ajouté ici.
+"""
+import contextlib
+import datetime as dt
+import io
+import re
+import sys
+import tempfile
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ICI = Path(__file__).resolve().parent
+RACINE = ICI.parent
+sys.path.insert(0, str(ICI))
+sys.path.insert(0, str(ICI / "jeu_essai"))
+import aujourdhui_sixzeroleague as sz  # noqa: E402
+import forme  # noqa: E402
+import sixzeroleague as essai  # noqa: E402
+
+PARIS = ZoneInfo("Europe/Paris")
+MAINTENANT = dt.datetime(2026, 12, 28, 12, 0, tzinfo=PARIS)  # lundi : J7 à 13:00, J6 (perdue) hier à 21:00
+
+
+def donnees(maintenant=MAINTENANT):
+    return essai.vues(maintenant)
+
+
+def plan(d=None, maintenant=MAINTENANT, fait="", erreurs=None):
+    p = sz.construire(d if d is not None else donnees(), maintenant, fait, erreurs)
+    p["rendu"] = sz.rendre(p, maintenant, "lien" if p["fiche"] else None)
+    return p
+
+
+def actions(p, categorie=None):
+    return [a for _, c, a in p["lignes"] if categorie is None or c == categorie]
+
+
+def texte(p, categorie=None):
+    return " | ".join(actions(p, categorie))
+
+
+def notes(p):
+    return " ".join(p["notes"])
+
+
+def rangees(p, titre):
+    bloc = next((b for b in re.split(r"(?m)^## ", p["fiche"] or "")[1:] if b.startswith(titre)), "")
+    return [[c.strip() for c in l.strip("|").split("|")] for l in bloc.splitlines() if l.startswith("| ")][1:]
+
+
+def joueur(d, nom):
+    return next(j for j in d["joueurs"] if j["name"] == nom)
+
+
+def vieillir(d, endpoint, **delta):
+    for c in d["captures"]:
+        if c["endpoint"] == endpoint:
+            c["captured_at"] = essai.utc(MAINTENANT - dt.timedelta(**delta))
+
+
+def calendrier_vu(d, quand):
+    for s in d["calendrier"]:
+        s["captured_at"] = essai.utc(quand)
+
+
+def sans_blesse(d):
+    joueur(d, "Art Canon")["injured"] = False
+    return d
+
+
+def regler(d, genre, poste, nom):
+    next(t for t in d["tactique"] if t["kind"] == genre and t["slot"] == poste)["player_id"] = joueur(d, nom)["player_id"]
+
+
+# ---- Exports --------------------------------------------------------------------------------------------------------
+
+def test_tout_est_frais_aucun_export():                      # A-2 : un export n'est demandé que s'il sert
+    assert not actions(plan(), "Export"), texte(plan(), "Export")
+
+
+def test_base_vide_demande_le_minimum_et_ne_decide_rien():
+    p = plan({k: [] for k in sz.REQUETES})
+    ex = texte(p, "Export")
+    assert all(x in ex for x in ("Exporte League", "Exporte Équipe → Players", "Exporte Équipe → Tactique")), ex
+    assert not actions(p, "Composition") and not actions(p, "Transferts") and p["fiche"] is None, p["lignes"]
+
+
+def test_calendrier_de_plus_de_12_h_aucun_match_ni_compo():   # u 02/11 (règle apprise 69)
+    d = donnees()
+    calendrier_vu(d, MAINTENANT - dt.timedelta(hours=13))
+    p = plan(d)
+    assert p["lignes"][0][1] == "Export" and "League" in p["lignes"][0][2], p["lignes"]
+    assert not actions(p, "Composition") and "avant le calendrier" in texte(p, "Question")
+    assert not re.search(r"J\d|Défaite", texte(p)) and "## Les sept" not in (p["fiche"] or ""), p["rendu"]
+
+
+def test_calendrier_d_avant_le_dernier_match_redemande():     # u 02/11
+    apres = MAINTENANT.replace(hour=15)                       # J7 (13:00) est jouée
+    d = donnees()
+    calendrier_vu(d, MAINTENANT.replace(hour=13, minute=30))
+    assert "Exporte League" in texte(plan(d, apres), "Export")
+
+
+def test_effectif_d_avant_le_dernier_match_la_compo_attend():  # A-10 : pas de compo sur un effectif d'avant le match
+    d = donnees()
+    vieillir(d, "/teams/mine/players", hours=40)
+    p = plan(d)
+    assert ("🟥 URGENT", "Export") == p["lignes"][0][:2] and "Players" in p["lignes"][0][2], p["lignes"]
+    assert not actions(p, "Composition") and not actions(p, "Transferts")
+
+
+def test_marche_vieux_demande_et_aucun_achat_dessus():
+    d = donnees()
+    vieillir(d, "/transfers", hours=13)
+    p = plan(d)
+    assert "Exporte Transferts" in texte(p, "Export") and "enchérir" not in texte(p), texte(p)
+    assert "plus de 12 h" in notes(p)
+
+
+def test_export_declare_au_registre_pas_redemande():          # R-7
+    d = donnees()
+    vieillir(d, "/transfers", hours=13)
+    assert "Exporte Transferts" not in texte(plan(d, fait="- [11:30] Export Transferts fait"))
+
+
+def test_page_du_match_seulement_si_perdu_et_absent():        # u 28/12 : pas de page de match pour une victoire
+    d = donnees()
+    d["feuilles"], d["matchs"] = [], []
+    assert "la page du match : J6 perdu 24-31" in texte(plan(d), "Export")
+    r = d["rencontres"][5]
+    r["home_score"], r["away_score"] = r["away_score"], r["home_score"]       # victoire
+    assert "page du match" not in texte(plan(d))
+
+
+def test_forfait_aucune_page_de_match():                      # u 02/11 : victoire ou défaite sur tapis vert
+    d = donnees()
+    d["feuilles"] = []
+    r = d["rencontres"][5]
+    r["home_score"], r["away_score"] = 15, 0
+    assert "page du match" not in texte(plan(d))
+
+
+# ---- Composition ----------------------------------------------------------------------------------------------------
+
+def test_la_composition_du_prochain_match_est_la_premiere_ligne():  # u 31/10
+    p = plan()
+    prio, categorie, action = p["lignes"][0]
+    assert (prio, categorie) == ("🟥 URGENT", "Composition"), p["lignes"]
+    assert action.startswith("J7 contre Bravo HC (domicile, humain, aujourd'hui 13:00). À saisir : "), action
+
+
+def test_seulement_les_changements():                         # u 28/12
+    action = plan()["lignes"][0][2]
+    assert action.endswith("À saisir : Leo Releve en LB (Art Canon blessé) ; remplaçant LB : aucun"), action
+    assert "Gil Portier" not in action and "Sim Meneur" not in action
+
+
+def test_rien_a_changer_la_composition_est_rappelee():        # u 31/10 : rappelée et contrôlée chaque jour de match
+    p = plan(sans_blesse(donnees()))
+    prio, categorie, action = p["lignes"][0]
+    assert (prio, categorie) == ("🟩 SUIVI", "Composition") and "garde ta composition enregistrée" in action, p["lignes"]
+    assert action.startswith("J7 contre") and "blessé ni suspendu" in action
+
+
+def test_match_lointain_sans_changement_pas_de_ligne():
+    d = sans_blesse(donnees())
+    for s in d["calendrier"][6:]:
+        s["scheduled_at"] = essai.utc(dt.datetime.fromisoformat(s["scheduled_at"]) + dt.timedelta(days=3))
+    p = plan(d)
+    assert not actions(p, "Composition") and "Prochain match : J7" in notes(p), p["lignes"]
+
+
+def test_composition_saisie_au_registre_pas_redite():         # R-7
+    p = plan(fait="- [11:40] Composition saisie pour J7")
+    assert not actions(p, "Composition") and "saisie aujourd'hui" in notes(p)
+
+
+def test_meilleur_joueur_au_banc_passe_titulaire():
+    d = sans_blesse(donnees())
+    regler(d, "titulaire", "GK", "Noa Relais")
+    regler(d, "remplaçant", "GK", "Gil Portier")
+    action = plan(d)["lignes"][0][2]
+    assert "Gil Portier en GK (12 contre 9 pour Noa Relais)" in action and "remplaçant GK : Noa Relais" in action, action
+
+
+def test_hors_poste_seulement_faute_de_joueur_au_poste():     # docs/fiches/sixzeroleague/tactique.md 2
+    d = sans_blesse(donnees())
+    joueur(d, "Sim Meneur")["injured"] = True
+    assert "Dan Appui en CB (Sim Meneur blessé)" in plan(d)["lignes"][0][2]
+    joueur(d, "Dan Appui")["suspended"] = True
+    action = plan(d)["lignes"][0][2]
+    assert re.search(r" en CB[^;]*hors poste faute d'autre joueur valide", action), action
+    cb = next(l for l in rangees(plan(d), "Les sept") if l[0] == "CB")
+    assert "Portier" not in cb[1] and "Relais" not in cb[1], cb           # jamais un gardien dans le champ
+
+
+def test_role_appris_sans_penalite():
+    d = sans_blesse(donnees())
+    joueur(d, "Art Canon")["secondary_roles"] = ["CB"]
+    joueur(d, "Art Canon")["role_overalls"]["CB"] = 14
+    assert "garde ta composition" in plan(d)["lignes"][0][2]     # à somme égale, on ne bouge personne
+    joueur(d, "Art Canon")["role_overalls"]["CB"] = 16
+    action = plan(d)["lignes"][0][2]
+    assert "Art Canon en CB (16 contre 11 pour Sim Meneur)" in action and "Leo Releve en LB" in action, action
+    assert "hors poste" not in action
+
+
+def test_moins_de_sept_joueurs_dit_forfait():
+    d = donnees()
+    for j in d["joueurs"][:10]:
+        j["injured"] = True
+    p = plan(d)
+    assert any(prio == "🟥 URGENT" and "forfait" in a for prio, _, a in p["lignes"]), p["lignes"]
+
+
+def test_fiche_sept_roles_et_reglages_de_l_ecran():           # hook forme.py : ordre de l'écran
+    p = plan()
+    assert [l[0] for l in rangees(p, "Les sept")] == list(sz.SLOTS)
+    assert [l[0] for l in rangees(p, "Tactique")] == [r for _, r, _ in essai.REGLAGES]
+    assert "right-center" in p["fiche"] and "**Leo Releve (11)**" in p["fiche"]
+    assert not forme.fautes_jeu(p["fiche"], forme.norm(p["fiche"]), "sixzeroleague")
+
+
+def test_reglages_gardes_jamais_changes():                    # u 31/10 : lus à l'écran, jamais recopiés d'un vieux brief
+    d = donnees()
+    d["reglages"][3]["valeur"] = "mixed"
+    p = plan(d)
+    assert "mixed" in p["fiche"] and "Direction" not in texte(p) and "Agressivité" not in texte(p)
+
+
+def test_intersaison_pas_de_compo():
+    d = donnees()
+    for s in d["calendrier"]:
+        s["status"] = "complete"
+        s["scheduled_at"] = essai.utc(MAINTENANT - dt.timedelta(days=3))
+    d["matchs"] = []
+    p = plan(d)
+    assert not actions(p, "Composition") and not actions(p, "Entraînement") and "intersaison" in notes(p), p["lignes"]
+
+
+# ---- Entraînement ---------------------------------------------------------------------------------------------------
+
+def test_focus_change_seulement_s_il_ne_sert_pas():           # docs/fiches/sixzeroleague/entrainement.md 3
+    p = plan()
+    assert actions(p, "Entraînement") == ["Focus à changer : Noa Relais → Réflexes"]
+    assert rangees(p, "Entraînement") == [["Noa Relais", "Attaque / Contrôle du ballon", "Gardien / Réflexes"]]
+    assert not forme.fautes_tableaux(p["fiche"], "sixzeroleague")
+
+
+def test_focus_utiles_et_saisie_au_registre():
+    d = donnees()
+    next(f for f in d["entrainement"] if f["focus_skill"] == "Ball Control").update(focus_group="Goalkeeping", focus_skill=None)
+    p = plan(d)
+    assert not actions(p, "Entraînement") and "focus servent" in notes(p)
+    assert not actions(plan(fait="- Entraînement saisi"), "Entraînement")
+
+
+def test_regle_du_focus():
+    utile = sz.focus_utile
+    assert utile("LB", "Defense", "Marking") and utile("LB", "Physical", "Stamina") and utile("LB", "Attack", "Passing")
+    assert not utile("LW", "Attack", "Passing") and not utile("P", "Attack", "Passing") and utile("CB", "Attack", "Technique")
+    assert not utile("LB", "Goalkeeping", None) and not utile("RW", None, None)
+    assert utile("GK", "Physical", "Agility") and not utile("GK", "Attack", "Shooting") and not utile("GK", "Defense", None)
+    assert utile("LW", "Physique", "Vitesse") and not utile("GK", "Attaque", "Contrôle du ballon")
+    assert utile("LB", "Attack", "Compétence inconnue")       # un libellé non reconnu est gardé, jamais corrigé au hasard
+
+
+# ---- Marché, finances, académie, analyse ----------------------------------------------------------------------------
+
+def test_un_achat_nomme_avec_son_prix_jamais_sans_accord():   # A-4 et règle générale
+    p = plan()
+    achats = [a for a in actions(p, "Transferts") if "enchérir" in a]
+    assert len(achats) == 1 and "Max Recrue (LB, 22 ans, note 16 contre 11 pour Leo Releve)" in achats[0], achats
+    assert "3 000 €" in achats[0] and "avec ton accord" in achats[0]
+    assert [l[0] for l in rangees(p, "Marché")] == ["Max Recrue"]           # trop vieux, trop cher, gain d'un point : écartés
+
+
+def test_budget_garde_les_depenses_d_un_cycle():
+    d = donnees()
+    d["finances"][0]["balance"] = 5000
+    p = plan(d)
+    assert "enchérir" not in texte(p) and "2 000 €" in notes(p), notes(p)
+
+
+def test_achat_deja_traite_pas_redit():                       # R-7 ; le registre est lu en minuscules (auj.lire_fait)
+    assert "enchérir" not in texte(plan(fait="- max recrue : je passe"))
+    assert "enchérir" not in texte(plan(fait="- Max Recrue : je passe"))
+
+
+def test_vente_du_surplus_avec_prix():
+    ventes = [a for a in actions(plan(), "Transferts") if "vendre" in a]
+    assert len(ventes) == 1 and "Lem Trois (3e RW" in ventes[0] and "1 000 €" in ventes[0] and "accord" in ventes[0], ventes
+
+
+def test_pas_de_vente_d_une_doublure_d_un_role_mince():       # u 23/10
+    d = donnees()
+    joueur(d, "Bar Second")["injured"] = True                  # plus de doublure RB
+    joueur(d, "Lem Trois")["role_overalls"]["RB"] = 12
+    assert "vendre Lem Trois" not in texte(plan(d))
+
+
+def test_pas_de_vente_deja_en_vente():
+    d = donnees()
+    joueur(d, "Lem Trois")["for_sale"] = True
+    assert "vendre" not in texte(plan(d))
+
+
+def test_sponsor_a_signer():
+    d = donnees()
+    d["finances"][0].update(sponsor=None, sponsor_offers=[
+        {"name": "Fixe", "weekly": 1200, "leagueWinBonus": 0}, {"name": "Primes", "weekly": 600, "leagueWinBonus": 500}])
+    lignes = [(prio, a) for prio, c, a in plan(d)["lignes"] if c == "Finances"]
+    assert lignes and lignes[0][0] == "🟥 URGENT" and "Signe le sponsor Primes" in lignes[0][1], lignes
+
+
+def test_solde_qui_passe_sous_zero_dit():
+    d = donnees()
+    d["finances"][0].update(balance=5000, fc_net=-3000)
+    assert "sous zéro" in texte(plan(d), "Finances")
+
+
+def test_agrandissement_seulement_s_il_se_rembourse_dans_la_saison():
+    assert "agrandir" not in texte(plan())
+    d = donnees()
+    d["infrastructure"][0]["payback_cycles_worst"] = 6.0
+    assert "agrandir Arena au niveau 8 (6 000 €), remboursé en 6 cycles" in texte(plan(d), "Finances")
+    d["infrastructure"][0]["cost"] = 20000
+    assert "agrandir" not in texte(plan(d))
+
+
+def test_choix_u18_ouvert():
+    assert not actions(plan(), "Académie/Draft")
+    d = donnees()
+    d["u18"][0].update(available=True, prospects=[{"name": "Jeune Un"}, {"name": "Jeune Deux"}])
+    assert "Jeune Un ou Jeune Deux" in texte(plan(d), "Académie/Draft")
+    d["u18"][0]["squad_full"] = True
+    assert "plein" in texte(plan(d), "Académie/Draft")
+
+
+def test_defaite_chiffree():
+    a = actions(plan(), "Analyse")
+    assert a and a[0].startswith("Défaite 24-31 contre Alpha HB : ") and "pertes de balle 18 (eux 11)" in a[0], a
+    assert "tirs réussis 53,3 % (eux 64,6 %)" in a[0]
+
+
+def test_victoire_ou_vieux_match_pas_d_analyse():
+    d = donnees()
+    d["matchs"][0]["result"] = "W"
+    assert not actions(plan(d), "Analyse")
+    assert not actions(plan(donnees(), MAINTENANT + dt.timedelta(days=4)), "Analyse")
+
+
+def test_serie_de_defaites_dite():                           # A-1
+    assert "Série" not in texte(plan())
+    d = donnees()
+    for r in d["rencontres"][3:6]:                             # J4, J5, J6 perdues
+        dom = r["home_team_id"] == essai.TEAM_ID
+        r["home_score"], r["away_score"] = (20, 30) if dom else (30, 20)
+    a = texte(plan(d), "Analyse")
+    assert "Série de 3 défaites (J4 à J6)" in a and "analyse les défaites" in a, a
+
+
+def test_encheres_menees_et_ventes_en_cours_dites():          # A-4
+    d = donnees()
+    d["marche"][0].update(highest_bidder=essai.CLUB, current_bid=3000)
+    joueur(d, "Lem Trois")["for_sale"] = True
+    p = plan(d)
+    assert "enchérir" not in texte(p) and "Enchères que tu mènes : Max Recrue (3 000 €)." in notes(p), notes(p)
+    assert "En vente : Lem Trois." in notes(p)
+
+
+# ---- Rendu et commande ----------------------------------------------------------------------------------------------
+
+def test_un_seul_tableau_et_le_lien():                        # u 28/12 : réponse = un tableau et le lien de la fiche
+    r = plan()["rendu"]
+    assert r.startswith("**Six Zero League — que faire, lundi 28/12 12:00** (Chomelix Cow)"), r[:120]
+    assert r.count("|---|---|---|") == 1 and "Compositions et réglages à saisir : lien" in r and "## " not in r
+    assert "Dernière capture il y a 1 h." in r
+
+
+def test_controle_de_forme_sur_tous_les_scenarios():          # hook forme.py
+    vide = {k: [] for k in sz.REQUETES}
+    vieux = donnees()
+    calendrier_vu(vieux, MAINTENANT - dt.timedelta(days=2))
+    for d, fait in ((donnees(), ""), (vide, ""), (vieux, ""), (sans_blesse(donnees()), ""), (donnees(), "- Composition saisie")):
+        p = plan(d, fait=fait)
+        fautes = forme.fautes_de(p["rendu"], "sixzeroleague") + forme.fautes_tableaux(p["fiche"] or "", "sixzeroleague")
+        assert not fautes, fautes                             # fautes_de : aussi les interdits de docs/attentes/tests/
+
+
+def test_lecture_en_echec_rien_n_est_decide():                # R-9
+    p = plan(erreurs={"joueurs": "délai dépassé"})
+    assert actions(p, "Question") and len(p["lignes"]) == 1 and p["fiche"] is None
+
+
+def test_lecture_facultative_en_echec_le_plan_sort():
+    d = donnees()
+    d["marche"], d["matchs"] = None, None
+    p = plan(d, erreurs={"marche": "délai dépassé", "matchs": "délai dépassé"})
+    assert p["lignes"][0][1] == "Composition" and "pas d'analyse" in notes(p), p["lignes"]
+
+
+def test_la_documentation_dit_la_meme_chose_que_le_code():
+    skill = (RACINE / ".claude/skills/sixzeroleague-aujourdhui/SKILL.md").read_text(encoding="utf-8")
+    assert "pipelines/aujourdhui_sixzeroleague.py" in skill
+    assert f"plus de {sz.CALENDRIER_MAX_H} h" in skill and f"+{sz.GAIN_ACHAT} " in skill
+    assert f"{sz.AGE_MAX_ACHAT} ans au plus" in skill
+
+
+def test_la_commande_ecrit_le_plan_et_la_fiche():
+    d = donnees()
+
+    def executer(sql):
+        nom = next(n for n, q in sz.REQUETES.items() if q == sql)
+        return ["v"], [(x,) for x in d[nom]]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sortie = io.StringIO()
+        sortie.reconfigure = lambda **k: None
+        with contextlib.redirect_stdout(sortie):
+            code = sz.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
+        r = sortie.getvalue()
+        assert code == 0 and r.startswith("**Six Zero League — que faire, lundi 28/12 12:00**"), r[:200]
+        assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8") == r
+        assert "## Les sept" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
+        assert "outputs/sixzeroleague/fiche-2026-12-28.md" in r
+        sortie.seek(0), sortie.truncate()
+        with contextlib.redirect_stdout(sortie):
+            sz.main(["--exports", "--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
+        assert "exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_") and callable(f)]
+    ko = 0
+    for nom, f in tests:
+        try:
+            f()
+            print("OK   ", nom)
+        except Exception as e:  # noqa: BLE001
+            ko += 1
+            print("ECHEC", nom, ":", type(e).__name__, str(e)[:700])
+    print(f"{len(tests) - ko}/{len(tests)}")
+    sys.exit(1 if ko else 0)

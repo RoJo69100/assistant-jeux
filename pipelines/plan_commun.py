@@ -100,8 +100,10 @@ LIGNE_EXPORT = re.compile(r"^\s*-\s*(\[[^\]]*\]\s*)?(nouveaux\s+)?(ré)?exports?
 
 def fait_pour(fait: str, mots: tuple, verbes: tuple = (), noms: dict | None = None, equipe=None) -> bool:
     """Une ligne du registre du jour dit la chose faite. `noms` : {équipe: noms écrits} ; une ligne qui nomme une autre
-    équipe ne compte pas, une ligne sans équipe vaut pour toutes (R-7 : ne jamais redemander)."""
-    for ligne in fait.splitlines():
+    équipe ne compte pas, une ligne sans équipe vaut pour toutes (R-7 : ne jamais redemander).
+    Sans tenir compte des majuscules : auj.lire_fait rend le registre en minuscules, les noms de joueurs non."""
+    mots = tuple(m.lower() for m in mots)
+    for ligne in fait.lower().replace("’", "'").splitlines():
         if not ligne.lstrip().startswith("-") or "pas encore" in ligne or "à faire" in ligne:
             continue
         if "export" not in verbes and LIGNE_EXPORT.search(ligne):

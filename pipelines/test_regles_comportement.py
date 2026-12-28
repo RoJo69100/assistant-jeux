@@ -266,6 +266,15 @@ def test_2026_12_28_hardwood_une_commande_testee():
         f()
 
 
+@regle("2026-12-28", "lu comme Six Zero League")
+def test_2026_12_28_sixzeroleague_une_commande_testee():
+    import test_aujourdhui_sixzeroleague as t
+    for f in (t.test_tout_est_frais_aucun_export, t.test_base_vide_demande_le_minimum_et_ne_decide_rien,
+              t.test_la_composition_du_prochain_match_est_la_premiere_ligne, t.test_un_seul_tableau_et_le_lien,
+              t.test_la_documentation_dit_la_meme_chose_que_le_code, t.test_la_commande_ecrit_le_plan_et_la_fiche):
+        f()
+
+
 @regle("2026-12-28", "« relance teamsoccer, dis-moi quoi exporter")
 def test_2026_12_28_teamsoccer_une_commande_testee():
     import test_aujourdhui_teamsoccer as t
@@ -937,8 +946,9 @@ def test_2026_12_10_jeux_lite_calendrier_de_la_semaine():
     s = " ".join(jeux_lite.SECTIONS_FICHE)
     assert all(x in s for x in ("Caractéristiques qui comptent", "Conseils des joueurs", "À faire", "À ne pas faire", "À améliorer", "Tactiques"))
     avec_plan = {j["slug"]: j["niveau"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()}
-    assert avec_plan == {"hardwood": "existant", "hockeynation": "complet", "teamsoccer": "existant"}, avec_plan  # aucun jeu lite ;
-    # Team Soccer relancé le 28/12, Hardwood de même
+    assert avec_plan == {"hardwood": "existant", "hockeynation": "complet", "sixzeroleague": "existant",
+                         "teamsoccer": "existant"}, avec_plan  # aucun jeu lite ;
+    # 28/12 : Team Soccer, Hardwood et Six Zero League en commande
 
 
 @regle("2026-12-10", "Ne propose plus « tester » par défaut")

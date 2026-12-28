@@ -1,0 +1,664 @@
+#!/usr/bin/env python
+"""« Que faire » Six Zero League : une commande, sans agent. Lit la base, écrit outputs/sixzeroleague/que-faire-AAAA-MM-JJ.md
+et la fiche à saisir, affiche le tableau d'actions.
+
+Usage : python -I pipelines/aujourdhui_sixzeroleague.py [--exports] [--jour AAAA-MM-JJ] [--heure HH:MM]
+
+Règles appliquées (docs/regles-utilisateur.md, docs/fiches/sixzeroleague/) :
+- un tableau d'actions et le lien de la fiche ; la tactique (dans l'ordre de l'écran), les focus et le marché sont en
+  tableaux dans la fiche ;
+- la composition du prochain match est la première ligne ; calendrier de plus de 12 h ou d'avant le dernier match : on
+  le demande et aucun match ni compo n'est décidé avant (règle du 02/11) ;
+- chacun à un rôle principal ou appris ; hors poste seulement si personne d'autre ne peut jouer là ;
+- formations, places de défense, direction et agressivité enregistrées sont gardées ;
+- un focus d'entraînement n'est changé que s'il ne sert pas le rôle joué ;
+- achats et ventes proposés nommément, rien sans ton accord ;
+- un export n'est demandé que s'il sert ; rien n'est redemandé après « fait » (registre du jour).
+"""
+import datetime as dt
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402
+import plan_commun  # noqa: E402
+from plan_commun import IMPORTANT, RANG, SUIVI, URGENT, age_h, instant, lignes_exports, local  # noqa: E402,F401
+
+RACINE = Path(__file__).resolve().parent.parent
+BASE = RACINE / "outputs/sixzeroleague"
+CLUB = "Chomelix Cow"
+
+SLOTS = ("GK", "CB", "LB", "RB", "LW", "RW", "P")
+# Compétences clés de chaque rôle [W:Attributes], les mêmes que gold.sz_role_report.
+CLES = {"GK": ("reflexes", "oneonone", "positioning", "handling", "distribution"),
+        "CB": ("passing", "technique", "offtheball", "shooting"),
+        "LB": ("shooting", "jumping", "technique", "passing"),
+        "RB": ("shooting", "jumping", "technique", "passing"),
+        "LW": ("speed", "agility", "shooting", "ballcontrol"),
+        "RW": ("speed", "agility", "shooting", "ballcontrol"),
+        "P": ("strength", "ballcontrol", "offtheball", "shooting")}
+# Compétence proposée quand un focus est à changer (choisie par Claude d'après les effets du wiki).
+CIBLE = {"GK": "reflexes", "CB": "passing", "LB": "shooting", "RB": "shooting", "LW": "shooting", "RW": "shooting",
+         "P": "strength"}
+GROUPES = {"physical": ("agility", "speed", "strength", "jumping", "stamina"),
+           "attack": ("passing", "shooting", "ballcontrol", "offtheball", "technique"),
+           "defense": ("marking", "blocking", "anticipation", "duels", "recovery"),
+           "goalkeeping": ("reflexes", "oneonone", "handling", "distribution", "positioning")}
+GROUPE_DE = {c: g for g, liste in GROUPES.items() for c in liste}
+NOMS = {"reflexes": "Réflexes", "oneonone": "Un contre un", "positioning": "Placement", "handling": "Prise de balle",
+        "distribution": "Relance", "passing": "Passe", "shooting": "Tir", "ballcontrol": "Contrôle du ballon",
+        "offtheball": "Jeu sans ballon", "technique": "Technique", "agility": "Agilité", "speed": "Vitesse",
+        "strength": "Force", "jumping": "Détente", "stamina": "Endurance", "marking": "Marquage", "blocking": "Contre",
+        "anticipation": "Anticipation", "duels": "Duels", "recovery": "Récupération"}
+NOMS_GROUPES = {"physical": "Physique", "attack": "Attaque", "defense": "Défense", "goalkeeping": "Gardien"}
+
+CALENDRIER_MAX_H = 12                       # règle du 02/11
+FRAIS_H = {"effectif": 72, "tactique": 72, "transferts": 12, "finances": 24, "entrainement": 48, "u18": 72,
+           "infrastructure": 24 * 7}        # 12/24/48/72 h : gold.sz_exports_state ; le reste choisi par Claude
+ANALYSE_H = 48
+SERIE_DEFAITES = 3                          # même seuil que le journal des enseignements
+CYCLES_SAISON, MATCHS_SAISON = 9, 18
+GAIN_ACHAT, AGE_MAX_ACHAT = 2, 28           # choisis par Claude : +2 au poste, avant la baisse de 28 ans
+FRAIS_VENTE, MISE_A_PRIX_MIN = 500, 1000    # [W:Transfers]
+OPTIONNELLES = ("rencontres", "classement", "feuilles", "matchs", "finances", "entrainement", "u18", "marche",
+                "infrastructure")           # leur échec n'empêche pas de préparer le match
+MOTS_EXPORT = {"League": ("league", "calendrier"), "Équipe → Players": ("players", "joueurs", "effectif"),
+               "Équipe → Tactique": ("tactique", "tactics"), "Transferts": ("transferts", "transfers", "marché"),
+               "Équipe → Training": ("training", "entraînement", "entrainement"), "Équipe → U18": ("u18",),
+               "Finances": ("finances",), "Infrastructure": ("infrastructure",),
+               "la page du match": ("page du match", "match")}
+
+_sql = plan_commun.sql_json
+REQUETES = {
+    "equipe": _sql("select team_id, name from silver.sz_my_team"),
+    # Le dernier relevé seulement : silver.sz_players garde aussi les joueurs partis.
+    "joueurs": _sql("select player_id, name, role, secondary_roles, age, overall, wage, injured, suspended, retiring, "
+                    "for_sale, role_overalls, as_of from silver.sz_players "
+                    "where as_of = (select max(as_of) from silver.sz_players)"),
+    "tactique": _sql("select kind, slot, player_id from silver.sz_tactics"),
+    "reglages": _sql("select ordre, reglage, valeur from gold.sz_saisie_reglages order by ordre"),
+    "calendrier": _sql("select step_index, competition, round, scheduled_at, status, opponent, venue, opponent_is_bot, "
+                       "i_play, match_id, captured_at from silver.sz_schedule"),
+    "rencontres": _sql("select round, match_id, home_team_id, away_team_id, home_score, away_score from silver.sz_fixtures "
+                       "where is_mine"),
+    "classement": _sql("select played, wins from silver.sz_standings where is_mine"),
+    "feuilles": _sql("select match_id from silver.sz_match_stats_raw"),
+    "matchs": _sql("select match_id, opponent, result, goals, opp_goals, turnovers, opp_turnovers, shot_pct, opp_shot_pct, "
+                   "save_pct, opp_save_pct, exclusions, opp_exclusions from silver.sz_matches"),
+    "finances": _sql("select balance, sponsor, sponsor_can_choose, sponsor_offers, fc_net, fc_expenses, forecast "
+                     "from silver.sz_finances order by day desc limit 1"),
+    "entrainement": _sql("select intensity, player_id, focus_group, focus_skill from silver.sz_training_plan"),
+    "u18": _sql("select available, squad_full, rounds_until_next_pick, prospects from silver.sz_u18"),
+    "marche": _sql("select player_id, name, role, age, overall, wage, retiring, starting_price, current_bid, next_bid, "
+                   "highest_bidder, seller from silver.sz_transfer_listings where seen_at >= "
+                   "(select max(captured_at) from silver.sz_api where endpoint = '/transfers') - interval '1 hour'"),
+    "infrastructure": _sql("select facility, target_level, cost, payback_cycles_worst from gold.sz_infrastructure_payback"),
+    "captures": _sql("select endpoint, max(captured_at) as captured_at from silver.sz_api group by endpoint"),
+}
+
+
+def lire(executer):
+    return plan_commun.lire(executer, REQUETES)
+
+
+def euros(v) -> str:
+    return "?" if v is None else f"{int(v):,}".replace(",", " ") + " €"
+
+
+def nombre(x) -> str:
+    """56.0 -> « 56 », 52.5 -> « 52,5 »."""
+    return f"{float(x):.1f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def deja(fait: str, *mots) -> bool:
+    """Le registre du jour dit la chose saisie (les lignes « Export … » ne comptent pas)."""
+    return plan_commun.fait_pour(fait, mots)
+
+
+# ---------------------------------------------------------------------------
+# Calendrier
+# ---------------------------------------------------------------------------
+def mes_matchs(d) -> list:
+    return sorted((s for s in d["calendrier"] if s.get("i_play")), key=lambda s: instant(s["scheduled_at"]))
+
+
+def prochain(d, maintenant):
+    return next((s for s in mes_matchs(d) if s.get("status") != "complete" and instant(s["scheduled_at"]) > maintenant), None)
+
+
+def joues(d, maintenant) -> list:
+    return [s for s in mes_matchs(d) if instant(s["scheduled_at"]) + dt.timedelta(hours=1) <= maintenant]
+
+
+def fin_du_dernier_match(d, maintenant):
+    j = joues(d, maintenant)
+    return instant(j[-1]["scheduled_at"]) + dt.timedelta(hours=1) if j else None
+
+
+def calendrier_perime(d, maintenant) -> bool:
+    vus = [instant(s["captured_at"]) for s in d["calendrier"] if s.get("captured_at")]
+    if not vus:
+        return True
+    fin = fin_du_dernier_match(d, maintenant)
+    return age_h(max(vus), maintenant) > CALENDRIER_MAX_H or (fin is not None and max(vus) < fin)
+
+
+def etiquette(s) -> str:
+    return f"J{s['round']}" if s["competition"] == "league" else f"Coupe tour {s['round']}"
+
+
+def quand(s, maintenant) -> str:
+    p, jour = local(s["scheduled_at"]), local(maintenant).date()
+    if p.date() == jour:
+        return f"aujourd'hui {p:%H:%M}"
+    if p.date() == jour + dt.timedelta(days=1):
+        return f"demain {p:%H:%M}"
+    return f"le {p:%d/%m %H:%M}"
+
+
+def annonce(s, maintenant) -> str:
+    qui = {True: ", bot", False: ", humain"}.get(s.get("opponent_is_bot"), "")
+    return f"{etiquette(s)} contre {s.get('opponent') or '?'} ({s.get('venue') or '?'}{qui}, {quand(s, maintenant)})"
+
+
+# ---------------------------------------------------------------------------
+# Exports
+# ---------------------------------------------------------------------------
+def vu_le(d, motif: str):
+    dates = [instant(c["captured_at"]) for c in d["captures"] if re.search(motif, c["endpoint"])]
+    return max(dates) if dates else None
+
+
+def score_de(d, s):
+    """(nos buts, leurs buts) d'un match de ligue d'après la page compétition, ou None."""
+    moi = (d["equipe"] or [{}])[0].get("team_id")
+    for r in d["rencontres"]:
+        if r.get("round") == s["round"] and r.get("home_score") is not None and r.get("away_score") is not None:
+            dom = r.get("home_team_id") == moi
+            return (r["home_score"], r["away_score"]) if dom else (r["away_score"], r["home_score"])
+    return None
+
+
+def exports(d, maintenant, fait=""):
+    """[(priorité, None, page, pourquoi, bloquant)] : chaque ligne a un usage dans le plan du jour."""
+    res = []
+
+    def ajoute(prio, page, pourquoi, bloquant=False):
+        if not plan_commun.fait_pour(fait, MOTS_EXPORT[page], ("export",)):
+            res.append((prio, None, page, pourquoi, bloquant))
+
+    def vieux(motif, cle):
+        return age_h(vu_le(d, motif), maintenant) > FRAIS_H[cle]
+
+    fin = fin_du_dernier_match(d, maintenant)
+    en_saison = any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d))
+
+    if calendrier_perime(d, maintenant):
+        ajoute(URGENT, "League", "le calendrier : sans lui je ne sais pas quel match préparer", True)
+    else:
+        competition = vu_le(d, r"^/seasons/current/my-competition$")
+        if competition is None or (fin and competition < fin):
+            ajoute(IMPORTANT, "League", "les résultats et le classement après le dernier match")
+
+    effectif = vu_le(d, r"^/teams/mine/players$")
+    if not d["equipe"] or not d["joueurs"] or effectif is None:
+        ajoute(URGENT, "Équipe → Players", "le club et l'effectif", True)
+    elif fin and effectif < fin:
+        ajoute(URGENT, "Équipe → Players", "blessés et suspendus depuis le dernier match", True)
+    elif vieux(r"^/teams/mine/players$", "effectif"):
+        ajoute(IMPORTANT, "Équipe → Players", "blessés, suspendus et notes à jour", True)
+    if not d["tactique"]:
+        ajoute(URGENT, "Équipe → Tactique", "les sept et les remplaçants enregistrés", True)
+    elif vieux(r"^/teams/mine/tactics/default$", "tactique"):
+        ajoute(IMPORTANT, "Équipe → Tactique", "pour ne te donner que les changements")
+
+    if en_saison:
+        for s in joues(d, maintenant)[-1:]:
+            score = score_de(d, s) if s["competition"] == "league" else None
+            lu = s.get("match_id") in {f["match_id"] for f in d["feuilles"]}
+            if score and score[0] < score[1] and 0 not in score and not lu and age_h(s["scheduled_at"], maintenant) <= ANALYSE_H:
+                ajoute(IMPORTANT, "la page du match", f"{etiquette(s)} perdu {score[0]}-{score[1]} : voir ce qui a manqué")
+        if not d["entrainement"] or vieux(r"^/teams/mine/training$", "entrainement"):
+            ajoute(SUIVI, "Équipe → Training", "pour ne changer que les focus inutiles")
+
+    if vieux(r"^/transfers$", "transferts"):
+        ajoute(IMPORTANT, "Transferts", "pour proposer un achat (annonces réglées toutes les 2 journées)")
+    if not d["finances"] or vieux(r"^/finances/mine$", "finances"):
+        ajoute(SUIVI, "Finances", "le solde pour les achats, le sponsor")
+
+    u18, u18_vu = (d["u18"] or [None])[0], vu_le(d, r"^/teams/mine/u18$")
+    if u18_vu is None:
+        ajoute(SUIVI, "Équipe → U18", "les prospects de l'académie")
+    elif u18 and not u18.get("available") and vieux(r"^/teams/mine/u18$", "u18"):
+        depuis = [s for s in joues(d, maintenant) if s["competition"] == "league" and instant(s["scheduled_at"]) > u18_vu]
+        if len(depuis) >= (u18.get("rounds_until_next_pick") or 0):
+            ajoute(SUIVI, "Équipe → U18", "un nouveau choix de prospect est ouvert")
+    if vu_le(d, r"^/infrastructure/mine$") is None or vieux(r"^/infrastructure/mine$", "infrastructure"):
+        ajoute(SUIVI, "Infrastructure", "les niveaux et les coûts")
+    return res
+
+
+# ---------------------------------------------------------------------------
+# Composition
+# ---------------------------------------------------------------------------
+def disponible(j) -> bool:
+    return not (j.get("injured") or j.get("suspended"))
+
+
+def naturel(j, poste) -> bool:
+    return j["role"] == poste or poste in (j.get("secondary_roles") or [])
+
+
+def note(j, poste) -> int:
+    return int((j.get("role_overalls") or {}).get(poste) or 0)
+
+
+def affecter(joueurs, valeur) -> dict:
+    """{poste: joueur} : le plus de postes remplis, puis la plus grande somme de `valeur(joueur, poste)` (None = interdit)."""
+    meilleurs = {0: (0.0, {})}
+    for j in joueurs:
+        suivants = dict(meilleurs)
+        for masque, (total, choix) in meilleurs.items():
+            for i, poste in enumerate(SLOTS):
+                v = None if masque & (1 << i) else valeur(j, poste)
+                if v is None:
+                    continue
+                m = masque | (1 << i)
+                if m not in suivants or total + v > suivants[m][0]:
+                    suivants[m] = (total + v, {**choix, poste: j})
+        meilleurs = suivants
+    return max(meilleurs.items(), key=lambda x: (bin(x[0]).count("1"), x[1][0]))[1][1]
+
+
+def proposer(d):
+    """(titulaires, remplaçants) : {poste: joueur}. Rôle principal ou appris d'abord, puis la note, puis le choix gardé."""
+    garde = {(t["kind"], t["slot"]): t["player_id"] for t in d["tactique"]}
+    valides = sorted((j for j in d["joueurs"] if disponible(j)), key=lambda j: (j["name"], j["player_id"]))
+
+    def titulaire(j, poste):
+        bonus = 0.01 if garde.get(("titulaire", poste)) == j["player_id"] else 0
+        return note(j, poste) + (1000 if naturel(j, poste) else 0) + bonus   # hors poste seulement faute de mieux
+
+    sept = affecter(valides, titulaire)
+    pris = {j["player_id"] for j in sept.values()}
+
+    def remplacant(j, poste):
+        if not naturel(j, poste):
+            return None
+        return note(j, poste) + (0.01 if garde.get(("remplaçant", poste)) == j["player_id"] else 0)
+
+    return sept, affecter([j for j in valides if j["player_id"] not in pris], remplacant)
+
+
+def changements(d, sept, bancs):
+    """Un texte par case à changer, les titulaires d'abord."""
+    garde = {(t["kind"], t["slot"]): t["player_id"] for t in d["tactique"]}
+    fiche = {j["player_id"]: j for j in d["joueurs"]}
+    textes = []
+    for genre, choix in (("titulaire", sept), ("remplaçant", bancs)):
+        for poste in SLOTS:
+            nouveau, ancien = choix.get(poste), garde.get((genre, poste))
+            if (nouveau["player_id"] if nouveau else None) == ancien:
+                continue
+            avant = fiche.get(ancien)
+            if ancien is None or nouveau is None:
+                raison = ""
+            elif avant is None:
+                raison = " (l'ancien n'est plus au club)"
+            elif not disponible(avant):
+                raison = f" ({avant['name']} {'blessé' if avant.get('injured') else 'suspendu'})"
+            elif not naturel(avant, poste):
+                raison = f" ({avant['name']} hors poste)"
+            elif nouveau and note(nouveau, poste) > note(avant, poste):
+                raison = f" ({note(nouveau, poste)} contre {note(avant, poste)} pour {avant['name']})"
+            else:
+                raison = f" (à la place de {avant['name']})"
+            if nouveau and not naturel(nouveau, poste):
+                raison += " — hors poste faute d'autre joueur valide"
+            if genre == "titulaire":
+                textes.append(f"{nouveau['name'] if nouveau else 'personne'} en {poste}{raison}")
+            else:
+                textes.append(f"remplaçant {poste} : {nouveau['name'] if nouveau else 'aucun'}{raison}")
+    return textes
+
+
+def composition(d, maintenant, fait):
+    """(ligne de tête ou None, lignes d'alerte, tableaux de la fiche, note)."""
+    sept, bancs = proposer(d)
+    textes = changements(d, sept, bancs)
+    vides = [poste for poste in SLOTS if poste not in sept]
+    alertes = ([(URGENT, "Composition", f"Aucun joueur valide pour {', '.join(vides)} : à moins de 7 joueurs, forfait 15-0 — "
+                                        "signe ou achète avant le match")] if vides else [])
+    ancien = {(t["kind"], t["slot"]): t["player_id"] for t in d["tactique"]}
+    reglages = ["## Tactique (Équipe → Tactique), dans l'ordre de l'écran", "", "| Réglage | Gardé à l'écran |", "|---|---|"]
+    reglages += [f"| {r['reglage']} | {r['valeur'] or '—'} |" for r in d["reglages"]]
+    tableau = ["## Les sept et les remplaçants", "", "| Rôle | Titulaire | Remplaçant |", "|---|---|---|"]
+    for poste in SLOTS:
+        cellules = []
+        for genre, choix in (("titulaire", sept), ("remplaçant", bancs)):
+            j = choix.get(poste)
+            texte = f"{j['name']} ({note(j, poste)})" if j else "— (vide)"
+            cellules.append(f"**{texte}**" if (j["player_id"] if j else None) != ancien.get((genre, poste)) else texte)
+        tableau.append(f"| {poste} | {cellules[0]} | {cellules[1]} |")
+    tableau += ["", "Entre parenthèses : la note au rôle. En gras : à changer dans le jeu."]
+    fiches = ["\n".join(reglages), "\n".join(tableau)]
+
+    s = prochain(d, maintenant)
+    if s is None:
+        return None, [], fiches, "Aucun match programmé (intersaison) : rien à préparer côté match."
+    if textes and deja(fait, "Composition", "composition", "Compo", "compo", "Tactique", "tactique"):
+        return None, alertes, fiches, f"{annonce(s, maintenant)} : composition saisie aujourd'hui (registre)."
+    aujourd_hui = local(s["scheduled_at"]).date() == local(maintenant).date()
+    proche = local(s["scheduled_at"]).date() <= local(maintenant).date() + dt.timedelta(days=1)
+    if textes:
+        prio = URGENT if aujourd_hui else IMPORTANT
+        return (prio, "Composition", f"{annonce(s, maintenant)}. À saisir : " + " ; ".join(textes)), alertes, fiches, None
+    if proche or not joues(d, maintenant):
+        return ((SUIVI, "Composition", f"{annonce(s, maintenant)} : garde ta composition enregistrée (contrôlée : ni "
+                                       "blessé ni suspendu)"), alertes, fiches, None)
+    return None, alertes, fiches, f"Prochain match : {annonce(s, maintenant)} ; composition enregistrée valable."
+
+
+# ---------------------------------------------------------------------------
+# Entraînement
+# ---------------------------------------------------------------------------
+def competence_de(texte):
+    n = re.sub(r"[^a-zàâäéèêëîïôöùûü]", "", str(texte or "").lower())
+    francais = {re.sub(r"[^a-zàâäéèêëîïôöùûü]", "", v.lower()): k for k, v in NOMS.items()}
+    return n if n in GROUPE_DE else francais.get(n)
+
+
+def groupe_de(texte):
+    n = str(texte or "").strip().lower()
+    francais = {v.lower(): k for k, v in NOMS_GROUPES.items()}
+    return n if n in GROUPES else francais.get(n, {"defence": "defense", "goalkeeper": "goalkeeping"}.get(n))
+
+
+def focus_utile(poste, groupe, competence) -> bool:
+    """Physique et défense servent à tout joueur de champ ; une compétence d'attaque seulement si elle est clé du rôle ;
+    un gardien travaille le gardien ou le physique. Un libellé inconnu est gardé (on n'invente rien)."""
+    if not groupe and not competence:
+        return False
+    c = competence_de(competence)
+    g = GROUPE_DE.get(c) if c else groupe_de(groupe)
+    if g is None:
+        return True
+    if poste == "GK":
+        return g in ("goalkeeping", "physical")
+    if g == "goalkeeping":
+        return False
+    return not (c and g == "attack") or c in CLES[poste]
+
+
+def entrainement(d, maintenant, sept, fait):
+    """(lignes, tableau de la fiche, note)."""
+    plan = {p["player_id"]: p for p in d["entrainement"]}
+    if not plan or not any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d)):
+        return [], None, None
+    poste_joue = {j["player_id"]: poste for poste, j in sept.items()}
+    a_changer = []
+    for j in sorted(d["joueurs"], key=lambda j: (SLOTS.index(j["role"]) if j["role"] in SLOTS else 9, j["name"])):
+        poste = poste_joue.get(j["player_id"], j["role"])
+        p = plan.get(j["player_id"], {})
+        if poste not in CLES or focus_utile(poste, p.get("focus_group"), p.get("focus_skill")):
+            continue
+        c, g = competence_de(p.get("focus_skill")), groupe_de(p.get("focus_group"))
+        actuel = " / ".join(x for x in (NOMS_GROUPES.get(g or GROUPE_DE.get(c)), NOMS.get(c) or p.get("focus_skill")) if x)
+        cible = CIBLE[poste]
+        a_changer.append((j["name"], actuel or "aucun", f"{NOMS_GROUPES[GROUPE_DE[cible]]} / {NOMS[cible]}", NOMS[cible]))
+    if not a_changer:
+        return [], None, "Entraînement : tes focus servent les rôles joués, garde-les."
+    if deja(fait, "Entraînement", "entraînement", "entrainement", "Training", "training", "focus"):
+        return [], None, "Entraînement : saisi aujourd'hui (registre)."
+    tableau = ["## Entraînement (Équipe → Training) : focus à changer", "", "| Joueur | Actuel | À mettre |", "|---|---|---|"]
+    tableau += [f"| {nom} | {avant} | {apres} |" for nom, avant, apres, _ in a_changer]
+    tableau += ["", "Si la compétence proposée est marquée « Max » à l'écran, garde l'actuelle et dis-le-moi."]
+    detail = (" ; ".join(f"{nom} → {court}" for nom, _, _, court in a_changer) if len(a_changer) <= 4
+              else f"{len(a_changer)} joueurs (liste dans la fiche)")
+    return ([(IMPORTANT, "Entraînement", f"Focus à changer : {detail}")],
+            "\n".join(tableau), None)
+
+
+# ---------------------------------------------------------------------------
+# Marché, finances, académie, analyse
+# ---------------------------------------------------------------------------
+def budget(d):
+    f = (d["finances"] or [None])[0]
+    if not f or f.get("balance") is None:
+        return None
+    return f["balance"] - max(f.get("fc_expenses") or 0, 0)   # réserve : les dépenses d'un cycle
+
+
+def transferts(d, maintenant, sept, bancs, fait, marche_perime):
+    """(lignes, tableau de la fiche, notes)."""
+    lignes, notes, tableau = [], [], None
+    moi = (d["equipe"] or [{}])[0].get("name")
+    a_nous = {j["player_id"] for j in d["joueurs"]}
+    reste = budget(d)
+    if marche_perime:
+        notes.append("Marché : aucune proposition sur des annonces de plus de 12 h.")
+    elif reste is None:
+        notes.append("Marché : solde inconnu, aucune proposition avant la page Finances.")
+    else:
+        choix = []
+        for a in d["marche"]:
+            poste = a.get("role")
+            titulaire = sept.get(poste)
+            prix = a.get("next_bid") if a.get("current_bid") else a.get("starting_price")
+            if (poste not in SLOTS or prix is None or a.get("overall") is None or a.get("retiring")
+                    or (a.get("age") or 99) > AGE_MAX_ACHAT or a.get("player_id") in a_nous or a.get("seller") == moi):
+                continue
+            gain = a["overall"] - (note(titulaire, poste) if titulaire and naturel(titulaire, poste) else 0)
+            if gain >= GAIN_ACHAT and prix <= reste:
+                choix.append((gain, -prix, a["name"], a, titulaire, prix))
+        choix.sort(key=lambda x: x[:3], reverse=True)
+        if not choix:
+            notes.append(f"Marché : aucune annonce nettement meilleure que tes titulaires pour {euros(max(reste, 0))}.")
+        else:
+            tableau = ["## Marché : mieux que tes titulaires et dans ton budget", "",
+                       "| Joueur | Rôle | Âge | Note | Prochaine mise | Salaire |", "|---|---|---|---|---|---|"]
+            tableau += [f"| {a['name']} | {a['role']} | {a.get('age')} | {a['overall']} | {euros(prix)} | {euros(a.get('wage'))} |"
+                        for _, _, _, a, _, prix in choix[:3]]
+            tableau = "\n".join(tableau)
+            _, _, _, a, titulaire, prix = choix[0]
+            contre = f"contre {note(titulaire, a['role'])} pour {titulaire['name']}" if titulaire else "poste sans titulaire"
+            if a.get("highest_bidder") != moi and not deja(fait, a["name"]):
+                lignes.append((IMPORTANT, "Transferts",
+                               f"Propose d'enchérir sur {a['name']} ({a['role']}, {a.get('age')} ans, note {a['overall']} {contre}) : "
+                               f"{euros(prix)}, salaire {euros(a.get('wage'))} — seulement avec ton accord"))
+
+    alignes = {j["player_id"] for j in (*sept.values(), *bancs.values())}
+    couvre = set()
+    for poste in SLOTS:     # poste sans doublure : le meilleur des autres, hors poste, n'est pas un surplus
+        if sum(1 for j in d["joueurs"] if naturel(j, poste) and disponible(j)) < 2:
+            autres = [j for j in d["joueurs"] if disponible(j) and j["player_id"] not in {x["player_id"] for x in sept.values()}]
+            if autres:
+                couvre.add(max(autres, key=lambda j: note(j, poste))["player_id"])
+    surplus = []
+    for poste in SLOTS:
+        au_poste = sorted((j for j in d["joueurs"] if j["role"] == poste), key=lambda j: -note(j, poste))
+        surplus += [(j.get("wage") or 0, j["name"], rang, j) for rang, j in enumerate(au_poste, 1)
+                    if rang >= 3 and j["player_id"] not in alignes | couvre and not j.get("retiring") and not j.get("for_sale")]
+    if surplus:
+        salaire, nom, rang, j = max(surplus, key=lambda x: x[:2])
+        if not deja(fait, nom):
+            lignes.append((SUIVI, "Transferts",
+                           f"Propose de vendre {nom} ({rang}e {j['role']}, salaire {euros(salaire)}) : mise à prix "
+                           f"{euros(MISE_A_PRIX_MIN)} ou plus, frais {euros(FRAIS_VENTE)} non rendus — seulement avec ton accord"))
+    return lignes, tableau, notes
+
+
+def victoires_attendues(d, cycles: int) -> int:
+    c = (d["classement"] or [None])[0]
+    taux = c["wins"] / c["played"] if c and c.get("played") else 0.5
+    return round(taux * MATCHS_SAISON / CYCLES_SAISON * cycles)
+
+
+def valeur_offre(o, victoires: int) -> float:
+    signature = sum(v for k, v in o.items() if "sign" in k.lower() and isinstance(v, (int, float)))
+    return (o.get("weekly") or 0) * CYCLES_SAISON + (o.get("leagueWinBonus") or 0) * victoires + signature
+
+
+def finances(d, fait):
+    lignes = []
+    f = (d["finances"] or [None])[0]
+    if not f:
+        return lignes
+    offres = f.get("sponsor_offers") or []
+    if offres and (not f.get("sponsor") or f.get("sponsor_can_choose")) and not deja(fait, "Sponsor", "sponsor"):
+        victoires = victoires_attendues(d, CYCLES_SAISON)
+        o = max(offres, key=lambda o: valeur_offre(o, victoires))
+        lignes.append((URGENT if not f.get("sponsor") else IMPORTANT, "Finances",
+                       f"Signe le sponsor {o.get('name') or '?'} : {euros(o.get('weekly'))} par cycle + "
+                       f"{euros(o.get('leagueWinBonus'))} par victoire (meilleure des {len(offres)} offres sur la saison)"))
+    restants = CYCLES_SAISON - int((f.get("forecast") or {}).get("weekNumber") or 1) + 1
+    net, solde = f.get("fc_net"), f.get("balance")
+    if net is not None and solde is not None and net < 0 and solde + net * restants < 0:
+        lignes.append((IMPORTANT, "Finances", f"Solde {euros(solde)} et {euros(net)} par cycle : sous zéro avant la fin de "
+                                              "saison, pas d'achat ni d'agrandissement sans revoir les salaires"))
+    reste = budget(d)
+    rentables = [i for i in d["infrastructure"] if i.get("payback_cycles_worst") is not None
+                 and 0 < float(i["payback_cycles_worst"]) <= CYCLES_SAISON and reste is not None and i["cost"] <= reste]
+    if rentables and not deja(fait, "Infrastructure", "infrastructure", "Arena", "Fan Shop"):
+        i = min(rentables, key=lambda i: float(i["payback_cycles_worst"]))
+        lignes.append((SUIVI, "Finances", f"Propose d'agrandir {i['facility']} au niveau {i['target_level']} ({euros(i['cost'])}), "
+                                          f"remboursé en {nombre(i['payback_cycles_worst'])} cycles au plus — seulement avec ton "
+                                          "accord"))
+    return lignes
+
+
+def academie(d, fait):
+    u = (d["u18"] or [None])[0]
+    if not u or not u.get("available") or deja(fait, "U18", "u18", "prospect"):
+        return []
+    if u.get("squad_full"):
+        return [(IMPORTANT, "Académie/Draft", "Un choix U18 attend mais l'effectif est plein : libère ou vends d'abord")]
+    noms = [p["name"] for p in (u.get("prospects") or []) if isinstance(p, dict) and p.get("name")]
+    qui = f" : {' ou '.join(noms)}" if noms else ""
+    return [(IMPORTANT, "Académie/Draft", f"Un choix U18 attend (Équipe → U18){qui} — signe-en un, le suivant ne vient "
+                                          "qu'après")]
+
+
+def serie(d, maintenant):
+    """A-1 : une série de défaites appelle un changement fort ; la commande ne l'invente pas, elle le dit."""
+    finis = [(s, score_de(d, s)) for s in joues(d, maintenant) if s["competition"] == "league"]
+    finis = [(s, sc) for s, sc in finis if sc]
+    suite = []
+    for s, (nous, eux) in reversed(finis):
+        if nous >= eux:
+            break
+        suite.insert(0, s)
+    if len(suite) < SERIE_DEFAITES:
+        return []
+    return [(IMPORTANT, "Analyse", f"Série de {len(suite)} défaites ({etiquette(suite[0])} à {etiquette(suite[-1])}) : un "
+                                   "changement fort est dû — dis « analyse les défaites », la commande ne choisit pas une "
+                                   "nouvelle tactique toute seule")]
+
+
+def encours(d) -> list:
+    """A-4 : mes enchères en tête et mes joueurs en vente, à chaque passage."""
+    moi = (d["equipe"] or [{}])[0].get("name")
+    notes = []
+    menees = [f"{a['name']} ({euros(a.get('current_bid'))})" for a in d["marche"] if moi and a.get("highest_bidder") == moi]
+    en_vente = [j["name"] for j in d["joueurs"] if j.get("for_sale")]
+    if menees:
+        notes.append(f"Enchères que tu mènes : {', '.join(menees)}.")
+    if en_vente:
+        notes.append(f"En vente : {', '.join(en_vente)}.")
+    return notes
+
+
+def analyse(d, maintenant):
+    """Le dernier match joué, s'il est perdu, récent et exporté : ce qui a été moins bon que l'adversaire."""
+    derniers = joues(d, maintenant)[-1:]
+    if not derniers or age_h(derniers[0]["scheduled_at"], maintenant) > ANALYSE_H:
+        return []
+    m = next((m for m in d["matchs"] if m.get("match_id") == derniers[0].get("match_id")), None)
+    if m is None or m.get("result") != "L":
+        return []
+    faits = []
+    for libelle, a, b, unite in (("tirs réussis", "shot_pct", "opp_shot_pct", " %"), ("arrêts", "save_pct", "opp_save_pct", " %"),
+                                 ("pertes de balle", "turnovers", "opp_turnovers", ""),
+                                 ("exclusions", "exclusions", "opp_exclusions", "")):
+        if m.get(a) is None or m.get(b) is None:
+            continue
+        pire = float(m[a]) < float(m[b]) if unite else float(m[a]) > float(m[b])
+        if pire:
+            faits.append(f"{libelle} {nombre(m[a])}{unite} (eux {nombre(m[b])}{unite})")
+    if not faits:
+        return []
+    contre = m.get("opponent") or derniers[0].get("opponent") or "?"
+    return [(SUIVI, "Analyse", f"Défaite {m['goals']}-{m['opp_goals']} contre {contre} : " + ", ".join(faits))]
+
+
+# ---------------------------------------------------------------------------
+# Plan
+# ---------------------------------------------------------------------------
+def construire(d, maintenant, fait="", erreurs=None):
+    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
+    erreurs = erreurs or {}
+    bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
+    if bloquantes:
+        return plan_commun.lecture_incomplete(bloquantes, "sixzeroleague")
+    d = {k: (d.get(k) or []) for k in REQUETES}
+    a_exporter = exports(d, maintenant, fait)
+    lignes, notes, sections, tete = lignes_exports(a_exporter), [], [], None
+    bloque = {page for _, _, page, _, b in a_exporter if b}
+    perime = calendrier_perime(d, maintenant)
+    capture = plan_commun.derniere_capture([c["captured_at"] for c in d["captures"]], maintenant)
+    if not d["equipe"] or not d["joueurs"]:
+        lignes.append((URGENT, "Question", "J'attends les exports ci-dessus avant de décider ; dis « fait » ensuite"))
+        return {"lignes": lignes, "notes": [n for n in [capture] if n], "fiche": None}
+
+    sept, bancs = proposer(d)
+    if perime:
+        lignes.append((URGENT, "Question", "Aucun match ni composition avant le calendrier (League) : celui de la base est "
+                                           "trop vieux"))
+    elif bloque & {"Équipe → Players", "Équipe → Tactique"}:
+        lignes.append((URGENT, "Question", "Composition : j'attends Équipe → Players et Tactique"))
+    else:
+        tete, alertes, fiches, note_compo = composition(d, maintenant, fait)
+        lignes += alertes
+        sections += fiches
+        notes.append(note_compo)
+        l, tableau, n = entrainement(d, maintenant, sept, fait)
+        lignes += l
+        sections.append(tableau)
+        notes.append(n)
+    if "Équipe → Players" not in bloque:
+        l, tableau, n = transferts(d, maintenant, sept, bancs, fait, age_h(vu_le(d, r"^/transfers$"), maintenant) > 12)
+        lignes += l
+        sections.append(tableau)
+        notes += n
+    lignes += finances(d, fait)
+    lignes += academie(d, fait)
+    if not perime:                              # règle du 02/11 : aucun match dit d'après un vieux calendrier
+        lignes += serie(d, maintenant) + analyse(d, maintenant)
+    notes += encours(d)
+    if "matchs" in erreurs:
+        notes.append("Feuilles de match illisibles : pas d'analyse.")
+    notes.append(capture)
+    lignes.sort(key=lambda x: RANG[x[0]])
+    if tete:                                    # règle du 31/10 : la composition du prochain match est la première ligne
+        lignes.insert(0, tete)
+    sections = [s for s in sections if s]
+    fiche = None
+    if sections:
+        p = local(maintenant)
+        nom = d["equipe"][0].get("name") or CLUB
+        fiche = "\n\n".join([f"# Six Zero League — fiche du {p:%d/%m %H:%M} ({nom})", *sections]) + "\n"
+    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche}
+
+
+def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
+    return plan_commun.rendre(plan, maintenant, "Six Zero League", f"({CLUB})", lien_fiche, exports_seuls)
+
+
+def main(argv=None, executer=None, base=BASE) -> int:
+    return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire, construire=construire, exports=exports,
+                            rendre_jeu=rendre, base=base, executer=executer)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -37,6 +37,7 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md`, `docs/attent
 - Tactique adverse : `teams.tactics` du match souvent vide → demander l'export du match juste après le coup de sifflet.
 
 ## Vues prêtes (lis-les avant de calculer toi-même)
+- **Routine** : `python -I pipelines/aujourdhui_sixzeroleague.py` (skill `sixzeroleague-aujourdhui`) : plan et fiche depuis la base, sans agent.
 `gold.sz_agenda`, `gold.sz_daily_alerts`, `gold.sz_effectif_bilan` (rang au poste, titulaire / doublure / surplus, salaire, temps de jeu : base du verdict effectif), `gold.sz_vd_comparatif` (moyennes W / D / L et écart W-L : base de toute analyse victoires/défaites), `gold.sz_lineup_natural`, `gold.sz_slot_options`, `gold.sz_role_report`, `gold.sz_training_progress`, `gold.sz_finance_cycles`, `gold.sz_finance_projection`, `gold.sz_infrastructure_payback` ; matchs : `silver.sz_matches`, `silver.sz_match_players`, `silver.sz_match_incidents` ; aussi `silver.sz_schedule`, `sz_standings`, `sz_players`, `sz_tactics`, `sz_transfer_listings`, `sz_u18`. Requêtes : colonnes choisies et `LIMIT`.
 
 ## Exports
