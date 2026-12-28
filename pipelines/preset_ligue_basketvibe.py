@@ -4,6 +4,7 @@ Spec : docs/superpowers/specs/2026-12-26-fiche-depuis-preset-design.md. Appelé 
 Le cinq et les réglages du preset sont recopiés. Changements permis (28/12 : aussi un réglage que nos tirs contredisent, calcul_reglages_basketvibe), chacun avec sa raison : (0) 28/12 : jamais plus de 36 min par joueur,
 sauf en coupe sans fatigue (plafonner) ; (1) blessé, parti ou place vide → meilleur
 ajustement au poste ; (2) fatigue estimée au-dessus du seuil → un quart de moins (yaml fiche_ligue.preset.quarts_repos), jamais 0 minute ;
+(2 bis) 28/12, ligue : un jeune de l'académie en Q2 ou Q3 (jeunes_en_ligue) ;
 (3) adversaire qui freine les meilleurs marqueurs plus que la ligue (indice déduit, « Remettre le focus », 26/12) → le meilleur marqueur sert
 de leurre, le meilleur des autres prend le jeu dans chacun de ses quarts (Off. focus et Rôle seulement ; yaml fiche_ligue.anticipation).
 Test : python -I pipelines/test_preset_ligue_basketvibe.py
@@ -70,7 +71,47 @@ def composer(donnees: dict, cfg: dict) -> tuple:
         textes.append(f"{q} {s} : {r} remplace {n} ({raison})")
     if not fl.sans_fatigue(donnees, cfg):
         textes += plafonner(donnees, cfg, cinq, libres)
+    textes += jeunes_en_ligue(donnees, cfg, cinq, libres)
     return cinq, textes
+
+
+def jeunes_en_ligue(donnees: dict, cfg: dict, cinq: dict, libre) -> list:
+    """28/12 (utilisateur : « Appliquer aux presets ») : règle du 03/12 sur la fiche partie du preset. En ligue, Q2 et Q3 : un jeune de
+    l'académie prend la place d'un non-jeune à son poste ou au poste voisin, 2 jeunes au plus sur le terrain, perte de fit cumulée du quart
+    ≤ perte_fit_max. La perte se compte contre le quart tiré du preset (choisi par Claude : « le meilleur quart » du 03/12 est ici le tien).
+    Change `cinq`, rend les textes des changements."""
+    import fiche_ligue_basketvibe as fl
+    R, J = cfg["tactique"], cfg["fiche"]["jeunes_ligue"]
+    if donnees["match"]["kind"] not in J["competitions"]:
+        return []
+    quarts, mpq, plafond, fit = R["quarts"], R["minutes_par_quart"], R["minutes_max"]["valeur"], donnees["fit"]
+    jeunes = {j["nom"] for j in donnees["joueurs"] if fl.est_jeune(j, cfg)}
+    poste, voisins = {j["nom"]: j.get("poste") for j in donnees["joueurs"]}, cfg.get("postes_voisins") or {}
+    textes = []
+    top, M = set(fl.meilleurs_marqueurs(cinq, donnees, cfg)), cfg["fiche"].get("marqueurs") or {}
+    joues = lambda n: sum(n in cinq[k].values() for k in quarts)  # noqa: E731
+    for q in (q for q in quarts if q in J["quarts"]):
+        perte = 0.0
+        while len(jeunes & set(cinq[q].values())) < J["max_par_quart"]:
+            choix = []
+            for s in POSTES:
+                n = cinq[q][s]
+                f = (fit.get(n, {}).get(s) or {}).get("fit_with_form")
+                # aucune autre règle défaite : le sortant garde au moins un quart, et le quart garde ses meilleurs marqueurs (22/12)
+                if n in jeunes or f is None or joues(n) < 2 or (n in top and len(top & set(cinq[q].values())) <= M.get("par_quart", 0)):
+                    continue
+                for x, note in libre(q, s):
+                    p = round(float(f) - note, 1)
+                    if x in jeunes and (poste.get(x) == s or s in voisins.get(poste.get(x), [])) \
+                            and perte + p <= J["perte_fit_max"] + 1e-9 \
+                            and mpq * sum(x in cinq[k].values() for k in quarts) + mpq <= plafond:
+                        choix.append((p, fa._cle_tri(x), s, x, n))
+            if not choix:
+                break
+            p, _, s, x, n = min(choix)
+            cinq[q][s], perte = x, perte + p
+            textes.append(f"{q} {s} : {x} remplace {n} (jeune, fit perdu {str(p).replace('.', ',')})")
+    return textes
 
 
 def reglages(donnees: dict, cfg: dict) -> dict:
@@ -143,13 +184,17 @@ def plafonner(donnees: dict, cfg: dict, cinq: dict, libre) -> list:
     poste, voisins = {j["nom"]: j.get("poste") for j in donnees["joueurs"]}, cfg.get("postes_voisins") or {}
     loin = lambda x, s: poste.get(x) != s and s not in voisins.get(poste.get(x), [])  # noqa: E731
     textes = []
+    import fiche_ligue_basketvibe as fl
+    J = cfg["fiche"]["jeunes_ligue"]
+    jeunes = {j["nom"] for j in donnees["joueurs"] if fl.est_jeune(j, cfg)} if donnees["match"]["kind"] in J["competitions"] else set()
+    trop = lambda x, q: x in jeunes and len(jeunes & set(cinq[q].values())) >= J["max_par_quart"]  # noqa: E731
     for n in sorted({n for q in quarts for n in cinq[q].values()}, key=lambda n: (-mins(n), fa._cle_tri(n))):
         while mins(n) > plafond:
             choix = []
             for k, q in enumerate(ordre):
                 s = next((s for s in POSTES if cinq[q][s] == n), None)
                 f = (fit.get(n, {}).get(s) or {}).get("fit_with_form") if s else None
-                choix += [(loin(x, s), round(float(f or 0) - note, 1), k, fa._cle_tri(x), q, s, x) for x, note in (libre(q, s) if s else [])
+                choix += [(trop(x, q), loin(x, s), round(float(f or 0) - note, 1), k, fa._cle_tri(x), q, s, x) for x, note in (libre(q, s) if s else [])
                           if mins(x) + mpq <= plafond]
             if not choix:
                 textes.append(f"{n} reste à {mins(n)} min (aucun remplaçant pour passer à {plafond})")
