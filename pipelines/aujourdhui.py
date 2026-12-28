@@ -1776,6 +1776,10 @@ def main() -> int:
     if not a.jour:  # 26/12 : lue à part, son échec ne supprime pas le plan
         import suivi_fiches
         suivi_fiches.charger(lire_tout, sqlmod.executer, donnees)
+    if not a.jour and not a.maintenant:  # 28/12 (utilisateur) : tout match officiel exporté est analysé avant le plan
+        import passage_quotidien
+        for alerte in passage_quotidien.rapports_match(donnees, jour):
+            print(alerte)
     fait = lire_fait(jour)
     S = lire_sources(donnees, jour)
     res = plan(donnees, erreurs, jour, maintenant, fait, S)
