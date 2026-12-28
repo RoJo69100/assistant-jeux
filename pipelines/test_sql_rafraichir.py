@@ -404,9 +404,45 @@ def cas_coherence():
     import rafraichir_avant_aujourdhui as ra
     max_s = getattr(ra, "MAX_S_DEFAUT", 10 ** 6)
     yield "attente : --max-s par défaut + une pause (20 s) + un appel (30 s) tient dans un appel d'outil de 600 s", max_s + 20 + 30 <= 600
-    for skill in ("sixzeroleague-aujourdhui", "teamsoccer-aujourdhui"):
-        texte = (RACINE / ".claude/skills" / skill / "SKILL.md").read_text(encoding="utf-8")
-        yield f"skill {skill} : si la réponse n'est pas « à jour », relancer la même commande", "relance la même commande" in texte
+    materialisees, dependances = vues_du_depot()
+    yield "vues matérialisées : le parcours des fichiers SQL les trouve (sinon le contrôle suivant ne contrôle rien)", \
+        {"core.standing", "core.player_daily"} <= materialisees
+    for jeu in ("sixzeroleague", "teamsoccer", "hardwood"):
+        texte = (RACINE / ".claude/skills" / f"{jeu}-aujourdhui" / "SKILL.md").read_text(encoding="utf-8")
+        commande = RACINE / "pipelines" / f"aujourdhui_{jeu}.py"
+        if commande.exists():  # 28/12 : la commande lit la base elle-même ; rien à attendre si elle ne lit que des vues directes
+            lues = lues_par(commande, dependances)
+            yield f"{jeu} : la commande ne lit aucune vue matérialisée (sinon : rafraîchir avant de lire)", \
+                bool(lues) and not lues & materialisees
+            yield f"skill {jeu}-aujourdhui : lance la commande", f"pipelines/aujourdhui_{jeu}.py" in texte
+        elif jeu != "hardwood":
+            yield f"skill {jeu}-aujourdhui : si la réponse n'est pas « à jour », relancer la même commande", \
+                "relance la même commande" in texte
+
+
+def vues_du_depot():
+    """(vues matérialisées, {vue: objets lus}) sur tous les fichiers sql/, toutes définitions confondues (prudent)."""
+    materialisees, dependances = set(), {}
+    for f in (RACINE / "sql").rglob("*.sql"):
+        texte = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
+        for m in re.finditer(r"create\s+(?:or\s+replace\s+)?(materialized\s+)?view\s+(?:if\s+not\s+exists\s+)?"
+                             r"([a-z]+\.[a-z0-9_]+)\b(.*?);", texte, re.S | re.I):
+            dependances.setdefault(m.group(2), set()).update(
+                re.findall(r"(?:from|join)\s+((?:core|gold|silver)\.[a-z0-9_]+)", m.group(3), re.I))
+            if m.group(1):
+                materialisees.add(m.group(2))
+    return materialisees, dependances
+
+
+def lues_par(commande: Path, dependances: dict) -> set:
+    """Toutes les vues et tables qu'une commande lit, directement ou à travers d'autres vues."""
+    lues = set(re.findall(r"(?:from|join)\s+((?:core|gold|silver)\.[a-z0-9_]+)", commande.read_text(encoding="utf-8")))
+    pile = list(lues)
+    while pile:
+        for d in dependances.get(pile.pop(), set()) - lues:
+            lues.add(d)
+            pile.append(d)
+    return lues
 
 
 def cas_critere_passage():
