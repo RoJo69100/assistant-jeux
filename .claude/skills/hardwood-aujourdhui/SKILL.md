@@ -14,7 +14,7 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 
 ## Ce que la commande applique (chaque point a son test : `pipelines/test_aujourdhui_hardwood.py`, `pipelines/test_hardwood_sql.py`)
 - **Rendu** : un seul tableau d'actions et le lien de la fiche ; depth chart, Game Tactics et recrues en tableaux dans la fiche.
-- **Depth chart** : boursiers disponibles seulement (ni walk-on, ni blessé, ni redshirt) ; seuls les changements sont dits.
+- **Depth chart** : boursiers disponibles seulement (ni walk-on, ni blessé, ni redshirt) ; le titulaire de la saison (GS) garde sa place, puis le joueur déjà saisi, puis note et plus/minus ; seuls les changements sont dits.
 - **Game Tactics** : plan validé (Pace 0, o, Zone 65, Pressure 15, Extend 0, Staggered C, `outputs/hardwood/learnings.md` L-004, L-005), tableau `Réglage | Actuel | À mettre`. Il ne change que si la saison en base le condamne (plus de défaites que de victoires sur 3 matchs au moins), qu'un autre réglage fait 60 % sur 3 matchs, et que les feuilles sont complètes.
 - **Exhibition** : jeunes boursiers titulaires.
 - **Aucune bourse la saison prochaine** : les points sont quand même dits et vont aux HS JR et JC FR (6 cibles au plus) ; sans ces noms en base, Prospect Search Class Jr puis JC Fr est demandé.

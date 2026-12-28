@@ -40,6 +40,7 @@ NOTES = {101: 4.5, 102: 2.5, 103: 1.5, 104: 4.5, 105: 3.0, 106: 2.0, 107: 4.0, 1
          112: 3.0, 113: 1.5}
 ENREGISTRE = {"PG": (101, 102, 103), "SG": (104, 105, 106), "SF": (107, 108, 106), "PF": (109, 110, None),
               "C": (111, 112, 113)}
+HABITUELS = tuple(ENREGISTRE[p][0] for p in ENREGISTRE)   # titulaires de la saison (colonne GS)
 PROPOSE = {"PG": (101, 102, 103), "SG": (105, 106, None), "SF": (107, 108, None), "PF": (109, 110, None),
            "C": (111, 112, 113)}
 
@@ -246,13 +247,13 @@ def page_match(maintenant, ecart, genre, adv, chez_nous, score):
     return {"text": texte, "tables": [_table([]), _table([])]}
 
 
-def page_depth():
+def page_depth(enregistre=ENREGISTRE):
     rows = []
     for k in (1, 2, 3):
         r = [""] * 15
         r[0] = k
         for poste, col in (("PG", 2), ("SG", 5), ("SF", 8), ("PF", 11), ("C", 14)):
-            pid = ENREGISTRE[poste][k - 1]
+            pid = enregistre[poste][k - 1]
             r[col] = "" if pid is None else abrege(pid)
         rows.append(r)
     return {"text": "Depth Chart", "tables": [_table(rows)]}
@@ -274,8 +275,8 @@ def page_gestion():
     return {"text": "Game Management", "html": html, "tables": []}
 
 
-def page_statistiques():
-    rows = [[abrege(p), 5, 5, 30, 4, 9, 44.4, 1, 3, 33.3, 2, 2, 100, 11, "", "", "", 1, 3, 4, 2, 1, 0, "", 1, 2, 0, "", 20, 0, pm]
+def page_statistiques(habituels=HABITUELS):
+    rows = [[abrege(p), 5, 5 if p in habituels else 0, 30, 4, 9, 44.4, 1, 3, 33.3, 2, 2, 100, 11, "", "", "", 1, 3, 4, 2, 1, 0, "", 1, 2, 0, "", 20, 0, pm]
             for p, *_, pm in JOUEURS if p <= 113]
     return {"text": "Statistics", "tables": [_table(rows)]}
 
@@ -327,7 +328,7 @@ def page_marche_coachs():
             "tables": [_table([["", "Schmidt", "Available", 41, 5, 7, 7, 7, 7, 7, 14, "$0.9M"]])]}
 
 
-def captures(maintenant):
+def captures(maintenant, habituels=HABITUELS, enregistre=ENREGISTRE):
     """[(page_type, page_url, source_url, payload, capturé le)]"""
     quand = utc(maintenant - dt.timedelta(hours=1))
     res = []
@@ -339,11 +340,11 @@ def captures(maintenant):
                                       "Rating: 5.1\nPrestige: 3\n", "tables": []})
     ajoute("roster_id", f"/roster/{TEAM_ID}", page_effectif(maintenant))
     ajoute("schedule_id", f"/schedule/{TEAM_ID}", page_calendrier(maintenant))
-    ajoute("statistics_id", f"/statistics/{TEAM_ID}", page_statistiques())
+    ajoute("statistics_id", f"/statistics/{TEAM_ID}", page_statistiques(habituels))
     ajoute("conference_id", "/conference/26", page_classement())
     ajoute("recruiting_id", f"/recruiting/{TEAM_ID}", page_recrutement(maintenant))
     ajoute("prospect_results", "/prospect_results", page_recherche())
-    ajoute("depth_chart_id", f"/depth_chart/{TEAM_ID}", page_depth())
+    ajoute("depth_chart_id", f"/depth_chart/{TEAM_ID}", page_depth(enregistre))
     ajoute("game_tactics_id", f"/game_tactics/{TEAM_ID}", page_tactique())
     ajoute("management", "/management", page_gestion())
     for _, ecart, genre, adv, chez_nous, score, feuille in matchs(maintenant):

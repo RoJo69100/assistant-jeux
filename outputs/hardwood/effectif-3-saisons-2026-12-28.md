@@ -32,8 +32,8 @@ N = saison 2055 (en cours), N+1 = 2056, N+2 = 2057. 13 boursiers ; les walk-ons 
 | PG | Kurt McCormick | Drew Young | — |
 | SG | Mathew McDowell | Don Wilkerson | — |
 | SF | Preston Rush | Don Wilkerson | — |
-| PF | Drew Young | Larry Chance | — |
-| C | Fred Howell | Dale Wallace | Darnel McCleary |
+| PF | Drew Young | Dale Wallace | — |
+| C | Fred Howell | Larry Chance | Darnel McCleary |
 
 ## Compo N+1 (mêmes joueurs, les redshirts arrivent)
 

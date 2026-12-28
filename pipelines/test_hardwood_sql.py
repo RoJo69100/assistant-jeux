@@ -22,7 +22,7 @@ SQL = ["sql/silver/038_hw_base.sql", "sql/silver/039_hw_base_fixes.sql", "sql/si
        "sql/silver/041_hw_profiles_refs.sql", "sql/silver/042_hw_player_ids_fix.sql", "sql/silver/044_hw_coach_market_fix.sql",
        "sql/silver/050_hw_pages_cloudflare.sql", "sql/gold/043_hw_gold.sql", "drop view gold.hw_depth_suggest cascade",
        "sql/gold/045_hw_notes.sql", "sql/gold/046_hw_recrue_fiches.sql", "sql/gold/071_hw_alerts_perf.sql",
-       "sql/silver/059_hw_games_noms_entiers.sql"]
+       "sql/silver/059_hw_games_noms_entiers.sql", "sql/gold/100_hw_depth_titulaires.sql"]
 
 
 def charger(connexion, lignes):
@@ -112,6 +112,19 @@ def cas(connexion, executer):
     donnees, erreurs = hw.lire(executer)
     yield "page Cloudflare ignorée : l'effectif reste lu", erreurs == {} and len(donnees["roster"]) == 15, \
         (erreurs, len(donnees["roster"] or []))
+
+    # 3 bis. 28/12 : le titulaire de la saison (GS) reste, même moins bien noté que son remplaçant (et s'il a été déplacé)
+    def cinq(habituels, enregistre):
+        charger(connexion, essai.captures(maintenant, habituels, enregistre))
+        _, lus = executer("select depth, pos, propose from gold.hw_depth_suggest")
+        return {(r[1], r[0]): r[2] for r in lus}
+
+    deplace = dict(essai.ENREGISTRE, PF=(109, 110, None))           # Barbieri (note 3) saisi à la place de Simmons (note 2)
+    c = cinq((101, 104, 107, 110, 111), deplace)
+    yield "titulaire de la saison gardé devant un mieux noté déjà saisi", c[("PF", 1)] == "Roy Simmons", c
+    c = cinq((), dict(essai.ENREGISTRE, PF=(110, 109, None)))       # début de saison : personne n'a encore été titulaire
+    yield "sans titulaire de la saison, la composition saisie est gardée", c[("PF", 1)] == "Roy Simmons" \
+        and c[("PF", 2)] == "Ugo Barbieri", c
 
     # 4. pages de trois jours : un match a été joué depuis, on le dit et on ne touche pas au depth chart
     charger(connexion, essai.captures(maintenant - dt.timedelta(days=3)))
