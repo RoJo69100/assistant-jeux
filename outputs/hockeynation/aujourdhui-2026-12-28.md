@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-28 10:33 -->
+<!-- généré le 2026-12-28 11:28 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 2, 2026-12-28)
 
 ⏰ Huaraz Lamas : match à 17:45, saisie avant 16:45
@@ -11,7 +11,7 @@ Dernière capture il y a moins d'1 h
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-27 09:17, 25 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-27 09:17, 26 h) |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 27/12 19:15 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 27/12 19:15 contre Wilhelmsburg Cormorettes |
 
 ## 2. Scouts
