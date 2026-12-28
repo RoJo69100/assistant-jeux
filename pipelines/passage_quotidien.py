@@ -908,13 +908,15 @@ def rejouer():
     return jour, maintenant, rendu, etats, S, alerte, cfg, (donnees, erreurs, n, fait)
 
 
-def plan_court_du_passage(ctx, jour, maintenant, S, plan=None, construire=None) -> str:
+def plan_court_du_passage(ctx, jour, maintenant, S, plan=None, construire=None, capture=None) -> str:
     """09/12 (utilisateur) : le que-faire de la routine porte le PLAN COURT (plan_court.construire, comme `aujourdhui.py basketvibe`),
     plus le plan long. Le détail reste l'instantané aujourdhui-<jour>.md, déjà écrit et poussé par la routine (aucun nouveau fichier)."""
     import aujourdhui as auj
     import plan_court
     donnees, erreurs, n, fait = ctx
     res = (plan or auj.plan)(donnees, erreurs, jour, maintenant, fait, S)
+    if capture is not None:  # 28/12 : la réponse finale relit le même calcul (tableau Transferts, exports), jamais un second plan
+        capture["res"] = res
     detail = (BASE / f"aujourdhui-{jour.isoformat()}.md")
     detail = detail.relative_to(RACINE).as_posix() if detail.is_relative_to(RACINE) else None
     return (construire or plan_court.construire)(res, donnees, jour, maintenant, detail, S=S)  # 10/12 : jeunes lus dans res["jeunes"]
@@ -1040,6 +1042,8 @@ def main() -> int:
     print("\n".join(mesures_tactique(jour) + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
+    if any(p.get("lance") for p in polices):  # 28/12 : un « ne pas acheter » écrit par la police ce passage-ci vaut dans le plan court du même passage
+        S = auj0.lire_sources(ctx[0], jour)
     texte_agents, sorties_agents = texte_garde(res)  # 15/12 : sorties des agents lancés par ce passage, jamais le détail
     gardes = alertes_fiches + garde_fous(texte_agents, src.lire_police(BASE, jour), sorties_agents)
     gardes += [x for x in [alerte_rafraichissement(executer)] if x]  # 03/12 : durée ou coupure du rafraîchissement des vues
@@ -1047,20 +1051,41 @@ def main() -> int:
     gardes += [f"🟥 Composition : la fiche {x} fait jouer {n}, dont la vente est proposée au plan — retire-le de la fiche"
                for x, n in fiches_avec_vendus(BASE, [e["fiche"] for e in etats if e.get("fiche")], joueurs_en_vente(rendu))]
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
-    court = plan_court_du_passage(ctx, jour, maintenant, S)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
+    capture = {}
+    court = plan_court_du_passage(ctx, jour, maintenant, S, capture=capture)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
     f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)), encoding="utf-8")
-    print(statut_agents(res))
-    for l in lignes_composition(rendu):
-        print(l)
-    for l in non_lances(res) + polices_non_lancees(polices):
-        print(l)
     code = 2 if alerte else 0
+    git_txt = "non demandé (--sans-git)"
     if not a.sans_git:
-        ok, msg = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
-        print(f"git : {msg}")
+        ok, git_txt = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
         code = code or (0 if ok else 1)
+    print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE))
     return code
+
+
+MARQUE_FINALE = "RÉPONSE FINALE (à recopier telle quelle, rien d'autre)"
+
+
+def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE) -> str:
+    """28/12 (utilisateur) : la réponse finale = UN tableau d'actions (reponse_finale.py) et les liens des fiches, jamais les compositions ni
+    les consignes. Le tableau Transferts à 10 colonnes est dans le que-faire (lien « Détail »). Erreur de construction : ligne 🟥, jamais
+    de silence. Remplace les anciennes lignes (agents, lignes Composition, polices non lancées, git) imprimées une à une."""
+    import horizon_saisie
+    import liens
+    import plan_court
+    import reponse_finale as rfin
+    try:
+        tab, rangs = plan_court.tableau_transferts(res_plan, jour, maintenant)
+        avant, apres = exports_a_faire(ctx, jour, maintenant, {}, plan=lambda *a: res_plan) if res_plan is not None else ([], [])
+        texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
+                                horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
+                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres)
+        faute = rfin.fautes(texte)
+    except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes
+        return (f"{MARQUE_FINALE}\n\n🟥 Réponse finale non construite ({type(x).__name__} : {str(x)[:120]}) : ouvre le que-faire "
+                f"{liens.md(f'outputs/basketvibe/que-faire-{jour.isoformat()}.md')}\n{statut_agents(res)}\ngit : {git_txt}")
+    return f"{MARQUE_FINALE}\n\n{liens.lier(texte)}" + (f"\n🟥 Forme : {' ; '.join(faute)}" if faute else "")
 
 
 if __name__ == "__main__":

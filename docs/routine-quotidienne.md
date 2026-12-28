@@ -31,8 +31,9 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 3. Interdits : aucun achat, aucune vente, aucune enchère (règle 2) ; aucune somme au-dessus de 250 000 sans `python pipelines/dossier.py
    basketvibe achat` puis l'agent police ; ne lance aucun agent hors du script ; ne modifie aucun fichier à la main.
 
-Réponse finale : le plan court du que-faire du jour (de « # BasketVibe — » à « Détail : », 40 lignes au plus), puis la ligne
-« Agents : … », chaque ligne « agent X non lancé : raison », la ligne « git : … ».
+Réponse finale : la sortie du script après la ligne « RÉPONSE FINALE », recopiée telle quelle (28/12 : un seul tableau
+Priorité | Catégorie | Action, les fiches en liens ; jamais les compositions ni les consignes ; puis « Agents : … », chaque
+ligne « agent X non lancé : raison », « Détail : … » et « git : … »). Le tableau Transferts à 10 colonnes est dans le que-faire.
 ```
 
 23/12 (lot 5 du rafraîchissement) : `passage_quotidien.py --apres-exports` demande et attend lui-même le rafraîchissement quand des

@@ -282,6 +282,24 @@ def test_2026_12_28_box_de_ligue_seulement_si_match_joue():
     _cas_28_12_ok(x for x in t.cas_etape5a() if x[0].startswith("box :"))
 
 
+@regle("2026-12-28", "« Transferts dans le plan : un tableau")
+def test_2026_12_28_tableau_transferts():
+    import test_table_transferts as t
+    _cas_28_12_ok(x for x in t.cas() if "police" not in x[0].lower() and "verdict" not in x[0].lower())
+
+
+@regle("2026-12-28", "« Transferts : affiche le verdict de la police.")
+def test_2026_12_28_verdict_police_sans_enchere():
+    import test_table_transferts as t
+    _cas_28_12_ok(x for x in t.cas() if "police" in x[0].lower() or "verdict" in x[0].lower())
+
+
+@regle("2026-12-28", "« Réponse finale du plan : le tableau")
+def test_2026_12_28_reponse_finale_un_tableau():
+    import test_reponse_finale as t
+    _cas_28_12_ok(t.cas())
+
+
 @regle("2026-12-25", "« pk tu me redonnes tjrs les scouts »")
 def test_2026_12_25_hn_scout_place_pas_redonne():
     d = TH.charger_frais()
