@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-28 21:18 -->
+<!-- généré le 2026-12-28 23:00 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 2, 2026-12-28)
 
 Dernière capture il y a moins d'1 h
 
-⚠ Base à 80 % de la limite (402 Mo sur 500, plan gratuit), croissance 14,1 Mo/jour sur 7 jours
+⚠ Base à 81 % de la limite (403 Mo sur 500, plan gratuit), croissance 14,1 Mo/jour sur 7 jours
 
 ## 1. Exports
 
@@ -54,7 +54,7 @@ Exports à faire aujourd'hui : programme de Huaraz Lamas
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : [Lineup PRO 03/01](https://claude.ai/artifact/BT8o5jL76PMqDsWKykV3wz) · fiche [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md). 24 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 11 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 11 case(s), tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 22 case(s), tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 21 case(s), tableau ci-dessous |
 
 Cibles des scouts :
 
@@ -108,28 +108,27 @@ Entraînement U21 (relevé du jeu le 24/12 14:54)
 
 | Quoi | Saisi en jeu | À mettre |
 |---|---|---|
-| Rang 1 | Carbone | Huel |
-| Rang 2 | Beaudin | Carbone |
-| Rang 3 | Francis | Rosenbaum |
-| Rang 4 | Roponen | Beaudin |
-| Rang 5 | Signer | Garcia |
-| Rang 6 | Koudela | Marchenko |
-| Rang 7 | Berge | Collins |
-| Rang 8 | Arnold | Dellandrea |
-| Rang 9 | Přikryl | Signer |
-| Rang 10 | Dosymkhanov | Koudela |
-| Rang 11 | Bischoff | Přikryl |
-| Rang 12 | Daněk | Francis |
-| Rang 13 | Hrdlička | Bischoff |
-| Rang 14 | Bashirian | Berge |
-| Rang 15 | Hawkins | Barrett |
-| Rang 16 | Barrett | Hrdlička |
-| Rang 17 | Krejčí | Bashirian |
-| Rang 18 | Drouin | Hawkins |
-| Rang 19 | Pagac | Nakipov |
-| Rang 20 | Cooper | Pagac |
-| Rang 21 | Arhosuo | Hirano |
-| Rang 22 | Hirano | van Hoorn |
+| Rang 1 | Carbone | Savard |
+| Rang 2 | Beaudin | Appelqvist |
+| Rang 3 | Francis | Kocman |
+| Rang 4 | Roponen | Stárek |
+| Rang 5 | Signer | Will |
+| Rang 6 | Koudela | Luneau |
+| Rang 7 | Berge | Reid |
+| Rang 8 | Arnold | Eder |
+| Rang 9 | Přikryl | Bergstrom |
+| Rang 10 | Dosymkhanov | Skřivánek |
+| Rang 11 | Bischoff | Sveinbjörnsson |
+| Rang 12 | Daněk | Welch |
+| Rang 13 | Hrdlička | Snow |
+| Rang 14 | Bashirian | Turunen |
+| Rang 15 | Hawkins | Blaak |
+| Rang 16 | Barrett | Bichsel |
+| Rang 17 | Krejčí | Willander |
+| Rang 18 | Drouin | Park |
+| Rang 19 | Pagac | Downey |
+| Rang 20 | Cooper | Vonlanthen |
+| Rang 21 | Arhosuo | West |
 
 Entraînement U17 : rien à changer (relevé du jeu le 28/12 10:09)
 

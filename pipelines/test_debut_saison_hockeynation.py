@@ -1,0 +1,68 @@
+"""Routine de début de saison Hockey Nation (28/12). Cas tirés des décisions du soir. Lancement : python -I pipelines/test_debut_saison_hockeynation.py"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import debut_saison_hockeynation as ds  # noqa: E402
+import projection_hockeynation as ph  # noqa: E402
+
+R = ph.reglages()
+
+
+def jr(nom, poste, age, note, pot, fin=False, eq="PRO"):
+    return {"nom": nom, "equipe": eq, "age": age, "poste": poste, "postes": [poste], "note": note, "pot_max": pot, "fin_de_contrat": fin}
+
+
+def nego(nom, age, actuel, premiere, statut="waiting_for_gm", gardien=False, humeur="happy"):
+    return {"releve": "2026-12-28 22:36:00", "nom": nom, "age": age, "gardien": gardien, "actuel": actuel, "statut": statut, "humeur": humeur, "premiere": premiere}
+
+
+def offre(nom, age, salaire, elc, gardien=False):
+    return {"releve": "2026-12-28 22:34:00", "nom": nom, "age": age, "id": nom, "salaire": salaire, "elc": elc, "gardien": gardien}
+
+
+def libre(nom, postes, age, note, pot):
+    return {"id": nom, "nom": nom, "age": age, "note": note, "postes": postes, "pot": pot}
+
+
+def donnees(**plus):
+    joueurs = [jr("Vieux Def", "LD", 31, 66, 66, True), jr("A G", "G", 29, 73, 75, True), jr("B G", "G", 29, 69, 69)]
+    d = {"R": R, "joueurs": joueurs, "annees": [ph.annee(joueurs, n, R) for n in range(R["saisons"] + 1)], "marge": 4658000,
+         "offres": [offre("Black", 20, 4651000, False, True), offre("Futselaar", 19, 1650000, True), offre("Jo", 21, 935000, True)],
+         "libres": [libre("Schmidt", '["RW", "C"]', 19, 59, "(64,97)"), libre("Barnett", '["LD"]', 18, 63, "(67,79)"),
+                    libre("Zed", '["LW"]', 19, 40, "(41,60)"), libre("Vieux", '["LD"]', 22, 65, "(65,90)"), libre("Moreau", '["LD"]', 21, 59, "(60,81)"),
+                    libre("Futselaar", '["LW"]', 19, 68, "(69,89)")],
+         "elc": {"Schmidt": {"salaire": 1000000, "possible": "true"}}, "negos": [], "potentiel": {}, "scouts": []}
+    d.update(plus)
+    return d
+
+
+d = donnees()
+noms = [j["nom"] for j in ds.recrues(d)]
+P = {"Conte": 73, "de Bruin": 72, "Burns": 66, "Jas": 95, "Nul": 58, "A G": 75, "Vieux Def": 66, "Munk": 66}
+n = lambda **k: ds.decision(nego(**k), donnees(potentiel=P))  # noqa: E731
+texte = "\n".join(ds.section(donnees(negos=[nego("Conte", 26, 3830000, 4420000)], potentiel=P,
+                                     scouts=[{"scout": "Rob Gardner", "rang": 12, "joueur": "Roberto Eichmann"}])))
+
+CAS = [
+    ("recrues : 2 places libres, ni déjà offert, ni 22 ans, ni petit potentiel", len(noms) == 2 and not {"Futselaar", "Vieux", "Zed"} & set(noms)),
+    ("recrues : ELC lu en base, sinon à lire à l'écran", "ELC 1 000 000 $" in texte and "ELC à lire à l’écran" in texte),
+    ("aucune place : aucune recrue", ds.recrues(donnees(offres=[offre(f"x{i}", 20, 1, True) for i in range(5)])) == []),
+    ("jeune à fort potentiel : sa première demande, 5 ans", n(nom="Conte", age=26, actuel=3830000, premiere=4420000) == "accepte si 4 420 000 $ au plus et 5 ans au plus, sinon relance"),
+    ("vétéran : salaire actuel au plus, 2 ans", n(nom="de Bruin", age=32, actuel=3890000, premiere=3980000).startswith("accepte si 3 890 000 $ au plus et 2 ans")),
+    ("vétéran : première demande si plus basse que le salaire", n(nom="de Bruin", age=32, actuel=3830000, premiere=3720000).startswith("accepte si 3 720 000 $")),
+    ("19 ans, potentiel 95 : on accepte sa demande", n(nom="Jas", age=19, actuel=2460000, premiere=2370000).startswith("accepte si 2 370 000 $ au plus et 5 ans")),
+    ("potentiel sous les remplaçants : pas de prolongation", n(nom="Nul", age=21, actuel=635000, premiere=None, statut=None) == "ne pas prolonger"),
+    ("gardien pas commencé avec offre gardien en attente : attendre", n(nom="A G", age=29, actuel=1970000, premiere=None, statut=None, gardien=True) == "attends la réponse de Black"),
+    ("pas commencé : lancé seulement si la saison le garde", n(nom="Vieux Def", age=31, actuel=2070000, premiere=None, statut=None).startswith("à lancer : 2 070 000 $")
+     and n(nom="Munk", age=30, actuel=2280000, premiere=None, statut=None) == "ne pas lancer"),
+    ("agent plus content : on arrête de relancer", n(nom="Conte", age=26, actuel=1, premiere=2, humeur="neutral").endswith("arrête de relancer et demande-moi")),
+    ("si tout signe : marge dite et ELC à descendre nommés", "Si tout signe : -2 578 000 $. Descends en U21 avant le prochain match PRO : Futselaar, Jo (marge 7 000 $)." in texte),
+    ("scouts : chaque joueur avec son numéro de draft", "| Rob Gardner | n° 12 Roberto Eichmann |" in texte),
+]
+ko = [c for c, ok in CAS if not ok]
+for c in ko:
+    print("KO", c)
+print(f"{len(CAS) - len(ko)}/{len(CAS)}")
+if ko:
+    raise SystemExit(1)

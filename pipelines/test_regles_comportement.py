@@ -529,6 +529,18 @@ def test_2026_12_28_negociations_chaque_jour():
     _tous_ok(TH.negociations_28_12())
 
 
+@regle("2026-12-28", "« Tu dois coder tout ça")
+def test_2026_12_28_routine_debut_de_saison():
+    import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
+
+
+@regle("2026-12-28", "« Quand tu me donnes les recrues à voir")
+def test_2026_12_28_numero_de_draft():
+    import debut_saison_hockeynation as ds
+    t = "\n".join(ds.lignes_scouts({"scouts": [{"scout": "S", "rang": 12, "joueur": "X"}]}))
+    assert "n° 12 X" in t
+
+
 @regle("2026-12-28", "« Affiche le que-faire tel quel")
 def test_2026_12_28_que_faire_tel_quel():
     _tous_ok(TH.rendu_28_12())
@@ -1575,7 +1587,6 @@ def test_2026_12_28_page_cases_rouges():
 
 NON_TESTEES = {
     # appliquées par aucun code du dépôt
-    ("2026-12-28", "« Tu dois coder tout ça"): ("sans code", "conception à approuver par l'utilisateur avant de coder"),
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),

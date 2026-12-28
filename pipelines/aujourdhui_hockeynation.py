@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
+import debut_saison_hockeynation as ds  # noqa: E402  (28/12)
 import decisions_hockeynation as dh  # noqa: E402  (28/12)
 import fiche_tactique_hockeynation as ft  # noqa: E402  (28/12)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
@@ -924,7 +925,10 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     negatif = bool(cap) and cap.get("cap_space", 0) < 0
     # 28/12 (utilisateur) : plus jamais « aucune » par défaut ; agents libres et coachs comparés à nos titulaires (decisions_hockeynation.py)
     deci = (["repasser sous le plafond salarial"] if negatif else []) + (donnees.get("decisions") or dh.lignes(None, None, None, None))
+    debut = donnees.get("debut_saison") or []  # 28/12 : routine de début de saison ; ses tableaux remplacent les lignes de négociation
+    deci = [x for x in deci if not (debut and x.startswith("Négociations,"))]
     q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""]
+    q += debut
     q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
     if not cap or cap.get("cap_space") is None:
         q += ["Finances : vide : salary cap absent de la base", ""]
@@ -940,7 +944,8 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     prochains = [f"{NOMS[eq]} {d:%d/%m %H:%M} contre {adversaire(j) or 'adversaire inconnu'}" for d, eq, j in sorted(filter(None, (pro, autre)), key=lambda x: x[0])]
     prochains += [] if pro else ["aucun match PRO à venir en base"]
     q += ["Prochain match : " + " ; ".join(prochains), ""]
-    q += ["À exporter pour demain : News du club (après 09:00)", "",
+    exports = "News du club (après 09:00)" + (", Contract talks, Free Agent Center (agents libres et tes offres), Coach Center" if debut else "")
+    q += [f"À exporter pour demain : {exports}", "",
           f"Détail : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md"]
     return "\n".join(q)
 
@@ -1010,6 +1015,12 @@ def main() -> int:
             donnees["decisions"] = lire_decisions(donnees, jour, fait)
         except (Exception, SystemExit) as e:  # noqa: BLE001 - dit « non regardé » dans le plan
             erreurs["décisions"] = str(e)
+        try:  # 28/12 : routine de début de saison, jusqu'au jour 35
+            jour_saison = next(iter(divers(donnees, "today")), {}).get("season_day")
+            if isinstance(jour_saison, int) and jour_saison <= ds.DERNIER_JOUR:
+                donnees["debut_saison"] = ds.section(ds.lire())
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
+            erreurs["début de saison"] = str(e)
         try:
             if saison := fiche_saison_due(donnees, jour, BASE / "briefs"):
                 _, page = projection.ecrire(saison, jour, projection.effectif_base())
