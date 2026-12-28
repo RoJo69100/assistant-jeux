@@ -494,28 +494,33 @@ def fiche_recrues(lignes) -> str:
 
 
 REGION_PROCHE = ("Illinois", "Indiana", "Missouri", "Ohio", "West Virginia")   # USA Central, comme gold.hw_recruit_board
-CIBLES_JUNIORS = 6   # choisi par Claude : le jeu plafonne l'effet des gros contacts sur les classes jeunes
+CIBLES_JUNIORS = 3   # méthode des bons managers : une principale et deux secondaires, jamais 6 (hardwood-recrutement, 08)
+EQUIPES_MAX = 2      # même source : dans la région, jouable si 2 équipes au plus sont sur la recrue
+RESERVE_POINTS = 10  # même source : points gardés, reportés entiers
 
 
 def points_sans_bourse(d, fait, points, suivante, fiche):
     """Aucune bourse la saison prochaine (28/12 : « j'ai beaucoup de recrutements, il faut que je les utilise ») : les points
     vont aux HS JR et JC FR, qui arrivent la saison d'après."""
     note = "Recrutement : aucune bourse la saison prochaine ; les HS SR et JC SO de la fiche ne peuvent pas signer."
-    if points is None or points < POINTS_UTILES:
+    if points is None or points <= RESERVE_POINTS:
         return [], fiche, [note + ("" if points is None else f" Points gardés ({points}).")]
     if deja(fait, "points", "contacts", "recrutement"):
         return [], fiche, [note + " Points déjà dépensés aujourd'hui (registre)."]
-    tous = sorted((b for b in d["board"] if b["class"] in ("HS JR", "JC FR") and (b.get("stars") or 0) < 4),
-                  key=lambda b: (b.get("state") in REGION_PROCHE, b["pot"] or 0, b["si"] or 0), reverse=True)
-    juniors = tous[:CIBLES_JUNIORS]
-    grand = lambda b: b.get("pos") in ("PF", "C") and float(b.get("height_m") or 0) >= GRAND_MIN_M
-    if juniors and not any(map(grand, juniors)):
-        juniors[-1] = next(filter(grand, tous), juniors[-1])
-    debut = (f"Recruiting : {points} points (au-delà de 45 ils sont perdus), pour les HS JR et JC FR (saison d'après : "
-             f"{suivante or '?'} bourses)")
+    libres = [b for b in d["board"] if b["class"] in ("HS JR", "JC FR") and (b.get("stars") or 0) < 4
+              and (b.get("teams_interested") or 0) <= EQUIPES_MAX]
+    # USA Central, puis potentiel 12 et plus (seuil « cible » de gold.hw_recruit_board), puis le niveau d'aujourd'hui
+    libres.sort(key=lambda b: (b.get("state") in REGION_PROCHE, (b["pot"] or 0) >= 12, b["si"] or 0), reverse=True)
+    grand = next((b for b in libres if b.get("state") in REGION_PROCHE and b.get("pos") in ("PF", "C")
+                  and float(b.get("height_m") or 0) >= GRAND_MIN_M), None)
+    juniors = (([grand] if grand else []) + [b for b in libres if b is not grand])[:CIBLES_JUNIORS]
+    debut = (f"Recruiting : {points} points (au-delà de 45 ils sont perdus, garde {RESERVE_POINTS}), pour les HS JR et JC FR "
+             f"(saison d'après : {suivante or '?'} bourses)")
     if juniors:
-        part, reste = divmod(points, len(juniors))
-        suite = " · ".join(f"{b['prospect']} {part + (1 if i < reste else 0)}" for i, b in enumerate(juniors))
+        depense = points - RESERVE_POINTS
+        secondaire = depense * 2 // 7 if len(juniors) > 1 else 0
+        parts = [depense - secondaire * (len(juniors) - 1)] + [secondaire] * (len(juniors) - 1)
+        suite = " · ".join(f"{b['prospect']} {n}" for b, n in zip(juniors, parts))
     else:
         suite = "lance Prospect Search (USA Central) en décochant « next year only », Class Jr puis JC Fr, puis dis « fait »"
     return [(URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"{debut} : {suite}")], fiche, [note]
