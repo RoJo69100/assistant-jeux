@@ -1657,6 +1657,15 @@ def test_2026_12_28_jeunes_sur_le_preset_sans_defaire_les_autres_regles():
     _cas_28_12_ok(t.cas())
 
 
+@regle("2026-12-28", "tout ce qu'on va faire doit etre coder")
+def test_2026_12_28_les_verifications_faites_a_la_main_sont_codees():
+    import test_aujourdhui_sixzeroleague as t
+    t.test_achat_compare_la_meme_mesure()
+    t.test_blesse_de_retour_avant_le_match_compte()
+    t.test_meneur_de_l_enchere_dit()
+    t.test_tactique_finances_analyse_toujours_dites()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
