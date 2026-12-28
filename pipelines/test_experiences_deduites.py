@@ -146,7 +146,7 @@ def cas_test_par_dessus_nos_reglages():
     c = choix(reels(), ex, am["date"])
     yield "vrai YAML : file ouverte, test proposé E2 niveau A", not ex.get("tests_en_pause") and c["propose"] == ("E2", "A")
     yield "vrai YAML : E3 jouée par nos réglages, comptée, jamais proposée", c["statuts"]["E3"]["statut"] == "servi" and c["statuts"]["E3"]["niveau"] is None \
-        and c["statuts"]["E3"]["texte"].startswith("E3 : A 0, B 5")
+        and c["statuts"]["E3"]["texte"].startswith("E3 : A 0, B 0 (v7 amical)")  # v7 : le compte repart, sans mêler v6
     t = auj.test_en_cours(ex, am, reels())
     yield "vrai YAML : test_en_cours = E2 niveau A (fiche, que-faire, validateur)", t is not None and (t[0]["id"], t[1]) == ("E2", "A")
     ferme = {**ex, "tests_en_pause": {"depuis": "2026-12-28"}}

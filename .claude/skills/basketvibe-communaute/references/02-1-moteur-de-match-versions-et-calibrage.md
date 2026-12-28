@@ -1,4 +1,16 @@
 ## 1. Moteur de match : versions et calibrage
+**En vigueur au 28/12/2026** (dates : `docs/attentes/moteur-versions.yaml`) : ligue et coupe **v6**, amicaux **v7**. Ce qui suit sur v3/v4/v5 est historique.
+
+### Moteur v7 : amicaux seulement depuis le 28/12 (tous les matchs après la journée 11 de la saison 3, estimation du dev) [News 2026-12-28]
+- Rebonds répartis selon le rebond effectif : plus de chances aux petits ; effet de la taille légèrement réduit (avantage des grands et malus des petits).
+- Actions 2+1 et 3+1 ajoutées.
+- Plus de putback après 10 s ; plus de tir à 3 points en putback après rebond offensif.
+
+### Moteur v6 : tous les matchs (annoncé le 22/12) [News 2026-12-22, 2026-12-26]
+- Hasard réduit ; fautes recalibrées ; blessures limitées en match.
+- Maximum 2 blessures par équipe et par match, 1 par possession [Dev 2026-12-15, general].
+- Coupes nationales : ni blessures, ni expérience, ni fatigue. Coupe BV : pas de blessures, 25 % de l'expérience et de la fatigue d'un match de ligue [News 2026-12-21, 2026-12-22].
+
 - **Moteur** : la ligue reste en **v3 jusqu'à la dernière journée de la saison 1 (lundi 26/10)** ; le **v4 est activé dans tous les types de matchs juste après la saison 1**, et le dev ne prévoit **plus aucun changement du v4** [News 2026-10-19 ; Dev 2026-09-30]. Un amical (v4) ne prédit donc plus la ligue v3 aujourd'hui, mais prédit la ligue de la saison 2. Ne pas mélanger les tendances v3 et v4 : couper `gold.bv_match_trends` à la date du changement. (Le v3 tourne en ligue depuis la journée 12 [Dev 2026-09-30 / 2026-10-04, release-notes + engine].)
 
 ### Moteur v4 : changements annoncés (amicaux seulement en saison 1, **ligue en saison 2**)

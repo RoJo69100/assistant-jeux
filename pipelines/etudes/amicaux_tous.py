@@ -288,7 +288,7 @@ def inventaire(d: dict, jour: dt.date) -> str:
             sous[rz] = sous.get(rz, 0) + 1
         b = bal.get(l["fixture_id"])
         nb = bal.get(l["fixture_id"] + "#n", 0)
-        version = (l["groupe"] or "?") + (" (v6 ?)" if l["incertain"] else "")
+        version = (l["groupe"] or "?") + (" (version suivante ?)" if l["incertain"] else "")
         t.append("| " + " | ".join([
             f"{l['jour']:%d/%m}", str(l["opponent"]).replace("|", "/"), str(l["resultat"] or "?"), version,
             "oui" if l["page"] else f"non ({l['statut']})", "oui" if l["box"] else "non", f"{l['quarts']}/4",
@@ -476,7 +476,7 @@ def effets(d: dict, nb: int = 2000, graine: int = 20261116) -> str:
     pm = par_match(d)
     lignes_c = xd.compter(d["reglage"], conf)
     reg = {x["fixture_id"]: x for x in d["reglage"]}
-    vers = [v for v in ("v4 amical", "v5 amical", xd.INCERTAIN, "v6 amical") if any(l["version"] == v for l in lignes_c)]
+    vers = xd.ordre_versions(lignes_c)
 
     def base(exp, v):
         out = []
@@ -559,7 +559,7 @@ def comptes(d: dict, jour: dt.date) -> str:
     avant = {k: v["verifies"] for k, v in auj.verifier(registre(jour), d["reglage"]).items()}
     lignes_c = xd.compter(d["reglage"], conf)
     eff = xd.effectifs(lignes_c)
-    vers = [v for v in ("v4 amical", "v5 amical", xd.INCERTAIN, "v6 amical") if any(l["version"] == v for l in lignes_c)]
+    vers = xd.ordre_versions(lignes_c)
     t = ["| expérience | avant (compté, toutes versions) | " + " | ".join(f"après : {v}" for v in vers) + " | après : total |",
          "|---|---|" + "---|" * (len(vers) + 1)]
     for e in conf["experiences"]:

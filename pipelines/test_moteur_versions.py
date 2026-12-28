@@ -33,7 +33,9 @@ def cas():
                 ("friendly", "2026-12-05", "v6 amical"), ("friendly", "2026-12-15T08:00:00", "v6 amical"),
                 # 28/12 : v6 « enabled in all game types » (post 4de5d623, publié le 22/12 09:29 UTC), confirmé par les notes du 26/12
                 ("league", "2026-12-19", "v5 ligue"), ("league", "2026-12-22", "v6 ligue"), ("league", "2026-12-28", "v6 ligue"),
-                ("cup", "2026-12-21", "v5 coupe"), ("cup", "2026-12-25", "v6 coupe"), ("friendly", "2026-12-28", "v6 amical")]
+                ("cup", "2026-12-21", "v5 coupe"), ("cup", "2026-12-25", "v6 coupe"), ("friendly", "2026-12-28", "v6 amical"),
+                # 28/12 : v7 en amical seulement (News 04cdfc9a, 11:11 UTC, après l amical de 08:00)
+                ("friendly", "2026-12-29", "v7 amical"), ("league", "2026-12-29", "v6 ligue"), ("cup", "2026-12-29", "v6 coupe")]
     for c, j, g in attendus:
         yield f"{c} {j} = {g}", e.groupe(c, j) == g
     yield "compétition inconnue = None", e.groupe("national", "2026-12-01") is None
@@ -44,7 +46,12 @@ def cas():
     yield "ligue du 30/11 : pas de fenêtre incertaine", not e.version_incertaine("league", "2026-11-30")
     yield "ligue du 21/12 (avant l'annonce du 22/12) : v5 ou v6 non prouvé, jamais mêlé", e.version_incertaine("league", "2026-12-21") and \
         e.version_incertaine("cup", "2026-12-21") and not e.version_incertaine("league", "2026-12-22")
-    yield "dernier groupe de chaque type = v6 (ligue, coupe, amical)", all(e.versions()[t][-1][1] == "v6" for t in ("ligue", "coupe", "amical"))
+    yield "dernier groupe : v6 en ligue et coupe, v7 en amical", [e.versions()[t][-1][1] for t in ("ligue", "coupe", "amical")] == ["v6", "v6", "v7"]
+    yield "amical du 28/12 : v6 ou v7 non prouvé ; 29/12 : v7", e.version_incertaine("friendly", "2026-12-28") and \
+        not e.version_incertaine("friendly", "2026-12-29")
+    import experiences_deduites as xd
+    yield "libellé incertain tiré du fichier", [xd.version_amical(j) for j in ("2026-12-28", "2026-12-01", "2026-12-29")] == \
+        ["v6 ou v7 amical (non prouvé)", "v5 ou v6 amical (non prouvé)", "v7 amical"]
     yield "GROUPES contient v6 ligue et v6 coupe", "v6 ligue" in e.GROUPES and "v6 coupe" in e.GROUPES
     yield "GROUPES lu dans le fichier, v6 amical compris", "v6 amical" in e.GROUPES and "v5 ligue" in e.GROUPES
     # le code n'a aucune date : un autre fichier donne d'autres groupes

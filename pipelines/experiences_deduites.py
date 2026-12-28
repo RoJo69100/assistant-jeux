@@ -97,12 +97,19 @@ def etiqueter(a: dict, file: list, neutre: dict, comptes: dict):
 # de version non prouvée (version_incertaine) a son propre groupe. Seule fonction lue par la porte matchengine
 # (pipelines/avancement.py) et par la ligne d'état du que-faire (pipelines/aujourdhui.py).
 
-INCERTAIN = "v5 ou v6 amical (non prouvé)"
-
-
 def _groupe_amical(jour):
+    """Groupe de moteur de l'amical ; « vA ou vB amical (non prouvé) » dans une fenêtre incertaine (lue dans le YAML, 28/12)."""
     import etude_evenements_basketvibe as ev  # import tardif : pandas n'est chargé qu'ici
-    return INCERTAIN if ev.version_incertaine("friendly", jour) else ev.groupe("friendly", jour)
+    if not ev.version_incertaine("friendly", jour):
+        return ev.groupe("friendly", jour)
+    j = str(jour)[:10]
+    suivante = next(v for deb, v, inc in ev.versions()["amical"] if inc and inc <= j < deb)
+    return f"{ev.groupe('friendly', jour).split()[0]} ou {suivante} amical (non prouvé)"
+
+
+def ordre_versions(lignes: list) -> list:
+    """Groupes présents dans les lignes comptées, dans l'ordre des versions."""
+    return sorted({l["version"] for l in lignes if l.get("version")}, key=lambda g: (int(g.split()[0][1:]), " ou " in g))
 
 
 def niveaux_joues(a: dict, file: list, neutre: dict) -> list:

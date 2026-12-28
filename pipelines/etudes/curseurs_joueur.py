@@ -28,8 +28,9 @@ def lire(q):
 def version(comp, jour):
     j = str(jour)[:10]
     if comp == "friendly":
-        return "v5" if "2026-10-28" <= j < "2026-11-29" else "v6" if j >= "2026-12-05" else "?" if j >= "2026-11-29" else "v4"
-    return "v3" if j < "2026-10-27" else "v4" if j < "2026-11-27" else "v5"
+        return ("v7" if j >= "2026-12-29" else "?" if j >= "2026-12-28" else "v6" if j >= "2026-12-05"
+                else "?" if j >= "2026-11-29" else "v5" if j >= "2026-10-28" else "v4")
+    return "v3" if j < "2026-10-27" else "v4" if j < "2026-11-27" else "v5" if j < "2026-12-21" else "?" if j < "2026-12-22" else "v6"
 
 
 def donnees():

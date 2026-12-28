@@ -96,3 +96,12 @@ amical:
       « already introduced » (début au plus tard le 05/12). Au plus tôt : lendemain des notes du 2026-11-28 23:54 UTC
       (c6c7f183-427c-4750-aa56-7b5164544eed) « Engine v5 was enabled in all competition types. v6 engine work started ».
       Amicaux du 29/11 au 04/12 : v5 ou v6, non prouvé (incertain_depuis).
+  - version: v7
+    debut: 2026-12-29
+    prouvee: false
+    incertain_depuis: 2026-12-28
+    citation: "I introduced couple of changes to the v7 engine which will be active in friendly games with a plan to roll it fully out after Round 11 of Season 3."
+    source: "silver.bv_news 04cdfc9a-f27b-4598-975b-9df8840315b3, « First changes in v7 engine are Live! in friendly games », publié le 2026-12-28 11:11 UTC"
+    note: >-
+      Amicaux seulement (ligue et coupe restent v6). Publié après l'amical du 28/12 (08:00 Paris) sans heure de bascule :
+      cet amical est v6 ou v7, non prouvé. Ligue : « after Round 11 of Season 3 », à dater au post de bascule.
