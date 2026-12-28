@@ -4535,9 +4535,13 @@ conseils:
     - 1
     - 2
     - 3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  - 'Lefebvre : quarts en Off. focus 5 sur Q4 = 1 (attendu = 1) : oui'
+  - 'Legrand : quarts en Off. focus 5 sur Q1, Q2, Q3 = 3 (attendu = 3) : oui'
   source: fiche_amical
 - id: C-218
   date: '2026-12-24'
@@ -4749,9 +4753,13 @@ conseils:
     - 1
     - 2
     - 3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  - 'Lefebvre : quarts en Off. focus 5 sur Q4 = 1 (attendu = 1) : oui'
+  - 'Legrand : quarts en Off. focus 5 sur Q1, Q2, Q3 = 3 (attendu = 3) : oui'
   source: fiche_amical
 - id: C-223
   date: '2026-12-24'
@@ -4810,9 +4818,13 @@ conseils:
     - 1
     - 2
     - 3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-28'
+  detail:
+  - 'defense_tier des joueurs entrés : donnée manquante (attendu = 2)'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  - 'Lefebvre : quarts en Off. focus 5 sur Q4 : donnée manquante (attendu = 1)'
+  - 'Legrand : quarts en Off. focus 5 sur Q1, Q2, Q3 : donnée manquante (attendu = 3)'
   source: fiche_amical
 - id: C-225
   date: '2026-12-26'
