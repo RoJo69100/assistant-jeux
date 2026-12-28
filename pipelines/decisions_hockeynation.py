@@ -34,6 +34,10 @@ Q_LIBRES_U21 = """select name, age, xp, rating, training_rating, ofp, dfp, bat, 
 Q_STAFF = """select team_level, name, head_coach, training_rating, ofp, dfp, bat, pp, pk from silver.hn_club_staff
  where own and day = (select max(day) from silver.hn_club_staff where own)"""
 
+Q_NEGOS = """select x.releve, e->>'lastname' as nom, e->'contractTalk'->>'status' as statut, (e->'contractTalk'->>'salary')::bigint as salaire,
+ (e->'contractTalk'->>'years')::int as ans from (select body, captured_at at time zone 'Europe/Paris' as releve from silver.hn_api
+ where route = '/club/:id/expiring-players' order by captured_at desc limit 1) x, jsonb_array_elements(x.body) e order by (e->>'rating')::int desc, nom"""
+
 
 def _lire(requete):
     cols, rows = sqlmod.executer(requete)
@@ -44,7 +48,7 @@ def lire(roster, en_route=()):
     """Données des décisions, lues en base ; roster : corps du dernier roster PRO."""
     releves = {r: q for r, q in sqlmod.executer(Q_RELEVES)[1]}
     libres = {c["name"]: c for q in (Q_LIBRES, Q_LIBRES_JEUNES, Q_LIBRES_U21) for c in _lire(q)}
-    return {"roster": roster, "en_route": list(en_route), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF),
+    return {"roster": roster, "en_route": list(en_route), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF), "negos": _lire(Q_NEGOS),
             "releve_agents": releves.get("/free-agent-center/search"), "releve_coachs": releves.get("/coach-center/search")}
 
 
@@ -166,6 +170,19 @@ def lignes_coachs(d, maintenant, max_h, declare):
     return res
 
 
+def lignes_negos(d, maintenant):
+    """28/12 (utilisateur) : « en début de saison tu dois me demander chaque jour les négociations » : une ligne par état, et l'export du jour."""
+    ls = d["negos"]
+    releve = _dt(ls[0]["releve"]) if ls else None
+    if releve is None or releve.date() != maintenant.date():
+        vu = f"dernier relevé le {releve:%d/%m %H:%M}" if releve else "jamais relevées"
+        return [f"Négociations : où en es-tu ? Exporte la page Contract talks ({vu})"]
+    offre = lambda x: f"{x['nom']} ({argent(x['salaire'])}, {x['ans']} ans)" if x["salaire"] else x["nom"]  # noqa: E731
+    groupes = (("à toi de répondre", [x for x in ls if x["statut"] == "waiting_for_gm"]), ("l'agent réfléchit", [x for x in ls if x["statut"] == "waiting_for_agent"]),
+               ("pas commencées", [x for x in ls if x["statut"] not in ("waiting_for_gm", "waiting_for_agent")]))
+    return [f"Négociations, {titre} : {', '.join(offre(x) for x in v)} (relevé du {releve:%d/%m %H:%M})" for titre, v in groupes if v]
+
+
 def lignes(d, marge, maintenant, jour_saison, fait=()):
     """Lignes de « Décisions » ; jamais vide : un sujet sans décision dit pourquoi."""
     if not d:
@@ -177,4 +194,5 @@ def lignes(d, marge, maintenant, jour_saison, fait=()):
     def declare(nom):
         ligne = next((x for x in fait if "offre" in x.lower() and nom.split()[-1].lower() in x.lower()), None)
         return " — offre déjà déclarée faite" if ligne else ""
-    return lignes_coachs(d, maintenant, seuils["coachs_max_h"], declare) + lignes_agents(d, marge, maintenant, seuils["agents_libres_max_h"], declare)
+    negos = lignes_negos(d, maintenant) if "negos" in d else []
+    return negos + lignes_coachs(d, maintenant, seuils["coachs_max_h"], declare) + lignes_agents(d, marge, maintenant, seuils["agents_libres_max_h"], declare)
