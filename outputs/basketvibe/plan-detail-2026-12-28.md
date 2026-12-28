@@ -2,14 +2,14 @@
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Composition | fiche du match amical contre Barcelona Jaguars (29/12) périmée (effectif du 28/12 18:36 dans la fiche, capture du 28/12 21:07 en base) : régénère-la à la même place 2026-12-29 barcelona-jaguars-29-12 --sortie outputs/basketvibe/briefs/2026-12-28-tactique-amical-barcelona-jaguars-29-12.md — échéance 29/12 07:45 — données de 4,7 h |
+| 🟧 IMPORTANT | Composition | fiche du match amical contre Barcelona Jaguars (29/12) périmée (effectif du 28/12 18:36 dans la fiche, capture du 28/12 21:07 en base) : régénère-la à la même place 2026-12-29 barcelona-jaguars-29-12 --sortie outputs/basketvibe/briefs/2026-12-28-tactique-amical-barcelona-jaguars-29-12.md — échéance 29/12 07:45 — données de 6,1 h |
 | 🟧 IMPORTANT | Composition | fiche du match amical contre Bologna Ravens (30/12) périmée (effectif du 27/12 11:28 dans la fiche, capture du 28/12 21:07 en base ; ligue contre Sierra Nevada joué le 28/12 20:00, après la fiche du 28/12 10:57 ; test E3 niveau A dans la fiche, test E2 niveau A à jouer aujourd'hui) : régénère-la à la même place 2026-12-30 bologna-ravens-30-12 --sortie outputs/basketvibe/briefs/2026-12-28-tactique-amical-bologna-ravens-30-12.md — échéance 30/12 07:45 |
 | 🟧 IMPORTANT | Export | fais le preset de l'adversaire (pour voir ses joueurs) puis exporte l'aperçu du match de ligue contre Wrzos Zmigrod (30/12) — échéance 30/12 19:45 |
-| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de ligue contre Sierra Nevada (28/12) — données de 0,3 h |
+| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de ligue contre Sierra Nevada (28/12) — données de 1,7 h |
 | 🟧 IMPORTANT | Académie/Draft | testé (capture du 25/12), rapport du 24/12 : Léo Besson (PG, low) : ignorer — aucun prospect à signer (règle de l'utilisateur du 26/11) |
 | 🟧 IMPORTANT | Entraînement | saisis et sauvegarde l'entraînement de la semaine : aucun changement : vérifie l'écran ([outputs/basketvibe/briefs/2026-12-27-entrainement.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-27-entrainement.md)) |
-| 🟧 IMPORTANT | Export | exporte le Classement de la Tier 2 - League 4 — export de 130 h |
-| 🟧 IMPORTANT | Export | exporte le Classement de l'European Premier League — export de 130 h |
+| 🟧 IMPORTANT | Export | exporte le Classement de la Tier 2 - League 4 — export de 131 h |
+| 🟧 IMPORTANT | Export | exporte le Classement de l'European Premier League — export de 132 h |
 | 🟩 SUIVI | Transferts | Achats : aucun recommandé (police : Manuel Díaz, Stefan Đurić En L'état → ne pas acheter) — [outputs/basketvibe/police-2026-12-28.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/police-2026-12-28.md) |
 | 🟩 SUIVI | Transferts | vente remplaçable : règle non écrite — à valider ; les ventes suivent la rotation à 2 joueurs par poste (ligne Transferts) |
 
@@ -56,21 +56,20 @@ composition de l'amical en préparation
 
 | Nom | Poste | Âge | Note | Prix actuel | Plafond | Fin | Gain d'ajustement | Décision |
 |---|---|---|---|---|---|---|---|---|
-| Recep Tunçer | C | 20 | 53,2 | 2 100 000 | — | dans 0,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 52,9 → 56,5 à 2 saisons → 59,6 à 4 saisons, entre dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 64,2 ; pas une revente (règle du 03/12)) |
-| Raúl Iglesias | SG | 18 | 40,7 | 450 000 | — | dans 7,7 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 40,1 → 45,7 à 2 saisons → 50,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,2) |
-| Lech Grzelak | PF | 18 | 40,3 | 1 | — | dans 7,8 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 39,8 → 45,3 à 2 saisons → 50,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 61,5) |
-| Konstanty Bielski | PG | 18 | 41,6 | 100 000 | — | dans 7,8 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,0 → 46,5 à 2 saisons → 51,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 63,0) |
-| Cedric Mason | PF | 20 | 42,1 | 0 | — | dans 9,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,6 → 45,2 à 2 saisons → 48,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,5 ; pas une revente (règle du 03/12)) |
-| Aigars Grauds | PG | 16 | 45,5 | 2 000 000 | — | dans 11,2 h | 0,0 | ignorer (prix au-dessus de la capacité) |
-| Evaristo Bravo | C | 19 | 50,1 | 5 500 000 | — | dans 12,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 49,8 → 53,6 à 2 saisons → 56,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 63,0 ; pas une revente (règle du 03/12)) |
-| Herbert Borowski | PF | 20 | 42,5 | 100 000 | — | dans 12,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,0 → 45,6 à 2 saisons → 48,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,8 ; pas une revente (règle du 03/12)) |
-| Jin-woo Reyes | SF | 20 | 43,3 | 50 000 | — | dans 14,0 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,9 → 46,4 à 2 saisons → 49,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 54,7 ; pas une revente (règle du 03/12)) |
-| Tae-hoon Choi | PF | 18 | 41,6 | 399 000 | — | dans 15,6 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,3 → 46,9 à 2 saisons → 51,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,5) |
-| Tymon Żebrowski | SF | 18 | 37,6 | 155 000 | — | dans 17,4 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 37,2 → 42,8 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 58,9) |
-| Zhi Li | C | 17 | 43,2 | 2 000 000 | — | dans 17,7 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 42,6 → 48,4 à 2 saisons → 53,6 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 66,1) |
-| Vilko Šimić | PG | 18 | 33,5 | 1 | — | dans 18,1 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 33,1 → 38,7 à 2 saisons → 43,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 55,2) |
-| Rui Oliveira | SF | 16 | 35,7 | 751 | — | dans 19,8 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 35,2 → 41,0 à 2 saisons → 46,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,3) |
-| António Soares | PF | 18 | 43,1 | 1 | — | dans 19,8 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 42,6 → 48,2 à 2 saisons → 53,1 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 64,4) |
+| Raúl Iglesias | SG | 18 | 40,7 | 450 000 | — | dans 6,3 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 40,1 → 45,7 à 2 saisons → 50,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,2) |
+| Lech Grzelak | PF | 18 | 40,3 | 1 | — | dans 6,4 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 39,8 → 45,3 à 2 saisons → 50,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 61,5) |
+| Konstanty Bielski | PG | 18 | 41,6 | 100 000 | — | dans 6,4 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,0 → 46,5 à 2 saisons → 51,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 63,0) |
+| Cedric Mason | PF | 20 | 42,1 | 0 | — | dans 7,9 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,6 → 45,2 à 2 saisons → 48,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,5 ; pas une revente (règle du 03/12)) |
+| Aigars Grauds | PG | 16 | 45,5 | 2 000 000 | — | dans 9,9 h | 0,0 | ignorer (prix au-dessus de la capacité) |
+| Evaristo Bravo | C | 19 | 50,1 | 5 500 000 | — | dans 11,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 49,8 → 53,6 à 2 saisons → 56,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 63,0 ; pas une revente (règle du 03/12)) |
+| Herbert Borowski | PF | 20 | 42,5 | 100 000 | — | dans 11,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,0 → 45,6 à 2 saisons → 48,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,8 ; pas une revente (règle du 03/12)) |
+| Jin-woo Reyes | SF | 20 | 43,3 | 50 000 | — | dans 12,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,9 → 46,4 à 2 saisons → 49,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 54,7 ; pas une revente (règle du 03/12)) |
+| Tae-hoon Choi | PF | 18 | 41,6 | 399 000 | — | dans 14,3 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,3 → 46,9 à 2 saisons → 51,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,5) |
+| Tymon Żebrowski | SF | 18 | 37,6 | 155 000 | — | dans 16,0 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 37,2 → 42,8 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 58,9) |
+| Zhi Li | C | 17 | 43,2 | 2 000 000 | — | dans 16,3 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 42,6 → 48,4 à 2 saisons → 53,6 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 66,1) |
+| Vilko Šimić | PG | 18 | 33,5 | 1 | — | dans 16,7 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 33,1 → 38,7 à 2 saisons → 43,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 55,2) |
+| Rui Oliveira | SF | 16 | 35,7 | 751 | — | dans 18,4 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 35,2 → 41,0 à 2 saisons → 46,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,3) |
+| António Soares | PF | 18 | 43,1 | 1 | — | dans 18,4 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 42,6 → 48,2 à 2 saisons → 53,1 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 64,4) |
 
 **Offres et ventes du jour (mêmes lignes que l'état par événement)**
 
@@ -109,7 +108,6 @@ Pour comprendre le Match Engine, j'ai besoin de : exporte la page du jeu qui dat
 ## Bloc 7 — Analyse détaillée
 
 aucune défaite de ligue ou de coupe non analysée
-- Conseil C-225 à juger, échéance le 28/12 — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps (agressivité écran 3, zone Perimeter, focus 3)
 - Conseil C-237 à juger, échéance le 29/12 — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon) (agressivité écran 3, zone Perimeter, focus 3)
 - Mesure de la semaine : rang 3 (▲ 2 places gagnées), force moyenne 56,1 (+0,7), trésorerie capacite_invest 1 681 249 (−122 423) / solde 2 096 731 (−118 880) — captures : classement 2026-12-28, joueurs 2026-12-28, finances 2026-12-27
 - Boucle d'apprentissage : 2 décisions à mesurer, 0 fait à relier
