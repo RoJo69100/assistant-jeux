@@ -99,7 +99,7 @@ def cas_git():
     import aujourdhui as auj  # 26/12 : « plan non fiable » après les étiquettes → tout outputs/ commité, rien de non suivi
     with tempfile.TemporaryDirectory() as t:
         vus = []
-        remplace = {"BASE": Path(t), "restaurer": lambda: (None, ""), "sonde_base": lambda e: None,
+        remplace = {"BASE": Path(t), "sonde_base": lambda e: None,
                     "vues_en_attente": lambda e: None, "etiqueter_experiences": lambda: "",
                     "rejouer": lambda: (JOUR, dt.datetime(2026, 11, 17, 10, 40), "", [], {}, "plan non fiable", {}, None),
                     "commit_push": lambda fs, *a, **k: (vus.extend(fs), (True, "ok"))[1]}
@@ -124,17 +124,16 @@ def cas_git():
     ok, msg = pq.commit_push(["outputs/basketvibe/que-faire-2026-11-17.md"], JOUR, executer=run, branche="b", attente=lambda s: None)
     cmds = [" ".join(c[:3]) for c in run.appels]
     yield "git : add, commit, push réessayé après un échec réseau", ok and cmds[0].startswith("git add") and cmds[2].startswith("git commit") \
-        and cmds.count("git push -u") == 2
+        and cmds.count("git push origin") == 2 and "git pull --rebase" in cmds
     run = executeur([0, 0])  # add, diff (rien)
     ok, msg = pq.commit_push(["x"], JOUR, executer=run, branche="b", attente=lambda s: None)
     yield "git : rien à commiter → pas d'échec, pas de push", ok and not any(c[:2] == ["git", "push"] for c in run.appels)
 
     run = executeur([0, 1, 0, 0])
-    ok, msg = pq.commit_push(["outputs"], JOUR, executer=run, attente=lambda s: None, base_sha="abc")
+    ok, msg = pq.commit_push(["outputs"], JOUR, executer=run, attente=lambda s: None)
     push = next(c for c in run.appels if c[:2] == ["git", "push"])
-    yield "git : push sur claude/passage-quotidien, jamais sur main", ok and msg == "poussé sur claude/passage-quotidien" \
-        and push[-1] == "HEAD:refs/heads/claude/passage-quotidien" and not any("main" in x for c in run.appels for x in c) \
-        and "--force-with-lease=refs/heads/claude/passage-quotidien:abc" in push
+    yield "git 28/12 : push sur main, aucune branche, aucun forçage", ok and msg == "poussé sur main" \
+        and push == ["git", "push", "origin", "HEAD:refs/heads/main"]
 
     pushes = []
 
@@ -145,8 +144,8 @@ def cas_git():
         err = "remote: Permission denied\nfatal: unable to access 'https://github.com/x/y/': The requested URL returned error: 403" if push else ""
         return types.SimpleNamespace(returncode=code, stdout="", stderr=err)
     ok, msg = pq.commit_push(["x"], JOUR, executer=refus, attente=lambda s: None)
-    yield "git : push refusé (403) sur claude/ → « 403 même sur claude/ — droits d'écriture… », sans nouvelle tentative", not ok \
-        and msg == "403 même sur claude/ — droits d'écriture de l'application GitHub à donner" and sum(pushes) == 1
+    yield "git : push refusé (403) → « 403 sur main — droits d'écriture… », sans nouvelle tentative", not ok \
+        and msg == "403 sur main — droits d'écriture de l'application GitHub à donner" and sum(pushes) == 1
 
 
 def _git(d, *a):
@@ -154,33 +153,40 @@ def _git(d, *a):
     return subprocess.run(["git", *a], cwd=d, capture_output=True, text=True, env=env, check=True)
 
 
-def cas_restauration():
+def cas_push_main():
+    """28/12 : une autre session (Hockey Nation) a poussé main entre-temps : rebase et push ; conflit : rien de poussé, et c'est dit."""
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
-        _git(t, "init", "-q", "--bare", "-b", "main", "origine.git")
-        _git(t, "clone", "-q", "origine.git", "a")
-        a = t / "a"
-        (a / "outputs" / "basketvibe").mkdir(parents=True)
-        (a / "outputs" / "basketvibe" / "commun.md").write_text("main", encoding="utf-8")
+        _git(t, "init", "-q", "--bare", "-b", "main", "o.git")
+        for n in ("a", "b"):
+            _git(t, "clone", "-q", "o.git", n)
+            for k, v in (("user.name", "t"), ("user.email", "t@t"), ("commit.gpgsign", "false")):
+                _git(t / n, "config", k, v)
+        a, b = t / "a", t / "b"
+        _git(a, "checkout", "-q", "-B", "main")
+        (a / "outputs").mkdir()
+        (a / "outputs" / "commun.md").write_text("base", encoding="utf-8")
         _git(a, "add", ".")
-        _git(a, "commit", "-q", "-m", "main")
+        _git(a, "commit", "-q", "-m", "base")
         _git(a, "push", "-q", "origin", "main")
-        sans = pq.restaurer(racine=a)
-        yield "restauration : branche absente → rien, sans erreur", sans[0] is None and "absente" in sans[1]
-        _git(a, "checkout", "-q", "-b", "claude/passage-quotidien")
-        (a / "outputs" / "basketvibe" / "commun.md").write_text("branche", encoding="utf-8")
-        (a / "outputs" / "basketvibe" / "brief-tactique-2026-11-16.md").write_text("brief", encoding="utf-8")
-        (a / "outputs" / "basketvibe" / "que-faire-2026-11-16.md").write_text("qf", encoding="utf-8")
-        _git(a, "add", ".")
-        _git(a, "commit", "-q", "-m", "passage")
-        _git(a, "push", "-q", "origin", "claude/passage-quotidien")
-        _git(t, "clone", "-q", "-b", "main", "origine.git", "b")
-        b = t / "b"
-        sha, msg = pq.restaurer(racine=b)
-        o = b / "outputs" / "basketvibe"
-        yield "restauration : fichiers absents de main repris depuis la branche", sha and "2 fichier(s)" in msg \
-            and (o / "brief-tactique-2026-11-16.md").read_text(encoding="utf-8") == "brief" and (o / "que-faire-2026-11-16.md").is_file()
-        yield "restauration : un fichier présent sur main reste celui de main", (o / "commun.md").read_text(encoding="utf-8") == "main"
+        _git(b, "pull", "-q", "origin", "main")
+
+        def pousse(d, nom, texte):
+            (d / "outputs" / nom).write_text(texte, encoding="utf-8")
+            racine, pq.RACINE = pq.RACINE, d
+            try:
+                return pq.commit_push(["outputs"], JOUR, attente=lambda s: None)
+            finally:
+                pq.RACINE = racine
+        ok_a, ok_b = pousse(a, "hn.md", "x")[0], pousse(b, "bv.md", "y")[0]
+        fichiers = _git(t / "o.git", "ls-tree", "-r", "--name-only", "main").stdout
+        branches = _git(t / "o.git", "branch", "--format=%(refname:short)").stdout.split()
+        yield "main avancé par une autre session : les deux travaux sont sur main", ok_a and ok_b and "hn.md" in fichiers and "bv.md" in fichiers
+        yield "aucune autre branche sur le dépôt distant", branches == ["main"]
+        pousse(a, "commun.md", "a")  # a est en retard : rebase
+        ok, msg = pousse(b, "commun.md", "b")
+        yield "conflit : pas poussé, dit en clair, version distante gardée", not ok and "conflit avec main" in msg \
+            and _git(t / "o.git", "show", "main:outputs/commun.md").stdout == "a"
 
 
 def cas_etiquettes():
@@ -221,9 +227,9 @@ def cas_etiquettes():
         ecrit = list(Path(tmp).glob("base-indisponible-*.md"))
     yield "étiquettes : écrites avant le plan dans main()", ordre == ["etiquettes", "plan"]
     yield "étiquettes : main() en test n'écrit aucun base-indisponible-*.md", ecrit == []
-    yield "étiquettes : fait-*.md dans outputs/, publié par commit_push(['outputs']) sur la branche de la routine", \
+    yield "étiquettes : fait-*.md dans outputs/, publié par commit_push(['outputs']) sur main", \
         "commit_push([\"outputs\", \"docs/etudes\", \"docs/fiches/basketvibe/resume.md\"]" in Path(pq.__file__).read_text(encoding="utf-8") \
-        and pq.BRANCHE_PASSAGE != "main"  # 02/12 : l'étude du Match Engine et les acquis du resume.md sont publiés avec outputs/
+        and pq.BRANCHE_PASSAGE == "main"  # 02/12 : l'étude du Match Engine et les acquis du resume.md sont publiés avec outputs/
 
 
 def cas_police():
@@ -931,7 +937,7 @@ def cas_attente_apres_exports():
     yield "attente : sans --apres-exports, comportement inchangé (code 2, aucune attente)", passer() == (2, 0, [])
 
 
-CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_restauration, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_push_main, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

@@ -3,6 +3,7 @@
 Conçu le 2026-11-09 (critère T3, journal-aujourdhui.md « Garde-fous mécaniques »).
   python -I pipelines/fusion_main.py           fetch, contrôle, push de HEAD sur main
   python -I pipelines/fusion_main.py --essai   fetch, contrôle, imprime sans pousser
+28/12 : si le push touche autre chose que le chemin rapide (chemin_rapide.py), porte_tests.py passe d'abord ; rouge = pas de push.
 Refuse sans rien changer si origin/main n'est pas un ancêtre de HEAD (branches divergentes).
 Jamais de forçage. Imprime avant/après les hashs de HEAD et d'origin/main. Code 0 = main == HEAD.
 Tests : test_fusion_main.py.
@@ -10,6 +11,10 @@ Tests : test_fusion_main.py.
 
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chemin_rapide import hors_chemin  # noqa: E402
 
 
 def git(cwd, *args) -> subprocess.CompletedProcess:
@@ -49,7 +54,8 @@ def fusion(cwd=None, essai: bool = False) -> int:
         print("Déjà à jour : origin/main == HEAD, rien à pousser.")
         return 0
     if git(cwd, "merge-base", "--is-ancestor", om, head).returncode:
-        print("Refusé : main ne peut pas avancer en fast-forward (HEAD et origin/main divergent), rien n'est changé.")
+        print("Refusé : main ne peut pas avancer en fast-forward (HEAD et origin/main divergent), rien n'est changé. "
+              "Fais : git pull --rebase origin main, puis relance.")
         return 1
     commits = git(cwd, "log", "--oneline", f"{om}..{head}").stdout.strip()
     print(f"commits à ajouter à main ({len(commits.splitlines())}) :")
@@ -57,6 +63,15 @@ def fusion(cwd=None, essai: bool = False) -> int:
     if essai:
         print("Essai : rien n'est poussé.")
         return 0
+    code = hors_chemin(git(cwd, "diff", "--name-only", om, head).stdout.splitlines())
+    if code:
+        print(f"porte de tests ({len(code)} fichier(s) hors chemin rapide, dont {code[0]})")
+        racine = git(cwd, "rev-parse", "--show-toplevel").stdout.strip()
+        r = subprocess.run([sys.executable, "-I", "pipelines/porte_tests.py"], cwd=racine, capture_output=True, text=True, encoding="utf-8")
+        if r.returncode:
+            sortie(r)
+            print("Refusé : porte de tests rouge, rien n'est poussé.")
+            return 1
     r = git(cwd, "push", "origin", "HEAD:refs/heads/main")
     sortie(r)
     if r.returncode:

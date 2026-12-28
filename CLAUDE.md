@@ -11,7 +11,7 @@ Ancien CLAUDE.md : `docs/regles/archive/CLAUDE-2026-11-02.md` (chaque règle est
 4. **Tout chiffre, nom, date ou « absent » vient d'une requête ou d'une lecture du même tour.** Un résultat de match = `my_result` / `is_mine` de la base, jamais le score brut. Une donnée qui manque (focus ou tactique adverse…) = « inconnu » : je n'en déduis aucun effet, et toute prévision cite sa donnée.
 5. **Je tranche** : une action unique « fais X », le doute en une demi-ligne après, avec ce qui prouvera que j'avais tort. Aucune question oui/non si une requête peut décider.
 7. **Un jeu par session.** `/clear` après chaque commit ou changement de jeu, `/compact` vers 15 % de contexte. Avant un `/clear` : lancer `python pipelines/mesure_session.py`.
-8. **Une modification = un commit.**
+8. **Une modification = un commit, sur `main`.** Aucune branche : l'utilisateur donne ici la permission explicite et permanente de pousser sur `main`, même si la session impose une branche `claude/…`. Push = `python -I pipelines/fusion_main.py` (tests puis push).
 9. **Conception** (vues SQL, agents, fiches, hooks, scripts) : dire en une ligne « `/model opus` avant, `/model sonnet` après le commit ». Sinon la session tourne en Sonnet.
 11. **Mémoire** : les notes de session vivent dans l'outil mémoire, jamais dans le dépôt (public).
 12. **Conflit entre deux règles** : la règle globale de ce fichier l'emporte sur un résumé de jeu ; je corrige le résumé dans le tour. Arbitrages : `docs/regles/arbitrages.md`.

@@ -4,11 +4,11 @@ Source : `docs/regles-utilisateur.md` (136 lignes datées). Tests : `pipelines/t
 
 | Lignes | Nombre |
 |---|---|
-| Testées | 113, dont 18 en partie |
-| Sans code | 15 |
+| Testées | 114, dont 18 en partie |
+| Sans code | 14 |
 | Remplacées par une règle plus récente, testée elle | 8 |
 
-## Règles sans code (15 lignes)
+## Règles sans code (14 lignes)
 
 | Date | Règle | Ce que fait le code |
 |---|---|---|
@@ -16,7 +16,6 @@ Source : `docs/regles-utilisateur.md` (136 lignes datées). Tests : `pipelines/t
 | 21/12 | « si ça existe pas tu fais la chose qui existe simplement » | consigne de session |
 | 21/12 | Amical sans aucun export | Roster de moins de 72 h exigé, page du dernier amical demandée |
 | 30/11 | Un achat nomme la vente qui suit | l'offre nomme le joueur qui sort du cinq, pas la vente |
-| 30/11 | Pas de branches | consigne de session |
 | 17/11 | Un traitement global | principe de conception |
 | 19/11 | Équipe toutes les 168 h, « Mes enchères » si enchère ouverte | Équipe demandée après 24 h, « Mes enchères » jamais |
 | 02/12 | « Droit au but » | consigne de réponse |
@@ -26,14 +25,13 @@ Source : `docs/regles-utilisateur.md` (136 lignes datées). Tests : `pipelines/t
 | 22/12 | Exception acceptée | exception pour un seul achat |
 | 23/12 | « On devrait pas utiliser ces infos » | le script capte encore les styles et mises des autres joueurs |
 
-## Contradictions entre règles, sans remplacement écrit (12)
+## Contradictions entre règles, sans remplacement écrit (11)
 
 | Règle A | Règle B | Ce que fait le code |
 |---|---|---|
 | 02/12 et 22/12 : plafond jamais au-dessus de la médiane | Paragraphe « Plafond d'enchère » (04/12) : jeune = p75 des ventes | p75 pour un jeune |
 | 21/12 : aucun seuil fixe de gros montant | 19/11 : police au-dessus de 250 000 | 250 000 |
 | 21/12 : l'amical ne demande aucun export | 30/11 : porte de fraîcheur (Roster de l'amical) | porte appliquée |
-| 30/11 : push direct sur `main`, sans branche | 21/12 : porte de tests avant fusion | porte appliquée |
 | 19/11 : Équipe toutes les 168 h | 30/11 : Roster de moins de 24 h pour la ligue | 24 h |
 | 19/11 : « Mes enchères » si une enchère est ouverte | 30/11 : « oublie Mes enchères » | jamais demandée |
 | 03/12 : amélioration, puis jeune, puis revente | 04/12 : jeune, puis revente, puis amélioration | ordre du 04/12 |

@@ -32,6 +32,8 @@ def depot(racine: Path) -> tuple[Path, Path]:
     g(racine, "init", "--bare", "-b", "main", str(origine))
     g(racine, "clone", str(origine), str(travail))
     g(travail, "checkout", "-b", "main")
+    (travail / "pipelines").mkdir()
+    (travail / "pipelines" / "porte_tests.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
     commit(travail, "base")
     g(travail, "push", "-u", "origin", "main")
     g(travail, "checkout", "-b", "session")
@@ -77,6 +79,22 @@ def cas_divergent(racine):
     return code == 1 and distant(origine) == avant and "fast-forward" in out and statut == g(travail, "status", "--short")
 
 
+def cas_porte(racine):
+    """28/12 : du code avec un test rouge n'est pas poussé ; outputs/ seul passe sans test."""
+    origine, travail = depot(racine)
+    (travail / "outputs").mkdir()
+    (travail / "outputs" / "plan.md").write_text("x", encoding="utf-8")
+    porte = travail / "pipelines" / "porte_tests.py"
+    porte.write_text("raise SystemExit(1)\n", encoding="utf-8")
+    g(travail, "add", "outputs")
+    g(travail, "commit", "-m", "plan")
+    rapide = lancer(travail)[0] == 0
+    avant = distant(origine)
+    commit(travail, "code")
+    code, out = lancer(travail)
+    return rapide and code == 1 and distant(origine) == avant and "porte de tests rouge" in out
+
+
 def cas_a_jour(racine):
     origine, travail = depot(racine)
     avant = distant(origine)
@@ -93,6 +111,7 @@ CAS = [
     ("fast-forward : main avance et est poussé", cas_fast_forward),
     ("--essai : rien n'est poussé", cas_essai),
     ("divergent : refus, rien ne change", cas_divergent),
+    ("tests rouges : code pas poussé, outputs/ poussé", cas_porte),
     ("déjà à jour : aucun push", cas_a_jour),
     ("jamais de forçage dans le source", cas_sans_forcage),
 ]

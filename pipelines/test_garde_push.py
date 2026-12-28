@@ -19,8 +19,18 @@ def test_push_muet_refuse():
 
 
 def test_push_lisible_accepte():
-    assert verdict("PreToolUse", "git push") is None
-    assert verdict("PreToolUse", "git commit -q -m x; git push") is None
+    assert verdict("PreToolUse", "git push", branche="main") is None
+    assert verdict("PreToolUse", "git commit -q -m x; git push", branche="main") is None
+
+
+def test_seul_main_se_pousse():
+    v = lambda c, b="main": verdict("PreToolUse", c, branche=b)  # noqa: E731
+    for c in ("git push -u origin main 2>&1 | tail -1", "git push origin HEAD:main", "git push origin HEAD:refs/heads/main"):
+        assert v(c, "claude/x") is None, c
+    assert v("git push", "claude/x") and v("git push -u origin HEAD", "claude/x")
+    for c in ("git push -u origin claude/x", "git push origin HEAD:claude/x", "git -C /r push origin main claude/x", "git push --all origin"):
+        assert "aucune branche" in v(c), c
+    assert v("git push origin --delete claude/x") is None and v("git push origin :claude/x") is None
 
 
 def test_sans_suivi_distant():

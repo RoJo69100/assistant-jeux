@@ -5,9 +5,8 @@
    docs/attentes/jeux/basketvibe.yaml), chacun par `claude -p --agent <nom>`, avec sa sortie attendue.
 3. Écrit outputs/basketvibe/que-faire-AAAA-MM-JJ.md : ligne de statut des agents, une ligne « agent X non lancé : raison » par
    échec (jamais un silence), garde-fous, puis le plan.
-0. Restaure depuis origin/claude/passage-quotidien les fichiers d'outputs/ absents de main (un fichier présent reste celui de main).
-4. Commit et push de outputs/ sur claude/passage-quotidien, jamais sur main (la routine reçoit 403 sur main) ; la fusion vers main
-   est un geste de session (fusion_main.py). « git : » dit « poussé sur claude/passage-quotidien » ou le refus 403.
+4. Commit et push de outputs/ directement sur main (28/12, utilisateur : « qu'on ne crée plus de branche du tout ») ; main avancé par une
+   autre session = rebase puis nouvel essai, jamais de forçage. « git : » dit « poussé sur main » ou la raison de l'échec.
 
 Garde-fous : aucun achat, vente ni enchère (règle 2) — le script ne parle à aucun jeu, chaque agent reçoit l'interdiction ;
 toute somme au-dessus de police.SEUIL_GROS_MONTANT écrite par un agent lancé par ce passage (15/12 : plus le détail), sans trace
@@ -15,7 +14,7 @@ police du jour, donne une ligne 🟥 ; la police passe par
 `dossier.py` d'abord (colonne `avant` de la table).
 Police des gros transferts (18/11) : toute enchère ou achat proposé de maximum > SEUIL dont l'enchère finit dans les 36 h →
 `dossier.py <jeu> achat` puis `claude -p --agent police` (3 au plus par passage, au-delà une ligne de refus) ; sortie
-outputs/basketvibe/police-AAAA-MM-JJ.md, poussée avec outputs/ sur claude/passage-quotidien. La ligne du plan dit « police faite
+outputs/basketvibe/police-AAAA-MM-JJ.md, poussée avec outputs/ sur main. La ligne du plan dit « police faite
 à HH:MM, prix de l'export de HH:MM » (+ « à relire en jeu avant d'enchérir » au-delà de 2 h ; refus de la police en premier).
 
 Lancer : python -I pipelines/passage_quotidien.py [--sans-agents] [--sans-git] [--relance]
@@ -573,33 +572,12 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
 
 # ---- Git -------------------------------------------------------------------------------------------------------------------
 
-BRANCHE_PASSAGE = "claude/passage-quotidien"  # 17/11 : la routine n'a pas le droit de pousser sur main (403) ; la fusion vers main
-# reste un geste de session (fusion_main.py), jamais automatique
+BRANCHE_PASSAGE = "main"  # 28/12 (utilisateur) : aucune branche ; remplace claude/passage-quotidien (403 sur main le 17/11)
 
 
-def restaurer(executer=subprocess.run, racine=None, branche=BRANCHE_PASSAGE) -> tuple:
-    """(sha de la branche ou None, message) : si origin/<branche> existe, restaure depuis elle les fichiers d'outputs/ absents du
-    dépôt (briefs, que-faire, learnings des passages pas encore fusionnés) ; un fichier présent reste celui de main."""
-    racine = Path(racine or RACINE)
-    run = lambda c: executer(c, cwd=racine, capture_output=True, text=True)  # noqa: E731
-    r = run(["git", "fetch", "origin", branche])
-    if r.returncode:
-        return None, f"branche {branche} absente : rien à restaurer"
-    sha = run(["git", "rev-parse", "FETCH_HEAD"]).stdout.strip() or None
-    r = run(["git", "ls-tree", "-r", "--name-only", "FETCH_HEAD", "--", "outputs/"])
-    manquants = [f for f in r.stdout.splitlines() if f.strip() and not (racine / f).exists()]
-    if not manquants:
-        return sha, f"restauration depuis {branche} : aucun fichier manquant"
-    r = run(["git", "checkout", "FETCH_HEAD", "--", *manquants])
-    if r.returncode:
-        return sha, f"restauration depuis {branche} en échec : {_derniere(r.stderr)}"
-    return sha, f"restauration depuis {branche} : {len(manquants)} fichier(s) d'outputs/ repris"
-
-
-def commit_push(fichiers: list, jour, executer=subprocess.run, branche=BRANCHE_PASSAGE, attente=time.sleep, base_sha=None) -> tuple:
-    """(ok, message) : add, commit si quelque chose change, push de HEAD sur `branche` (claude/passage-quotidien, jamais main)
-    avec 4 nouvelles tentatives (2, 4, 8, 16 s). La branche est réécrite depuis HEAD (--force-with-lease sur le sha lu par
-    restaurer) : ses fichiers absents de main ont été restaurés avant le commit, rien n'est perdu."""
+def commit_push(fichiers: list, jour, executer=subprocess.run, branche=BRANCHE_PASSAGE, attente=time.sleep) -> tuple:
+    """(ok, message) : add, commit si quelque chose change, push de HEAD sur `branche` (main), 4 nouvelles tentatives (2, 4, 8, 16 s),
+    chacune après un rebase sur la branche distante (une autre session a pu la faire avancer) ; jamais de forçage."""
     run = lambda c: executer(c, cwd=RACINE, capture_output=True, text=True)  # noqa: E731
     r = run(["git", "add", "--", *fichiers])
     if r.returncode:
@@ -609,26 +587,29 @@ def commit_push(fichiers: list, jour, executer=subprocess.run, branche=BRANCHE_P
     r = run(["git", "commit", "-m", f"Passage quotidien BasketVibe du {jour.isoformat()} (routine planifiée)"])
     if r.returncode:
         return False, f"git commit en échec : {_derniere(r.stderr or r.stdout)}"
-    lease = f"--force-with-lease=refs/heads/{branche}:{base_sha}" if base_sha else f"--force-with-lease=refs/heads/{branche}:"
     for i in range(5):
-        r = run(["git", "push", "-u", lease, "origin", f"HEAD:refs/heads/{branche}"])
+        r = run(["git", "push", "origin", f"HEAD:refs/heads/{branche}"])
         if r.returncode == 0:
             return True, f"poussé sur {branche}"
         if "403" in f"{r.stderr or ''}{r.stdout or ''}":
             return False, PUSH_403  # refus de droits : réessayer ne change rien
         if i < 4:
             attente(2 ** (i + 1))
+            p = run(["git", "pull", "--rebase", "--autostash", "origin", branche])
+            if p.returncode and "CONFLICT" in f"{p.stdout or ''}{p.stderr or ''}":
+                run(["git", "rebase", "--abort"])
+                return False, f"conflit avec {branche} : commit gardé dans la session, pas poussé"
     return False, f"git push en échec : {_derniere(r.stderr)}"
 
 
-PUSH_403 = "403 même sur claude/ — droits d'écriture de l'application GitHub à donner"
+PUSH_403 = "403 sur main — droits d'écriture de l'application GitHub à donner"
 
 
 # ---- Étiquettes d'expérience ----------------------------------------------------------------------------------------------
 
 def etiqueter_experiences(executer=subprocess.run) -> str:
     """18/11 : `experiences_deduites.py --ecrire` avant le plan ; les lignes écrites dans outputs/basketvibe/fait-*.md partent
-    avec les autres sorties de la routine (commit_push sur claude/passage-quotidien, jamais main). Échec : une ligne, jamais un arrêt.
+    avec les autres sorties de la routine (commit_push sur main). Échec : une ligne, jamais un arrêt.
     18/12 (étape 2) : amical_auto faux, en pause (ces étiquettes ne servent qu'aux tests d'amical)."""
     if not amical_auto.actif():
         return "étiquettes d'expérience : en pause (tests d'amical en pause)"
@@ -1011,12 +992,8 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     import aujourdhui_sources as src
     import etat_jour as ej
-    base_sha = None
-    if not a.sans_git:
-        base_sha, msg = restaurer()
-        print(msg)
     import aujourdhui as auj0
-    commit = None if a.sans_git else (lambda fs: commit_push(fs, auj0.heure_paris_naive().date(), base_sha=base_sha))
+    commit = None if a.sans_git else (lambda fs: commit_push(fs, auj0.heure_paris_naive().date()))
     h0 = auj0.heure_paris_naive()
     executer = auj0.charger_sql().executer
     panne = sonde_base(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
@@ -1080,7 +1057,7 @@ def main() -> int:
         print(l)
     code = 2 if alerte else 0
     if not a.sans_git:
-        ok, msg = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour, base_sha=base_sha)  # 02/12 : étude ME
+        ok, msg = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
         print(f"git : {msg}")
         code = code or (0 if ok else 1)
     return code

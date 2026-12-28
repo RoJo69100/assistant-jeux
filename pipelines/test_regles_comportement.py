@@ -42,6 +42,7 @@ import fiche_amical_basketvibe as fa  # noqa: E402
 import fiche_ligue_basketvibe as fl  # noqa: E402
 import fin_saison_hockeynation as fsh  # noqa: E402
 import forme  # noqa: E402
+import garde_push  # noqa: E402
 import fraicheur as fr  # noqa: E402
 import horizon_saisie  # noqa: E402
 import intersaison_hockeynation as ih  # noqa: E402
@@ -1049,6 +1050,17 @@ def test_2026_12_03_conseil_juge_une_fois_en_fin_de_fenetre():
 
 # ---- 24/11 au 30/11 -------------------------------------------------------------------------------------------------------
 
+@regle("2026-11-30", "« on a pas besoin de travailler sur des branches »")
+def test_2026_11_30_aucune_branche():
+    v = lambda c: garde_push.verdict("PreToolUse", c, branche="claude/x")  # noqa: E731
+    assert v("git push -u origin claude/x") and v("git push") and v("git push origin HEAD:main") is None
+    cmds = []
+    ok = lambda c, **k: cmds.append(c) or subprocess.CompletedProcess(c, int("--quiet" in c), "", "")  # noqa: E731
+    assert pq.commit_push(["outputs"], dt.date(2026, 12, 28), executer=ok) == (True, "poussé sur main")
+    assert cmds[-1] == ["git", "push", "origin", "HEAD:refs/heads/main"], cmds
+    assert "permission explicite et permanente de pousser sur `main`" in (RACINE / "CLAUDE.md").read_text(encoding="utf-8")
+
+
 @regle("2026-11-30", "« oublie Mes enchères »")
 def test_2026_11_30_mes_encheres_jamais_demandee():
     m = fr.verifier({}, dt.datetime(2026, 11, 30, 12, 0))
@@ -1326,7 +1338,6 @@ NON_TESTEES = {
     ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),
     ("2026-12-21", "« il n'y a certainement pas besoin d'export"): ("sans code", "la porte tactique_amical exige un Roster de moins de 72 h et la page du dernier amical est « obligatoire »"),
     ("2026-11-30", "« si on achète Ulziisaikhan"): ("sans code", "agent transferts ; le texte d'une offre nomme le sortant, pas la vente qui suit"),
-    ("2026-11-30", "« on a pas besoin de travailler sur des branches »"): ("sans code", "consigne de session"),
     ("2026-11-17", "Un traitement global qui agit à chaque fois"): ("sans code", "principe de conception"),
     ("2026-11-19", "« Équipe » (effectif, salaires, contrats)"): ("sans code", "le code demande Équipe après 24 h et ne demande jamais « Mes enchères »"),
     ("2026-12-02", "« Droit au but »"): ("sans code", "consigne de réponse"),
