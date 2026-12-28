@@ -30,7 +30,10 @@ def cas():
     attendus = [("league", "2026-10-26", "v3 ligue"), ("league", "2026-10-27", "v4 ligue"), ("league", "2026-11-25", "v4 ligue"),
                 ("league", "2026-11-28", "v5 ligue"), ("cup", "2026-11-15", "v4 coupe"), ("friendly", "2026-10-27", "v4 amical"),
                 ("friendly", "2026-10-28", "v5 amical"), ("friendly", "2026-11-28", "v5 amical"), ("friendly", "2026-12-04", "v5 amical"),
-                ("friendly", "2026-12-05", "v6 amical"), ("friendly", "2026-12-15T08:00:00", "v6 amical")]
+                ("friendly", "2026-12-05", "v6 amical"), ("friendly", "2026-12-15T08:00:00", "v6 amical"),
+                # 28/12 : v6 « enabled in all game types » (post 4de5d623, publié le 22/12 09:29 UTC), confirmé par les notes du 26/12
+                ("league", "2026-12-19", "v5 ligue"), ("league", "2026-12-22", "v6 ligue"), ("league", "2026-12-28", "v6 ligue"),
+                ("cup", "2026-12-21", "v5 coupe"), ("cup", "2026-12-25", "v6 coupe"), ("friendly", "2026-12-28", "v6 amical")]
     for c, j, g in attendus:
         yield f"{c} {j} = {g}", e.groupe(c, j) == g
     yield "compétition inconnue = None", e.groupe("national", "2026-12-01") is None
@@ -39,6 +42,10 @@ def cas():
         e.version_incertaine("friendly", "2026-12-04")
     yield "amical du 05/12 : v6, plus incertain", not e.version_incertaine("friendly", "2026-12-05")
     yield "ligue du 30/11 : pas de fenêtre incertaine", not e.version_incertaine("league", "2026-11-30")
+    yield "ligue du 21/12 (avant l'annonce du 22/12) : v5 ou v6 non prouvé, jamais mêlé", e.version_incertaine("league", "2026-12-21") and \
+        e.version_incertaine("cup", "2026-12-21") and not e.version_incertaine("league", "2026-12-22")
+    yield "dernier groupe de chaque type = v6 (ligue, coupe, amical)", all(e.versions()[t][-1][1] == "v6" for t in ("ligue", "coupe", "amical"))
+    yield "GROUPES contient v6 ligue et v6 coupe", "v6 ligue" in e.GROUPES and "v6 coupe" in e.GROUPES
     yield "GROUPES lu dans le fichier, v6 amical compris", "v6 amical" in e.GROUPES and "v5 ligue" in e.GROUPES
     # le code n'a aucune date : un autre fichier donne d'autres groupes
     with tempfile.TemporaryDirectory() as d:

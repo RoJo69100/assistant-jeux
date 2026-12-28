@@ -5,7 +5,8 @@
 # `incertain_depuis` : premier jour où le match PEUT déjà être de cette version ; les matchs de [incertain_depuis, debut)
 #   ne vont dans aucun effectif d'expérience (jamais deux versions mêlées, pipelines/experiences_deduites.compter).
 # Sources : silver.bv_news (post_id, published_at en UTC), lus le 15/12/2026 ; citations mot pour mot.
-# Écart connu : core.engine_version (base) n'a ni v5 ligue ni v6 amical ; base en lecture seule ce jour-là, non corrigée.
+# Écart connu : core.engine_version (base) n'a ni v5 ligue ni v6 amical ni v6 ligue/coupe ; non corrigée (les études lisent ce fichier).
+# 28/12 : v6 en ligue, coupe et amical (annonce du 22/12) ; plus aucun type n'est en v5.
 ligue:
   - version: v3
     debut: 2026-09-07
@@ -31,6 +32,16 @@ ligue:
       (9936581e-2a1f-4d84-8b69-bafbeed44b57, 2026-11-17 19:01 UTC) : « The changes will take effect **at mid-season, after
       Round 11, alongside engine v5**. » Journée 11 = 25/11, journée 12 = 28/11 (silver.bv_matches) : aucun match de ligue
       les 26 et 27/11, donc le classement des matchs ne dépend pas du jour exact entre le 26 et le 28/11.
+  - version: v6
+    debut: 2026-12-22
+    prouvee: false
+    incertain_depuis: 2026-12-21
+    citation: "⚠️ **Engine:** v6 engine has been enabled in all game types and national cups will use to play the games"
+    source: "silver.bv_news 4de5d623-ca12-412c-adfc-e476a2d19c6b, « National cups scheduled! 🏆 - kick of on Thursday », publié le 2026-12-22 09:29 UTC ; confirmé par 625372c5-fb9c-44ad-9e3f-0726cdcdd3b5 (2026-12-26 22:20 UTC) « Engine v6 activated in all types of games »"
+    note: >-
+      Annoncé le 22/12 (consigne de l'utilisateur du 28/12 : v6 dans tous les matchs, ne jamais mêler v5 et v6). Le post n'écrit pas
+      l'heure du passage : 22/12 = date de publication, prise comme borne basse. Les notes du 20/12 (13 au 20/12) ne parlent pas de v6.
+      Matchs du 21/12 (7 de ligue) : v5 ou v6, non prouvé (incertain_depuis), dans aucun effectif d'expérience.
 coupe:
   - version: v4
     debut: 2026-10-27
@@ -44,6 +55,13 @@ coupe:
     citation: "Engine v5 which was active in friendly games for quite some time get activated in all competitions."
     source: "silver.bv_news 22f97f1d-c53c-410f-a551-60be80f181d0, publié le 2026-11-27 06:55 UTC"
     note: "Date de publication prise comme borne basse. Aucun match de coupe en base après le 15/11 : sans effet sur les données."
+  - version: v6
+    debut: 2026-12-22
+    prouvee: false
+    incertain_depuis: 2026-12-21
+    citation: "⚠️ **Engine:** v6 engine has been enabled in all game types and national cups will use to play the games"
+    source: "silver.bv_news 4de5d623-ca12-412c-adfc-e476a2d19c6b, publié le 2026-12-22 09:29 UTC ; confirmé par 625372c5-fb9c-44ad-9e3f-0726cdcdd3b5 (2026-12-26 22:20 UTC)"
+    note: "Même annonce que la ligue (28/12). Coupe nationale du 25/12 : v6."
 amical:
   - version: v3
     debut: 2026-10-10
