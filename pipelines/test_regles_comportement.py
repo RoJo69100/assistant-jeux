@@ -1,0 +1,1407 @@
+"""Comportement de chaque règle de docs/regles-utilisateur.md : un cas par règle, qui échoue si le code ne l'applique plus.
+
+test_regles_utilisateur.py ne contrôle que les clés citées ; ici le code est exécuté sur des données figées ou synthétiques, sans base.
+- Une fonction par règle, nommée test_AAAA_MM_JJ_… ; @regle(date, extrait) la relie à sa ligne du fichier (deux lignes en double :
+  même extrait ; partiel=… : ce que le code n'applique pas).
+- NON_TESTEES : règles sans code (« sans code ») ou remplacées par une règle plus récente (« remplacée », avec le test de la nouvelle).
+- Contrôle final : toute ligne datée du fichier a un test ou une entrée de NON_TESTEES. Une règle nouvelle s'écrit donc avec son test.
+Ce fichier ne va jamais dans tests_rouges_connus.txt (contrôlé ici).
+
+  python -I pipelines/test_regles_comportement.py   (code 1 si une règle est cassée)
+"""
+import contextlib
+import copy
+import datetime as dt
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+RACINE = ICI.parent
+sys.path.insert(0, str(ICI))
+import amical_auto  # noqa: E402
+
+ACTIF_REEL = amical_auto.actif  # test_etat_jour le remplace à l'import
+import aujourdhui as auj  # noqa: E402
+import aujourdhui_hockeynation as hn  # noqa: E402
+import aujourdhui_sources as sources  # noqa: E402
+import chemin_rapide  # noqa: E402
+import conseils  # noqa: E402
+import contrat_core  # noqa: E402
+import controle  # noqa: E402
+import draft_score_hockeynation as dsh  # noqa: E402
+import etat_jour as ej  # noqa: E402
+import experiences_deduites as xd  # noqa: E402
+import fiche_amical_basketvibe as fa  # noqa: E402
+import fiche_ligue_basketvibe as fl  # noqa: E402
+import fin_saison_hockeynation as fsh  # noqa: E402
+import forme  # noqa: E402
+import fraicheur as fr  # noqa: E402
+import horizon_saisie  # noqa: E402
+import intersaison_hockeynation as ih  # noqa: E402
+import jeunes_d_abord as jd  # noqa: E402
+import jeux_lite  # noqa: E402
+import me_veille as mv  # noqa: E402
+import passage_quotidien as pq  # noqa: E402
+import plan_court as pc  # noqa: E402
+import porte_tests  # noqa: E402
+import preset_ligue_basketvibe as pl  # noqa: E402
+import prospective as pr  # noqa: E402
+import roles_hockeynation as rh  # noqa: E402
+import sauvegarde_bronze  # noqa: E402
+import suivi_fiches as sf  # noqa: E402
+import vente_rotation as vr  # noqa: E402
+
+ROWS_REEL = ej._rows
+import test_achat_cinq as AC  # noqa: E402
+import test_aujourdhui_hockeynation as TH  # noqa: E402
+import test_coherence_achats as TA  # noqa: E402
+import test_coherence_jeunes as TJ  # noqa: E402
+import test_etat_jour as TE  # noqa: E402
+import test_fiche_amical_basketvibe as TF  # noqa: E402
+import test_fiche_ligue_basketvibe as TL  # noqa: E402
+import test_fusion_workflow as TW  # noqa: E402
+import test_preset_ligue_basketvibe as TP  # noqa: E402
+import test_prospective as TPr  # noqa: E402
+import test_vente_rotation as TV  # noqa: E402
+
+ROWS_TE = ej._rows  # test_etat_jour : prix par poste recopiés des cases sans poste
+ej._rows, amical_auto.actif = ROWS_REEL, ACTIF_REEL
+
+REGLES_MD = RACINE / "docs" / "regles-utilisateur.md"
+O = ej.charger_offres()
+CFG = ej.charger_config()
+TESTS = []  # [(date, extrait, fonction, partiel)]
+
+
+def regle(date, extrait, partiel=None):
+    def deco(f):
+        TESTS.append((date, extrait, f, partiel))
+        return f
+    return deco
+
+
+@contextlib.contextmanager
+def remplace(module, **attributs):
+    """Attributs d'un module remplacés le temps du cas."""
+    avant = {k: getattr(module, k) for k in attributs}
+    for k, v in attributs.items():
+        setattr(module, k, v)
+    try:
+        yield
+    finally:
+        for k, v in avant.items():
+            setattr(module, k, v)
+
+
+def exports_state(maint, **ages):
+    """gold.bv_exports_state : {écran: datetime | None} (défaut : tous frais)."""
+    vus = {fr.ROSTER: maint, fr.MARCHE: maint, fr.FINANCES: maint, fr.ENTRAINEMENT: maint, **ages}
+    return (["ecran", "dernier_paris"], [(e, v) for e, v in vus.items()])
+
+
+EM = ["fixture_id", "competition_kind", "day", "opponent", "played", "my_result", "coup_envoi_paris", "apercu_paris", "page_paris",
+      "apercu_fini_paris"]
+
+
+def match_em(i, genre, quand, adv, joue=False, resultat=None, apercu=None, page=None, fini=None):
+    return (i, genre, quand.date().isoformat(), adv, joue, resultat, quand.isoformat(), *(x.isoformat() if x else None for x in (apercu, page, fini)))
+
+
+def plan_bv(d, jour, maint, res=None):
+    return pc.construire(res or {"actions": []}, d, jour, maint, police="", fiches=[])
+
+
+def offres_te(d, cap=300000, o=None, maint=None):
+    with remplace(ej, _rows=ROWS_TE):
+        return ej.offres_du_jour(d, o or O, cap, *([maint] if maint else []))
+
+
+def lignes_te(d, cap=300000, tol=1.0, *a, **k):
+    with remplace(ej, _rows=ROWS_TE):
+        return ej.lignes_transferts(d, cap, tol, *a, **k)
+
+
+# ---- 26/12 ----------------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-26", "« Remettre le focus »")
+def test_2026_12_26_focus_leurre():
+    def fiche(ic):
+        d = TP.donnees()
+        d["neutralisation"] = {"indice": {"equipe": "BC Gelrode", "n": 15, "moyenne": -7.8, "ic": ic, "exclus": 0, "details": []},
+                               "temoin": {"n": 1048, "moyenne": -2.4, "ic": (-3.0, -1.8), "exclus": 0}}
+        return fl.generer(d, TP.CFG)[1]
+    r = TP.reglages(fiche((-12.4, -3.7)))
+    assert r["Bonnet"][:2] == (3, 3) and r["Lefebvre"][:2] == (5, 5) and r["Legrand"][:2] == (5, 5), r
+    t = fiche((-9.0, -1.0))  # freinage non prouvé : le preset reste, risque en tête
+    assert TP.reglages(t)["Bonnet"] == TP.REG["Bonnet"] and "Focus adverse" in t.split("## À saisir")[0], t[:600]
+
+
+@regle("2026-12-26", "tu peux pas te rapprocher [de] celui de basketvibe")
+def test_2026_12_26_hn_plan_forme_basketvibe():
+    d = TH.modifier(TH.charger_frais(), "jeux", lambda l: l.append(TH.match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks")))
+    d = TH.modifier(d, "divers", lambda l: l.__setitem__(slice(None), [x for x in l if x["k"] != "cap"]))
+    q = TH.plan(TH.ajoute_divers(d, "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": 1740000}), fait=[])["que_faire"]
+    titres = ["## À saisir aujourd'hui", "### Scouts", "Matchs : ", "News : ", "Exports à faire : ", "Décisions : ", "Finances : ",
+              "Prochain match : ", "À exporter pour demain : ", "Détail : "]
+    rangs = [q.find(t) for t in titres]
+    assert -1 not in rangs and rangs == sorted(rangs), list(zip(titres, rangs))
+
+
+@regle("2026-12-26", "partir du preset, tu veux partir de quoi sinon")
+def test_2026_12_26_fiche_part_du_preset():
+    d = TP.donnees()
+    assert pl.composer(d, TP.CFG) == (d["preset"]["cinq"], [])
+    c, _ = pl.composer(TP.donnees({"Bonnet": 26.0, "Lefebvre": 26.0}), TP.CFG)
+    assert (TP.minutes(c, "Bonnet"), TP.minutes(c, "Lefebvre")) == (36, 12), c  # un quart de moins, jamais 0
+    assert pl.composer(TP.donnees({"Bonnet": 22.0}), TP.CFG)[1] == []
+    c, _ = pl.composer(TP.donnees(blesses=["Bonnet"]), TP.CFG)
+    assert TP.minutes(c, "Bonnet") == 0 and TP.complet(c), c
+    t = fl.generer(TP.donnees(), TP.CFG)[1]
+    assert all(v == TP.REG.get(n, (3, 3, 3, 3)) for n, v in TP.reglages(t).items())
+    assert all(v[3] == 3 for v in TP.reglages(fl.generer(TP.donnees(kind="coupe"), TP.CFG)[1]).values())
+
+
+@regle("2026-12-26", "« Purge, j'accepte »")
+def test_2026_12_26_purge_autres_jeux():
+    sql = (RACINE / "sql/bronze/009_purge_autres_jeux.sql").read_text(encoding="utf-8")
+    assert "game not in ('hockeynation', 'basketvibe')" in sql and "if n <> 6083 then raise exception" in sql
+    n = {"n": 100000 - 6083}
+    with remplace(sauvegarde_bronze, config_rpc=lambda: None, executer=lambda q: (["n"], [(n["n"],)])):
+        etat = {"raw_pages": {"count": 100000, "last_id": 100000}}
+        assert sauvegarde_bronze.verifier("raw_pages", "bronze.raw_pages", etat)[0]
+        n["n"] -= 1  # une ligne de plus que la purge acceptée
+        assert not sauvegarde_bronze.verifier("raw_pages", "bronze.raw_pages", etat)[0]
+
+
+@regle("2026-12-26", "on a aucune piste d amélioration")
+def test_2026_12_26_suivi_des_fiches():
+    cols = ["fixture_id", "jour", "competition", "opponent", "my_result", "margin", "name", "min", "off", "role", "tir", "agress"]
+    noms = ("nom", "minutes", "off", "role", "tir", "agress")
+    fiche = {"fichier": "briefs/x.md", "joueurs": [dict(zip(noms, x)) for x in (("Bonnet", 36, 5, 4, 2, 3), ("Richard", 24, 3, 3, 3, 3))]}
+
+    def match(i, adv, *joueurs):
+        return [(str(i), "2026-12-06", "league", adv, "W", 5, *j) for j in joueurs]
+    suivi, un, deux = ([("Thibault Bonnet", 36.0, 5, 4, 2, a), ("Oscar Richard", 24.0, 3, 3, 3, b)] for a, b in ((3, 3), (1, 3), (1, 1)))
+    j = dt.date(2026, 12, 6)
+    dic = lambda l: [dict(zip(cols[6:], x)) for x in l]  # noqa: E731
+    assert [sf.classer(dic(x), fiche, j) for x in (suivi, un, deux)] == ["suivie", "suivie", "peu suivie"]  # 7 réglages sur 8, puis 6
+    ligne = lambda ms: sf.ligne({"suivi_officiels": (cols, [l for m in ms for l in m])}, lambda g, adv, d, jr: None if adv == "Sans" else fiche)  # noqa: E731
+    t = ligne([match(1, "Avec", *suivi), match(2, "Sans", ("Thibault Bonnet", 48.0, 5, 4, 2, 3))])
+    assert "trop peu pour conclure" in t and "plus de 36 min 1" in t, t
+    t = ligne([match(i, "Avec", *suivi) for i in range(10)] + [match(20 + i, "Sans", *suivi) for i in range(10)])
+    assert "trop peu pour conclure" not in t, t
+
+
+def _hn_sans_pro(d):
+    return TH.modifier(d, "jeux", lambda l: l.__setitem__(slice(None), [x for x in l if x["equipe"] != "PRO" or x["my_result"]]))
+
+
+def _hn_vieux(*ecrans, age=48):
+    d = TH.charger_frais()
+    for e in ecrans:
+        d = TH.modifier(d, "divers", TH.vieillir(e, age))
+    return d
+
+
+@regle("2026-12-26", "« fais un que faire logique »")
+def test_2026_12_26_hn_exports_utiles_le_jour_meme():
+    faire = TH.plan(_hn_vieux("Classement", "Scouting staff", age=300), fait=[])["a_faire"]
+    assert not {"Classement", "Scouting staff"} & set(faire), faire
+    pro = {"Roster", "Lineups PRO"}
+    assert not pro & set(TH.plan(_hn_sans_pro(_hn_vieux(*pro)), fait=[])["a_faire"])
+    assert pro <= set(TH.plan(TH.avec_match_pro(_hn_vieux(*pro)), fait=[])["a_faire"])
+    d = TH.modifier(TH.charger_frais(), "jeux", lambda l: l.append(TH.match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks")))
+    assert "Huaraz Lamas : match à 19:45, saisie avant 18:45" in TH.plan(d, fait=[])["temps1"].split("## 1.")[0]
+
+
+# ---- 25/12 ----------------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-25", "« il te manque pas quelque chose ?")
+def test_2026_12_25_matchs_du_jour_et_des_24_h():
+    jour, maint = dt.date(2026, 12, 25), dt.datetime(2026, 12, 25, 22, 0)
+    coupe = match_em("c1", "coupe", dt.datetime(2026, 12, 25, 18), "Landis Club", True, "L")
+    d = {"etat_match": (EM, [coupe, match_em("v1", "ligue", dt.datetime(2026, 12, 21, 20), "Vieux Club", True, "W")]),
+         "scores_joues": (["fixture_id", "my_pts", "opp_pts"], [("c1", 70, 80)]),
+         "reglages_joues": (["fixture_id", "name", "min", "off", "role", "tir", "agress"], [("c1", "Thibault Bonnet", 36, 5, 5, 2, 5)])}
+    fiche = {"fichier": "briefs/x.md", "joueurs": [{"nom": "Bonnet", "minutes": 36, "off": 5, "role": 4, "tir": 2, "agress": 5}]}
+    t = "\n".join(pc.bloc_matchs(d, jour, maint, fiche_de=lambda *_: fiche))
+    assert "Landis Club : défaite 70-80" in t and "Bonnet rôle 5 (fiche 4)" in t and "Vieux Club" not in t, t
+    L = plan_bv(d, jour, maint).splitlines()
+    rang = lambda s: next(i for i, l in enumerate(L) if s in l)  # noqa: E731
+    assert rang("Landis Club") < rang("Exports à faire"), L[:12]
+
+
+@regle("2026-12-25", "« pk tous les jours finances ?")
+def test_2026_12_25_finances_une_fois_par_semaine():
+    """Mardi 22/12 : Finances de 3 jours (dimanche 20/12 après 04:00) pas demandée, dans la ligne « Exports à faire » du plan court ;
+    capture d'avant le dimanche 04:00 : demandée."""
+    maint = dt.datetime(2026, 12, 22, 23, 0)  # mardi
+
+    def exports(vu):
+        d = {"gold.bv_exports_state": exports_state(maint, **{fr.FINANCES: vu})}
+        t = plan_bv(d, maint.date(), maint)
+        return t.split("Exports à faire", 1)[1].split("\n\n")[0]
+    assert "Finances" not in exports(dt.datetime(2026, 12, 20, 5, 0)), exports(dt.datetime(2026, 12, 20, 5, 0))  # 66 h, soit 3 jours
+    assert "Finances" in exports(dt.datetime(2026, 12, 19, 23, 0)), exports(dt.datetime(2026, 12, 19, 23, 0))
+
+
+@regle("2026-12-25", "« pk tu me redonnes tjrs les scouts »")
+def test_2026_12_25_hn_scout_place_pas_redonne():
+    d = TH.charger_frais()
+    d["scouts"] = (["scout", "nb_total"], [["A", 2]])
+    d["cibles"] = (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"], [("A", "B poste", 1, "Un", "C", "Norway", 0)])
+    d = TH.ajoute_divers(d, "mission", {"scout": "A", "day": "2026-11-05"})
+    d = TH.ajoute_divers(d, "news", {"quand": "2026-11-06T09:00:00", "type": "scoute", "joueur": "Autre", "scout": "A"})
+    assert TH.lignes_table(TH.plan(copy.deepcopy(d), fait=[])["que_faire"], "Scout |")  # libéré par les News : une cible
+    p = TH.plan(d, fait=["- 11:00 — scouts faits (déclaré par l'utilisateur)."])
+    assert not TH.lignes_table(p["que_faire"], "Scout |") and not TH.lignes_table(p["temps1"], "Scout |")
+
+
+# ---- 23/12 ----------------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-23", "« Le news, c'est le plus important")
+def test_2026_12_23_hn_news_apres_la_parution_de_9_h():
+    def demandees(releve):
+        d = TH.modifier(TH.charger(), "divers", lambda l: l.__setitem__(slice(None), [x for x in l if "News du club" not in x["v"]]))
+        d = TH.ajoute_divers(d, "export", {"age_h": 3, "ecran": "News du club", "ordre": 15, "statut": "🟩 à jour", "pour_quoi": "x",
+                                           "dernier_paris": releve})
+        d["maintenant"] = dt.datetime(2026, 11, 6, 11, 27)
+        return any("News du club" in x[1] for x in hn.bloc_exports(d, [], TH.JOUR, hn.lignes(d, "jeux"))[0])
+    assert demandees("2026-11-06T08:02:00") and not demandees("2026-11-06T09:05:00")
+
+
+@regle("2026-12-23", "« Comment ça à corriger »")
+def test_2026_12_23_hn_training_seulement_apres_un_changement():
+    """La partie Scouting staff est remplacée par la règle du 26/12 (« fais un que faire logique »)."""
+    d = _hn_vieux("Training (journal)", age=30)
+    assert "Training (journal)" not in TH.plan(d, fait=[])["a_faire"]
+    fait = TH.FAIT + ["- [23:00 utc] entraînement modifié : nouveaux choix saisis"]
+    assert "Training" in hn.bloc_exports(TH.charger(), fait, TH.JOUR, hn.lignes(TH.charger(), "jeux"))[1]
+
+
+@regle("2026-12-23", "« Ça ne devrait être qu'une »", partiel="l'arrêt de la tâche scouts est hors du dépôt")
+def test_2026_12_23_hn_cible_et_suivante_draft_devant():
+    d = TH.charger_frais()
+    d["scouts"] = (["scout", "nb_total"], [["A", 2]])
+    d["cibles"] = (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"],
+                   [["A", "A poste + nation", 1, "Un Proche", "C", "Norway", 0], ["A", "C nation", 40, "Draft Voulu", "LD", "Norway", 0]])
+    s = hn.bloc_scouts(d, [])[0]
+    assert s[1].endswith("Un Proche") and s[-1].endswith("Draft Voulu"), s
+    d["priorite"] = ["draft voulu"]
+    s = hn.bloc_scouts(d, [])[0]
+    assert s[1].endswith("Draft Voulu") and s[-1].endswith("Un Proche"), s
+    p = TH.plan(d, fait=[])  # un seul plan : scouts dans le que-faire, suivante dans le détail
+    assert "Draft Voulu" in p["que_faire"] and "Un Proche" in p["temps2"]
+
+
+@regle("2026-12-23", "Plus de mails « Run failed »", partiel="contrôler le run après un push reste une consigne de session")
+def test_2026_12_23_fusion_sans_faux_echec():
+    assert TW.jouer(True, True) == (True, True)  # main déjà à jour, branche supprimée : pas d'échec, donc pas de mail
+
+
+# ---- 22/12 Hockey Nation --------------------------------------------------------------------------------------------------
+
+L_DRAFT = lambda score, rang, pot="1-2", txt="SHO+PAS / -DEF", motif=None: (score, rang, f"r{rang}", "LW", 1.0, pot, txt, motif)  # noqa: E731
+
+
+def _essai(nom):
+    return json.loads((ICI / "jeu_essai" / nom).read_text(encoding="utf-8"))
+
+
+def _joueur_hn(nom, eq, poste, age=25, note=60, postes=None, elc=False, **k):
+    return {"nom": nom, "equipe": eq, "age": age, "poste": poste, "postes": postes or [poste], "note": note, "elc": elc,
+            "forts": ["SHO", "PAS"], "faible": "DEF", **k}
+
+
+DECISIONS_HN = {"partent": ["Vieux Blednov"], "monte_pro": [], "monte_plus_tard": ["Frm Koukal"], "a_verifier": ["Frm Jeune"],
+                "vers_u21": ["Frm Jeune"], "farm": ["U Farm"], "liberes": ["Frm Libre"], "import": "Imp Ok"}
+JOUEURS_HN = [_joueur_hn("Vieux Blednov", "PRO", "RW"), _joueur_hn("Pro C1", "PRO", "C"), _joueur_hn("Pro R1", "PRO", "RW"),
+              _joueur_hn("Frm Koukal", "FRM", "LD"), _joueur_hn("Frm Jeune", "FRM", "RW", age=18, elc=True), _joueur_hn("Frm Libre", "FRM", "C"),
+              _joueur_hn("U Farm", "U21", "LW", age=21), _joueur_hn("U Sort", "U21", "LW", age=21), _joueur_hn("Junior Sort", "U17", "C", age=17),
+              _joueur_hn("Nde", "U17", "RD", age=17, nde=True), _joueur_hn("U Vieux", "U21", "RD", age=21)]
+
+
+@regle("2026-12-22", "« il joue chez moi on s'enfout")
+def test_2026_12_22_hn_draft_sans_club_d_origine():
+    e = _essai("hn_draft_s27.json")["entrees"]
+    texte = json.dumps(e, ensure_ascii=False).lower()
+    assert not re.search(r"\"(club|equipe|team|origine)\"", texte)  # le score ne reçoit pas le club d'origine
+    j = lambda nom, ppm, bas, haut: [5, nom, "RD", ppm, bas, haut, None]  # noqa: E731
+    s = {l[2]: l[0] for l in dsh.lignes_de([j("Fort", 2.0, 80, 95), j("Faible", 0.2, 40, 50)], {"RD": 3})}
+    assert s["Fort"] > s["Faible"], s  # statistiques et potentiel ordonnent
+
+
+@regle("2026-12-22", "« il faut garder en tête que tu dois faire ça", partiel="aucun déclencheur de fin de saison : la commande se lance à la main")
+def test_2026_12_22_hn_point_d_intersaison_complet():
+    assert set(fsh.SQUELETTE) >= {"partent", "monte_pro", "vers_u21", "farm", "liberes", "import", "draft", "echeance_draft"}
+    md = fsh.assembler(29, "## Actions\n\nx\n", "## Contrats\n\ny\n", "# C\n\n## PRO\n\n| Poste | 1 |\n|---|---|\n| C | 🟩 A |\n", {"8": ["A RD (1)"]}, "Lamb", "")
+    assert all(x in md for x in ("Actions", "Contrats", "Équipe PRO", "n° 8", "Lamb")), md
+
+
+@regle("2026-12-22", "« Je ne veux pas prolonger Blednov")
+def test_2026_12_22_hn_trou_comble_par_un_joueur_forme():
+    r = ih.composer(JOUEURS_HN, DECISIONS_HN)
+    assert any("U Vieux" in e for e in ih.trous_evitables(r, JOUEURS_HN, DECISIONS_HN))  # RD formé au club disponible pour le trou FRM
+    assert not any("Vieux Blednov" in [x["nom"] for v in r[e]["postes"].values() for x in v] for e in ih.EQUIPES)
+
+
+@regle("2026-12-22", "regardes autour de mon pick les meilleurs choix")
+def test_2026_12_22_hn_cibles_autour_du_rang():
+    p = dsh.par_choix([L_DRAFT(90, 1), L_DRAFT(85, 13), L_DRAFT(80, 20), L_DRAFT(70, 32), L_DRAFT(60, 58), L_DRAFT(50, 76)], (8, 28, 48))
+    assert [[l[1] for l in p[c]] for c in (8, 28, 48)] == [[1, 13, 20], [32, 58, 76], [58, 76]], p
+
+
+@regle("2026-12-22", "« oublie les échanges, c'est moi qui te propose »")
+def test_2026_12_22_hn_aucun_echange_propose():
+    for d in (TH.charger(), TH.avec_match_pro(_hn_vieux("Roster", "Lineups PRO"))):
+        p = TH.plan(d, fait=[])
+        t = " ".join(p[k] for k in ("temps1", "temps2", "que_faire")).lower()
+        assert not re.search(r"propose[rz]? (un |cet )?échange|\btrades?\b|\béchange(r)? .+ contre\b", t), re.findall(r".{40}échange.{40}", t)
+    neuf = fsh.actions({**fsh.SQUELETTE, "partent": ["Blednov"], "farm": ["Roponen"]}, []).lower()
+    assert "échange" not in neuf, neuf
+
+
+@regle("2026-12-22", "L'endurance décide du rôle", partiel="seuils d'endurance des lignes 3 et 4 et profils : « à appliquer après validation »")
+def test_2026_12_22_hn_talents_du_poste_et_endurance():
+    assert dsh.ecarte("RD", ["SKA", "DSC"], "DEF") and not dsh.ecarte("RD", ["SKA", "CHK"], "PAS")
+    grille = {r[0]: r[-1] for r in rh.ROLES} if hasattr(rh, "ROLES") else {}
+    seuils = [v for v in grille.values() if v is not None]
+    assert seuils and grille[next(iter(k for k in grille if k.startswith("Attaque 1")))] > grille[next(iter(k for k in grille if k.startswith("Attaque 2")))], grille
+
+
+@regle("2026-12-22", "« FRM U21 et U17 on ait exactement le nombre de joueurs")
+def test_2026_12_22_hn_vingt_places_par_equipe():
+    assert ih.QUOTA == {"C": 4, "LW": 4, "RW": 4, "LD": 3, "RD": 3, "G": 2}
+    plein = JOUEURS_HN + [_joueur_hn(f"U C{i}", "U21", "C", age=19, note=50 + i) for i in range(6)]
+    r = ih.composer(plein, DECISIONS_HN)
+    for e in ih.EQUIPES:
+        assert sum(len(v) for v in r[e]["postes"].values()) + sum(r[e]["vides"].values()) == 20, e
+        assert all(len(r[e]["postes"][p]) <= n for p, n in ih.QUOTA.items()), e
+    assert len([n for n in r["U21"]["surplus"] if n.startswith("U C")]) == 2, r["U21"]  # surplus nommé
+
+
+@regle("2026-12-22", "« Les joueurs en FRM peuvent être montés que la prochaine saison")
+def test_2026_12_22_hn_frm_ni_monte_ni_libere_trop_tot():
+    base = [j for j in JOUEURS_HN]
+    assert ih.erreurs(base, DECISIONS_HN) == []
+    assert ih.erreurs(base, {**DECISIONS_HN, "monte_pro": ["Frm Koukal"]})
+    assert ih.erreurs(base + [_joueur_hn("Frm Petit", "FRM", "C", age=22)], {**DECISIONS_HN, "liberes": ["Frm Petit"]})
+
+
+@regle("2026-12-22", "« Il ne faut pas limiter la place mais son potentiel »")
+def test_2026_12_22_hn_gros_potentiel_au_rang_99():
+    assert [l[1] for l in dsh.ordre([L_DRAFT(80, 5, "50-70"), L_DRAFT(40, 99, "60-95"), L_DRAFT(90, 2, "60-99", motif="faible SHO")])] == [99, 5]
+
+
+@regle("2026-12-22", "« Mieux de ne pas garder vide »")
+def test_2026_12_22_hn_lineup_complete_avant_le_potentiel():
+    r = ih.composer(JOUEURS_HN, DECISIONS_HN)
+    assert "Nde" in [x["nom"] for x in r["U21"]["postes"]["RD"]]  # U17 non draftable monté
+    d = {**DECISIONS_HN, "farm": ["U Farm", "U Vieux"]}
+    r = ih.composer(JOUEURS_HN, d)
+    assert "U Vieux" in [x["nom"] for x in r["FRM"]["postes"]["RD"]] and not any("RD" in e for e in ih.trous_evitables(r, JOUEURS_HN, d))
+
+
+@regle("2026-12-22", "La liste se donne par choix (3 cibles chacun)")
+def test_2026_12_22_hn_trois_cibles_par_choix():
+    draft = dsh.proposer(_essai("hn_draft_s27.json")["entrees"], True)
+    assert draft and all(len(c) == 3 for c in draft.values()), draft
+    assert "| n° 8 | A RD (1) | B LW (24) |" in fsh.assembler(29, "", "", "# C\n\n## PRO\n\n| C | A |\n", {"8": ["A RD (1)", "B LW (24)"]}, "", "")
+
+
+@regle("2026-12-22", "Compositions en tableaux colorés avec légende")
+def test_2026_12_22_hn_couleurs_des_compositions():
+    assert [ih.couleur(18, 95), ih.couleur(26, 95), ih.couleur(21, 61)] == ["🟦", "🟩", "🟥"]
+    md = fsh.assembler(29, "", "", "# C\n\n## PRO\n\n| Poste | 1 |\n|---|---|\n| C | 🟩 A |\n", {}, "", "")
+    assert "🟦" in md and "🟥" in md, md  # légende
+
+
+@regle("2026-12-22", "Afficher le rang de chaque cible")
+def test_2026_12_22_hn_rang_affiche_et_cible_apres_notre_numero():
+    draft = dsh.proposer(_essai("hn_draft_s27.json")["entrees"], True)
+    for n, cibles in draft.items():
+        rangs = [int(re.search(r"\((\d+)\)$", c).group(1)) for c in cibles]
+        assert any(r > int(n) for r in rangs), (n, cibles)
+
+
+@regle("2026-12-22", "« Deux en dessous et un juste au-dessus")
+def test_2026_12_22_hn_une_seule_cible_avant():
+    p = dsh.par_choix([L_DRAFT(100 - r, r) for r in range(1, 60)], (28,))[28]
+    rangs = [l[1] for l in p]
+    assert len([r for r in rangs if r < 32]) <= 1 and len([r for r in rangs if r >= 32]) >= 2, rangs
+
+
+@regle("2026-12-22", "Ajouter « star en devenir »")
+def test_2026_12_22_hn_star_en_devenir_violette():
+    assert [ih.couleur(a, 95) for a in (22, 23, 25, 26)] == ["🟦", "🟪", "🟪", "🟩"]
+
+
+@regle("2026-12-22", "Un joueur nettement meilleur classé plus loin")
+def test_2026_12_22_hn_cible_jusqu_a_30_rangs_apres():
+    base = [L_DRAFT(50, 5), L_DRAFT(40, 13), L_DRAFT(30, 14)]
+    pris = lambda rang: rang in [l[1] for l in dsh.par_choix([L_DRAFT(99, rang)] + base, (8,))[8]]  # noqa: E731
+    assert pris(38) and not pris(39)
+
+
+@regle("2026-12-22", "« Avoir en cible 1 tous les joueurs qu'on veut")
+def test_2026_12_22_hn_cible_1_differente_par_choix():
+    draft = dsh.proposer(_essai("hn_draft_s27.json")["entrees"], True)
+    une = [c[0] for c in draft.values()]
+    assert len(set(une)) == len(une), une
+    assert dsh.verifier({"8": ["A RD (1)", "B LW (24)"], "28": ["A RD (1)", "E LW (57)"]})  # même cible 1 : refusé
+
+
+@regle("2026-12-22", "« Les changements de roster qu'au début de saison »")
+def test_2026_12_22_hn_montees_au_debut_de_saison():
+    t = fsh.actions({**fsh.SQUELETTE, "monte_pro": ["Arnold"], "farm": ["Roponen"]}, [])
+    avant, apres = t.split("Au début")
+    assert "Arnold" in apres and "Arnold" not in avant and "Roponen" in avant, t
+
+
+@regle("2026-12-22", "« C'est dans des règles à coder pour la prochaine fois »")
+def test_2026_12_22_hn_liste_controlee_par_le_code():
+    assert dsh.verifier({"8": ["A RD (1)", "B LW (24)"], "28": ["C LD (46)", "E LW (57)"], "48": ["N G (95)", "C LD (46)"]}) == []
+    assert len(dsh.verifier({"8": ["A RW (1)"], "28": ["A RW (1)", "C LW (46)"], "48": ["C LW (46)", "A RW (1)"]})) >= 3
+
+
+@regle("2026-12-22", "« On garde les changements de lineup pour la prochaine saison")
+def test_2026_12_22_hn_pas_de_lineup_pro_saison_finie():
+    def annonce(d):  # lineup PRO en défaut : fiche annoncée tant qu'un match PRO reste à jouer, jamais ensuite
+        p = TH.plan(TH.ajoute_divers(d, "case", {"controle": "vide"}), fait=[])
+        return "Saisis la lineup PRO" in p["temps2"] or "Fiche PRO à venir" in p["temps2"]
+    assert annonce(TH.charger_frais()) and not annonce(_hn_sans_pro(TH.charger_frais()))
+
+
+@regle("2026-12-22", "« Faire la commande unique »")
+def test_2026_12_22_hn_commande_unique():
+    lances = []
+
+    class Faux:
+        LEGENDE = ""
+        lire = lambda self: []  # noqa: E731
+        executer = lambda self, q: ([], [])  # noqa: E731
+        proposer = lambda self, *a, **k: {"partent": ["A"]} if len(a) == 2 and a[1] == [] else {"8": ["X RD (1)"]}  # noqa: E731
+        proposer_import = lambda self, d: "Lamb"  # noqa: E731
+        composer = lambda self, *a: {"U21": {"vides": {"G": 0}}}  # noqa: E731
+        verifier = lambda self, d: []  # noqa: E731
+
+    pages = []
+    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+        t = Path(t)
+        (t / "intersaison-s29.json").write_text(json.dumps(fsh.SQUELETTE), encoding="utf-8")
+        (t / f"{dt.date.today().isoformat()}-tactique-pro.md").write_text("x", encoding="utf-8")
+        with remplace(fsh, HN=t, BRIEFS=t, RACINE=t, _module=lambda nom: Faux(), page=lambda *a: pages.append(a),
+                      lancer=lambda *a: lances.append(a[0]) or subprocess.CompletedProcess(a, 0, "", "")), remplace(sys, argv=["x", "29"]):
+            fsh.main()
+    assert any(n.startswith("test_") for n in lances) and "intersaison_hockeynation.py" in lances and "roles_hockeynation.py" in lances, lances
+    assert pages, "aucune page"
+
+
+@regle("2026-12-22", "« Tu dois tout coder pour qu'on fasse le même import")
+def test_2026_12_22_hn_memes_donnees_meme_resultat():
+    e = _essai("hn_draft_s27.json")
+    assert (dsh.proposer(e["entrees"], True), dsh.proposer_import(e["entrees"])) == (e["draft"], e["import"])
+    x = _essai("hn_effectif_s27.json")
+    o = ih.proposer(x["joueurs"], x["signes"])
+    assert all(sorted(o[k]) == sorted(v) for k, v in x["attendu"].items()), o
+
+
+@regle("2026-12-22", "« Code aussi les actions et les contrats »")
+def test_2026_12_22_hn_actions_non_saisies_et_contrats():
+    d = {**fsh.SQUELETTE, "partent": ["Blednov"], "farm": ["Roponen", "Daněk"], "saisi": {"farm": ["Daněk"], "partent": ["Blednov"]}}
+    fins = [("Slava Blednov", 33, 74, 4370000, None, None), ("Ed Libre", 27, 60, 800000, None, None)]
+    a = fsh.actions(d, fins)
+    assert "Roponen" in a and "Daněk" not in a and "Blednov" not in a and "prolongation de Ed Libre" in a, a
+    assert "marge 4,09 M" in fsh.contrats(fins, d, (57900000, 50884000, 22, 2925000, 4091000), 28)
+
+
+# ---- 22/12 BasketVibe -----------------------------------------------------------------------------------------------------
+
+@regle("2026-12-22", "« Réactiver les amicaux »")
+def test_2026_12_22_amicaux_dans_le_plan():
+    assert ACTIF_REEL() is True
+    maint = dt.datetime(2026, 12, 22, 10, 40)
+    d = {"etat_match": (EM, [match_em("a1", "amical", dt.datetime(2026, 12, 23, 8), "Adv B")])}
+    l = [x for x in pc.matchs_24h(d, maint.date(), maint) if "Adv B" in x]
+    assert l and "sur demande" not in l[0], l
+
+
+@regle("2026-12-22", "« Pour la vente, il faut regarder la lineup")
+def test_2026_12_22_vente_d_apres_la_rotation():
+    f, js = TV.effectif()
+    assert [j["nom"] for j in vr.decider(f, js, TV.V)["vendre"]] == ["Joueur 10"]  # onzième, hors des 2 par poste
+    assert vr.decider(*TV.effectif(10), TV.V)["vendre"] == []
+    f[("j10", "C")] = 58  # utile à un autre poste : gardé, un autre sort
+    d = vr.decider(f, js, TV.V)
+    assert "Joueur 10" not in [j["nom"] for j in d["vendre"]] and len(d["vendre"]) == 1, d
+
+
+@regle("2026-12-22", "« Je ne génère rien, moi »",
+       partiel="ligne Entraînement sans rapport et alerte 🟥 de la police : le plan écrit encore « python -I pipelines/… »")
+def test_2026_12_22_fiche_a_venir_sans_commande():
+    maint = dt.datetime(2026, 12, 22, 10, 40)
+    d = {"gold.bv_exports_state": exports_state(maint),
+         "etat_match": (EM, [match_em("a1", "amical", dt.datetime(2026, 12, 23, 8), "Adv B"),
+                             match_em("l1", "ligue", dt.datetime(2026, 12, 23, 9), "Adv A", apercu=maint)])}
+    L = pc.matchs_24h(d, maint.date(), maint)
+    assert any(pc.FICHE_A_VENIR in l for l in L) and "python" not in "\n".join(L), L
+
+
+@regle("2026-12-22", "« Les remplaçants sont des jeunes à fort potentiel")
+def test_2026_12_22_achat_ne_sort_jamais_un_jeune():
+    libre = ej.gain_cinq_reel(AC.FITS, AC.AGES, "PG", 60.4, 0)[1]
+    sorti = ej.gain_cinq_reel(AC.FITS, AC.AGES, "PG", 60.4, 21)[1]
+    assert sorti not in (None, "Bourdon") and AC.AGES[sorti] > 21 and libre is not None, (libre, sorti)
+
+
+@regle("2026-12-22", "« Pourquoi tu changes encore une fiche")
+def test_2026_12_22_fiche_gardee_si_seul_l_ordre_des_quarts_change():
+    texte = fa.generer(TF.charger("benyo-30-11-1155"), TF.CFG)[1]
+    l = texte.splitlines()
+    i, j = (next(k for k, x in enumerate(l) if x.startswith(f"| {q} |")) for q in ("Q1", "Q2"))
+    a = list(l)
+    a[i], a[j] = l[j].replace("| Q2 |", "| Q1 |"), l[i].replace("| Q1 |", "| Q2 |")
+    a = "\n".join(a).replace("généré le 20", "généré le 21", 1)
+    g = fa.garder_ancienne(texte, a)
+    assert a.splitlines()[i] != l[i] and g is not None and l[i] in g, g
+    assert fa.garder_ancienne(texte, a.replace("| 36 |", "| 24 |", 1)) is None
+
+
+@regle("2026-12-22", "« Pourquoi 25 % du plafond ?",
+       partiel="« toujours la médiane des ventes au plus » : le plafond d'un jeune est le p75 (etat_jour.plafond_jeune)")
+def test_2026_12_22_adulte_trois_points_et_capacite_entiere():
+    assert O["achat_cinq"]["gain_min"] == 3
+    f = lambda g: ej.motif_achat(O, gain_fit=g, age=27)  # noqa: E731
+    adulte = lambda m: {"type": "amélioration", "nom": "X", "max": m, "gain": 1}  # noqa: E731
+    assert len(jd.trier_offres([adulte(600000.0)], O, 600000.0)) == 1 and jd.trier_offres([adulte(600001.0)], O, 600000.0) == []
+    assert f(5.0) == "amélioration" and f(-1.0) is None
+    AC.test_futur()  # jeune : gardé seulement s'il entre dans notre cinq à 4 saisons
+    assert ej.enchere_max({"median": 950000}, 5000000, 1000) == 950000.0
+
+
+# ---- 21/12 ----------------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-21", "« Porte de tests avant fusion dans main. »")
+def test_2026_12_21_porte_de_tests():
+    assert chemin_rapide.hors_chemin(["outputs/basketvibe/x.md", "docs/avancement.md"]) == []
+    assert chemin_rapide.hors_chemin(["outputs/x.md", "pipelines/x.py"]) == ["pipelines/x.py"]
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "pipelines").mkdir()
+        (Path(t) / "pipelines" / "test_ko.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        for connus, code in (({}, 1), ({"test_ko": "raison"}, 0)):
+            sortie = io.StringIO()
+            with remplace(porte_tests, RACINE=Path(t), rouges_connus=lambda c=connus: c), contextlib.redirect_stdout(sortie), \
+                    remplace(porte_tests.os, environ={k: v for k, v in porte_tests.os.environ.items() if k != "GITHUB_STEP_SUMMARY"}):
+                assert porte_tests.main([]) == code, sortie.getvalue()
+            assert "test_ko" in sortie.getvalue()
+    yml = TW.YML.read_text(encoding="utf-8")
+    assert "needs.tests.result == 'success'" in yml and "needs.porte.outputs.rapide == 'true'" in yml
+
+
+@regle("2026-12-21", "« une semaine de charge semble correct »", partiel="la réserve est appliquée en base (gold.finance_health) : seul le rendu est testé")
+@regle("2026-12-02", "« L'argent doit servir à acheter des jeunes »", partiel="la réserve est appliquée en base (gold.finance_health) : seul le rendu est testé")
+def test_2026_12_21_et_2026_12_02_une_semaine_de_charges():
+    A = []
+    d = {"gold.finance_health": (["capacite_invest", "charges_periode", "reserve_periodes"], [(1000000, 300000, 1)])}
+    auj.ligne_capacite(d, dt.date(2026, 12, 3), lambda *a: A.append(a))
+    assert len(A) == 1 and "1 000 000" in A[0][2] and "1 semaine de charges gardée" in A[0][2] and "700 000 avec 2 semaines" in A[0][2], A
+
+
+@regle("2026-12-21", "« Page du dernier match de ligue joué »")
+def test_2026_12_21_page_du_dernier_match_de_ligue():
+    maint, ce = dt.datetime(2026, 12, 21, 15, 0), dt.datetime(2026, 12, 20, 20, 0)
+
+    def demandee(**k):
+        d = {"gold.bv_exports_state": exports_state(maint), "etat_match": (EM, [
+            match_em("j", "ligue", ce, "Adv Joué", True, "W", **k), match_em("v", "ligue", dt.datetime(2026, 12, 22, 20), "Adv Futur", apercu=maint)])}
+        return any("Adv Joué" in m["quoi"] for m in fr.verifier(d, maint))
+    assert demandee() and demandee(apercu=ce + dt.timedelta(minutes=119))
+    assert not demandee(apercu=ce + dt.timedelta(hours=2)) and not demandee(page=ce + dt.timedelta(hours=1))
+    assert not demandee(fini=ce - dt.timedelta(hours=1))
+
+
+@regle("2026-12-21", "« J'veux avoir l'export à faire, c'est la première chose à faire")
+def test_2026_12_21_exports_d_abord():
+    t = pq.page_exports(dt.date(2026, 12, 21), dt.datetime(2026, 12, 21, 10, 40), ["le Marché (toutes les pages)"], [])
+    lignes = [l for l in t.splitlines() if l.startswith("| 🟥") or l.startswith("| 🟧")]
+    assert "1 export à faire avant le plan" in t and all("| Export |" in l for l in lignes) and len(lignes) == 1, t
+    assert not re.search(r"Composition|Tactique|Transferts|Entraînement|Finances", t), t
+
+
+@regle("2026-12-21", "« Tu dois vérifier à chaque fois que l'entraînement se passe",
+       partiel="« la première ligne » n'est pas codée : la consigne est dans la ligne Entraînement et dans « Exports à faire »")
+def test_2026_12_21_entrainement_lu_apres_le_traitement():
+    maint = dt.datetime(2026, 12, 21, 10, 40)  # dernier traitement : dimanche 20/12 04:00
+    for vu, ferme in ((dt.datetime(2026, 12, 20, 3, 0), True), (dt.datetime(2026, 12, 20, 5, 0), False)):
+        d = {"gold.bv_exports_state": exports_state(maint, **{fr.ENTRAINEMENT: vu})}
+        assert ("entrainement" in fr.portes_fermees(fr.verifier(d, maint))) is ferme, vu
+        with tempfile.TemporaryDirectory() as t:
+            assert ("exporte la page Entraînement" in pc.ligne_entrainement(d, maint.date(), maint, base=t)) is ferme, vu
+        exports = plan_bv(d, maint.date(), maint).split("Exports à faire", 1)[1].split("\n\n")[0]
+        assert ("Entraînement" in exports) is ferme, exports
+
+
+@regle("2026-12-21", "« Ignorer avant d'avoir su leur potentiel : non",
+       partiel="un prospect hors plage de taille est « ignorer » sans test, et un jeune du marché non testé aussi (etat_jour.decisions_achat)")
+def test_2026_12_21_non_teste_jamais_ignore():
+    with remplace(auj, tests_declares_depuis=lambda *a, **k: {}):
+        TJ.sorties(TJ.sans_tests_academie(TA.charger()))
+        verdicts = {x["nom"]: x["verdict"] for x in jd.ETAT["academie"]}
+        assert verdicts and all(v in ("tester", "ne pas tester") for v in verdicts.values()), verdicts
+        with remplace(ej, test_academie_rentable=lambda *a, **k: (False, "test")):
+            TJ.sorties(TJ.sans_tests_academie(TA.charger()))
+            assert {x["verdict"] for x in jd.ETAT["academie"]} == {"ne pas tester"}, jd.ETAT["academie"]
+    assert auj.verdict_prospect({"position": "PG", "age": 17, "height_cm": 185, "test_potentiel": "decent"})[0] == "ignorer"
+
+
+@regle("2026-12-21", "« Tu testes s'il vaut le coup »")
+def test_2026_12_21_test_seulement_s_il_peut_changer_la_decision():
+    p = dict(position="PG", age=17, ps_mid=45, **TPr.plat(25))
+    ok, raison = ej.test_academie_rentable(p, TPr.donnees(titulaire=70))
+    assert not ok and raison.startswith("même High, il ne vaut pas le coup"), raison
+    assert not str(ej.test_academie_rentable(dict(p, **TPr.plat(45)), TPr.donnees(titulaire=50))[1]).startswith("même High")
+
+
+@regle("2026-12-21", "« 17 âge maximum ; ok pour garde-fou")
+def test_2026_12_21_age_maximum_et_prospective():
+    assert ej.test_academie_rentable(dict(position="PG", age=18, ps_mid=45, **TPr.plat(45)), TPr.donnees()) == (False, "18 ans, maximum 17")
+    juger = lambda x, pot, tit: pr.juger(TPr.plat(x), 16, pot, TPr.EGAL, ("T", 26, TPr.plat(tit)), TPr.CFG)  # noqa: E731
+    r, m, n = juger(46, 8, 50), juger(50, 10, 90), juger(30, 8, 70)
+    assert r["garder"] and r["quand"] in (1, 2, 3, 4), r  # remplace un titulaire dans les 4 ans
+    assert m["garder"] and m["monstre"] and m["quand"] is None and TPr.CFG["monstre_ps"] == 70, m
+    assert not n["garder"], n
+
+
+@regle("2026-12-21", "« Il faudrait faire quelque chose d'équivalent sur le marché")
+def test_2026_12_21_marche_evalue_selon_l_age():
+    assert "prospective (potentiel inconnu, supposé)" in TPr.marche(age=25)["raison"] and "prospective" not in TPr.marche(age=26)["raison"]
+    v = TPr.marche()  # 16 ans, sans avenir : ni test ni achat
+    assert v["decision"] == "ignorer" and v["raison"].startswith("ne pas tester : même High"), v
+    assert pr.perte_ps(30) == 0 and pr.perte_ps(31) == 1
+
+
+# ---- 15/12 et 16/12 -------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-16", "Plan du jour Hockey Nation (tour 2)")
+def test_2026_12_16_hn_une_source_des_seuils():
+    utiles = {u["ecran"]: u for u in fr.config("hockeynation")["exports_utiles"]}
+    assert all("max_h" in u for u in utiles.values()) and utiles["Matchs (programme)"]["max_h"] == 24
+    assert [contrat_core.fraicheur_jours("hockeynation", e, 8) for e in ("fixture", "standing", "training_plan", "player_daily")] == [1, 2, 1, 1]
+    p = TH.plan(TH.avec_match_pro(_hn_vieux("Roster", "Lineups PRO", age=30)), fait=[])
+    t1, t2 = TH.exports_temps1(p["temps1"]), TH.exports_temps2(p["temps2"])
+    assert set(t1) == set(t2) and {"Roster", "Lineups PRO"} <= set(t1), (t1, t2)
+
+
+@regle("2026-12-15", "Transferts, entraînement, finances manquants au que-faire")
+def test_2026_12_15_une_ligne_par_domaine():
+    maint = dt.datetime(2026, 12, 15, 10, 40)
+    L = plan_bv({"gold.bv_exports_state": exports_state(maint)}, maint.date(), maint).splitlines()
+    for domaine in ("Transferts", "Finances", "Entraînement"):
+        assert len([l for l in L if re.match(rf"(🟥 )?{domaine} : \S", l)]) == 1, (domaine, L)
+    assert pc.ligne_transferts({"achats": {"decisions": {}}}).startswith("Transferts : rien")
+    assert "non évalué" in pc.ligne_transferts({}) and "non évalué" in pc.ligne_finances({}, {})
+
+
+@regle("2026-12-15", "Match de ligue du lendemain")
+def test_2026_12_15_match_du_lendemain_a_saisir():
+    a = horizon_saisie.a_saisir_aujourdhui
+    maint = dt.datetime(2026, 12, 15, 15, 42)
+    assert a(dt.datetime(2026, 12, 16, 19, 45), maint) and not a(dt.datetime(2026, 12, 17, 7, 45), maint) and not a(dt.datetime(2026, 12, 15, 7, 45), maint)
+    assert "à saisir aujourd'hui" in horizon_saisie.mention(dt.datetime(2026, 12, 16, 19, 45), maint)
+
+
+@regle("2026-12-15", "« Pages de match manquantes » jugée inutile")
+def test_2026_12_15_pages_manquantes_en_clair():
+    maint, d = dt.datetime(2026, 12, 15, 15, 42), dt.date(2026, 12, 14)
+    t = pc.phrase_page({}, "ligue", d, "Adv A", pc.PAGE_ENTIERE, [])
+    assert "jamais exportée" in t and "obligatoire" in t, t
+    em = {"etat_match": (EM, [match_em("a", "ligue", dt.datetime(2026, 12, 14, 20), "Adv A", True, "W")]), "gold.bv_captures_manquantes": None}
+    L = "\n".join(pc.lignes_pages_manquantes(em, maint, conseils=[]))
+    assert not re.search(r"gold\.|period-box|play-by-play|statement timeout", L) and "Adv A : page jamais exportée" in L and "peut-être incomplète" in L, L
+
+
+@regle("2026-12-15", "« Amicaux : seulement ce qui peut conclure »")
+def test_2026_12_15_experience_non_concluable_jamais_proposee():
+    assert xd.n_max_a_jouer({}) == 60
+    e = {"id": "EX", "niveaux": {"A": "a", "B": "b"}, "ordre": ["A", "B"], "n_requis": {"n": 61}}
+    s = {"par_niveau": {}, "manque": "A", "version": "v4"}
+    assert xd.statut(e, s, 60)["statut"] == "non_concluable" and xd.statut(dict(e, n_requis={"n": 60}), s, 60)["statut"] == "a_jouer"
+    assert xd.statut(dict(e, n_requis={"n": 60}), {**s, "par_niveau": {"A": 5, "B": 1}}, 60)["niveau"] == "B"
+    with remplace(sources, FICHIER_EXPERIENCES=TF.VRAI_YAML):
+        t = fa.test_du_match(TF.charger("hannover-01-12-2202"), TF.VRAI_YAML)
+    assert (t[0]["id"], t[1]) == ("E3", "A"), t  # ni E1 (≈ 352) ni E5 (plus de 1 000)
+
+
+# ---- 09/12 à 11/12 --------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-11", "Naviguer sur un jeu ne doit jamais faire ramer", partiel="la charge réelle ne se teste que sur la base : seules les gardes SQL sont lues")
+def test_2026_12_11_rafraichissement_garde():
+    corps = (RACINE / "sql/core/034_rafraichir_garde.sql").read_text(encoding="utf-8").split("create or replace function core.rafraichir_vues", 1)[1]
+    rangs = [corps.find(x) for x in ("pg_try_advisory_xact_lock", "core.rafraichir_bloque(now())", "refresh materialized view")]
+    assert -1 not in rangs and rangs == sorted(rangs), rangs  # un seul à la fois, garde, puis rafraîchissement
+    declencheurs = [f.name for f in sorted((RACINE / "sql").rglob("*.sql"))
+                    if re.search(r"create (or replace )?trigger[^;]+on bronze\.raw_pages[^;]+rafraichir_vues", f.read_text(encoding="utf-8"), re.I)]
+    assert declencheurs == [], declencheurs  # une capture n'appelle jamais le rafraîchissement
+
+
+@regle("2026-12-10", "« Pour l'instant pas de plan du jour ; chaque jour on augmente")
+def test_2026_12_10_jeux_lite_calendrier_de_la_semaine():
+    reg = {"jeux": [{"slug": "jeu", "rythme": [{"jour": "mardi", "heure": "20:00", "quoi": "match"}]}]}
+    t = jeux_lite.calendrier(reg, [{"jeu": "jeu", "jour": "dimanche", "heure": "09:00", "quoi": "compo"}], dt.date(2026, 12, 7))
+    assert all(j in t for j in jeux_lite.JOURS) and "20:00  jeu  match" in t and "09:00  jeu  compo" in t, t  # au-delà d'aujourd'hui
+    s = " ".join(jeux_lite.SECTIONS_FICHE)
+    assert all(x in s for x in ("Caractéristiques qui comptent", "Conseils des joueurs", "À faire", "À ne pas faire", "À améliorer", "Tactiques"))
+    assert {j["slug"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()} == {"hockeynation"}  # pas de plan du jour
+
+
+@regle("2026-12-10", "Ne propose plus « tester » par défaut")
+def test_2026_12_10_test_seulement_s_il_est_rentable():
+    assert ej.test_rentable(O, 300000, 50000) == (True, None)
+    ok, raison = ej.test_rentable(O, 14625, 2750)
+    assert not ok and "11 875 < 125 000" in raison, raison
+    with remplace(ej, test_rentable=lambda *a, **k: (False, "sentinelle")):  # même règle pour l'académie
+        assert ej.test_academie_rentable(dict(position="PG", age=17, ps_mid=45), {}) == (False, "sentinelle")
+
+
+@regle("2026-12-10", "la même décision par deux chemins")
+def test_2026_12_10_une_seule_liste_des_jeunes():
+    with remplace(auj, tests_declares_depuis=lambda *a, **k: {}), remplace(ej, test_academie_rentable=lambda *a, **k: (True, None)):
+        court, detail, routine = TJ.sorties(TJ.sans_tests_academie(TA.charger()))
+    c, d, r = (TJ.decisions(x) for x in (court, detail, routine))
+    assert c == d == r and 0 < sum(v == "tester" for v in c.values()) <= 3, (c, d, r)
+    assert "- aucune" not in TJ.section_decisions(court), TJ.section_decisions(court)
+
+
+@regle("2026-12-10", "La règle « vendre_remplacable » est marquée")
+def test_2026_12_10_aucune_vente_avant_validation():
+    assert ej.ventes_a_valider(O) and not ej.ventes_a_valider(dict(O, vente_remplacable="validee"))
+    d = TE.marche(rotation=[["p1", "Jean Moyen", "SF", 48, 30, 4], ["p2", "Paul Banc", "SF", 51, 2, 1]], **TE.effectif())
+    assert not [l for l in lignes_te(d) if l["consigne"].startswith("vente :") or l["id"].startswith("vente-")]
+    with remplace(ej, ventes_a_valider=lambda o=None: False):
+        assert [l for l in lignes_te(d) if "Paul Banc" in l["consigne"]]  # la même donnée donne une vente une fois validée
+
+
+@regle("2026-12-09", "« Jeune du marché testé Solid")
+def test_2026_12_09_solid_se_mise_decent_s_ignore():
+    def estrada(etoiles):
+        d = TA._avec_test_estrada(TA.charger(), "decent", etoiles)
+        return next(x for x in auj.plan(d, {}, TA.JOUR, TA.MAINTENANT, "", TA.S)["achats"]["decisions"].values() if x["nom"] == "Fernando Estrada")
+    assert estrada("3")["decision"] == "acheter" and estrada("2")["decision"] == "ignorer"
+
+
+@regle("2026-12-09", "« Un seul calcul du prix d'achat, lu partout. »")
+def test_2026_12_09_meme_prix_partout():
+    TA.test_meme_decision_et_meme_plafond_partout()
+    court, detail, police = TA.sorties(TA.charger())
+    achats = {n: TA.du_court(court, n) for n in TA.NOMS if TA.du_court(court, n)[0] == "acheter"}
+    assert achats and all(TA.du_detail(detail, n) == v for n, v in achats.items()) and police, (achats, police)
+
+
+@regle("2026-12-09", "Page d'un amical joué (quarts, play-by-play)")
+def test_2026_12_09_page_d_amical_seulement_si_elle_sert():
+    j = lambda i, n: match_em(i, "amical", dt.datetime(2026, 12, n, 8), f"Adv {n}", True, "W")  # noqa: E731
+    d = {"etat_match": (EM, [j("a", 7), j("b", 8)])}
+    r = lambda n: {"manque": "quarts", "day": dt.date(2026, 12, n), "libelle": f"Adv {n}"}  # noqa: E731
+    assert auj.lecteurs_page_amical(d, r(8), [])[0] == "besoin"  # dernier amical : lu par la fiche du prochain
+    assert auj.lecteurs_page_amical(d, r(7), []) == (None, None)
+    c = [{"id": "C-9", "statut": "ouvert", "match": {"competition": "amical", "jour": "2026-12-07", "adversaire": "Adv 7"}}]
+    assert auj.lecteurs_page_amical(d, r(7), c)[0] == "optionnel"
+
+
+@regle("2026-12-09", "« L'utilisateur ne doit jamais recevoir une demande d'export sans preuve du besoin. »")
+def test_2026_12_09_effectif_adverse_seulement_si_un_match_l_attend():
+    maint = dt.datetime(2026, 12, 9, 15, 0)
+
+    def attendus(quand, **k):
+        d = {"gold.bv_exports_state": exports_state(maint), "etat_match": (EM, [match_em("l", "ligue", quand, "Adv A", **k)])}
+        return [x["libelle"] for x, *_ in auj.effectifs_attendus(d, [{"libelle": "Adv A", "ref": "1"}, {"libelle": "Autre", "ref": "2"}], maint)]
+    assert attendus(dt.datetime(2026, 12, 10, 20)) == ["Adv A"]  # aperçu absent : porte fermée
+    assert attendus(dt.datetime(2026, 12, 10, 20), apercu=maint) == []  # porte ouverte
+    assert attendus(dt.datetime(2026, 12, 12, 20)) == []  # au-delà de 48 h
+
+
+@regle("2026-12-09", "« Un seul moteur pour les transferts »")
+def test_2026_12_09_achats_d_un_seul_moteur():
+    d = TA.charger()
+    res = auj.plan(d, {}, TA.JOUR, TA.MAINTENANT, "", TA.S)
+
+    def intrus(source):
+        r = dict(res, actions=list(res["actions"]) + [(None, 2, "Acheter Intrus (PG, 25 ans)", "", source)])
+        return "Acheter Intrus" in plan_bv(d, TA.JOUR, TA.MAINTENANT, r)
+    assert intrus("autre") and not intrus("gold.bv_position_summary") and not intrus("gold.bv_market_bargains")
+
+
+@regle("2026-12-09", "Vente « remplaçable » (aujourdhui.vendre_remplacable")
+def test_2026_12_09_vente_remplacant_et_joue_ce_soir():
+    REM = ["player_id", "name", "best_slot", "fit_best", "replacement_name", "replacement_fit", "gap", "weekly_salary", "on_transfer_list",
+           "available", "available_players"]
+    d = {"tolerance_vente": (["value"], [[1.0]]), "gold.bv_sell_replacement": (REM, [["b1", "Étienne Bourdon", "SG", 53.0, "Thibault Bonnet", 52.4,
+                                                                                      0.6, 23174, False, True, 11]])}
+    A = []
+    auj.vendre_remplacable(d, lambda *a: A.append(a))
+    assert len(A) == 1 and all(x in A[0][2] for x in ("Thibault Bonnet au poste SG", "23 174 par semaine", "écart 0,6")), A
+    fiches = [(dt.datetime(2026, 12, 9, 20), "- [ ] Min : Bourdon 24 ; Baron 12")]
+    assert pc.joue_dans_fiche("Étienne Bourdon", fiches, dt.date(2026, 12, 9)) == "joue ce soir (fiche)"
+    assert not pc.joue_dans_fiche("Oscar Richard", fiches, dt.date(2026, 12, 9))
+
+
+# ---- 01/12 à 05/12 --------------------------------------------------------------------------------------------------------
+
+@regle("2026-12-04", "« Je préfère mettre l'argent sur des jeunes", partiel="les 25 % de la capacité pour une amélioration sont remplacés le 22/12")
+def test_2026_12_04_jeunes_d_abord():
+    x = lambda t, n: {"type": t, "nom": n, "max": 50000, "gain": 1}  # noqa: E731
+    r = jd.trier_offres([x("amélioration", "A1"), x("revente", "R"), x("jeune", "J"), x("amélioration", "A2")], O, 600000.0)
+    assert [y["type"] for y in r] == ["jeune", "revente", "amélioration"], r
+    fin, h3 = dt.datetime(2026, 12, 4, 22, 27), dt.timedelta(hours=3)
+    f = lambda prix, quand: jd.fenetre_jeune(O, fin, prix, 1596543.0, quand)[0]  # noqa: E731
+    assert f(1117580, fin - h3) == "tester" and f(1117581, fin - h3) == "ignorer"  # 70 % du plafond
+    assert f(1000, fin - h3 - dt.timedelta(minutes=1)) == "ignorer"
+    assert jd.enchere_des(O, fin) == fin - dt.timedelta(minutes=10)
+    c = [{"nom": str(i), "tsp_max": i, "besoin": 0, "prix": 1, "cout": 25000, "age": 17} for i in range(5)]
+    assert len(jd.limiter_tests(c, O, 600000.0)) == 3 and O["tests_budget"] == 75000
+
+
+@regle("2026-12-01", "« quand tu me dis de faire des changements tu me fais pas l'output ? »")
+def test_2026_12_01_hn_changement_avec_fiche_complete():
+    plan = "| Priorité | Catégorie | Action |\n|---|---|---|\n| 🟥 URGENT | Tactique | mets Kov en L1 C |\n"
+    faute = lambda t: any("sans la fiche complète" in x for x in forme.fautes_jeu(t, forme.norm(t), "hockeynation"))  # noqa: E731
+    assert faute(plan) and not faute(plan + "\nFiche : https://claude.ai/artifact/abc")
+
+
+@regle("2026-12-01", "Le Marché (enchères) est périmé après 6 h")
+def test_2026_12_01_marche_perime_apres_6_h():
+    maint = dt.datetime(2026, 12, 1, 15, 0)
+    ferme = lambda h: "transferts" in fr.portes_fermees(fr.verifier(  # noqa: E731
+        {"gold.bv_exports_state": exports_state(maint, **{fr.MARCHE: maint - dt.timedelta(hours=h)})}, maint))
+    assert ferme(7) and not ferme(5)
+
+
+@regle("2026-12-02", "Marché de plus de 6 h : aucune ligne d'achat")
+def test_2026_12_02_marche_vieux_aucun_transfert():
+    TA.test_marche_de_6_h_aucune_decision_d_achat()
+    t = fr.sans_transferts("- Acheter X\n- Vendre Y\n- Enchère maximale 3 sur Z\n**Qui acheter**\n**Qui vendre**\n- Composition : Q1\n")
+    assert t.strip() == "- Composition : Q1", t
+    maint = dt.datetime(2026, 12, 2, 15, 0)
+    m = fr.verifier({"gold.bv_exports_state": exports_state(maint, **{fr.MARCHE: maint - dt.timedelta(hours=7)})}, maint)
+    assert fr.etape0_transferts(m).startswith("## Étape 0 : exporte le Marché")
+
+
+@regle("2026-12-02", "Plafond d'enchère jamais au-dessus de la médiane")
+def test_2026_12_02_plafond_a_la_mediane():
+    assert ej.enchere_max({"median": 950000}, 300000, 1000) == ej.enchere_max({"median": 950000}, 9000000, 1000) == 950000.0
+    a = ["a1", "Tom Gain", "SF", 23, 52, 55000, "2026-11-18T09:00:00"]
+    r = offres_te(TE.marche(annonces=[a]))["offres"]
+    assert [x["max"] for x in r] == [60000], r
+
+
+@regle("2026-12-02", "Un prospect du rapport déjà signé")
+def test_2026_12_02_rapport_consomme():
+    d = TA.charger()
+    cols, rows = d["prospects"]
+    nom = rows[0][cols.index("name")]
+
+    def lignes(effectif):
+        A = []
+        x = dict(d, fatigue_roster=(["name", "fatigue", "day"], [(n, 1, "2026-12-09") for n in effectif]))
+        rapport = auj.en_heure(rows[0][cols.index("rapport_paris")])
+        with remplace(auj, tests_declares_depuis=lambda *a, **k: {nom.lower(): "high"}):
+            auj.academie(x, {}, [], rapport + dt.timedelta(days=1), lambda *a: A.append(a[2]))
+        return A
+    assert len(lignes(["Autre Joueur"])) == len(rows)
+    L = lignes([nom])
+    assert len(L) == 1 and "rapport consommé" in L[0], L
+
+
+@regle("2026-12-02", "L'étude du Match Engine ne dépend plus de l'utilisateur")
+def test_2026_12_02_etude_match_engine_du_lundi():
+    c = mv.config({})
+    e = {"matchs_v4_ligue": 100, "lock_matchs": 0, "intense_matchs": 0, "e1_verifies": 0, "date": "2026-12-02"}
+    f = lambda **k: mv.declencheurs({**e, **k}, e, c)  # noqa: E731
+    assert c["jour"] == 0 and c["agent"] == "data-scientist"
+    assert f(matchs_v4_ligue=119) == [] and f(matchs_v4_ligue=120) and f(e1_verifies=1)
+    assert f(lock_matchs=7) == [] and f(lock_matchs=8) and f(intense_matchs=8)
+    assert mv.ligne_rien({**e, "matchs_v4_ligue": 119}, e) == "étude du Match Engine : rien de neuf (19 matchs depuis le 02/12)"
+
+
+@regle("2026-12-02", "« Faits avant le début ignorés »")
+def test_2026_12_02_faits_avant_le_debut_ignores():
+    j = lambda n: dt.date(2026, 12, n)  # noqa: E731
+    fait = lambda i, niv, n: {"id": i, "niveau": niv, "jour": j(n), "cle": None}  # noqa: E731
+    file = [{"id": "E1", "amicaux_vises": 1, "niveaux": {"A": ""}, "joue": {}}, {"id": "E5", "amicaux_vises": 3, "niveaux": {"A": ""}, "joue": {}}]
+    joues = [{"match_day": j(n).isoformat(), "opponent": f"Adv {n}", "fixture_id": str(n)} for n in (3, 5, 7)]
+    v = lambda n: auj.verifier({"debut": None, "file": file, "faits": [fait("E1", "A", 5), fait("E5", "A", n)]}, joues)["E5"]["verifies"]  # noqa: E731
+    assert v(3) == 0 and v(7) == 1  # E5 écrit avant la fin d'E1 (05/12) ne compte pas
+
+
+@regle("2026-12-02", "Fiche d'amical générée par le code")
+def test_2026_12_02_fiche_d_amical_du_code():
+    d = TF.charger("cordoba-30-11-1332")
+    code, t = fa.generer(d, TF.CFG)
+    e1, e2, _ = TF.ecrans(t)
+    minutes = {l["Joueur"]: int(l["Min"]) for l in e2}
+    assert code == 0 and max(minutes.values()) <= 36 and sum(minutes.values()) == 240, minutes
+    assert all(len({l[s] for s in fa.POSTES}) == 5 for l in e1)
+    assert all((l["Off. focus"], l["Rôle"], l["Tir"], l["Agress."]) == ("3", "3", "3", "3") for l in e2)  # niveau A : neutre
+    jeunes = [j["nom"] for j in d["joueurs"] if j["age"] <= 21]
+    assert sum(minutes[n] for n in jeunes) == 180, minutes  # jeunes d'abord
+
+
+@regle("2026-12-02", "« Poste naturel + voisin »")
+def test_2026_12_02_poste_naturel_ou_voisin():
+    F, h = TF.CFG["fiche"], TF.CFG["tactique"]["height_eff_min"]["valeur"]
+    e = lambda x: set(fa.eligibles({"nom": "J", "poste": "SG"}, {"J": dict.fromkeys(fa.POSTES, x)}, F, h))  # noqa: E731
+    assert e(95) == {"PG", "SG", "SF"} and e(94.9) == {"SG"}
+
+
+@regle("2026-12-02", "« Top 5 minutes, en dernier »")
+def test_2026_12_02_titulaires_de_ligue_menages():
+    m = {l["Joueur"]: int(l["Min"]) for l in TF.ecrans(fa.generer(TF.charger("benyo-30-11-1155"), TF.CFG)[1])[1]}
+    assert (m["Richard"], m["Bonnet"], m["Gimenez"]) == (0, 0, 0), m
+    assert "Aucun titulaire ménagé" in fa.generer(TF.charger("cordoba-30-11-1332"), TF.CFG)[1]  # ligue à plus de 24 h
+
+
+@regle("2026-12-02", "Toute liste d'actions à saisir", partiel="la publication en page (artifact) reste un geste de session")
+def test_2026_12_02_hn_seulement_ce_qui_change():
+    def t2(ordre, regl):
+        d = TH.charger_frais()
+        d["plan"] = (["team_level", "ordre", "joueur", "competence", "coach"], [("PRO", 1, "Alpha", "SKA", "C"), ("PRO", 2, "Beta", "DEF", "C")])
+        for k, v in (("saisi_ordre", {"noms": ordre}), ("saisi_reglage", {"reglage": regl})):
+            d = TH.ajoute_divers(d, k, {"team_level": "PRO", "releve": "2026-11-05T14:42:00", **v})
+        return TH.plan(d, fait=[])["temps2"]
+    assert "Entraînement PRO : rien à changer" in t2(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "DEF"})
+    assert TH.lignes_table(t2(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "SHO"}), "Quoi | Saisi en jeu") == [["Compétence de Beta", "SHO", "DEF"]]
+
+
+@regle("2026-12-03", "« Disponibilité de la cible de l'Intense »")
+def test_2026_12_03_intense_sur_un_joueur_qui_joue():
+    d = TL.charger("eindhoven-wizards-30-11-2026-11-30-1521")
+    assert fl.indisponibles(d, TL.CFG).get("Huisman") == (1, 3)
+    lignes = [l for l in fl.generer(d, TL.CFG)[1].splitlines() if "Intense (4)" in l]
+    assert lignes and not any(re.search(r"Intense \(4\) : Huisman", l) for l in lignes), lignes
+
+
+@regle("2026-12-03", "« Des conseils exécutables »")
+def test_2026_12_03_conseil_juge_par_le_code():
+    mesurer = lambda k, d: (d["mesures"].get(k["mesure"]), "")  # noqa: E731
+    c = {"critere": [{"type": "resultat", "mesure": "marge", "comparaison": ">=", "seuil": 5}]}
+    r = [conseils.juger(c, {"mesures": m}, mesurer)[0] for m in ({"marge": 6}, {"marge": 4}, {})]
+    assert r == ["conforme", "non conforme", "non testé"], r
+    with tempfile.TemporaryDirectory() as t:
+        f, jl = Path(t) / "c.yaml", Path(t) / "j.md"
+        conseils.ecrire([], f)
+        jl.write_text("", encoding="utf-8")
+        b = {"match": {"competition": "ligue", "jour": "2026-12-05", "adversaire": "Adv A"}, "reglage": "Bonnet Off. focus 5", "critere": c["critere"]}
+        conseils.enregistrer([b], "2026-12-04", "fiche", f, jl)
+        n = conseils.charger(f)[0]
+        assert re.fullmatch(r"C-\d{3}", n["id"]) and n["statut"] == "ouvert" and n["match"]["adversaire"] == "Adv A", n
+
+
+@regle("2026-12-03", "Fiche de ligue : Écran 2 neutre (3) sauf règle sourcée", partiel="Écran 2 : remplacé par le preset (26/12) ; zones réglées depuis le 05/12")
+def test_2026_12_03_intense_sur_le_plus_gros_volume():
+    d = TL.charger("bc-gelrode-09-12-2026-12-09-1113")
+    f = {n: x[0] for n, x in fl.focus_adverses(d, TL.CFG).items()}
+    parts = {n: p for n, p in fl.parts_tirs(d, TL.CFG).items() if p is not None}
+    assert [n for n, x in f.items() if x == 4] == [max(parts, key=parts.get)] and set(f.values()) == {3, 4}, f
+
+
+@regle("2026-12-03", "« Revente rétablie sous conditions »", partiel="l'ordre amélioration > jeune > revente est remplacé le 04/12 (jeune > revente > amélioration)")
+def test_2026_12_03_revente_sous_conditions():
+    maint = dt.datetime(2026, 12, 2, 22, 0)
+
+    def rv(**k):
+        r = offres_te(TE._marche_02_12(**k), TE.CAP_02_12, maint=maint)
+        return [x for x in r["offres"] if x["type"] == "revente"], r["revente_bloquee"]
+    a = rv()[0]
+    assert len(a) == 1 and round(a[0]["revente_nette"]) == round(791000 * 0.95 - 2 * 25900), a
+    assert a[0]["max"] <= min(a[0]["revente_nette"] / 1.25, 0.25 * TE.CAP_02_12) + 1 and a[0]["marge_au_max"] >= 100000
+    assert a[0]["remise"] == dt.date(2026, 12, 10) and "REVENTE" in ej.texte_transfert(a[0], O)
+    assert rv(n=9)[0] == []  # moins de 10 ventes
+    assert rv(stock=[["s1", "A", "2026-12-01", 1], ["s2", "B", "2026-12-01", 1]])[0] == []  # 2 positions
+    assert "arrêtée" in rv(reventes=[["2026-11-30", f"R{i}", -1000] for i in range(5)])[1]
+    assert [ej.tranche_revente(x) for x in (17, 18, 21, 25, 29, 30)] == ["16-17", "18", "19-21", "22-25", "26-29", "30+"]
+
+
+@regle("2026-12-03", "« Un conseil ne se juge qu'une fois")
+def test_2026_12_03_conseil_juge_une_fois_en_fin_de_fenetre():
+    jour = lambda m: m["jour"]  # noqa: E731
+
+    def mod(ms):
+        return types.SimpleNamespace(fenetre=lambda c, d: ms, jour=jour, mesurer=lambda k, d: (d["match"]["v"], "x"))
+    m = lambda n, v: {"jour": dt.date(2026, 12, n), "v": v}  # noqa: E731
+    c = {"id": "C-001", "statut": "ouvert", "echeance": {"matchs": 2}, "reglage": "x", "critere": [{"type": "reglage", "mesure": "pp1", "comparaison": "=", "seuil": "A"}]}
+    j = lambda *ms: conseils.juger_fenetre(c, {"match": ms[-1]}, mod(list(ms)))[0]  # noqa: E731
+    assert j(m(1, "A")) == "non testé" and j(m(1, "A"), m(2, "A")) == "conforme" and j(m(1, "B"), m(2, "B")) == "non conforme"
+    assert j(m(1, "A"), m(2, "B")) == "réglage modifié" and j(m(1, "A"), m(2, None)) == "non testé"
+    with tempfile.TemporaryDirectory() as t:
+        f = Path(t) / "c.yaml"
+        conseils.ecrire([c], f)
+        assert conseils.juger_echeances(f, {"match": m(2, "A")}, mod([m(1, "A"), m(2, "A")]), "2026-12-03") == {"C-001": "conforme"}
+        assert conseils.juger_echeances(f, {"match": m(2, "B")}, mod([m(1, "B"), m(2, "B")]), "2026-12-04") == {}  # jamais rejugé
+        assert conseils.charger(f)[0]["statut"] == "conforme"
+
+
+# ---- 24/11 au 30/11 -------------------------------------------------------------------------------------------------------
+
+@regle("2026-11-30", "« oublie Mes enchères »")
+def test_2026_11_30_mes_encheres_jamais_demandee():
+    m = fr.verifier({}, dt.datetime(2026, 11, 30, 12, 0))
+    assert {x["ecran"] for x in m if x["porte"] == "transferts"} == {fr.MARCHE, fr.FINANCES}, m
+
+
+@regle("2026-11-30", "« Il doit s'arrêter à la liste d'exports. »",
+       partiel="police, achat et vente : « Mes enchères » n'est plus demandée (règle du même jour) et les seuils Marché et Finances ont changé")
+def test_2026_11_30_porte_de_fraicheur():
+    maint = dt.datetime(2026, 11, 30, 12, 0)  # lundi ; dernier traitement le 29/11 04:00
+    ligue = match_em("l", "ligue", dt.datetime(2026, 12, 1, 20), "Adv A", apercu=maint)
+
+    def m(roster, *matchs):
+        return fr.verifier({"gold.bv_exports_state": exports_state(maint, **{fr.ROSTER: maint - dt.timedelta(hours=roster)}),
+                            "etat_match": (EM, list(matchs))}, maint)
+    assert "tactique_ligue" not in fr.portes_fermees(m(23, ligue)) and "tactique_ligue" in fr.portes_fermees(m(25, ligue))
+    amical = match_em("a", "amical", dt.datetime(2026, 12, 1, 8), "Adv B")
+    assert "tactique_amical" not in fr.portes_fermees(m(71, amical)) and "tactique_amical" in fr.portes_fermees(m(73, amical))
+    assert fr.etape0(m(25, ligue)).startswith("## Étape 0 : exports à faire avant tout")
+    l = TE.ligne_etat("academie", "teste", "ligue")
+    l.update(type="match", prochain="fiche", genre="ligue", cle="adv-a-01-12")
+    with tempfile.TemporaryDirectory() as t:
+        r = ej.agents_a_lancer([l], CFG, t, maint.date(), manquants=m(25, ligue))
+    assert not [x for x in r if x["statut"] == "a_lancer"], r
+
+
+@regle("2026-11-30", "Fatigue : si le Roster est périmé")
+def test_2026_11_30_fatigue_inconnue_et_tous_les_joueurs():
+    ce = dt.datetime(2026, 11, 18, 20, 0)
+    t = " ".join(str(x) for x in ej.infos_fatigue([TE.joueur("Alpha", 30)], {"X Alpha": (30.0, "2026-11-15")}, 20, ce, inconnue=True))
+    assert "fatigue inconnue" in t and "≈" not in t and "estimée" not in t, t
+    assert "Tous les joueurs de Cordoba Knicks" in fa.generer(TF.charger("cordoba-30-11-1332"), TF.CFG)[1]
+
+
+@regle("2026-11-26", "« On signe un joueur de l'académie surtout pour son potentiel. »")
+def test_2026_11_26_high_se_signe():
+    v = lambda **k: auj.verdict_prospect({"position": "PG", "age": 17, "height_cm": 185, **k}, (60, 80))[0]  # noqa: E731
+    assert v(test_potentiel="high", ps_test_bas=20, ps_test_haut=30) == "signer"  # même avec une note faible aujourd'hui
+    assert v(test_potentiel="solid") == "à juger"
+
+
+@regle("2026-11-25", "« Un achat n'est proposé que s'il est (a)")
+def test_2026_11_25_trois_motifs_d_achat():
+    case = {"n": 99, "p25": 772500, "median": 1010000, "p75": 1405162}
+    f = lambda **k: ej.motif_achat(O, **{"age": 27, "case": case, "salaire": 28400, "capacite": 955391, **k})  # noqa: E731
+    assert f(gain_fit=1.0) == "amélioration" and f(age=17, potentiel="high") == "jeune"
+    assert f(gain_fit=-1.4, prix=900000) is None  # gain de banc seulement
+    assert round(ej.plafond_revente(case, 955391, 28400, O)) == 744880  # (médiane × 0,95 − salaire) / 1,25
+
+
+@regle("2026-11-25", "Fatigue de ligue : la pénalité est fixée")
+def test_2026_11_25_fatigue_au_coup_d_envoi():
+    assert round(ej.fatigue_au_coup_envoi(21.58, 1), 3) == 18.922
+    ce, fj = dt.datetime(2026, 11, 18, 20, 0), [TE.joueur("Alpha", 30)]
+    c = lambda x: ej.controle_fatigue(fj, {"X Alpha": (x, "2026-11-18")}, 20, ce)  # noqa: E731
+    assert c(22.0) == [] and len(c(23.0)) == 1, c(23.0)
+    t = str(c(23.0)[0]).lower()
+    assert "remplace" in t and "réduis" not in t, t
+
+
+@regle("2026-11-25", "Pas de relance de l'agent académie sans nouveau rapport")
+def test_2026_11_25_academie_pas_relancee():
+    l = {"action": True, "type": "academie", "prochain": "teste", "id": "ac", "evenement": "académie, rapport du 19/11", "cle": "academie-19-11",
+         "arrivee": dt.datetime(2026, 11, 19, 9, 0), "consigne": "c"}
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "briefs").mkdir()
+        assert ej.agents_a_lancer([l], CFG, base=t, jour=dt.date(2026, 11, 25))[0]["statut"] == "a_lancer"
+        f = "briefs/2026-11-23-academie-academie-19-11.md"
+        (Path(t) / f).write_text("verdict\n", encoding="utf-8")
+        r = ej.agents_a_lancer([l], CFG, base=t, jour=dt.date(2026, 11, 25))[0]
+    assert (r["statut"], r["sortie"]) == ("deja_fait", f), r
+
+
+@regle("2026-11-25", "Police seulement pour les candidats qui passent les filtres d'offre")
+def test_2026_11_25_police_des_seuls_candidats():
+    assert len(pq.garde_fous("300 000 puis 400 000 puis 500 000", "")) == 1 and pq.garde_fous("300 000", "## achat — X") == []
+    d = TA.charger()
+    with remplace(auj, tests_declares_depuis=lambda *a, **k: {}):
+        c = {x["nom"] for x in pq.candidats_achat(d, TA.S, TA.MAINTENANT)}
+    assert "Alessandro Gentile" in c and "Mohit Saxena" not in c, c  # 1 499 999 mais écarté par les filtres
+
+
+@regle("2026-11-24", "Pas de contrôle de fatigue en amical")
+def test_2026_11_24_fatigue_seulement_en_match_officiel():
+    fiche = {"ok": True, "adversaire": "Adv A", "joueurs": [TE.joueur("Alpha", 30)]}
+    f = lambda genre: [x for x in ej.appliquer_controles(TE.match(genre=genre, fiche=fiche), {"blessures": {}, "fatigue": {"J Alpha": 40.0},  # noqa: E731
+                                                                                             "seuil_fatigue": 20}, CFG)["fiche"]["defauts"]
+                       if "fatigue" in x["texte"]]
+    assert f("amical") == [] and f("ligue") and f("coupe")
+
+
+@regle("2026-11-24", "Texte de la police dans le plan sans « ** »")
+def test_2026_11_24_texte_de_la_police():
+    assert ej._refus_achat("ne pas acheter jan de groot** à 300 000 : cher") == ["Jan de Groot"]
+
+
+@regle("2026-11-24", "Ligue et coupe : la ligne « exporte la page du match sauvegardé")
+def test_2026_11_24_page_sauvegardee_avant_le_verrou():
+    for genre in ("ligue", "coupe"):
+        l = ej.etat_evenement(TE.match(genre=genre, apercu_at=TE.T_APERCU, fiche=TE.FICHE), CFG, TE.MAINT)
+        assert l["prochain"] == "ecran" and l["priorite"] == 1 and "exporte la page du match" in l["consigne"], l
+
+
+# ---- 17/11 au 19/11 -------------------------------------------------------------------------------------------------------
+
+COLS_ETAT = ["ordre", "ecran", "pour_quoi", "dernier_paris", "age_h", "statut"]
+
+
+def _periodiques(marche=1, personnel=73, historique=2, **plus):
+    quand = lambda h: (TE.MAINT - dt.timedelta(hours=h)).isoformat()  # noqa: E731
+    etat = (COLS_ETAT, [(8, "Marché (enchères)", "x", quand(marche), marche, "s"), (1, "Équipe (aperçu, joueurs)", "x", quand(1), 1, "s"),
+                        (13, "Personnel", "x", quand(personnel), personnel, "s")])
+    d = TE.donnees(**{"gold.bv_exports_state": etat, "historique_global": (["derniere_paris"], [(quand(historique),)]), **TE.FRAIS_19, **plus})
+    return [l["ecran"] for l in ej.exports_periodiques(d, CFG, TE.MAINT)]
+
+
+@regle("2026-11-17", "Le plan demande toujours le Marché", partiel="le seuil de 24 h du Marché est remplacé par 6 h le 01/12")
+def test_2026_11_17_marche_et_historique_chaque_jour():
+    assert _periodiques() == [] and _periodiques(marche=25) == ["Marché (enchères)"]
+    assert _periodiques(historique=25) == ["Historique global des transferts"]
+    assert _periodiques(personnel=167) == [] and _periodiques(personnel=169) == ["Personnel"]
+
+
+@regle("2026-11-17", "« je signe un prospect quand il a un très gros potentiel",
+       partiel="« meilleures caractéristiques du poste » ne décide plus depuis le 26/11")
+def test_2026_11_17_potentiel_et_bonne_taille():
+    v = lambda taille, pot: auj.verdict_prospect({"position": "PG", "age": 17, "height_cm": taille, "test_potentiel": pot})[0]  # noqa: E731
+    assert v(185, "high") == "signer" and v(170, "high") == "ignorer" and v(185, "low") == v(185, "decent") == "ignorer"
+
+
+@regle("2026-11-17", "En ligue et en coupe, on fait le preset de l'adversaire")
+def test_2026_11_17_preset_en_match_officiel_seulement():
+    for genre in ("ligue", "coupe"):
+        d = TP.donnees(kind=genre)
+        d["preset"] = None  # preset de l'adversaire pas encore exporté
+        code, t = fl.generer(d, TP.CFG)
+        assert code == fl.PORTE and "League Tactic" in t, (genre, code, t)
+    d = TF.charger("cordoba-30-11-1332")
+    assert not d.get("preset") and fa.generer(d, TF.CFG)[0] == 0
+
+
+@regle("2026-11-17", "Bonne offre = un joueur pas cher meilleur qu'un des nôtres")
+def test_2026_11_17_bonne_offre():
+    gain, cher = (["a1", "Tom Gain", "SF", 23, 52, 55000, "2026-11-18T09:00:00"], ["a3", "Max Cher", "SF", 24, 40, 70000, "2026-11-18T11:00:00"])
+    assert [(x["nom"], x["type"]) for x in offres_te(TE.marche(annonces=[gain, cher]))["offres"]] == [("Tom Gain", "amélioration")]
+    rot = [["p1", "Jean Moyen", "SF", 48, 30, 4], ["p2", "Paul Banc", "SF", 51, 2, 1]]
+    d = TE.marche(rotation=rot, **TE.effectif())
+    with remplace(ej, _rows=ROWS_TE):
+        v = lambda fee: [x["nom"] for x in ej.ventes_du_jour(dict(d, prix_achat=(["player_id", "fee"], [["p2", fee]])), O, 1.0)]  # noqa: E731
+        assert v(40000) == ["Paul Banc"] and v(50000) == []  # profit 50 %, puis 20 % < 25 %
+
+
+@regle("2026-11-17", "Règle de personnel du yaml")
+def test_2026_11_17_personnel_marketing_zero():
+    p = ej.charger_personnel()
+    t = ej.texte_personnel(p, [{"role": "marketing", "hired": 2, "slots": 2}])
+    assert "licencie 2 marketing (2 → 0)" in t and ej.texte_personnel(p, [{"role": "marketing", "hired": 0, "slots": 2}]) == "", t
+
+
+@regle("2026-11-19", "La police automatique de la routine couvre aussi")
+def test_2026_11_19_police_automatique_trois_au_plus():
+    c = pq.candidats_plan(TV.donnees(), {}, dt.datetime(2026, 12, 22, 14, 0))
+    assert [(x["nom"], x["type"]) for x in c] == [("Joueur 10", "vente")], c  # vente à 400 000
+    lances = []
+    with tempfile.TemporaryDirectory() as t:
+        def agent(e, jour, **k):
+            lances.append(e["avant"])
+            (Path(t) / e["sortie"]).write_text("joueur " * 3 + "x0 x1 x2 x3", encoding="utf-8")
+            return True, None
+        with remplace(pq, lancer_agent=agent):
+            r = pq.lancer_polices([{"nom": f"x{i}", "type": "achat", "max": 300000} for i in range(4)], dt.date(2026, 11, 19), base=t,
+                                  horloge=lambda: dt.datetime(2026, 11, 19, 10))
+    assert [x["lance"] for x in r] == [True, True, True, False] and all("dossier.py" in a for a in lances), r
+
+
+@regle("2026-11-19", "Le contrôle « fait » ne réagit qu'à une déclaration")
+def test_2026_11_19_fait_declare():
+    f = controle.fait_declare
+    assert f("j'ai exporte le marche") and f("c'est fait") and not f("si c'est fait, commit sur main") and not f("ecris le code et les tests")
+
+
+@regle("2026-11-19", "Tout verdict « ne pas vendre »")
+def test_2026_11_19_refus_de_la_police_14_jours():
+    j = dt.date(2026, 11, 17)
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / f"police-{j}.md").write_text("- Décision : ne pas acheter Alessandro Gentile\n", encoding="utf-8")
+        lu = lambda n: sources.lire_refus_police(t, j + dt.timedelta(days=n))  # noqa: E731
+        refus = lu(14)
+        assert refus == "ne pas acheter alessandro gentile" and lu(15) == ""
+        (Path(t) / "police-2026-11-18.md").write_text("- Décision : acheter Alessandro Gentile, 200 000\n", encoding="utf-8")
+        assert lu(2) == ""  # verdict contraire plus récent
+    d = auj.plan(TA.charger(), {}, TA.JOUR, TA.MAINTENANT, "", dict(TA.S, refus_police=refus))["achats"]["decisions"]
+    assert next(x for x in d.values() if x["nom"] == "Alessandro Gentile")["decision"] == "ignorer"
+
+
+@regle("2026-11-19", "Classement des trois ligues")
+def test_2026_11_19_classements_et_matchs_de_la_ligue():
+    em = (TE.COLS_EM, [("f1", "ligue", "2026-11-17", "Adv A", True, True, "W", "2026-11-17T09:45:00") + (None,) * 6])
+    assert _periodiques(etat_match=em) == ["Classement Tier 3 - League 13", "Classement Tier 2 - League 4", "Classement Premier League"]
+    cm = ["fixture_id", "match_day", "kickoff", "home_team", "away_team", "is_mine", "en_base"]
+    rows = [(f"m{i:02d}", "2026-11-16", None, f"H{i}", f"A{i}", False, False) for i in range(10)] + [("ok", "2026-11-16", None, "B", "C", False, True)]
+    with tempfile.TemporaryDirectory() as t:
+        m = ej.matchs_ligue(TE.donnees(matchs_ligue=(cm, rows), matchs_en_base=(["n"], [(273,)])), CFG, TE.MAINT, t)
+        liste = (Path(t) / "exports-a-faire" / "ligue-2026-11-17.md").read_text(encoding="utf-8")
+    assert len(m) == 1 and "exporte les 8 matchs de la ligue" in m[0]["consigne"] and m[0]["priorite"] == 3, m
+    assert liste.count("/match/m") == 8 and "/match/ok" not in liste
+
+
+@regle("2026-11-19", "Amélioration et remplaçant d'une vente")
+def test_2026_11_19_ajustement_au_poste_jamais_la_note():
+    d = TE.marche(**TE._plan_19())
+    with remplace(ej, _rows=ROWS_TE):
+        v = ej.ventes_du_jour(d, O, 1.0)
+        t = ej.texte_transfert(v[0], O)
+    assert [(x["nom"], x["remplacant"]) for x in v] == [("Nolan Baron", "Naël Boyer")], v  # pas Durand, SF mieux noté
+    assert "fourchette 290 000 à 910 000" in t, t
+
+
+@regle("2026-11-18", "Le lundi seulement, « Mesure de la semaine")
+def test_2026_11_18_mesure_du_lundi():
+    d = {"mesure_semaine": (["lundi", "rank", "n", "force_moy", "capacite_invest", "solde", "rang_capture", "force_capture", "fin_capture"],
+                            [["2026-11-16", 3, 7, 54.7, 500000, 900000, "x", "x", "x"], ["2026-11-09", 5, 7, 54.5, 400000, 800000, "x", "x", "x"]])}
+
+    def l(jour):
+        A = []
+        auj.ligne_mesure(d, {}, jour, lambda *a: A.append(a[2]))
+        return A
+    lundi = l(dt.date(2026, 11, 16))
+    assert len(lundi) == 1 and "rang 3 (▲ 2 places gagnées)" in lundi[0] and "force moyenne 54,7 (+0,2)" in lundi[0] and "trésorerie" in lundi[0], lundi
+    assert l(dt.date(2026, 11, 17)) == []
+
+
+@regle("2026-11-18", "« une équipe de titulaires qui peut être jeune")
+def test_2026_11_18_jamais_un_remplacant_adulte():
+    cols = TE.ANN + ["height_cm", "player_id"]
+    rows = [["j2", "Alan Szewczyk", "SG", 28, 56, 50000, "2026-11-18T23:37:00", 10000, 196, "v2"],
+            ["j3", "Jeune High", "C", 17, 40, 30000, "2026-11-19T10:00:00", 10000, 206, "v3"]]
+    d = TE.marche(cases=[[40, "≤21", 4, 40000, 60000, 80000, "2026-11-10"], [55, "26-28", 4, 40000, 60000, 80000, "2026-11-10"]],
+                  rotation=[["p9", "Thibault Bonnet", "SG", 60, 36, 4], ["p3", "Armand Fournier", "C", 52, 30, 4]],
+                  tests_marche=(["player_id", "potentiel"], [["v3", "high"]]))
+    d["annonces_actives"] = (cols, rows)
+    r = offres_te(d)
+    assert {x["nom"]: x["type"] for x in r["offres"]} == {"Jeune High": "jeune"}, r["offres"]
+
+
+@regle("2026-11-18", "Prix « à 0 » = inconnu")
+def test_2026_11_18_prix_zero_inconnu():
+    f = lambda prix: ej.texte_transfert(offres_te(TE.marche(annonces=[["b", "Tom Gain", "SF", 23, 52, prix, "2026-11-18T09:00:00"]]))["offres"][0], O)  # noqa: E731
+    assert "prix inconnu" in f(0) and "à 0 " not in f(0) and "à 751 (export du Marché de 2 h)" in f(751)
+
+    def reventes(prix):  # Al-Zoubi du 02/12 : revente à 410 000, jamais sans prix connu
+        d = TE._marche_02_12()
+        cols, rows = d["annonces_actives"]
+        d["annonces_actives"] = (cols, [[*l[:5], prix, *l[6:]] if l[0] == "a2" else l for l in rows])
+        return [x["nom"] for x in offres_te(d, TE.CAP_02_12, maint=dt.datetime(2026, 12, 2, 22))["offres"] if x["type"] == "revente"]
+    assert reventes(410000) == ["Rashid Al-Zoubi"] and reventes(0) == []
+
+
+@regle("2026-11-18", "Quand les plafonds d'enchère additionnés dépassent la capacité")
+def test_2026_11_18_priorite_des_encheres():
+    d = TE.marche(tests_marche=(["player_id", "potentiel"], [["v3", "high"]]),  # un jeune et une amélioration, 60 000 chacun
+                  cases=[[40, "≤21", 4, 40000, 60000, 80000, "2026-11-10"], [50, "22-25", 4, 40000, 60000, 80000, "2026-11-10"]])
+    d["annonces_actives"] = (TE.ANN + ["height_cm", "player_id"], [
+        ["c1", "Tom Gain", "SF", 23, 52, 55000, "2026-11-18T09:00:00", 10000, 200, "v1"],
+        ["c3", "Jeune High", "C", 17, 40, 30000, "2026-11-19T10:00:00", 10000, 206, "v3"]])
+    p = lambda cap: [x for x in lignes_te(d, cap, None) if x["id"] == "offres-priorite"]  # noqa: E731
+    assert len(p(100000)) == 1 and p(100000)[0]["priorite"] == 1 and "120 000" in p(100000)[0]["consigne"] and p(300000) == [], p(100000)
+
+
+# ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
+
+NON_TESTEES = {
+    # appliquées par aucun code du dépôt
+    ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
+    ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),
+    ("2026-12-21", "« il n'y a certainement pas besoin d'export"): ("sans code", "la porte tactique_amical exige un Roster de moins de 72 h et la page du dernier amical est « obligatoire »"),
+    ("2026-11-30", "« si on achète Ulziisaikhan"): ("sans code", "agent transferts ; le texte d'une offre nomme le sortant, pas la vente qui suit"),
+    ("2026-11-30", "« on a pas besoin de travailler sur des branches »"): ("sans code", "consigne de session"),
+    ("2026-11-17", "Un traitement global qui agit à chaque fois"): ("sans code", "principe de conception"),
+    ("2026-11-19", "« Équipe » (effectif, salaires, contrats)"): ("sans code", "le code demande Équipe après 24 h et ne demande jamais « Mes enchères »"),
+    ("2026-12-02", "« Droit au but »"): ("sans code", "consigne de réponse"),
+    ("2026-12-02", "Hockey Nation (et tout plan du jour) : réponse courte"): ("sans code", "« à brancher dans forme.py »"),
+    ("2026-12-22", "Plan quotidien pour BasketVibe et Hockey Nation seulement"): ("sans code", "aucun interrupteur par jeu ; dépôt public : réglage GitHub"),
+    ("2026-12-22", "Tâche planifiée quotidienne"): ("sans code", "tâche planifiée hors du dépôt"),
+    ("2026-12-22", "« Programmer le plan HN »"): ("sans code", "tâche planifiée hors du dépôt"),
+    ("2026-12-22", "Exception acceptée"): ("sans code", "exception pour un seul achat"),
+    ("2026-12-23", "« On devrait pas utiliser ces infos »"): ("sans code", "le script capte encore les styles et mises des autres joueurs"),
+    # remplacées : la règle nouvelle porte le test nommé
+    ("2026-12-21", "Jeunes en ligue"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
+    ("2026-12-03", "Fiche de ligue et de coupe générée par le code"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
+    ("2026-12-03", "« Jeunes en ligue »"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
+    ("2026-12-05", "Fiche de ligue : écran 2 et zones"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
+    ("2026-12-22", "Ligue et coupe : la compo tient compte de la défense"): ("remplacée", "test_2026_12_26_focus_leurre"),
+    ("2026-12-02", "« Pas d'achat inutile »"): ("remplacée", "test_2026_12_22_adulte_trois_points_et_capacite_entiere"),
+    ("2026-12-02", "« Pas de revente »"): ("remplacée", "test_2026_12_03_revente_sous_conditions"),
+    ("2026-11-18", "Seuil DÉCIDÉ par Claude le 18/11"): ("remplacée", "test_2026_11_26_high_se_signe"),
+}
+
+
+# ---- Couverture : chaque ligne du fichier ----------------------------------------------------------------------------------
+
+def lignes_md(texte):
+    return [(m.group(1), l) for l in texte.splitlines() if (m := re.match(r"^\| (\d{4}-\d{2}-\d{2}) \|", l))]
+
+
+def trous(texte):
+    """Écarts entre le fichier des règles, les tests et NON_TESTEES ; liste vide = chaque règle a son test ou sa raison."""
+    lignes = lignes_md(texte)
+    couvre = lambda c, d, l: c[0] == d and c[1] in l  # noqa: E731
+    cles = [(d, e) for d, e, _, _ in TESTS] + list(NON_TESTEES)
+    res = [f"règle sans test : {l[:140]}" for d, l in lignes if not any(couvre(c, d, l) for c in cles)]
+    res += [f"extrait introuvable dans le fichier : {c}" for c in cles if not any(couvre(c, d, l) for d, l in lignes)]
+    for c in cles:  # un extrait ne couvre qu'une règle (ou ses doublons : même début de texte)
+        debuts = {l.split("|")[3].strip()[:60] for d, l in lignes if couvre(c, d, l)}
+        if len(debuts) > 1:
+            res.append(f"extrait ambigu : {c}")
+    res += [f"nom sans la date {d} : {f.__name__}" for d, _, f, _ in TESTS if d.replace("-", "_") not in f.__name__]
+    noms = {f.__name__ for _, _, f, _ in TESTS}
+    res += [f"{c} : remplacée par un test inconnu" for c, (k, r) in NON_TESTEES.items() if k == "remplacée" and r not in noms]
+    return res
+
+
+def test_couverture_de_toutes_les_regles():
+    texte = REGLES_MD.read_text(encoding="utf-8")
+    assert trous(texte) == [], "\n".join(trous(texte))
+    assert "une règle nouvelle n'est écrite qu'avec son test dans test_regles_comportement.py" in texte
+    nouvelle = "| 2027-01-01 | Plan | « une règle sans test » | — |"
+    assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
+
+
+def test_jamais_dans_les_rouges_connus():
+    assert "test_regles_comportement" not in porte_tests.rouges_connus()
+
+
+def main() -> int:
+    fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
+    ko = 0
+    for f in fonctions:
+        try:
+            f()
+            print("OK   ", f.__name__)
+        except Exception as x:  # noqa: BLE001
+            ko += 1
+            print("ECHEC", f.__name__, ":", type(x).__name__, str(x)[:1500])
+    lignes = lignes_md(REGLES_MD.read_text(encoding="utf-8"))
+    compte = lambda cles: sum(any(c[0] == d and c[1] in l for c in cles) for d, l in lignes)  # noqa: E731
+    par = lambda k: [c for c, v in NON_TESTEES.items() if v[0] == k]  # noqa: E731
+    print(f"{len(lignes)} lignes de règles : {compte([(d, e) for d, e, _, _ in TESTS])} testées (dont {sum(bool(p) for *_, p in TESTS)} en partie), "
+          f"{compte(par('sans code'))} sans code, {compte(par('remplacée'))} remplacées")
+    print(f"{len(fonctions) - ko}/{len(fonctions)}")
+    return 1 if ko else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
