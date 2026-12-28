@@ -455,11 +455,34 @@ def cas_etape5a():
     t = plan5a(alertes_match=(COLS_AM, [("coupe_sans_resultat", 2, "Match de coupe joué non exporté : J2 du 08/11")]))
     yield "A1 coupe jouée non exportée : dans la ligne Exports (présent)", \
         "Match de coupe joué non exporté : J2 du 08/11" in t.splitlines()[-1]
-    box = (ETAT_VIDE[0], [(6, "Match de ligue : box", "match", None, 30, "🟧 à refaire")])
+    # 28/12 (utilisateur) : la box de ligue n'est demandée que si un match de ligue a été joué depuis la dernière capture, et elle nomme
+    # le match ; jamais à l'âge seul.
+    COLS_EM = ["day", "competition_kind", "opponent", "played", "coup_envoi_paris"]
+    joue = (COLS_EM, [(dt.date(2026, 11, 7), "ligue", "Póvoa Riptide", True, dt.datetime(2026, 11, 7, 20, 0))])
+    avant = dt.datetime(2026, 11, 5, 15, 0)
+    box = (ETAT_VIDE[0], [(6, "Match de ligue : box", "match", avant, 87, "🟧 à refaire")])
     t = plan5a(alertes_match=(COLS_AM, [("ligue_sans_resultat", 2, "Match de ligue joué non exporté : J4 du 07/11")]),
-               **{"gold.bv_exports_state": box})
+               **{"gold.bv_exports_state": box, "etat_match": joue})
     yield "A1 ligue non exportée et écran box déjà demandé : pas de doublon", \
-        "Match de ligue : box (30 h)" in t and "non exporté" not in t
+        "Match de ligue : box" in t and "non exporté" not in t
+    yield "box : match joué depuis la dernière capture → demandée, match nommé (adversaire et date)", \
+        "Match de ligue : box du match contre Póvoa Riptide (07/11)" in t and "87 h" not in t
+    t = plan5a(**{"gold.bv_exports_state": box, "etat_match": (COLS_EM, [])})
+    yield "box : 87 h de retard mais aucun match joué depuis la capture → jamais à l'âge seul", "Match de ligue : box" not in t
+    t = plan5a(**{"gold.bv_exports_state": (ETAT_VIDE[0], [(6, "Match de ligue : box", "match", dt.datetime(2026, 11, 7, 23, 30), 30, "🟧 à refaire")]),
+                  "etat_match": joue})
+    yield "box : capture postérieure au match → pas demandée", "Match de ligue : box" not in t
+    nonjoue = (COLS_EM, [(dt.date(2026, 11, 9), "ligue", "Póvoa Riptide", False, dt.datetime(2026, 11, 9, 20, 0))])
+    t = plan5a(**{"gold.bv_exports_state": box, "etat_match": nonjoue})
+    yield "box : match pas encore joué → pas demandée", "Match de ligue : box" not in t
+    t = plan5a(**{"gold.bv_exports_state": (ETAT_VIDE[0], [(6, "Match de ligue : box", "match", None, None, "🟥 jamais")]), "etat_match": joue})
+    yield "box : jamais exportée mais match joué → demandée avec le match nommé", "Match de ligue : box du match contre Póvoa Riptide (07/11)" in t
+    deux = (COLS_EM, joue[1] + [(dt.date(2026, 11, 8), "ligue", "Naked Spartans", True, dt.datetime(2026, 11, 8, 20, 0))])
+    t = plan5a(**{"gold.bv_exports_state": box, "etat_match": deux})
+    yield "box : deux matchs joués → les deux nommés", "Póvoa Riptide (07/11)" in t and "Naked Spartans (08/11)" in t
+    coupe = (COLS_EM, [(dt.date(2026, 11, 7), "coupe", "Ploppers", True, dt.datetime(2026, 11, 7, 20, 0))])
+    t = plan5a(**{"gold.bv_exports_state": box, "etat_match": coupe})
+    yield "box : un match de coupe ne déclenche pas la box de ligue", "Match de ligue : box" not in t
     t = plan5a(alertes_match=(COLS_AM, [("ligue_sans_resultat", 2, "Match de ligue joué non exporté : J4 du 07/11")]))
     yield "A1 ligue non exportée sans écran box demandé : dans la ligne Exports", "Match de ligue joué non exporté : J4 du 07/11" in t
     t = plan5a(alertes_match=(COLS_AM, []))

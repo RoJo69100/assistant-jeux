@@ -318,6 +318,30 @@ def seuil_peremption_h(ecran, cfg=None):
     return next((float(p["perime_h"]) for p in cfg.get("exports_periodiques", []) if p["ecran"] == ecran), None)
 
 
+ECRAN_BOX_LIGUE = "Match de ligue : box"
+
+
+def box_ligue_demandee(donnees, etat):
+    """28/12 (utilisateur : « ne la demande que si un match de ligue a été joué depuis la dernière capture, et nomme le match. Jamais à
+    l'âge seul ») : « Match de ligue : box du match contre X (JJ/MM) [et Y (JJ/MM)] » ou None. `etat` = ligne de gold.bv_exports_state de
+    l'écran. Un match compte s'il est de ligue, joué (gold.bv_etat_match.played) et que son coup d'envoi (sinon le jour à 23:59) suit la
+    dernière capture ; jamais exportée = tout match de ligue joué compte. Pas de match joué = pas d'export, quel que soit l'âge."""
+    vu = en_heure(etat["dernier_paris"]) if etat.get("dernier_paris") else None
+    matchs = []
+    for m in lignes_de(donnees, "etat_match"):
+        if not m.get("played") or str(m.get("competition_kind") or "").lower() not in ("ligue", "league"):
+            continue
+        jour = en_date(m["day"])
+        ce = m.get("coup_envoi_paris")
+        quand = en_heure(ce) if ce else dt.datetime.combine(jour, dt.time(23, 59))
+        if vu is None or quand > vu:
+            matchs.append((quand, m.get("opponent") or "adversaire inconnu", jour))
+    if not matchs:
+        return None
+    noms = " et ".join(f"{adv} ({j:%d/%m})" for _, adv, j in sorted(matchs))
+    return f"{ECRAN_BOX_LIGUE} du match contre {noms} — joué depuis la dernière capture" + (f" ({vu:%d/%m %H:%M})" if vu else " (jamais exportée)")
+
+
 def age_export_h(donnees, ecran, maintenant=None):
     """Âge en heures du dernier export de l'écran : gold.bv_exports_state (age_h) ou, pour l'historique global, la dernière page
     (requête `historique_global` d'etat_jour). None si illisible."""
@@ -1529,6 +1553,11 @@ def plan(donnees, erreurs, jour, maintenant, fait="", sources=None):
         if r["ecran"] == "Mes enchères" and not encheres_en_cours:
             continue
         if r["ecran"] in ECRANS_AMICAL and (not amical_proche or not amical_auto.actif()):  # 18/12 : ni liste ni tactique d'amical sans fiche automatique
+            continue
+        if r["ecran"] == ECRAN_BOX_LIGUE:  # 28/12 (utilisateur) : jamais à l'âge seul ; seulement un match de ligue joué depuis la capture, nommé
+            demande = box_ligue_demandee(donnees, r)
+            if demande and not declare(fait, cles, jour, r["ecran"]):
+                exports.append(demande)
             continue
         statut = str(r["statut"])
         if r["ecran"] == "Mes enchères" and statut.endswith("optionnel"):

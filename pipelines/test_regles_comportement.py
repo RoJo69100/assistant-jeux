@@ -276,6 +276,12 @@ def test_2026_12_28_plus_de_36_min_dit_en_tete():
     _cas_28_12_ok(n for n in t.cas() if "36 min" in n[0])
 
 
+@regle("2026-12-28", "« Match de ligue : box : ne la demande")
+def test_2026_12_28_box_de_ligue_seulement_si_match_joue():
+    import test_aujourdhui as t
+    _cas_28_12_ok(x for x in t.cas_etape5a() if x[0].startswith("box :"))
+
+
 @regle("2026-12-25", "« pk tu me redonnes tjrs les scouts »")
 def test_2026_12_25_hn_scout_place_pas_redonne():
     d = TH.charger_frais()
