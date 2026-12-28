@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-28 10:12 -->
+<!-- généré le 2026-12-28 10:33 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 2, 2026-12-28)
 
 ⏰ Huaraz Lamas : match à 17:45, saisie avant 16:45
@@ -31,7 +31,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 26/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | à générer : déclencheur PRO (ligne Tactique du temps 2) |
+| PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
@@ -54,7 +54,7 @@ Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche PRO à venir : je la génère et je te donne le lien, rien à lancer : 12 case(s) de la lineup en défaut ; contrôles : hors poste |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : [Lineup PRO 03/01](https://claude.ai/artifact/BT8o5jL76PMqDsWKykV3wz) · fiche [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md). 24 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 11 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 11 case(s), tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 22 case(s), tableau ci-dessous |
@@ -67,7 +67,7 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 26/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | à générer : déclencheur PRO (ligne Tactique du temps 2) |
+| PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |

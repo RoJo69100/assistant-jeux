@@ -307,6 +307,34 @@ def test_2026_12_23_fusion_sans_faux_echec():
     assert TW.jouer(True, True) == (True, True)  # main déjà à jour, branche supprimée : pas d'échec, donc pas de mail
 
 
+# ---- 27/12 et 28/12 Hockey Nation -----------------------------------------------------------------------------------------
+
+def _tous_ok(cas):
+    ko = [n for n, ok in cas if not ok]
+    assert not ko, ko
+
+
+@regle("2026-12-27", "« c'est une nouvelle saison")
+def test_2026_12_27_nouvelle_saison_redemande_les_effectifs():
+    _tous_ok(TH.nouvelle_saison())
+
+
+@regle("2026-12-28", "« recalcule toutes les lignes avec l'effectif actuel")
+def test_2026_12_28_compo_pro_recalculee():
+    import test_fiche_tactique_hockeynation as TFH
+    _tous_ok(TFH.recalcul_pro())
+
+
+@regle("2026-12-28", "« Décisions n'est plus aucune par défaut »")
+def test_2026_12_28_decisions_comparees():
+    _tous_ok(TH.decisions_28_12())
+
+
+@regle("2026-12-28", "« Affiche le que-faire tel quel")
+def test_2026_12_28_que_faire_tel_quel():
+    _tous_ok(TH.rendu_28_12())
+
+
 # ---- 22/12 Hockey Nation --------------------------------------------------------------------------------------------------
 
 L_DRAFT = lambda score, rang, pot="1-2", txt="SHO+PAS / -DEF", motif=None: (score, rang, f"r{rang}", "LW", 1.0, pot, txt, motif)  # noqa: E731

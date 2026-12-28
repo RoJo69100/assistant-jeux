@@ -20,6 +20,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
+import decisions_hockeynation as dh  # noqa: E402  (28/12)
+import fiche_tactique_hockeynation as ft  # noqa: E402  (28/12)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
 import rapport_match_hockeynation as rmh  # noqa: E402
@@ -33,6 +35,7 @@ JOURNAL = RACINE / "docs/journal-aujourdhui.md"
 EQUIPES = ("PRO", "FRM", "U21", "U17", "ISL", "ISL21", "HUA")  # ISL = équipe nationale d'Islande, ISL21 = Islande U21, HUA = Huaraz Lamas (tournoi)
 EQUIPES_CLUB = ("PRO", "FRM", "U21", "U17")  # coach pick order et entraînement : équipes du club seulement
 ACTIONS_MAX = 5
+PAGES = BASE / "pages-fiches.json"  # 28/12 : {équipe: {url, titre, empreinte}} des fiches publiées (lien cité seulement si la page montre la fiche du jour)
 FICHES_TACTIQUE = (("PRO", "PRO", "pro"), ("ISL", "Islande", "islande"), ("ISL21", "Islande U21", "islande-u21"), ("HUA", "Huaraz Lamas", "huaraz-lamas"))
 # 03/12 (moteur unique, étape 1) : les tests ouverts sont des conseils exécutables (outputs/hockeynation/conseils.yaml, C-063 et
 # C-064), cycle commun pipelines/conseils.py, mesures pipelines/hockeynation_mesures.py.
@@ -585,6 +588,18 @@ def ecarts_entrainement(donnees, plan):
     return res
 
 
+def saisie_fiche(eq, nom, chemin, texte, pages):
+    """28/12 (utilisateur) : (phrase, tableau) de la fiche du jour : cases à changer (qui sort, qui entre, gain) ou pourquoi rien ne change,
+    avec le lien de la page publiée (cases en rouge) et celui de la fiche."""
+    page = pages.get(eq) or {}
+    lien = f"[{page['titre']}]({page['url']}) · fiche {liens.md(chemin)}" if page.get("empreinte") == ft.empreinte(texte) else f"fiche {liens.md(chemin)}"
+    dit = ft.bilan(texte)
+    if rien_a_saisir(texte):
+        return f"Rien à changer : la lineup exportée est celle de la {lien}" + (f". {dit}" if dit else ""), []
+    cases = ft.cases_changees(texte)
+    return f"Saisis la lineup {nom} : {lien}" + (f". {dit}" if dit else ""), table(["Case", "Sort", "Entre", "Gain"], cases) if cases else []
+
+
 def rien_a_saisir(fiche):
     """26/12 : fiche comparée à la lineup exportée et aucune case marquée à changer."""
     return "Lineup A lue dans l'export Lineups" in fiche and not any(l.startswith("|") and "🔁" in l for l in fiche.splitlines())
@@ -696,6 +711,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t1 += ["Dis « actions » pour passer au temps 2.", "Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     plan = bloc_entrainement(donnees)
     acts = list(urgent)
+    cases_jour = {}  # 28/12 : cases à changer par équipe
     fiches_jour = {}  # 26/12 : texte de la fiche par équipe, pour le plan court
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
     # 16/12 : aussi quand l'équipe joue aujourd'hui ou demain sans fiche du jour (skill : fiche « dans tous les cas » pour ces 4 équipes)
@@ -707,13 +723,14 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{suffixe}.md"
         if not (RACINE / chemin).exists() and eq not in a_generer:  # sans fiche du jour, sans match proche ni déclencheur : case « vide »
             continue
-        if (RACINE / chemin).exists() and rien_a_saisir((RACINE / chemin).read_text(encoding="utf-8")):
-            fiches_jour[eq] = f"Rien à changer : la lineup exportée est celle de la fiche {liens.md(chemin)}"
-            continue
-        quoi = (f"Saisis la lineup {nom} selon la fiche {liens.md(chemin)}" if (RACINE / chemin).exists() else
-                # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente
-                f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer")
-        fiches_jour[eq] = quoi + (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")
+        texte_fiche = (donnees.get("fiches") or {}).get(eq) or ((RACINE / chemin).read_text(encoding="utf-8") if (RACINE / chemin).exists() else None)
+        if texte_fiche:
+            fiches_jour[eq], cases_jour[eq] = saisie_fiche(eq, nom, chemin, texte_fiche, donnees.get("pages") or {})
+            if rien_a_saisir(texte_fiche):
+                continue
+        else:  # 22/12 (utilisateur : « je ne génère rien, moi ») : ni commande, ni lien vers une fiche absente
+            fiches_jour[eq] = f"Fiche {nom} à venir : je la génère et je te donne le lien, rien à lancer" + \
+                (" : " + " ; ".join(motifs) if eq == "PRO" and motifs else "")
         acts.append(("🟧 IMPORTANT", "Tactique", fiches_jour[eq]))
     attente = [e.split()[1] for e, _, _ in avant_saison(donnees) if e.startswith("Roster ")]
     plan = {eq: v for eq, v in plan.items() if eq not in attente}  # 27/12 : jamais d'entraînement sur l'effectif d'avant
@@ -744,25 +761,27 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
-    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_vide(donnees))
+    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_vide(donnees), cases_jour)
     if attente:
         saisies = [x for x in saisies if x != "Rien à saisir."]
         for eq in attente:
             saisies += [f"Entraînement {eq} : après l'export Roster {eq} (effectif relevé avant la nouvelle saison)", ""]
     qf = que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire, matchs, nouvelles, capture, inconnus)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
-            "inconnus": inconnus, "motifs": motifs, "actions": acts, "par_match": par_match}
+            "inconnus": inconnus, "motifs": motifs, "actions": acts, "a_generer": a_generer, "par_match": par_match}
 
 
 def table_scouts(scouts):
     return table(["Scout", "Cible", "Poste", "Suivante"], [(*s[:3], s[6]) for s in scouts])
 
 
-def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_absents):
+def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_absents, cases_jour=None):
     """26/12 (maquette approuvée) : « À saisir aujourd'hui » : matchs à préparer, entraînement (cases à changer), scouts."""
     out, conformes, a_saisir = list(etape0), [], bool(etape0)
     for eq, nom, _ in FICHES_TACTIQUE:
         j = match_a_preparer(jeux, eq, jour)
+        if not j and fiches_jour.get(eq):  # 28/12 : fiche d'un match plus lointain (PRO recalculée), le match visé est nommé
+            j = min(etat_equipe(jeux, eq, jour)[2], key=lambda x: vers_dt(x["scheduled_at"]), default=None)
         texte = fiches_jour.get(eq) or ("Aucune saisie de lineup avant les exports de l'étape 0." if j and eq == "PRO" and porte else None)
         if not texte:
             continue
@@ -771,7 +790,7 @@ def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, 
             d = vers_dt(j["scheduled_at"])
             limite, f = d - dt.timedelta(hours=1), "%H:%M" if d.date() == jour else "%d/%m %H:%M"
             titre += f" contre {adversaire(j) or 'adversaire inconnu'}, {d:{f}} — avant {limite:{f}}"
-        out += [titre, "", texte, ""]
+        out += [titre, "", texte, ""] + (cases_jour[eq] + [""] if (cases_jour or {}).get(eq) else [])
         a_saisir = a_saisir or not texte.startswith("Rien à changer")
     for eq in EQUIPES_CLUB:
         if eq in saisi:
@@ -839,7 +858,9 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
 
     cap = next(iter(divers(donnees, "cap")), None)
     negatif = bool(cap) and cap.get("cap_space", 0) < 0
-    q += ["Décisions : " + ("repasser sous le plafond salarial" if negatif else "aucune"), ""]
+    # 28/12 (utilisateur) : plus jamais « aucune » par défaut ; agents libres et coachs comparés à nos titulaires (decisions_hockeynation.py)
+    deci = (["repasser sous le plafond salarial"] if negatif else []) + (donnees.get("decisions") or dh.lignes(None, None, None, None))
+    q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""]
     if not cap or cap.get("cap_space") is None:
         q += ["Finances : vide : salary cap absent de la base", ""]
     else:
@@ -857,6 +878,36 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     q += ["À exporter pour demain : News du club (après 09:00)", "",
           f"Détail : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md"]
     return "\n".join(q)
+
+
+def fiches_du_jour(donnees, jour, fait, res):
+    """28/12 : génère les fiches attendues (match proche, déclencheur PRO) et refait celles du jour déjà écrites ; {équipe: texte}, erreurs."""
+    from concurrent.futures import ThreadPoolExecutor
+    jeux, textes, erreurs = jeux_de(donnees), {}, {}
+    voulues = [(eq, nom) for eq, nom, _ in FICHES_TACTIQUE
+               if (eq in res["a_generer"] or ft.chemin(eq, jour).exists()) and etat_equipe(jeux, eq, jour)[2]]
+    pool = ThreadPoolExecutor(4)
+    travaux = {eq: pool.submit(ft.generer, eq, jour.isoformat()) for eq, _ in voulues}
+    for eq, nom in voulues:
+        try:
+            txt, refus, _, _ = travaux[eq].result()
+            if refus:
+                erreurs[f"fiche {nom}"] = " ; ".join(refus)
+                continue
+            ft.chemin(eq, jour).write_text(txt + "\n", encoding="utf-8")
+            textes[eq] = txt
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
+            erreurs[f"fiche {nom}"] = str(e)
+    return textes, erreurs
+
+
+def lire_decisions(donnees, jour, fait):
+    """28/12 : lignes de « Décisions » lues en base (decisions_hockeynation)."""
+    today, cap = divers(donnees, "today"), divers(donnees, "cap")
+    r = sqlmod.executer(ft.Q_ROSTER.format(id=ft.ID["PRO"]))[1]
+    en_route = [x[0] for x in sqlmod.executer(ft.Q_EN_ROUTE.format(id=ft.ID["PRO"]))[1]]
+    d = dh.lire(ft._json(r[0][0]) if r else {"players": []}, en_route)
+    return dh.lignes(d, cap[0].get("cap_space") if cap else None, donnees["maintenant"], today[0].get("season_day") if today else None, fait)
 
 
 def maintenant_paris():
@@ -885,7 +936,21 @@ def main() -> int:
     donnees["maintenant"] = maintenant_paris()
     learnings = (BASE / "learnings.md").read_text(encoding="utf-8") if (BASE / "learnings.md").exists() else ""
     depuis = dt.date.fromisoformat(a.depuis) if a.depuis else depuis_defaut(learnings, jour)
-    res = plan_du_jour(donnees, jour, auj.lire_fait(jour, base=BASE).splitlines(), learnings, depuis)  # 03/12 : registre unique
+    fait = auj.lire_fait(jour, base=BASE).splitlines()  # 03/12 : registre unique
+    if PAGES.exists():
+        donnees["pages"] = json.loads(PAGES.read_text(encoding="utf-8"))
+    res = plan_du_jour(donnees, jour, fait, learnings, depuis)
+    if a.temps == 2 and jour == donnees["maintenant"].date():  # 28/12 : fiches et décisions calculées par le plan, rien à finir à la main
+        try:
+            donnees["decisions"] = lire_decisions(donnees, jour, fait)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - dit « non regardé » dans le plan
+            erreurs["décisions"] = str(e)
+        donnees["fiches"], ko = fiches_du_jour(donnees, jour, fait, res)
+        erreurs.update(ko)
+        res = plan_du_jour(donnees, jour, fait, learnings, depuis)
+        for eq, txt in donnees["fiches"].items():
+            if ft.cases_changees(txt) and (donnees.get("pages") or {}).get(eq, {}).get("empreinte") != ft.empreinte(txt):
+                print(f"Page à publier : {ft.chemin(eq, jour).relative_to(RACINE)} (équipe {eq}, empreinte {ft.empreinte(txt)})", file=sys.stderr)
     sys.stdout.reconfigure(encoding="utf-8")
     print(res["temps1"] if a.temps == 1 else res["que_faire"])
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre

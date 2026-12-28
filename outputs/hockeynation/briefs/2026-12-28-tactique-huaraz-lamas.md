@@ -4,6 +4,8 @@ Prochain match : inconnu (aucune page de calendrier de l'équipe exportée depui
 
 Lineup A lue dans l'export Lineups du 25/12 22:14. 🔁 = case à changer.
 
+**Rien ne change** : composition calculée sur l'effectif actuel ; le calcul redonne la lineup du jeu.
+
 | poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |
 |---|---|---|---|---|
 | **Gardiens** | | | | |

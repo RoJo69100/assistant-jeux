@@ -173,7 +173,9 @@ def lire():
     q = lambda sql: s.executer(f"select * from ({sql}) t")[1]
     choix = {}
     for ligue, rang in q(MES_CHOIX):
-        choix.setdefault(ligue, []).append(int(rang))
+        rangs = choix.setdefault(ligue, [])
+        if rang is not None:  # 28/12 : début de saison, le numéro du choix n'est pas encore connu
+            rangs.append(int(rang))
     assert choix, "aucun choix de draft en base : exporte la page Draft picks"
     donnees = {"choix": choix, "classes": {}, "gardiens": {}, "import": [],
                "effectif": {p: int(n) for p, n in s.executer(EFFECTIF)[1]}}

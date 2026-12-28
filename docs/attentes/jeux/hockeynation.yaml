@@ -134,6 +134,9 @@ fiche:                # 03/12 (moteur unique, étape 3) : contraintes de la fich
     - { regle: saisie, type: egal_reference, champ: valeur, ignorer: ["case vide"], bloquante: false,
         source: "fiche_tactique_hockeynation --controle (27/11) : saisie du jeu (dernier export Lineups) contre la fiche du jour" }
 
+# 28/12 (utilisateur) : « Relevé trop vieux : non regardé » ; 24 h = âge du marché déjà retenu (skill compositions-trades, Salaires, 5).
+decisions: { agents_libres_max_h: 24, coachs_max_h: 24 }
+
 seuils:
   endurance: "L1 7+, L2 6+, D1 8+, D2 6+, G1 7+, tolérés à −1 (Discord talonflame1 2026-04-04)"
   cap_space: "jamais négatif"
