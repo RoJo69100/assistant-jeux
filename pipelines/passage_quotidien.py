@@ -875,7 +875,7 @@ def liste_seule(chemin=PASSAGES) -> bool:
 
 
 def avec_marche(avant: list) -> list:
-    """28/12 (utilisateur) : le Marché est toujours dans la liste du passage de 00:01 (il sera périmé à ton « fait » s'il date de cette nuit) ;
+    """28/12 (utilisateur) : le Marché est toujours dans la liste du passage (il sera périmé à ton « fait » s'il date de cette nuit) ;
     déjà listé par la porte de fraîcheur : inchangé. Le seuil (6 h, fraicheur.porte) se vérifie au moment du « fait »."""
     if any(str(e).lower().startswith(("le marché", "marché")) for e in avant):
         return list(avant)
