@@ -401,22 +401,23 @@ def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
     (a,) = actions(p, "Académie/Draft")
     assert "42 points" in a and "next year only" in a and "Class Jr puis JC Fr" in a and "1 - 10" in a, a
     assert "offre de bourse" not in a and rangees(p, "Recrues")
-    d["board"] += [dict(d["board"][0], prospect=n, **{"class": c}, pot=pot, state="Ohio")
-                   for n, c, pot in (("Jo Junior", "HS JR", 13), ("Al Juco", "JC FR", 12))]
+
+    def junior(nom, etat="Ohio", pot=12, si=100, classe="HS JR", **autres):
+        return dict(d["board"][0], prospect=nom, **{"class": classe}, pot=pot, si=si, state=etat,
+                    **{"stars": 2, "teams_interested": 1, "pos": "SG", "height_m": 1.9, **autres})
+
+    d["board"] += [junior("Jo Junior", si=103), junior("Al Juco", classe="JC FR", si=102)]
     (a,) = actions(plan(d), "Académie/Draft")
-    assert "Jo Junior 21" in a and "Al Juco 21" in a, a
-    # 28/12 : ceux de USA Central sont plus faciles à recruter, ils passent devant un meilleur potentiel venu d'ailleurs ;
-    # les 4-5 étoiles sont hors de portée en D3
-    d["board"] += [dict(d["board"][0], prospect=n, **{"class": "HS JR"}, pot=pot, state=etat, stars=et)
-                   for n, etat, pot, et in (("Tex Loin", "Texas", 16, 3), ("Sam Star", "Ohio", 16, 5),
-                                            *((f"Ohio {k}", "Ohio", 12, 2) for k in range(5)))]
+    assert "Jo Junior 23" in a and "Al Juco 9" in a and "garde 10" in a, a
+    # 28/12 : USA Central d'abord (« plus faciles à recruter ») ; 4-5 étoiles hors de portée en D3 ; plus de 2 équipes
+    # dessus = pas jouable ; « pk autant éparpiller » : 3 cibles, la principale est un grand d'au moins 2,02 m
+    d["board"] += [junior("Tex Loin", etat="Texas", pot=16), junior("Sam Star", pot=16, stars=5),
+                   junior("Dick Couru", pot=14, si=120, teams_interested=9), junior("Kit Bas", pot=13, si=81),
+                   junior("Big Indiana", etat="Indiana", pot=11, si=109, pos="C", height_m=2.04)]
     (a,) = actions(plan(d), "Académie/Draft")
-    assert "Tex Loin" not in a and "Sam Star" not in a and "Ohio 3" in a, a
-    # toujours un grand d'au moins 2,02 m parmi les cibles, même moins coté
-    d["board"].append(dict(d["board"][0], prospect="Big Indiana", **{"class": "JC FR"}, pot=11, state="Indiana", stars=2,
-                           pos="C", height_m=2.04))
-    (a,) = actions(plan(d), "Académie/Draft")
-    assert "Big Indiana" in a, a
+    assert all(n not in a for n in ("Tex Loin", "Sam Star", "Dick Couru")), a
+    assert "Big Indiana 14" in a and "Jo Junior 9" in a and "Kit Bas" not in a, a
+    assert a.count(" · ") == 2, a
 
 
 def test_points_et_offres_faits_au_registre():
