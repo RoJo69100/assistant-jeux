@@ -408,16 +408,29 @@ def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
 
     d["board"] += [junior("Jo Junior", si=103), junior("Al Juco", classe="JC FR", si=102)]
     (a,) = actions(plan(d), "Académie/Draft")
-    assert "Jo Junior 23" in a and "Al Juco 9" in a and "garde 10" in a, a
-    # 28/12 : USA Central d'abord (« plus faciles à recruter ») ; 4-5 étoiles hors de portée en D3 ; plus de 2 équipes
-    # dessus = pas jouable ; « pk autant éparpiller » : 3 cibles, la principale est un grand d'au moins 2,02 m
+    assert "Jo Junior 16" in a and "Al Juco 16" in a and "garde 10" in a, a
+    # 28/12 : USA Central d'abord ; 4-5 étoiles hors de portée ; plus de 2 équipes dessus = pas jouable ; un PF/C de moins
+    # de 2,02 m jamais ; « le nombre de recrutement est lié au nombre de joueurs qui part » : autant de cibles que de places,
+    # à 7 contacts chacune (32 points dépensables = 4 cibles), grands d'abord
     d["board"] += [junior("Tex Loin", etat="Texas", pot=16), junior("Sam Star", pot=16, stars=5),
                    junior("Dick Couru", pot=14, si=120, teams_interested=9), junior("Kit Bas", pot=13, si=81),
+                   junior("Petit Pivot", pot=14, si=130, pos="C", height_m=1.98),
                    junior("Big Indiana", etat="Indiana", pot=11, si=109, pos="C", height_m=2.04)]
     (a,) = actions(plan(d), "Académie/Draft")
-    assert all(n not in a for n in ("Tex Loin", "Sam Star", "Dick Couru")), a
-    assert "Big Indiana 14" in a and "Jo Junior 9" in a and "Kit Bas" not in a, a
-    assert a.count(" · ") == 2, a
+    assert all(n not in a for n in ("Tex Loin", "Sam Star", "Dick Couru", "Petit Pivot")), a
+    assert all(f"{n} 8" in a for n in ("Big Indiana", "Jo Junior", "Al Juco", "Kit Bas")), a
+    assert a.count(" · ") == 3, a
+    # un boursier JR redshirté reste : une place de moins
+    avant = t_places(d)
+    jr = next(r for r in d["roster"] if r["scholarship"] and str(r["class"]).endswith("JR"))
+    d["gestion"] = [g for g in d["gestion"] if g["name"] != jr["name"]] + [{"name": jr["name"], "red_shirt": "oui",
+                                                                           "max_minutes": 0}]
+    assert t_places(d) == avant - 1, (avant, t_places(d))
+
+
+def t_places(d):
+    import aujourdhui_hardwood as hw
+    return hw.places_saison_suivante(d)
 
 
 def test_points_et_offres_faits_au_registre():
