@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TeamHB → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.1
+// @version      1.1.2
 // @description  Capture passive de la page ouverte (TeamHB) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers teamhb.org.
 // @match        *://teamhb.org/*
 // @match        *://*.teamhb.org/*

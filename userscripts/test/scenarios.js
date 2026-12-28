@@ -179,6 +179,23 @@ async function main() {
     controle('bail : expiré (90 s), le second onglet reprend la file', b.calls.length >= 1 && b.core.listKeys().length === 0, `onglet B ${b.calls.length} appel(s) après 95 s, ${b.core.listKeys().length} restantes`);
   }
 
+  // 15 bis. envoi coupé par la navigation (28/12 : « Envoi en cours dans un autre onglet » à chaque page) : ni la page
+  // suivante du même onglet, ni un autre onglet après la fermeture, n'attendent le bail
+  for (const [cas, fermer] of [['rechargement du même onglet', false], ['onglet fermé', true]]) {
+    const store = new Map([['auto', false]]);
+    const session = new Map();
+    const a = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store, session, respond: () => ({ attente: true }) });
+    a.core.options.autoCount = 1000;
+    api(a, 1);
+    a.core.flush('test'); await a.settle();
+    if (fermer) await a.fire('pagehide');
+    const b = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store, session: fermer ? new Map() : session });
+    b.core.options.autoCount = 1000;
+    const r = await b.core.flush('test'); await b.settle();
+    controle(`bail : ${cas} pendant un envoi, la page suivante envoie tout de suite`, !r.bail && b.calls.length === 1 && b.core.listKeys().length === 0,
+      `bail ${r.bail === true}, ${b.calls.length} appel(s), ${b.core.listKeys().length} restantes`);
+  }
+
   // 16. deux onglets qui envoient en même temps (11/12) : aucune capture envoyée deux fois
   {
     const store = new Map([['auto', false]]);

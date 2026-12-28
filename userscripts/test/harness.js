@@ -52,7 +52,9 @@ function creerEnv(opts) {
     constructor(...a) { if (a.length) super(...a); else super(DEBUT + now); }
     static now() { return DEBUT + now; }
   }
+  const session = opts.session || new Map();   // sessionStorage : propre à un onglet, gardé au rechargement de la page
   const sandbox = {
+    sessionStorage: { getItem: (k) => (session.has(k) ? session.get(k) : null), setItem: (k, v) => { session.set(k, String(v)); } },
     Date: FauxDate,
     unsafeWindow, window: windowFaux, document, location, URL, console, prompt: () => null, alert() {},
     MutationObserver: class { observe() {} },

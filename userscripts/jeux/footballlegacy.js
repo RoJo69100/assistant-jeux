@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Football Legacy → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.1
+// @version      1.1.2
 // @description  Capture passive de la page ouverte (Football Legacy) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers football-legacy.app.
 // @match        *://football-legacy.app/*
 // @match        *://*.football-legacy.app/*

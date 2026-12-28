@@ -341,7 +341,19 @@ const jitter = (ms) => Math.round(ms * (0.8 + 0.2 * Math.random()));   // gigue 
 
 // Bail inter-onglets (11/12) : un seul onglet du jeu envoie à la fois (stockage GM commun aux onglets du même script).
 // Au mieux : deux onglets peuvent se croiser à l'écriture ; les renvois restent sans risque (doublons ignorés par la RPC).
-const TAB = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+// 28/12 : l'identifiant survit au rechargement (sessionStorage), sinon un envoi coupé par la navigation laisse un bail
+// que la page suivante du même onglet prend pour celui d'un autre (« Envoi en cours dans un autre onglet »).
+function tabId() {
+  const fresh = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  try {
+    const key = `bail-onglet-${GAME}`;
+    const seen = sessionStorage.getItem(key);
+    if (seen) return seen;
+    sessionStorage.setItem(key, fresh);
+  } catch (_) { /* stockage refusé par le site */ }
+  return fresh;
+}
+const TAB = tabId();
 const LEASE_MS = 90000;
 function takeLease() {   // null si le bail est pris par cet onglet ; sinon le bail de l'autre onglet
   const b = GM_getValue('bail', null);
@@ -456,7 +468,8 @@ function leaving() {
   flush('fermeture');
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
-page.addEventListener('pagehide', leaving);
+// La page s'en va : le bail est rendu, l'envoi coupé sera repris par la suivante (doublons ignorés par la RPC).
+page.addEventListener('pagehide', () => { leaving(); releaseLease(); });
 
 // ---------- Interface ----------
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : 'jamais');

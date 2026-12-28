@@ -1,94 +1,94 @@
 {
  "basketvibe": {
-  "version": "1.3.1",
-  "sha256": "854c3db955c837c2ed2fc9268e6a6e546b4eaf3ad73f4d8205d74243d7bb244b"
+  "version": "1.3.2",
+  "sha256": "30fa0e644878884e08cddf3ab726edd9ed3336e72b0f66e567837c4318e6e2a4"
  },
  "cyclingsimulator": {
-  "version": "1.1.1",
-  "sha256": "123bdd65dc991e464df80d4310cf516ef3012d093fd21bcd4b5afb2f36e23992"
+  "version": "1.1.2",
+  "sha256": "14dadf116a2814b531a0557a78b527825e7333488a633a1b03cbe1d580b4850c"
  },
  "derbymanager": {
-  "version": "1.1.1",
-  "sha256": "c48f15796e353bc5ceb7d17c20a20ae4cd5b9ea2365b1757318c982840fe9560"
+  "version": "1.1.2",
+  "sha256": "a0aad144735ca2104b9ad81a2457ab6dd36c141df521f88af584ee7b5d155fd1"
  },
  "dugout": {
-  "version": "1.1.1",
-  "sha256": "aa2e7ca148f221132cb36d13bfe0c4b6ec3341eafad2b0d229755cc6719d9fb9"
+  "version": "1.1.2",
+  "sha256": "aa0394900c440f5a7206e019ccf76da7d1c52e28070d97ce30fb66bcc84efa92"
  },
  "finalwhistle": {
-  "version": "1.1.1",
-  "sha256": "fb440a45dcee68fce36dac0010461e7ea845edb6ca7d27535e59e65e66b4c66e"
+  "version": "1.1.2",
+  "sha256": "9ba7c925a0cd67fdeaa250e03f8b083bb6bce373b6990f7a0d7e37ad30302d8e"
  },
  "fmp": {
-  "version": "1.1.1",
-  "sha256": "0a5b33e749814a3d9389e95817f8b3926912ff3eaf0c34702fe0f47aa1698b5c"
+  "version": "1.1.2",
+  "sha256": "9eefe525a319ed71901f6a0e4d97d71a937bef6190e46d26b5870edf174b21e9"
  },
  "footballlegacy": {
-  "version": "1.1.1",
-  "sha256": "83b90f8511c90846082450afd1acae3f05526b924861e3cb69f9e594a79e9e59"
+  "version": "1.1.2",
+  "sha256": "312f84d81625cd463a1bd4be2839108e4a04a21ae58dadb2ebe51b20aa19be24"
  },
  "fromthepavilion": {
-  "version": "1.1.1",
-  "sha256": "e5dd5277ed1161c78fa3d13a5d528d3a6524109253582032e43874d5e6e61ef6"
+  "version": "1.1.2",
+  "sha256": "55f9736af96c1bf7b98862acb6f5b374c408ed7f57eadf626c93823fee72a544"
  },
  "hardwood": {
-  "version": "1.1.1",
-  "sha256": "4145e8428a98bfbc87314394b2bc5541d451bffd61ebf5abd405a387d387c550"
+  "version": "1.1.2",
+  "sha256": "8189c2be521d263982b2944864d76dc1ec16d777eb324adda14f9c3c6b72d866"
  },
  "hattrick": {
-  "version": "1.1.1",
-  "sha256": "d530b15982694ca4b67114fc5656c2dbedbc75e4191a97720f6a4222f0cb1ea5"
+  "version": "1.1.2",
+  "sha256": "f3b366d623f8d6620606b85bc45d97506f59d655166e56f4e99cf81a6443886b"
  },
  "hockeynation": {
-  "version": "1.1.1",
-  "sha256": "934ad45909d36cf1971e2a5cda6176ff65837672d87adbecc9da06efeb7a5153"
+  "version": "1.1.2",
+  "sha256": "aa33eba0dcf58a520a0e600aaa38fd70b692df58148c2adbbaebc3a34aa0e6c0"
  },
  "itsagoal": {
-  "version": "1.1.1",
-  "sha256": "1d5b402d0e94c41259555356a5a061e5e384dbd5e3cb70e36abc6dd26ac0a59b"
+  "version": "1.1.2",
+  "sha256": "f46d24c2b4c921ec0cfda6bea9aaff48cbd11fb0a65e27078e17874382ec0af9"
  },
  "myracingcareer": {
-  "version": "1.1.1",
-  "sha256": "379e00293664fea07bfde3de866251d39a231191944e360ad18e56c4ef01a06f"
+  "version": "1.1.2",
+  "sha256": "f2af15c7fe94c12d1a6c88eaeb1f4a9238031f49bb43226587257f8ccf643aeb"
  },
  "redzoneaction": {
-  "version": "1.1.1",
-  "sha256": "bc660b1df53d51fec33b13795b938d7f22f5baffffbe076657ae2641268a68e4"
+  "version": "1.1.2",
+  "sha256": "e7cef84db8ab70f61cfe8629bd92362c2211f3d24571b5935bf6b5dd4610efec"
  },
  "rockingsoccer": {
-  "version": "1.1.1",
-  "sha256": "a6bf64fdd60f4dff4aa5d014f08995ff356d623a18ca39bc7e4df76144e15ff8"
+  "version": "1.1.2",
+  "sha256": "d29456c5a233e35fe57ce8b04eb91dea005a9f72518eb7eda771b33cdfae3e51"
  },
  "sixzeroleague": {
-  "version": "1.1.1",
-  "sha256": "4fff8d0c429fec42039f3027e5544292e584d22d1aefb5327573dfcfbc3d7a1d"
+  "version": "1.1.2",
+  "sha256": "eae7ef51b6b77094a4941c4a323884d08c6467eaacb078034e04f158db966a75"
  },
  "sokker": {
-  "version": "1.1.1",
-  "sha256": "603e193e63d894ae20c64303ee62de6501e54da8c6d340f39cb066295f609db6"
+  "version": "1.1.2",
+  "sha256": "9bc87f62939b78a48db111161b55fe78f6956513640956e9556c4a4121ef4f70"
  },
  "teamhb": {
-  "version": "1.1.1",
-  "sha256": "5e17c985f5c3684bffb6b10e6c99f9d8f84e56c13d97762765e9b4a6ebd070cb"
+  "version": "1.1.2",
+  "sha256": "9b6fb17cd7ef5f60951f50480b95fce0e3226999090bc62a3f44a82681da81b6"
  },
  "teamsoccer": {
-  "version": "1.1.1",
-  "sha256": "55214d58b3b9aff4a50e25740186d07a81db4db1cab2d341e09cefecad0719d1"
+  "version": "1.1.2",
+  "sha256": "22e521f56d68a287e062e544d94f8f6523e11654c7df88baf29cc4e09c95f725"
  },
  "tenniswebmanager": {
-  "version": "1.0.1",
-  "sha256": "4fdcc8a1d58994062c70741809e589df5fcec6ea0345b7096913ffbb62ce5c08"
+  "version": "1.0.2",
+  "sha256": "80366769caee22182a8191187ff7a26b8ea3aacb68695a51192c5dc5df8aa51a"
  },
  "trophymanager": {
-  "version": "1.1.1",
-  "sha256": "da094f5530a3def26679eb6f216d50d7ef30c3dccfdc4322b196b1018648946d"
+  "version": "1.1.2",
+  "sha256": "c844593cbe001b6bcdf320bd667a717d19c268ddbe1ad7cfd558cf7ec7758624"
  },
  "vmmanager": {
-  "version": "1.1.1",
-  "sha256": "cdbbfb888ff8a3b7d8de3a9ad4d62568df51f6f300e46fd0f26d9eb64387b4ed"
+  "version": "1.1.2",
+  "sha256": "284e53faf193606ac038ec859e62248dbd0f4f19a0369c87f1101f18ab21c6b0"
  },
  "worldaces": {
-  "version": "1.1.1",
-  "sha256": "3e211dd2a8f34f693d9dea97e71092c1df89981232d016431d9f20ec56314fd6"
+  "version": "1.1.2",
+  "sha256": "d1647becf1fb54d0ab76fdc52774ae7195b963083537bf2a3cd50583dd373f98"
  }
 }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hardwood → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.1
+// @version      1.1.2
 // @description  Hardwood (onlinecollegebasketball.org) : chaque page que tu ouvres est copiée (texte, tableaux, réglages, HTML) dans une file gardée entre les pages et envoyée automatiquement dans bronze.raw_pages. Aucune requête supplémentaire vers le site du jeu.
 // @match        *://onlinecollegebasketball.org/*
 // @match        *://*.onlinecollegebasketball.org/*
@@ -63,7 +63,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.1.1';
+const CLIENT = GAME + '.user.js@1.1.2';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture
@@ -390,7 +390,19 @@ const jitter = (ms) => Math.round(ms * (0.8 + 0.2 * Math.random()));   // gigue 
 
 // Bail inter-onglets (11/12) : un seul onglet du jeu envoie à la fois (stockage GM commun aux onglets du même script).
 // Au mieux : deux onglets peuvent se croiser à l'écriture ; les renvois restent sans risque (doublons ignorés par la RPC).
-const TAB = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+// 28/12 : l'identifiant survit au rechargement (sessionStorage), sinon un envoi coupé par la navigation laisse un bail
+// que la page suivante du même onglet prend pour celui d'un autre (« Envoi en cours dans un autre onglet »).
+function tabId() {
+  const fresh = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  try {
+    const key = `bail-onglet-${GAME}`;
+    const seen = sessionStorage.getItem(key);
+    if (seen) return seen;
+    sessionStorage.setItem(key, fresh);
+  } catch (_) { /* stockage refusé par le site */ }
+  return fresh;
+}
+const TAB = tabId();
 const LEASE_MS = 90000;
 function takeLease() {   // null si le bail est pris par cet onglet ; sinon le bail de l'autre onglet
   const b = GM_getValue('bail', null);
@@ -505,7 +517,8 @@ function leaving() {
   flush('fermeture');
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
-page.addEventListener('pagehide', leaving);
+// La page s'en va : le bail est rendu, l'envoi coupé sera repris par la suivante (doublons ignorés par la RPC).
+page.addEventListener('pagehide', () => { leaving(); releaseLease(); });
 
 // ---------- Interface ----------
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : 'jamais');
