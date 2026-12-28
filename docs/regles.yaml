@@ -124,30 +124,30 @@ regles:
 
   - id: passage_heures
     famille: heures du passage
-    valeur: ["10:40"]
+    valeur: ["00:01"]
     unite: heure de Paris, passages actifs
-    depuis: 2026-12-15
-    remplace: "passages de 08:40 et 18:30 (sql/core/034), second passage de 16:30 (22/11) : inactifs faute de preuve"
+    depuis: 2026-12-28
+    remplace: "passage de 10:40 (15/12 au 28/12) ; avant lui, passages de 08:40 et 18:30 (sql/core/034), second passage de 16:30 (22/11) : inactifs faute de preuve"
     source: doc
-    origine: "docs/attentes/passages.yaml (tâche planifiée 40 9 * * * UTC) ; copies SQL core.rafraichir_bloque (sql/core/042, 043), contrôlées par test_sql_rafraichir.py"
+    origine: "docs/attentes/passages.yaml (tâche planifiée CRON_TZ=Europe/Paris 1 0 * * *, liste des exports seule, plan à « fait ») ; copies SQL core.rafraichir_creneau et core.rafraichir_passage_decision (sql/core/050), contrôlées par test_sql_rafraichir.py"
     lu_par: [pipelines/passage_quotidien.py:776, docs/attentes/passages.yaml:41]
     exclure: [docs/attentes/passages.yaml]
     copies:
-      - { motif: '[Pp]assage (?:quotidien )?(?:BasketVibe )?(?:de |à )(?P<v>\d{1,2}[:h]\d{2})', attendu: "10:40" }
+      - { motif: '[Pp]assage (?:quotidien )?(?:BasketVibe )?(?:de |à )(?P<v>\d{1,2}[:h]\d{2})', attendu: "00:01" }
     divergences: []
 
   - id: passage_creneau_bloque
     famille: créneau bloqué
-    valeur: ["10:25-11:15"]
-    unite: heure de Paris (heure − 15 min à heure + 35 min)
-    depuis: 2026-12-15
-    remplace: "créneaux autour de 08:40 et 18:30 (sql/core/034)"
+    valeur: ["23:46-00:36"]
+    unite: heure de Paris (heure − 15 min à heure + 35 min ; passe minuit)
+    depuis: 2026-12-28
+    remplace: "10:25-11:15 (15/12 au 28/12), puis créneaux autour de 08:40 et 18:30 (sql/core/034)"
     source: doc
     origine: "docs/attentes/passages.yaml avant_min / apres_min (point D2, 15/12)"
     lu_par: [pipelines/passage_quotidien.py:778, docs/attentes/passages.yaml:9, docs/attentes/passages.yaml:10]
     exclure: [docs/attentes/passages.yaml]
     copies:
-      - { motif: 'créneau(?: bloqué)?[^|\n]{0,20}?(?P<v>\d{1,2}:\d{2}-\d{1,2}:\d{2})', attendu: "10:25-11:15" }
+      - { motif: 'créneau(?: bloqué)?[^|\n]{0,20}?(?P<v>\d{1,2}:\d{2}-\d{1,2}:\d{2})', attendu: "23:46-00:36" }
     divergences: []
 
   - id: passage_critere_rafraichissement

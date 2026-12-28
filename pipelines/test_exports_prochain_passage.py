@@ -62,9 +62,20 @@ def yaml_passages(tmp, heure, demande_avant_min, jours="tous", actif=True):
     return chemin
 
 
+# 28/12 : le vrai passages.yaml donne désormais le passage de 00:01 en liste seule ; ces cas (fenêtres horaires du 18/12) tournent sur un
+# fichier de fixture « passage de 10:40, demande 30 min avant » posé comme fichier par défaut de fraicheur ; le vrai fichier est testé à part
+# (cas_liste_seule). Fixture écrite dans un dossier temporaire supprimé à la sortie.
+import atexit  # noqa: E402
+import shutil  # noqa: E402
+_TMP = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+VRAI_PASSAGES = fraicheur.PASSAGES
+fraicheur.PASSAGES = yaml_passages(_TMP, "10:40", 30)
+
+
 def attendu_du_vrai_fichier():
-    """(heure du passage, heure d'avant-passage) relues indépendamment dans docs/attentes/passages.yaml."""
-    conf = yaml.safe_load((ICI.parent / "docs" / "attentes" / "passages.yaml").read_text(encoding="utf-8"))
+    """(heure du passage, heure d'avant-passage) relues indépendamment dans le fichier de passages par défaut de fraicheur (fixture 10:40)."""
+    conf = yaml.safe_load(Path(fraicheur.PASSAGES).read_text(encoding="utf-8"))
     p = next(x for x in conf["passages"] if x["actif"])
     h = dt.datetime.combine(dt.date(2026, 1, 1), dt.time.fromisoformat(p["heure"]))
     return f"{h:%H:%M}", f"{h - dt.timedelta(minutes=conf['demande_avant_min']):%H:%M}"
@@ -316,9 +327,31 @@ def cas_erreur():
         ligne == erreur("ExportsIllisibles")
 
 
+def cas_liste_seule():
+    """28/12 (utilisateur : « change toutes les copies de 10:40 … textes « À exporter pour demain » ») : le vrai passages.yaml porte le passage de
+    00:01 en liste seule ; la ligne ne donne plus de fenêtres horaires (le plan sort à « fait », à n'importe quelle heure) : la liste de
+    00:01 donne les exports, le Marché se refait juste avant le « fait » (6 h). Un passage qui n'est pas en liste seule garde les fenêtres."""
+    conf = yaml.safe_load(Path(VRAI_PASSAGES).read_text(encoding="utf-8"))
+    actifs = [p for p in conf["passages"] if p["actif"]]
+    yield "vrai passages.yaml : un seul passage actif, 00:01, liste seule", len(actifs) == 1 and actifs[0]["heure"] == "00:01" and actifs[0].get("liste_seule") is True
+    ligne = fraicheur.ligne_exports_prochain_passage(donnees(), MAINT, chemin=VRAI_PASSAGES)
+    attendu = ("À exporter pour le plan de demain : la liste des exports de 00:01 te les donne ; le Marché (toutes les pages) se refait "
+               "juste avant ton « fait » (périmé après 6 h, vérifié à ton « fait »).")
+    yield f"liste seule : la ligne dit la liste de 00:01 et le Marché avant « fait » ({ligne[:90]})", ligne == attendu
+    yield "liste seule : aucune fenêtre horaire, aucun « 10:40 », aucun « entre … et … »", \
+        "10:40" not in ligne and " entre " not in ligne and "avant demain" not in ligne and "avant aujourd'hui" not in ligne
+    ligne = fraicheur.ligne_exports_prochain_passage(donnees(marche=30.0), MAINT, chemin=VRAI_PASSAGES)
+    yield "liste seule : même ligne quel que soit l'âge des exports (le Marché est toujours dans la liste)", ligne == attendu
+    with tempfile.TemporaryDirectory() as tmp:
+        ancien = fraicheur.ligne_exports_prochain_passage(donnees(), MAINT, chemin=yaml_passages(tmp, "10:40", 30))
+    yield "sans liste_seule : les fenêtres horaires du 18/12 restent (passage de 10:40)", ancien.startswith(PREFIXE) and "(10:40)" in ancien
+    routine = (ICI.parent / "docs" / "routine-quotidienne.md").read_text(encoding="utf-8")
+    yield "routine : la ligne « À exporter pour demain » du passage de 00:01 est décrite (liste seule)", "28/12 : passage de 00:01 (liste seule)" in routine
+
+
 def main():
     echecs = 0
-    for cas in (cas_contenu, cas_texte, cas_demande, cas_limite, cas_heure, cas_dimanche, cas_plans, cas_contrat_routine, cas_erreur):
+    for cas in (cas_contenu, cas_texte, cas_demande, cas_limite, cas_heure, cas_dimanche, cas_plans, cas_contrat_routine, cas_erreur, cas_liste_seule):
         try:
             for nom, ok in cas():
                 print(("OK  " if ok else "ECHEC  ") + nom)

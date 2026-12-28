@@ -10,7 +10,7 @@ avant_min: 15
 apres_min: 35
 demande_avant_min: 30
 # Critère de la demande d'un passage et de son attente (16/12, sql/core/044) : une page de ce jeu en attente (id > last_page_id
-# et lower(p.game) = '<jeu>'). Le plan de 10:40 ne lit que des données BasketVibe ; le rafraîchissement automatique de l'heure
+# et lower(p.game) = '<jeu>'). Le plan du passage ne lit que des données BasketVibe ; le rafraîchissement automatique de l'heure
 # garde les 6 jeux de core.rafraichir_jeux(). Copies : public.rafraichir_pour_passage et core.rafraichir_si_demande (044),
 # passage_quotidien.SQL_ATTENTE et SQL_FRAICHEUR, docs/regles.yaml ; contrôle : test_sql_rafraichir.py (cas_critere_passage).
 jeu_du_passage: basketvibe
@@ -28,17 +28,20 @@ plage_demande_avant_min: 5
 plage_demande_apres_min: 25
 demande_passage_valide_min: 15
 attente_max_s: 540
-# Heure d'été : depuis le 22/12, la tâche planifiée est en heure de Paris (CRON_TZ=Europe/Paris 40 10 * * *), rien à décaler.
+# Heure d'été : depuis le 22/12, la tâche planifiée est en heure de Paris (CRON_TZ=Europe/Paris 1 0 * * * depuis le 28/12), rien à décaler.
+# 28/12 (utilisateur) : le passage passe de 10:40 à 00:01 et ne donne QUE la liste des exports (`liste_seule`) ; le plan sort quand
+# l'utilisateur dit « fait », à n'importe quelle heure. Le créneau bloqué (heure − 15 min à heure + 35 min) et les plages de demande
+# passent minuit : 23:46-00:36 ; demande de passage 23:56-00:26 ; demande avant passage 23:31. SQL : sql/core/050.
 heure_ete:
   decision: tache-heure-de-paris
 passages:
   - nom: passage-quotidien-basketvibe
-    heure: "10:40"
+    heure: "00:01"
     jours: tous
+    liste_seule: true
     source: >-
-      Tâche planifiée « BasketVibe passage quotidien » (seule tâche planifiée du compte le 15/12, CRON_TZ=Europe/Paris
-      40 10 * * * depuis le 22/12, soit 10:40 à Paris été comme hiver) ; docs/routine-quotidienne.md ; commits « Passage quotidien
-      BasketVibe » de 10:41 à 10:45 (Paris) du 10/12 au 14/12.
+      Tâche planifiée « BasketVibe passage quotidien » (CRON_TZ=Europe/Paris 1 0 * * * depuis le 28/12, soit 00:01 à Paris été comme
+      hiver ; 40 10 * * * du 22/12 au 28/12, 10:40 ; 40 9 * * * UTC avant) ; docs/routine-quotidienne.md ; consigne de l'utilisateur du 28/12.
     actif: true
   - nom: second-passage-16h30
     heure: "16:30"

@@ -354,6 +354,14 @@ def prochain_passage(maintenant, chemin=None) -> tuple:
     return min(candidats), int(conf["demande_avant_min"])
 
 
+def passage_liste_seule(chemin=None) -> bool:
+    """28/12 (utilisateur) : le passage actif de docs/attentes/passages.yaml donne seulement la liste des exports (`liste_seule`) ; le plan
+    sort quand l'utilisateur répond « fait », à n'importe quelle heure."""
+    import yaml
+    conf = yaml.safe_load(Path(chemin or PASSAGES).read_text(encoding="utf-8")) or {}
+    return any(p.get("actif") and p.get("liste_seule") for p in conf.get("passages") or [])
+
+
 def _jour_mot(jour, aujourdhui) -> str:
     """« aujourd'hui », « demain » ou « le 21/12 » : jamais une date nue quand c'est aujourd'hui ou demain."""
     ecart = (jour - aujourdhui).days
@@ -394,6 +402,10 @@ def ligne_exports_prochain_passage(donnees, maintenant, chemin=None, max_exports
         instant, demande_avant_min = prochain_passage(maintenant, chemin)
         avant = instant - dt.timedelta(minutes=demande_avant_min)
         aujourdhui = maintenant.date()
+        if passage_liste_seule(chemin):  # 28/12 : aucune fenêtre horaire, le plan sort à « fait » ; la liste donne les exports, le Marché y est toujours
+            seuil = porte("basketvibe", "transferts")["marche"]["max_h"]
+            return (f"À exporter pour le plan {_plan_mot(instant.date(), aujourdhui)} : la liste des exports de {instant:%H:%M} te les donne ; "
+                    f"le Marché (toutes les pages) se refait juste avant ton « fait » (périmé après {seuil:g} h, vérifié à ton « fait »).")
         if not donnees:
             raise ExportsIllisibles("aucune donnée lue")
         if "gold.bv_exports_state" not in donnees:  # clé absente (≠ None) : sans elle tout export serait « jamais fait »

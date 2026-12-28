@@ -64,6 +64,17 @@ def corps_fonction(texte: str, signature: str) -> str:
     return re.split(r"\$(?:function)?\$;", texte.split(signature, 1)[1], maxsplit=1)[0]
 
 
+def _t(h: str) -> dt.time:
+    """Heure SQL « HH:MM » ; « 24:00 » (fin du jour, créneau coupé à minuit) = dt.time.max."""
+    return dt.time.max if h == "24:00" else dt.time.fromisoformat(h)
+
+
+def _fenetres(heure: str, avant: int, apres: int) -> list:
+    """[(début, fin)] de heure − avant à heure + apres, coupée en (début, fin du jour) et (00:00, fin) si elle passe minuit (28/12 : 00:01)."""
+    a, b = _decale(heure, -avant), _decale(heure, apres)
+    return [(a, dt.time.max), (dt.time.min, b)] if a > b else [(a, b)]
+
+
 def _decale(h: str, minutes: int) -> dt.time:
     return (dt.datetime.combine(dt.date(2026, 1, 1), dt.time.fromisoformat(h)) + dt.timedelta(minutes=minutes)).time()
 
@@ -119,7 +130,7 @@ def _heures_interdites(conf: dict, actifs: list) -> set:
     return res
 
 
-def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq):
+def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq, s050: str):
     """15/12 (correctif du passage, point 4) : copies des heures et durées de la demande d'un passage, tirées de passages.yaml
     ou liées à lui ici : 043 (plage, levée du créneau), rafraichir_avant_aujourdhui.py (attente), passage_quotidien.py (aucune
     heure en dur), docs/routine-quotidienne.md (étape 0, heure), docs/etudes/2026-12-15-passage-fiable.md (créneau, demande)."""
@@ -129,15 +140,16 @@ def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq):
         (av, ap, valide, attente) == (5, 25, 15, 540)
     if None in (av, ap, valide, attente):
         return
-    decision = corps_fonction(s043, SIG_DECISION)
-    plages = tuple(sorted((dt.time.fromisoformat(a), dt.time.fromisoformat(b), h) for a, b, h in re.findall(
+    decision = corps_fonction(s050, SIG_DECISION)
+    plages = tuple(sorted((_t(a), _t(b), h) for a, b, h in re.findall(
         r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then passage := '(\d\d:\d\d)'", decision)))
-    attendues = tuple(sorted((_decale(p["heure"], -av), _decale(p["heure"], ap), p["heure"]) for p in actifs))
-    yield "plage de demande : SQL (core.rafraichir_passage_decision) = passages.yaml", bool(attendues) and plages == attendues
-    yield "plage de demande : le refus cite la plage et l'heure de chaque passage actif", all(
-        f"{a:%H:%M}-{b:%H:%M} pour le passage de {h}" in decision for a, b, h in attendues) and "'refusé : " in decision
+    attendues = tuple(sorted((a, b, p["heure"]) for p in actifs for a, b in _fenetres(p["heure"], av, ap)))
+    yield "plage de demande : SQL (core.rafraichir_passage_decision, 050) = passages.yaml (coupée à minuit)", bool(attendues) and plages == attendues
+    yield "plage de demande : le refus cite la plage entière et l'heure de chaque passage actif", all(
+        f"{_decale(p['heure'], -av):%H:%M}-{_decale(p['heure'], ap):%H:%M} pour le passage de {p['heure']}" in decision for p in actifs) \
+        and "'refusé : " in decision
     yield "plage de demande : heure de Paris décidée dans la fonction", "(p_maintenant at time zone 'Europe/Paris')::time" in decision
-    creneau = corps_fonction(s043, SIG_CRENEAU)
+    creneau = corps_fonction(s050, SIG_CRENEAU)
     yield "levée du créneau : demande forcée d'un passage de moins de demande_passage_valide_min, pas encore servie", \
         f"p_demande_passage_a > p_maintenant - interval '{valide} minutes'" in creneau and "if p_force and" in creneau \
         and "p_demande_passage_a > p_debut_a" in creneau
@@ -180,12 +192,13 @@ def cas_coherence_passage(conf: dict, actifs: list, s043: str, pq):
     yield "routine : heure proposée = heure d'un passage actif", bool(heures_routine) and heures_routine <= {p["heure"] for p in actifs}
     yield "routine : attente citée = attente_max_s", f"{attente} s" in routine
     etude = (RACINE / "docs/etudes/2026-12-15-passage-fiable.md").read_text(encoding="utf-8")
-    cren = {f"**{_decale(p['heure'], -conf['avant_min']):%H:%M}-{_decale(p['heure'], conf['apres_min']):%H:%M}**" for p in actifs}
-    dem = {f"de {_decale(p['heure'], -conf['demande_avant_min']):%H:%M} à {_decale(p['heure'], -conf['demande_avant_min'] + 5):%H:%M}"
-           for p in actifs}
-    yield "étude du 15/12 : créneau et demande de 042 cités = passages.yaml", \
-        all(c in etude for c in cren) and all(d in etude for d in dem) \
-        and set(re.findall(r"\*\*(\d\d:\d\d-\d\d:\d\d)\*\*", etude)) == {c.strip("*") for c in cren}
+    # 28/12 : l'étude du 15/12 garde les heures du passage de 10:40 (histoire) ; sa note finale donne celles de passages.yaml (00:01)
+    note = etude.split("\n---\n28/12/2026", 1)[-1] if "\n---\n28/12/2026" in etude else ""
+    cren = {f"{_decale(p['heure'], -conf['avant_min']):%H:%M}-{_decale(p['heure'], conf['apres_min']):%H:%M}" for p in actifs}
+    plage = {f"{_decale(p['heure'], -conf['plage_demande_avant_min']):%H:%M}-{_decale(p['heure'], conf['plage_demande_apres_min']):%H:%M}" for p in actifs}
+    dem = {f"de {_decale(p['heure'], -conf['demande_avant_min']):%H:%M} à {_decale(p['heure'], -conf['demande_avant_min'] + 5):%H:%M}" for p in actifs}
+    yield "étude du 15/12 : heures historiques de 10:40 gardées, note du 28/12 = créneau, plage et demande de passages.yaml (050)", \
+        "**10:25-11:15**" in etude and bool(note) and all(c in note for c in cren | plage | dem) and "sql/core/050" in note
 
 
 SAUTE = object()  # cas non joué (pas de Postgres local) : affiché, non compté
@@ -210,7 +223,7 @@ def cas_passage_sql():
     (a) pages en attente à 10:22, aucun rafraîchissement depuis 20 h, passage à 10:40 → demande acceptée, créneau levé ;
     (b) même cas à 09:00 ou 11:30 → refus de la RPC avec sa raison ; (c) automatique à 10:30 avec demande de passage récente →
     toujours bloqué ; (e) aucune page en attente → aucune demande. (d) : test_passage_quotidien.py (cas_passage_fiable)."""
-    s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("043_*.sql"))), "")
+    s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("050_*.sql"))), "")  # 28/12 : fonctions du passage de 00:01
     cx, raison = _pg()
     if cx is None:
         yield f"(a)-(c), (e) SQL : Postgres local indisponible ({raison})", SAUTE
@@ -222,10 +235,10 @@ def cas_passage_sql():
         for sig in (SIG_CRENEAU, SIG_DECISION):
             corps = corps_fonction(s043, sig)
             if not corps:
-                erreur = f"{sig.split('function ')[1].split('(')[0]} absente de 043"
+                erreur = f"{sig.split('function ')[1].split('(')[0]} absente de 050"
                 break
             cur.execute(sig + corps + "$$;")
-        yield "043 : décisions pures créées dans Postgres" + (f" — {erreur}" if erreur else ""), erreur is None
+        yield "050 : décisions pures créées dans Postgres" + (f" — {erreur}" if erreur else ""), erreur is None
         if erreur:
             return
 
@@ -241,34 +254,39 @@ def cas_passage_sql():
             cur.execute("select core.rafraichir_creneau(%s::timestamptz, %s, %s::timestamptz, %s::timestamptz)", (t(h), force, debut, dem))
             return cur.fetchone()[0]
 
-        d = decision("10:40:00")
-        c = creneau("10:41:00", True, dem=t("10:40:00"))
-        yield f"(a) pages à 10:22, rien depuis 20 h, appel à 10:40 → « demandé : » écrit ({d[:40]}…)", d.startswith("demandé : 30 page")
-        yield "(a) demande forcée de 10:41 avec demande de passage de 10:40 → créneau levé (null)", c is None
+        # 28/12 : passage de 00:01 (créneau 23:46-00:36, plage de demande 23:56-00:26) ; heures d'hiver (+01)
+        d = decision("00:01:00")
+        c = creneau("00:02:00", True, dem=t("00:01:00"))
+        yield f"(a) pages en attente, rien depuis 20 h, appel à 00:01 → « demandé : » écrit ({d[:40]}…)", d.startswith("demandé : 30 page")
+        yield "(a) demande forcée de 00:02 avec demande de passage de 00:01 → créneau levé (null)", c is None
         yield "(a) témoin : la même demande forcée sans demande de passage reste bloquée (comportement de 042)", \
-            (creneau("10:41:00", True) or "").startswith("créneau du passage de 10:40")
-        for h in ("09:00", "11:30"):
+            (creneau("00:02:00", True) or "").startswith("créneau du passage de 00:01")
+        for h in ("10:00", "11:30", "12:34"):
             r = decision(h + ":00")
-            yield f"(b) appel à {h} → refus avec la plage et l'heure ({r[:60]}…)", \
-                r.startswith("refusé : hors de la plage") and "10:35-11:05" in r and f"il est {h}" in r
-        bornes = {h: decision(h + ":00").startswith("refusé") for h in ("10:34", "10:35", "11:04", "11:05")}
-        yield "(b) bornes : 10:34 refus, 10:35 et 11:04 acceptés, 11:05 refus", \
-            bornes == {"10:34": True, "10:35": False, "11:04": False, "11:05": True}
-        yield "(c) automatique à 10:30 avec demande de passage de 10:28 → bloqué par le créneau", \
-            (creneau("10:30:00", False, dem=t("10:28:00")) or "").startswith("créneau du passage de 10:40")
+            yield f"(b) appel à {h} (le plan sort à « fait », hors plage) → refus avec la plage et l'heure ({r[:60]}…)", \
+                r.startswith("refusé : hors de la plage") and "23:56-00:26" in r and f"il est {h}" in r
+        bornes = {h: decision(h + ":00").startswith("refusé") for h in ("23:55", "23:56", "23:59", "00:00", "00:25", "00:26")}
+        yield "(b) bornes (minuit compris) : 23:55 refus, 23:56 à 00:25 acceptés, 00:26 refus", \
+            bornes == {"23:55": True, "23:56": False, "23:59": False, "00:00": False, "00:25": False, "00:26": True}
+        yield "(c) automatique à 23:50 avec demande de passage de 23:48 → bloqué par le créneau", \
+            (creneau("23:50:00", False, dem=t("23:48:00")) or "").startswith("créneau du passage de 00:01")
         yield "(c) demande forcée, demande de passage de 16 min → bloquée", \
-            (creneau("10:56:00", True, dem=t("10:40:00")) or "").startswith("créneau du passage de 10:40")
-        yield "(c) demande forcée, demande de passage déjà servie (rafraîchissement lancé à 10:41) → bloquée", \
-            (creneau("10:52:00", True, debut=t("10:41:00"), dem=t("10:40:00")) or "").startswith("créneau du passage de 10:40")
-        yield "(c) hors créneau (10:00, automatique) → rien de bloqué ici", creneau("10:00:00", False) is None
-        r = decision("10:40:00", n=0, raf=t("10:20:05"))
-        yield f"(e) aucune page en attente → « à jour », aucune demande ({r[:45]}…)", r.startswith("à jour : rafraîchi à 10:20:05")
-        yield "déjà en cours (verrou 7140001 pris) → « déjà en cours »", decision("10:45:00", en_cours=True).startswith("déjà en cours")
-        r = decision("10:41:00", dem=t("10:40:00"))
-        yield "demande de 10:40 pas encore démarrée, rappel à 10:41 → rien de réécrit (« demandé à 10:40:00 (pas encore démarré) »)", \
-            r.startswith("demandé à 10:40:00 (pas encore démarré)")
-        yield "demande de 10:40 jamais démarrée, rappel à 10:43 → nouvelle demande (« demandé : »)", \
-            decision("10:43:00", dem=t("10:40:00")).startswith("demandé : ")
+            (creneau("00:17:00", True, dem=t("00:01:00")) or "").startswith("créneau du passage de 00:01")
+        yield "(c) demande forcée, demande de passage déjà servie (rafraîchissement lancé à 00:02) → bloquée", \
+            (creneau("00:12:00", True, debut=t("00:02:00"), dem=t("00:01:00")) or "").startswith("créneau du passage de 00:01")
+        borne_c = {h: creneau(h + ":00", False) is not None for h in ("23:45", "23:46", "23:59", "00:00", "00:35", "00:36")}
+        yield "(c) bornes du créneau (minuit compris) : 23:45 libre, 23:46 à 00:35 bloqués, 00:36 libre", \
+            borne_c == {"23:45": False, "23:46": True, "23:59": True, "00:00": True, "00:35": True, "00:36": False}
+        yield "(c) hors créneau (10:00 et 10:41, automatique) → rien de bloqué ici : 10:40 n'est plus un passage", \
+            creneau("10:00:00", False) is None and creneau("10:41:00", False) is None
+        r = decision("00:01:00", n=0, raf=t("23:20:05", "2026-12-14"))
+        yield f"(e) aucune page en attente → « à jour », aucune demande ({r[:45]}…)", r.startswith("à jour : rafraîchi à 23:20:05")
+        yield "déjà en cours (verrou 7140001 pris) → « déjà en cours »", decision("00:05:00", en_cours=True).startswith("déjà en cours")
+        r = decision("00:02:00", dem=t("00:01:00"))
+        yield "demande de 00:01 pas encore démarrée, rappel à 00:02 → rien de réécrit (« demandé à 00:01:00 (pas encore démarré) »)", \
+            r.startswith("demandé à 00:01:00 (pas encore démarré)")
+        yield "demande de 00:01 jamais démarrée, rappel à 00:04 → nouvelle demande (« demandé : »)", \
+            decision("00:04:00", dem=t("00:01:00")).startswith("demandé : ")
     finally:
         cx.rollback()
         cx.close()
@@ -291,38 +309,47 @@ def cas_coherence():
         {"nom", "heure", "jours", "source", "actif"} <= set(p) and (p["actif"] or p.get("raison")) for p in passages)
     yield "passages : créneau de 15 min avant à 35 min après ; demande 30 min avant", \
         (conf.get("avant_min"), conf.get("apres_min"), conf.get("demande_avant_min")) == (15, 35, 30)
-    yield "passages : passage quotidien BasketVibe 10:40 actif", any(p["heure"] == "10:40" and p["actif"] for p in passages)
+    yield "passages : passage quotidien BasketVibe 00:01 actif, liste des exports seule (28/12)", \
+        any(p["heure"] == "00:01" and p["actif"] and p.get("liste_seule") is True for p in passages) \
+        and sum(bool(p["actif"]) for p in passages) == 1
     yield from cas_heure_ete(conf)
     actifs = [p for p in passages if p.get("actif")]
-    attendus = tuple(sorted((_decale(p["heure"], -15), _decale(p["heure"], 35)) for p in actifs))
+    attendus = tuple(sorted(x for p in actifs for x in _fenetres(p["heure"], 15, 35)))
 
     s042 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("042_*.sql"))), "")
     s043 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("043_*.sql"))), "")
     yield "042 : migration présente", bool(s042)
     yield "043 : migration présente", bool(s043)
     s044 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("044_*.sql"))), "")
-    for sig in (SIG_DEMANDE, SIG_RPC):  # 16/12 : redéfinies par 044 (critère BasketVibe du passage)
-        yield f"044 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s044) and derniere_def(sig) == s044
+    yield "044 : dernière définition de public.rafraichir_pour_passage (critère BasketVibe du passage)", bool(s044) and derniere_def(SIG_RPC) == s044
     s047 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("047_*.sql"))), "")
     s048 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("048_*.sql"))), "")
+    s050 = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("050_*.sql"))), "")
     yield "048 : dernière définition de core.rafraichir_vues", bool(s048) and derniere_def(SIG_VUES) == s048
-    for sig in (SIG_BLOQUE, SIG_CRENEAU, SIG_ECHEC, SIG_DECISION):
+    for sig in (SIG_BLOQUE, SIG_ECHEC):
         yield f"043 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s043) and derniere_def(sig) == s043
-    creneau = corps_fonction(s043, SIG_CRENEAU)
-    creneaux = tuple(sorted(tuple(dt.time.fromisoformat(h) for h in m)
-                            for m in re.findall(r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then return", creneau)))
-    yield "créneaux : SQL (core.rafraichir_creneau, 043) = passages.yaml", bool(attendus) and creneaux == attendus
+    for sig in (SIG_CRENEAU, SIG_DECISION, SIG_DEMANDE):  # 28/12 : passage de 00:01
+        yield f"050 : dernière définition de {sig.split('function ')[1].split('(')[0]}", bool(s050) and derniere_def(sig) == s050
+    yield "050 : ligne d'annulation en en-tête (corps de 043 et de 044)", "RETOUR EN ARRIÈRE" in s050.split("\n\n", 1)[0] \
+        and "043_rafraichir_pour_passage.sql" in s050.split("\n\n", 1)[0] and "044_rafraichir_passage_basketvibe.sql" in s050.split("\n\n", 1)[0]
+    creneau = corps_fonction(s050, SIG_CRENEAU)
+    creneaux = tuple(sorted((_t(a), _t(b)) for a, b in
+                            re.findall(r"h >= time '(\d\d:\d\d)' and h < time '(\d\d:\d\d)' then return", creneau)))
+    yield "créneaux : SQL (core.rafraichir_creneau, 050) = passages.yaml (coupé à minuit)", bool(attendus) and creneaux == attendus
     yield "créneaux : core.rafraichir_bloque(t) = créneau sans levée puis échec (comportement de 042)", \
         "coalesce(core.rafraichir_creneau(p_maintenant, false, null, null), core.rafraichir_echec(p_maintenant))" \
         in corps_fonction(s043, SIG_BLOQUE)
-    yield "créneaux : Python (CRENEAUX_BLOQUES) = passages.yaml", tuple(sorted(pq.CRENEAUX_BLOQUES)) == attendus
+    yield "créneaux : Python (CRENEAUX_BLOQUES) = passages.yaml (coupé à minuit)", tuple(sorted(pq.CRENEAUX_BLOQUES)) == attendus
+    yield "créneaux : 23:46 à 00:36 bloqués (alerte de demande bloquée tue), 10:40 ne l'est plus", \
+        any(a <= dt.time(23, 50) < b for a, b in pq.CRENEAUX_BLOQUES) and any(a <= dt.time(0, 30) < b for a, b in pq.CRENEAUX_BLOQUES) \
+        and not any(a <= dt.time(10, 40) < b for a, b in pq.CRENEAUX_BLOQUES) and not any(a <= dt.time(0, 36) < b for a, b in pq.CRENEAUX_BLOQUES)
     yield "créneaux : Python relit passages.yaml (creneaux_bloques)", \
         hasattr(pq, "creneaux_bloques") and tuple(sorted(pq.creneaux_bloques(fyaml))) == attendus
     yield "attente après échec : 60 min (core.rafraichir_echec)", \
         "d.end_time > p_maintenant - interval '60 minutes'" in corps_fonction(s043, SIG_ECHEC)
-    yield from cas_coherence_passage(conf, actifs, s043, pq)
+    yield from cas_coherence_passage(conf, actifs, s043, pq, s050)
 
-    demande = corps_fonction(s044, SIG_DEMANDE)
+    demande = corps_fonction(s050, SIG_DEMANDE)
     avant = tuple(sorted(_decale(p["heure"], -30) for p in actifs))
     trouves = tuple(sorted(dt.time.fromisoformat(m) for m in
                            re.findall(r"h >= time '(\d\d:\d\d)' and h < time '\d\d:\d\d' then avant", demande)))

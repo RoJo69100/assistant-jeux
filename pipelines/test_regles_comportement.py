@@ -300,6 +300,30 @@ def test_2026_12_28_reponse_finale_un_tableau():
     _cas_28_12_ok(t.cas())
 
 
+@regle("2026-12-28", "« Déplace le passage quotidien BasketVibe")
+def test_2026_12_28_passage_a_00h01_liste_seule():
+    import test_exports_prochain_passage as te
+    import test_passage_quotidien as tp
+    _cas_28_12_ok(x for x in tp.cas_exports_dabord() if x[0].startswith(("00:01", "« fait »", "passage sans liste_seule")))
+    _cas_28_12_ok(te.cas_liste_seule())
+
+
+@regle("2026-12-28", "« Change toutes les copies de 10:40")
+def test_2026_12_28_une_seule_heure_de_passage():
+    import regles_extraire as rx
+    import test_regles_copies as tc
+    assert rx.r_passage_heure()[0] == ["00:01"] and rx.r_creneau()[0] == ["23:46-00:36"]
+    tc.cas_valeurs_du_code()  # docs/regles.yaml = code (heure du passage et créneau) ; lève AssertionError sinon
+    tc.cas_copies_actives()   # aucune copie de l'heure qui diverge dans le dépôt (motif « passage de HH:MM »)
+
+
+@regle("2026-12-28", "« Les fichiers portent la date de Paris")
+def test_2026_12_28_date_de_paris_pas_utc():
+    import test_heure_paris as th
+    ko = [nom for nom, obtenu, attendu in th.CAS if nom.startswith(("aujourdhui", "hiver 00:01", "été 00:01", "aucune lecture")) and obtenu != attendu]
+    assert not ko, ko
+
+
 @regle("2026-12-25", "« pk tu me redonnes tjrs les scouts »")
 def test_2026_12_25_hn_scout_place_pas_redonne():
     d = TH.charger_frais()
@@ -1409,6 +1433,7 @@ def test_2026_11_18_priorite_des_encheres():
 
 NON_TESTEES = {
     # appliquées par aucun code du dépôt
+    ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
     ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),
     ("2026-12-21", "« il n'y a certainement pas besoin d'export"): ("sans code", "la porte tactique_amical exige un Roster de moins de 72 h et la page du dernier amical est « obligatoire »"),

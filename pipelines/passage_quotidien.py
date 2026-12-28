@@ -787,7 +787,9 @@ def creneaux_bloques(chemin=PASSAGES) -> tuple:
         if p.get("actif"):
             h = dt.datetime.combine(dt.date(2026, 1, 1), dt.time.fromisoformat(str(p["heure"])))
             res.append(((h - dt.timedelta(minutes=conf["avant_min"])).time(), (h + dt.timedelta(minutes=conf["apres_min"])).time()))
-    return tuple(sorted(res))
+    # 28/12 : un créneau qui passe minuit (23:46-00:36 pour le passage de 00:01) est coupé en deux : (23:46, fin du jour) et (00:00, 00:36)
+    coupes = [x for a, b in res for x in (((a, dt.time.max), (dt.time.min, b)) if a > b else ((a, b),))]
+    return tuple(sorted(coupes))
 
 
 CRENEAUX_BLOQUES = creneaux_bloques()
@@ -862,6 +864,24 @@ def exports_a_faire(ctx, jour, maintenant, S, plan=None) -> tuple:
     if "exporte" in ls:
         portes = portes + [ls.removeprefix("Sponsor : 🟥 ")]
     return portes + [e for e in autres if EXPORT_BLOQUANT.search(e)], [e for e in autres if not EXPORT_BLOQUANT.search(e)]
+
+
+def liste_seule(chemin=PASSAGES) -> bool:
+    """28/12 (utilisateur) : le passage actif de docs/attentes/passages.yaml donne seulement la liste des exports (`liste_seule`) ;
+    le plan sort quand l'utilisateur répond « fait », à n'importe quelle heure."""
+    import yaml
+    conf = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
+    return any(p.get("actif") and p.get("liste_seule") for p in conf.get("passages") or [])
+
+
+def avec_marche(avant: list) -> list:
+    """28/12 (utilisateur) : le Marché est toujours dans la liste du passage de 00:01 (il sera périmé à ton « fait » s'il date de cette nuit) ;
+    déjà listé par la porte de fraîcheur : inchangé. Le seuil (6 h, fraicheur.porte) se vérifie au moment du « fait »."""
+    if any(str(e).lower().startswith(("le marché", "marché")) for e in avant):
+        return list(avant)
+    import fraicheur
+    h = fraicheur.porte("basketvibe", "transferts")["marche"]["max_h"]
+    return [f"le Marché (toutes les pages) : à exporter juste avant ton « fait » (périmé après {h:g} h, vérifié à ton « fait »)"] + list(avant)
 
 
 def page_exports(jour, maintenant, avant, facultatifs) -> str:
@@ -1012,6 +1032,8 @@ def main() -> int:
         return sortie_base_indisponible(jour, maintenant, alerte, commit=commit and (lambda fs: commit(["outputs"])))
     if not (a.apres_exports or a.relance):  # 22/12 : exports d'abord
         avant, facultatifs = exports_a_faire(ctx, jour, maintenant, S)
+        if liste_seule():  # 28/12 : le passage de 00:01 ne donne que la liste, le Marché y est toujours ; le plan sort à « fait »
+            avant = avec_marche(avant)
         if avant:
             return sortie_exports(jour, maintenant, avant, facultatifs, commit=commit)
     import fraicheur  # 30/11 : porte de fraîcheur — aucun agent ni police sur des exports périmés

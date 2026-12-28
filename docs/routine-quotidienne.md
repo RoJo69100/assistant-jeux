@@ -4,7 +4,7 @@ Le passage quotidien vit dans une **routine planifiée Claude** (tâche planifi�
 
 ## Réglage
 - Dépôt : `rojo69100/assistant-jeux`, environnement avec accès Supabase (variables `SUPABASE_*` du `.env`).
-- Fréquence : chaque jour. Heure proposée : 10:40 heure de Paris (après le rapport d'académie du jeudi 09:00 et le traitement du dimanche 04:00, bien avant le verrou de ligue 19:45). À ajuster : l'amical de 08:00 du lendemain ne se prépare plus dans ce passage (amical_auto, ci-dessous).
+- Fréquence : chaque jour. Heure proposée : 00:01 heure de Paris, cron `CRON_TZ=Europe/Paris 1 0 * * *` (28/12, consigne de l'utilisateur ; 10:40 avant). Le passage de 00:01 ne donne QUE la liste des exports (le Marché y est toujours) ; le plan sort quand l'utilisateur répond « fait », à n'importe quelle heure, dans la même session. Le seuil de 6 h du Marché se vérifie à ce « fait ». Une seule tâche active : l'ancienne tâche de 10:40 est désactivée. L'amical de 08:00 du lendemain ne se prépare plus dans ce passage (amical_auto, ci-dessous).
 - 18/12/2026 : `amical_auto` (docs/attentes/jeux/basketvibe.yaml, défaut faux) sort l'amical du chemin critique : le passage ne génère aucune fiche d'amical, n'exige ni Roster ni page d'amical, et met en pause l'étiquetage des expériences et l'étude du Match Engine ; pour une fiche d'amical à la demande, lance la commande donnée sur la ligne de l'amical dans « Matchs des 24 h » (`python -I pipelines/fiche_amical_basketvibe.py <jour> <clé>`), ou passe `amical_auto` à vrai pour retrouver l'ancien comportement.
 - Modèle : Sonnet, effort medium (sessions d'exécution, CLAUDE.md).
 - Incertitude : `passage_quotidien.py` lance chaque agent par `claude -p --agent <nom>`. Si la CLI n'est pas authentifiée dans la session de la routine, le que-faire le dit (« agent X non lancé : … ») au lieu de se taire.
@@ -43,7 +43,9 @@ pages BasketVibe sont en attente (180 s au plus), au lieu de sortir en code 2 ; 
 dépend manque (`outputs/basketvibe/exports-AAAA-MM-JJ.md`) ; l'utilisateur les fait, répond « fait » dans la même session, et le plan
 sort. Sans réponse, aucun que-faire ce jour-là. Les exports 🟩 n'arrêtent jamais le passage.
 
-18/12 : le plan court porte, avant « Détail : » et dans les 40 lignes copiées, la ligne « À exporter pour le plan de demain (10:40) : … »
+28/12 : passage de 00:01 (liste seule) ; la ligne « À exporter pour le plan de demain » ne donne plus de fenêtres horaires (le plan sort à « fait ») : voir `fraicheur.ligne_exports_prochain_passage`.
+
+18/12 (fenêtres horaires du passage de 10:40, remplacées le 28/12) : le plan court porte, avant « Détail : » et dans les 40 lignes copiées, la ligne « À exporter pour le plan de demain (10:40) : … »
 (4 exports au plus, le reste dans le plan détaillé) : les exports à refaire pour que la porte de fraîcheur soit ouverte au passage suivant.
 
 09/12 : le que-faire porte le plan court (`plan_court.construire`, comme `python -I pipelines/aujourdhui.py basketvibe`) ; le plan

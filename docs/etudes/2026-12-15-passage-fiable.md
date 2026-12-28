@@ -79,3 +79,7 @@ Les 6 cas simulés (lecture seule) :
 
 Heure d'été : `passages.yaml` porte `heure_ete.decision` (vide) ; à partir du 14/03/2027, `test_sql_rafraichir.py` échoue tant qu'elle ne vaut pas `decaler-tache` ou `changer-heure`.
 Non vérifié en réel : la demande de 10:10 (aucune page en attente à 09:06 ; elle ne partira que si des pages arrivent avant 10:10) et le premier journal (au prochain rafraîchissement réussi).
+
+
+---
+28/12/2026 (consigne de l utilisateur) : le passage passe de 10:40 à 00:01 (liste des exports seule, plan à « fait »), migration sql/core/050_passage_00h01.sql. Les heures ci-dessus sont celles du passage de 10:40 (15/12 au 28/12) ; elles deviennent : créneau bloqué 23:46-00:36, plage de demande d un passage 23:56-00:26, demande avant passage de 23:31 à 23:36 (toutes coupées à minuit en SQL).

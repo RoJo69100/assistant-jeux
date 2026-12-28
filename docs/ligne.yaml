@@ -5,7 +5,7 @@
 # fin_etape.py imprime l'étape en cours et l'état de sa porte.
 etapes:
   - id: passage-fiable
-    but: Le passage quotidien BasketVibe de 10:40 produit son que-faire 7 jours de suite, sans aucun base-indisponible.
+    but: Le passage quotidien BasketVibe de 00:01 (liste des exports ; plan à « fait ») produit son que-faire 7 jours de suite, sans aucun base-indisponible.
     porte: python -I pipelines/avancement.py --porte passage-7j
     statut: en_cours
     jeux: [basketvibe]

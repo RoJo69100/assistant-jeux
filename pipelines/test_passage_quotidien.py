@@ -554,9 +554,12 @@ def cas_alerte_rafraichissement():
         a.startswith("🟥") and "15:30" in a and "14:51" in a and "coupé" in a
     a = pq.alerte_rafraichissement(etat("2026-12-03T13:44:00+00:00", "2026-12-03T13:51:38+00:00", 457760, "2026-12-03T14:50:00+00:00"))
     yield "rafraîchissement : demande de 10 min seulement (peut encore tourner) → rien", a is None
+    a = pq.alerte_rafraichissement(etat("2026-12-02T20:00:00+00:00", "2026-12-02T20:07:00+00:00", 420000, "2026-12-02T23:01:00+00:00",
+                                        maint="2026-12-03T00:45:00+00:00"))
+    yield "rafraîchissement : demande de 00:01 (créneau du passage, docs/attentes/passages.yaml, bloquée par construction) → rien", a is None
     a = pq.alerte_rafraichissement(etat("2026-12-03T08:00:00+00:00", "2026-12-03T08:07:00+00:00", 420000, "2026-12-03T09:40:00+00:00",
                                         maint="2026-12-03T11:00:00+00:00"))
-    yield "rafraîchissement : demande de 10:40 (créneau du passage, docs/attentes/passages.yaml, bloquée par construction) → rien", a is None
+    yield "rafraîchissement : demande de 10:40 (plus un créneau depuis le 28/12), rien de réussi depuis → 🟥", (a or "").startswith("🟥")
     yield "rafraîchissement : durée illisible → rien", pq.alerte_rafraichissement(etat(None, None, None, None)) is None
 
     def casse(sql):
@@ -864,7 +867,24 @@ def cas_exports_dabord():
         code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == []
     yield "exports d'abord : la page porte la marque lue par la routine, 🟥 avant 🟩", \
         pq.MARQUE_EXPORTS in sortie and sortie.index("| 🟥 URGENT | Export | le Marché") < sortie.index("| 🟩 SUIVI | Export | le Classement")
-    yield "exports d'abord : rien ne manque → le plan sort tout de suite", passer([])[1:3] == ([], ["plan"])
+    # 28/12 (utilisateur) : le passage de 00:01 ne donne QUE la liste des exports, le Marché y est toujours ; le plan sort à « fait »
+    yield "00:01 : passage en liste seule (passages.yaml, liste_seule)", pq.liste_seule() is True
+    code, fichiers, atteint, sortie = passer([])
+    yield "00:01 : rien ne manque → la liste seule quand même (le Marché y est toujours), ni plan ni agent ni que-faire", \
+        code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == [] and "le Marché (toutes les pages) : à exporter juste avant ton « fait »" in sortie
+    yield "00:01 : le Marché est 🟥 en tête de la liste, avec le seuil de 6 h vérifié à « fait »", \
+        "| 🟥 URGENT | Export | le Marché (toutes les pages)" in sortie and "périmé après 6 h, vérifié à ton « fait »" in sortie
+    code, fichiers, atteint, sortie = passer(["le Marché (toutes les pages) : export de 23 h (capture du 27/12 11:28), seuil 6 h"])
+    yield "00:01 : le Marché déjà listé par la porte n'est pas répété", sortie.count("le Marché (toutes les pages)") == 1 and "à exporter juste avant" not in sortie
+    yield "« fait » : le seuil du Marché reste 6 h et se vérifie à ce moment (5,9 h passe, 6,1 h refuse)", (lambda f: (
+        f.porte("basketvibe", "transferts")["marche"]["max_h"] == 6 and not f.depasse(5.9, f.porte("basketvibe", "transferts")["marche"])
+        and f.depasse(6.1, f.porte("basketvibe", "transferts")["marche"])))(__import__("fraicheur"))
+    garde_ls = pq.liste_seule
+    pq.liste_seule = lambda *a, **k: False
+    try:
+        yield "passage sans liste_seule (ancien comportement) : rien ne manque → le plan sort tout de suite", passer([])[1:3] == ([], ["plan"])
+    finally:
+        pq.liste_seule = garde_ls
     yield "exports d'abord : --apres-exports → le plan sort même s'il en manque", passer(["le Marché"], "--apres-exports")[1:3] == ([], ["plan"])
     routine = (pq.RACINE / "docs/routine-quotidienne.md").read_text(encoding="utf-8")
     yield "exports d'abord : le prompt de la routine lit la marque et lance la seconde étape", \
