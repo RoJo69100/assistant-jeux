@@ -48,6 +48,13 @@ def du_court(texte, nom):
     for l in texte.splitlines():
         if nom not in l:
             continue
+        if l.startswith("| "):  # 28/12 : tableau Transferts (Priorité | Joueur | … | Enchère max | … | Verdict)
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            if len(c) == 10 and c[1] == nom:
+                if c[0].startswith("🟩") or "Police : ne pas" in c[9]:
+                    return "ignorer", None
+                return ("tester" if c[9].startswith("tester") else "acheter"), montant(c[6])
+            continue
         m = re.search(re.escape(nom) + r"[^;]*?, enchère max ([\d  ]+)", l)
         if re.search(r"(amélioration|revente|jeune) : " + re.escape(nom), l) and m:
             return "acheter", montant(m.group(1))
@@ -118,7 +125,8 @@ def test_saxena_daukantas_ignores_estrada_teste_babii_trop_tot():
     # 10/12 (utilisateur, test perdu s'il ne vaut pas le coup) : plafond 14 625 − prix 2 750 < 125 000 → ignorer
     assert du_court(court, "Fernando Estrada")[0] == "ignorer"
     # 10/12 : 26 375 − 150 000 < 125 000 → test non rentable, jugé avant la fenêtre ; fin dans plus de 24 h → aucune ligne (règle du 04/12)
-    assert du_court(court, "Volodymyr Babii")[0] == "ignorer" and "Volodymyr Babii" not in court
+    # 28/12 : le tableau Transferts peut le nommer, seulement écarté (🟩 SUIVI)
+    assert du_court(court, "Volodymyr Babii")[0] == "ignorer" and all(l.startswith("| 🟩 SUIVI") for l in court.splitlines() if "Volodymyr Babii" in l)
 
 
 def test_refus_de_la_police_partout_dans_le_detail():

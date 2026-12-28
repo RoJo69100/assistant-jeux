@@ -239,6 +239,26 @@ def hw_tactique(cols, lignes):
     return f
 
 
+TRANSFERTS_COLONNES = ["priorite", "joueur", "poste", "age", "note", "prix actuel", "enchere max", "fin", "gain dans notre cinq", "verdict"]
+
+
+def transferts(cols, lignes):
+    """28/12 (utilisateur) : tableau Transferts du plan = Priorité | Joueur | Poste | Âge | Note | Prix actuel | Enchère max | Fin | Gain
+    dans notre cinq | Verdict ; pastille carrée + mot à chaque ligne ; une ligne par joueur."""
+    f = []
+    if cols != TRANSFERTS_COLONNES:
+        f.append("transferts : colonnes attendues Priorité | Joueur | Poste | Âge | Note | Prix actuel | Enchère max | Fin | Gain dans notre cinq | Verdict")
+    for c in lignes:
+        if not any(c[0].replace("*", "").startswith(p) for p in PASTILLES):
+            f.append(f"transferts : ligne sans pastille carrée + mot ({c[0][:25]})")
+        if len(c) != len(TRANSFERTS_COLONNES):
+            f.append(f"transferts : {len(c)} cellules au lieu de {len(TRANSFERTS_COLONNES)} ({c[1][:25] if len(c) > 1 else '?'})")
+    noms = [norm(c[1]) for c in lignes if len(c) > 1]
+    if len(noms) != len(set(noms)):
+        f.append("transferts : un joueur sur deux lignes")
+    return f
+
+
 def hw_recrues(cols, lignes):
     f = []
     if len(lignes) != 4:
@@ -273,6 +293,8 @@ def fautes_tableaux(text: str, jeu: str | None = None) -> list[str]:
         j = " ".join(cols)
         if cols[0] == "priorite" and len(cols) > 1 and cols[1] == "categorie":
             f += plan(cols, lignes)
+        elif cols[0] == "priorite" and len(cols) > 1 and cols[1] == "joueur":
+            f += transferts(cols, lignes)
         elif cols[0] == "priorite" and "cible" in j and "remplacant" in j:
             f += hw_recrues(cols, lignes)
         elif cols[0] == "joueur" and (idx(cols, "principale") >= 0 or (idx(cols, "actuel") >= 0 and idx(cols, "a mettre") >= 0)):

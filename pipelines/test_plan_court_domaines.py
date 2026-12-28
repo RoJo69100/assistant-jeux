@@ -88,11 +88,14 @@ def cas_tester():
     jeune = "Mirosław Kwiatkowski (18 ans) : tester — dans les 3 dernières heures, prix sous 70 % du plafond, plafond 445 880 (médiane de référence)"
     for nom, jeunes in (("ligne de jeune présente", [jeune]), ("ligne de jeune absente", [])):
         texte = pc.construire(dict(res, jeunes=jeunes), {}, JOUR, MAINT, police="", fiches=[])
-        sec = texte.split("Décisions :", 1)[1].split("\n\n", 1)[0]
-        n_dec = sum(1 for x in pc.actions_transferts(res) if x["nom"] in sec)
+        # 28/12 (utilisateur) : les actions du Marché sont les lignes du tableau Transferts (une fois chacune), plus dans Décisions
+        sec = texte.split("Transferts : ", 1)[1].split("\n\n\n", 1)[0]
+        lignes_t = [x for x in sec.splitlines() if x.startswith("| 🟧 IMPORTANT")]
+        n_dec = sum(1 for x in pc.actions_transferts(res) if any(x["nom"] in l for l in lignes_t))
         lt = next(x for x in texte.splitlines() if x.startswith("Transferts : "))
-        yield f"cohérence ({nom}) : nombre d'actions de la ligne Transferts = nombre dans la section Décisions", \
-            n_dec == len(pc.actions_transferts(res)) == 1 and lt.startswith("Transferts : 1 à tester") and sec.count("Kwiatkowski") == 1, texte
+        yield f"cohérence ({nom}) : nombre d'actions du Marché = nombre de lignes du tableau Transferts, une fois chacune", \
+            n_dec == len(pc.actions_transferts(res)) == len(lignes_t) == 1 and "1 à acheter ou tester" in lt \
+            and texte.count("Kwiatkowski") == 1 and "tester le potentiel" in lignes_t[0], texte
     import copy
     import jeunes_d_abord as jd
     o2 = copy.deepcopy(o)

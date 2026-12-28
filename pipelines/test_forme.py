@@ -17,6 +17,15 @@ PLAN_KO = """| Priorité | Catégorie | Action |
 |---|---|---|
 | URGENT | Compo | rien à faire |
 """
+TRANSF_OK = """| Priorité | Joueur | Poste | Âge | Note | Prix actuel | Enchère max | Fin | Gain dans notre cinq | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟧 IMPORTANT | Stefan Đurić | SG | 29 | 58,9 | 310 000 | — | 29/12 03:47 | +2,0 | Police : ne pas acheter en l'état ; aucune enchère ; exporte sa page |
+| 🟩 SUIVI | Jean Test | PG | 24 | 55,0 | 100 000 | — | 18:00 | +0,9 | écarté : gain d'ajustement 0,9 |
+"""
+TRANSF_KO = """| Priorité | Joueur | Poste | Âge | Note | Prix actuel | Fin | Verdict |
+|---|---|---|---|---|---|---|---|
+| URGENT | Stefan Đurić | SG | 29 | 58,9 | 310 000 | 29/12 | à voir |
+"""
 ENTR_TOUS_OK = """| Joueur | Principale | Secondaire |
 |---|---|---|
 | Albano | Rebounding | Defense |
@@ -208,6 +217,7 @@ CAS = [
     ("adversaires ok", ADV_OK, True), ("adversaires ko", ADV_KO, False),
     ("hardwood tactique ok", HW_OK, True), ("hardwood tactique ko", HW_KO, False),
     ("tableau Réglage | Valeur (SZL) laissé passer", "| Réglage | Valeur |\n|---|---|\n| Formation d'attaque | 5-1 |\n| Direction | mixed |\n", True),
+    ("transferts ok", TRANSF_OK, True), ("transferts ko (colonnes et pastille)", TRANSF_KO, False),
     ("hardwood recrues ok", REC_OK, True), ("hardwood recrues ko", REC_KO, False),
     ("team soccer ok", TS_OK, True), ("team soccer ko", TS_KO, False),
     ("hn effectif ok", HN_OK, True), ("hn effectif ko", HN_KO, False),

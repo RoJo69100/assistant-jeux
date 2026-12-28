@@ -61,6 +61,8 @@ def decisions(texte):
         if m:
             res[m.group(1).strip()] = m.group(2)
         c = [x.strip() for x in l.strip().strip("|").split("|")] if l.startswith("| ") else []
+        if len(c) == 10 and c[0].startswith(("🟥", "🟧")) and c[9].startswith(("tester le potentiel", "signer le jeune")):  # 28/12 : tableau Transferts
+            res[c[1]] = "tester" if c[9].startswith("tester") else "signer"
         if len(c) > 3 and c[-1].startswith(("tester (jeune)", "acheter (jeune)")):
             res[c[0]] = "tester" if c[-1].startswith("tester") else "signer"
     return res

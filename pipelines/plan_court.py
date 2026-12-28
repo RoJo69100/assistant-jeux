@@ -701,6 +701,21 @@ def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
     return portes, exports[len(portes):]
 
 
+def tableau_transferts(res, jour, maintenant, avec_police=True) -> tuple:
+    """28/12 (utilisateur) : (lignes du tableau Transferts, rangs) de table_transferts.table avec la trace police du jour (casse d'origine) ;
+    ([], []) si le moteur des achats n'a rien rendu ou une lecture échoue : l'ancienne ligne Transferts reste alors. `avec_police` faux :
+    appelant sans trace police (construire(police="") des tests)."""
+    try:
+        import table_transferts as tt
+        from police import SEUIL_GROS_MONTANT
+        f = SORTIE / f"police-{jour.isoformat()}.md"
+        return tt.table((res or {}).get("achats"), (res or {}).get("ventes_rotation"),
+                        f.read_text(encoding="utf-8") if avec_police and f.is_file() else "",
+                        maintenant, SEUIL_GROS_MONTANT["basketvibe"])
+    except Exception:  # noqa: BLE001 — repli : ancienne ligne
+        return [], []
+
+
 def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, police=None, fiches=None, base=None, S=None) -> str:
     import liens
     if lignes_jeunes is None:  # 10/12 (utilisateur, « une seule liste ») : la liste calculée par aujourdhui.plan
@@ -729,6 +744,9 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
     rouge = alerte_police([a[2] for a in decisions], police, res.get("achats"))
     if rouge:
         L += [rouge, ""]
+    tab, rangs = tableau_transferts(res, jour, maintenant, avec_police=bool(police))  # 28/12 (utilisateur) : un tableau, verdict de la police
+    if tab:  # les lignes de transfert (achats, ventes, jeunes) sont dans le tableau, jamais deux fois
+        decisions = [a for a in decisions if not (VENTE_NOM.match(a[2]) or a[2].startswith(MOTEUR))]  # lignes du moteur unique : dans le tableau
     L.append("Décisions :")
     if fiches is None:
         fiches = fiches_24h(donnees, jour, maintenant) if donnees else []
@@ -742,22 +760,37 @@ def construire(res, donnees, jour, maintenant, detail=None, lignes_jeunes=None, 
         quand = (f"{limite:%H:%M}" if limite.date() == jour else f"{limite:%d/%m %H:%M}") if limite else None
         L.append(f"- {quand} {action}" if quand else f"- {action}")
     textes = " ".join(a[2] for a in decisions)
-    jeunes = lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
+    if tab:  # 28/12 : les jeunes du Marché sont des lignes du tableau (ou des écartés comptés) ; restent les jeunes à tester ou à signer hors tableau
+        noms_tab = {nom for _, nom, _ in rangs}
+        jeunes = lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes and t.split(" (")[0] not in noms_tab
+                                      and JEUNE_DECIDE.search(t)])
+    else:
+        jeunes = lignes_jeunes_court([t for t in lignes_jeunes if t.split(" (")[0] not in textes])
     manquantes = []
-    try:  # 16/12 (point 2) : toute action de actions_transferts (même liste que la ligne Transferts) a sa ligne sous Décisions
+    try:  # 16/12 (point 2)
+        if tab:
+            raise StopIteration  # 28/12 : les actions du Marché sont dans le tableau Transferts : toute action de actions_transferts (même liste que la ligne Transferts) a sa ligne sous Décisions
         deja = " ".join(L) + " " + " ".join(jeunes)
         manquantes = [f"- {x['nom']}" + (f" ({int(float(x['age']))} ans)" if x.get("age") is not None else "")
                       + f" : {x['decision']} — {texte_tester(x, maintenant).split(', ', 1)[-1]}"
                       for x in actions_transferts(res) if str(x.get("nom")) not in deja]
+    except StopIteration:
+        manquantes = []
     except Exception as x:  # noqa: BLE001
         manquantes = [f"- 🟥 actions du Marché non relues ({type(x).__name__}) : la ligne Transferts peut en compter d'autres"]
     # 10/12 (utilisateur) : un jeune à tester ou à signer est une décision ; « aucune » seulement s'il n'y a ni décision ni jeune
     if not decisions and not manquantes and not any(JEUNE_DECIDE.search(t) for t in jeunes):
-        L.append("- aucune")
+        L.append("- voir le tableau Transferts ci-dessous" if tab and any(r[0] != "🟩 SUIVI" for r in rangs) else "- aucune")
     L += manquantes
     L += jeunes
     L.append("")
-    L.append(ligne_transferts(res, maintenant))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
+    if tab:  # 28/12 (utilisateur) : tableau Transferts (achats et ventes, 5 écartés, le nombre des autres) ; ventes : la ligne de la rotation
+        L += tab
+        if not (res.get("ventes_rotation") or {}).get("vendre"):
+            import vente_rotation as vr
+            L.append(vr.texte(res["ventes_rotation"]) if res.get("ventes_rotation") else "ventes : non évaluées")
+    else:
+        L.append(ligne_transferts(res, maintenant))  # 15/12 (utilisateur) : une ligne par domaine, même rien à faire, avec la preuve
     if sp := ligne_sponsor(donnees, maintenant):  # 22/12 (utilisateur) : jamais de saison sans contrat choisi
         L.append(sp)
     L.append(ligne_finances(res, donnees))

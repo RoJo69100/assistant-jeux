@@ -44,7 +44,8 @@ def court(d):
 
 def test_saxena_n_est_pas_propose():
     res, t = court(donnees([SAXENA]))
-    assert "Saxena" not in t, t
+    # 28/12 : le tableau Transferts peut nommer Saxena, mais seulement écarté (🟩 SUIVI), jamais proposé (aucun montant d'enchère max)
+    assert all(l.startswith("| 🟩 SUIVI") and "écarté" in l for l in t.splitlines() if "Saxena" in l), t
     assert not any(a[2].startswith("Acheter un") or "Saxena" in a[2] for a in res["actions"]), res["actions"]
     assert not any(l.startswith("🟥 Transferts") for l in t.splitlines()), t
 
@@ -57,8 +58,10 @@ def test_poste_mince_est_une_info_sans_joueur_ni_prix():
 
 def test_amelioration_sous_25_pourcent_est_proposee():
     res, t = court(donnees([TOM, SAXENA]))
-    assert any(l.startswith("- ") and "amélioration : Tom Gain" in l for l in t.splitlines()), t
-    assert "Saxena" not in t, t
+    # 28/12 : la proposition est une ligne du tableau Transferts (🟧 IMPORTANT, enchère max, accord écrit requis)
+    assert any(l.startswith("| 🟧 IMPORTANT | Tom Gain |") and "accord écrit" in l for l in t.splitlines()), t
+    assert "- voir le tableau Transferts ci-dessous" in t.splitlines(), t
+    assert all(l.startswith("| 🟩 SUIVI") for l in t.splitlines() if "Saxena" in l), t
 
 
 def test_affaires_hors_moteur_absentes_du_plan_court():

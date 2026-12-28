@@ -1249,6 +1249,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
             note(rangee(x), "ignorer", None)
     for x in offres:
         dec[x["aid"]].update(decision="acheter", plafond=None if x.get("max") is None else round(float(x["max"])), motif=x["type"], raison=None)
+        if dec[x["aid"]].get("gain_fit") is None and x.get("gain_fit") is not None:  # 28/12 : « Gain dans notre cinq » du tableau Transferts
+            dec[x["aid"]]["gain_fit"] = round(float(x["gain_fit"]), 2)
     for t in tests:
         dec[t["aid"]].update(decision="tester", plafond=None if t.get("plafond") is None else round(float(t["plafond"])), motif="jeune", raison=None)
     for i in ignores:  # fenêtre des 3 h, prix > 70 % du plafond, limite de tests : la raison dite au plan court
