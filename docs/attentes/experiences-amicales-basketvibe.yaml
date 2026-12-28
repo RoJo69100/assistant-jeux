@@ -45,6 +45,11 @@ N_MAX_A_JOUER:
 #   Une clé `tests_en_pause` au premier niveau fermerait la file (experiences_deduites.choix).
 neutre: {agress_cran: 2, zone: Perimeter, tir_cran4_max: 1, primary_quarts_max: 0}
 debut: 2026-11-10
+# 28/12 (utilisateur : « pourquoi la défense tout à 3 ? tu ne peux pas faire 2 tests en même temps ? ») : test de DÉFENSE joué en plus du test
+#   d'attaque. Il se lit sur les tirs de l'adversaire, l'autre sur les nôtres : ils ne se mélangent pas. À chaque poste, un adversaire sur deux dans
+#   chaque zone (calcul_reglages_basketvibe.zones_alternees) : la comparaison se fait dans le même match, d'où ≈ 10 amicaux pour les tirs à 3 et ≈ 40
+#   pour les tirs à 2, au lieu de plus de 1 000 avec une seule zone par match (E5). Lu par pipelines/etudes/defense_adversaires.py.
+test_defense: {id: E6, zones: [Perimeter, Rim], amicaux: 10}
 experiences:
   - id: E1
     reglage: agressivité défensive, uniforme sur nos cinq

@@ -29,6 +29,7 @@ import fiche_amical_basketvibe as fa  # noqa: E402  (outils communs : dates, flo
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au validateur)
 import previsions_basketvibe as pv  # noqa: E402  (22/12 : prévisions jugées après le match)
 import conseils_basketvibe as cs  # noqa: E402  (conseils exécutables, étape 1d-i bis)
+import calcul_reglages_basketvibe as cr  # noqa: E402  (28/12)
 import preset_ligue_basketvibe as pl  # noqa: E402  (26/12 : la fiche part du preset de l'utilisateur)
 import horizon_saisie  # noqa: E402  (15/12 : règle d'horizon de la saisie, copie unique)
 from fiche_amical_basketvibe import _d, _dt, _hm, POSTES, JOURS, PORTE, IMPOSSIBLE, ILLISIBLE, Impossible  # noqa: E402
@@ -338,6 +339,12 @@ def parts_tirs(donnees: dict, cfg: dict) -> dict:
     return {a["nom"]: a.get("part_tirs") for a in donnees["apercu"]}
 
 
+def regle_zone(donnees: dict, cfg: dict):
+    """Règle de zone du yaml, bascules recalculées sur le dernier relevé de nos matchs (28/12)."""
+    Z = (cfg["fiche"].get("reglages") or {}).get("zone")
+    return cr.regle_zone(Z, donnees.get("effets")) if Z else None
+
+
 def focus_adverses(donnees: dict, cfg: dict) -> dict:
     """{nom: (focus, zone)} : Intense sur le plus gros volume de tirs (part connue), Normal ailleurs ; zone neutre."""
     F = cfg["fiche"]
@@ -345,7 +352,7 @@ def focus_adverses(donnees: dict, cfg: dict) -> dict:
     parts = parts_tirs(donnees, cfg)
     connus = sorted((a for a in adv if parts[a["nom"]] is not None), key=lambda a: (-parts[a["nom"]], fa._cle_tri(a["nom"])))
     import reglages_ligue_basketvibe as rg  # 05/12 : zone par adversaire (part de tirs à 3)
-    Z = (F.get("reglages") or {}).get("zone")
+    Z = regle_zone(donnees, cfg)
     zn = {a["nom"]: (rg.zone((donnees.get("zones") or {}).get(a["nom"]), Z) if Z and "zones" in donnees else F["zone_neutre"]) for a in adv}
     res = {a["nom"]: (F["focus_neutre"], zn[a["nom"]]) for a in adv}
     if connus and F["intense"]["sur"] == "plus_gros_volume":
@@ -499,6 +506,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
           "Fiche générée par `pipelines/fiche_ligue_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
           "(`fiche_ligue`, `tactique`).", "",
           *(ant + [""] if ant else []),  # 09/12 : raisonnement et plan B en annexe (FORME_FICHE, que_faire_blocs.ANTICIPATION)
+          *(pl.annexe_calcul(donnees, cfg, cinq) if base else []),
           *annexe_reglages(donnees, cfg, reg, fat, foc),
           *(annexe_preset(donnees, exclus) if base else [
           "### Composition (somme de `fit_with_form` maximale, `gold.bv_slot_fit`)",
@@ -607,7 +615,7 @@ def annexe_preset(donnees, exclus) -> list:
     p = donnees["preset"]
     return [f"### Composition et réglages : preset « {p['nom']} » (utilisateur 26/12, `fiche_ligue.preset`)",
             "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué, un joueur à plus de "
-            "36 min (utilisateur 28/12, sauf coupe sans fatigue) ou un adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). "
+            "36 min (utilisateur 28/12, sauf coupe sans fatigue), un adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation) ou un réglage que nos tirs contredisent (calcul). "
             "Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).",
             f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items() if v.startswith('blessé')) or 'aucun'}."]
 
@@ -620,7 +628,8 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
         return []
     v = lambda x: "inconnu" if x is None else str(round(float(x), 1)).replace(".", ",")  # noqa: E731
     v2 = lambda x: "inconnu" if x is None else f"{float(x):+.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
-    haut, bas = rg.bascules(RG["zone"])
+    Z = regle_zone(donnees, cfg)
+    haut, bas = rg.bascules(Z)
     L = ["### Écran 2 et zones (règles de l'utilisateur du 05/12, `fiche_ligue.reglages`)",
          f"- Agress. : {rg.AGRESS_ECRAN(RG['agress']['cran_agressif'])} (agressive) si fatigue estimée ≤ {RG['agress']['fatigue_max']}, "
          f"sinon {rg.AGRESS_ECRAN(RG['agress']['cran_equilibre'])} — {RG['agress']['source']}",
@@ -662,7 +671,7 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
         L = ["### Zones (`fiche_ligue.reglages.zone`)"] + [f"- {j['nom']} : fatigue estimée {v(fat.get(j['nom']))}" for j in
                                                             fa.ordre_ecran(donnees["joueurs"])]
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
-             f"moins de {RG['zone']['fga_min']} tirs = Middle — {(RG['zone'].get('seuils') or RG['zone'])['source']}")
+             f"moins de {RG['zone']['fga_min']} tirs = Middle — {(Z.get('seuils') or Z)['source']}")
     z = donnees.get("zones") or {}
     fga_min = float(RG["zone"]["fga_min"])
 
@@ -828,7 +837,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
                      "deux": r.get("two_point"), "trois": r.get("three_point"), "passe": r.get("passing"),
                      "adresse": adresse.get(r["name"]) or {}, "historique": historique.get(r["name"]) or [],
                      "pts_ligue": (pts.get(r["name"]) or {}).get("pts"), "min_ligue": (pts.get(r["name"]) or {}).get("mins")} for r in roster],
-        "zones": zones, "adresse_adv": adresse_adv,
+        "zones": zones, "adresse_adv": adresse_adv, "effets": cr.effets_mesures(),
         "neutralisation": neutralisation,
         "fit": fit, "preset": preset,
         "apercu": [{"nom": r["adversaire"], "poste": r["poste"], "export": s(r["export_paris"])[:16]} for r in apercu],

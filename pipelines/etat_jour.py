@@ -754,6 +754,17 @@ def enchere_max(case, capacite, salaire, revente_marge=None):
     return float(case["median"]) if revente_marge is None else float(case["median"]) / float(revente_marge)
 
 
+def plafond_renfort(x, case, gain, capacite, o):
+    """28/12 (utilisateur : « oui ok jusqu'à 1 680 000 ») : enchère max `x` (médiane) relevée à la vente comparable la plus chère pour un joueur qui ajoute
+    au moins renfort_majeur.gain_min à notre cinq ; jamais au-dessus de renfort_majeur.max ni de la capacité. Seulement sur des ventes de note
+    voisine (case_cinq) : dans une tranche de 5 points, la plus chère peut être celle d'un bien meilleur joueur."""
+    R = o.get("renfort_majeur")
+    if x is None or not R or not case.get("fenetre") or gain is None or float(gain) < float(R["gain_min"]):
+        return x
+    haut = _f(case.get("maxi")) or _f(case.get("p75")) or x
+    return max(x, min(haut, float(R["max"]), float(capacite)))
+
+
 def revente_nette(case, salaire, o) -> float:
     """Ce que rapporte la revente à la médiane de la case : médiane × (1 − taxe_vente) − salaire × revente_semaines."""
     return float(case["median"]) * (1 - float(o.get("taxe_vente", 0.05))) - float(salaire) * float(o.get("revente_semaines", 1))
@@ -1264,9 +1275,11 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                 "mini": _f(case.get("mini")), "maxi": _f(case.get("maxi")),
                 "gain": med - prix, "capacite": float(capacite), "salaire": sal, "age_export_h": age_export}
         x = enchere_max(case, capacite, sal)
+        if titulaire:
+            x = plafond_renfort(x, case, gain_fit, capacite, o)
         if x is None or prix > x:  # prix relu au-dessus de l'enchère max : ligne supprimée
             ref = f"{base['n_case']} ventes de même poste et de note voisine" if case.get("fenetre") else "de la tranche"
-            note(r, "ignorer", f"prix au-dessus de l'enchère max (médiane {'des ' if case.get('fenetre') else ''}{ref})", x, "amélioration" if titulaire else "jeune", g)
+            note(r, "ignorer", f"prix au-dessus de l'enchère max ({'médiane' if x is None or x <= med else 'relevée pour un renfort, au-dessus de la médiane'} {'des ' if case.get('fenetre') else ''}{ref})", x, "amélioration" if titulaire else "jeune", g)
             continue
         if titulaire:
             res.append(dict(base, type="amélioration", faible=f["name"], faible_note=float(f["ps"]), max=x, slot=poste, fit=fit_c,

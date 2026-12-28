@@ -969,10 +969,11 @@ MESURES_TACTIQUE = ("curseurs_joueur", "defense_adversaires", "previsions_retro"
 
 
 def mesures_tactique(jour, executer=subprocess.run, dossier=RACINE / "docs" / "etudes") -> list:
-    """22/12 (utilisateur : « continuer à entraîner le Match Engine ») : le lundi, mesures des curseurs, de la défense et des prévisions
-    refaites sans agent, dans docs/etudes/mesures-tactique-<jour>.md. Aucun seuil changé ici. Autre jour : rien."""
-    if jour.weekday() != 0:
-        return []
+    """22/12 (utilisateur : « continuer à entraîner le Match Engine »), 28/12 (« tu dois apprendre des choses, le data scientist doit manger les données ») :
+    chaque jour, mesures des curseurs, de la défense et des prévisions refaites sans agent, dans docs/etudes/mesures-tactique-<jour>.md ; la fiche suivante
+    les lit (calcul_reglages_basketvibe.effets_mesures). Rend aussi ce que le relevé établit de neuf par rapport au précédent."""
+    import calcul_reglages_basketvibe as cr
+    avant = [f for f in sorted(Path(dossier).glob("mesures-tactique-*.md")) if f.name < f"mesures-tactique-{jour.isoformat()}.md"]
     L, rates = [f"# Curseurs, défense et prévisions mesurés le {jour:%d/%m/%Y} (sans agent, aucun seuil changé)", ""], []
     for nom in MESURES_TACTIQUE:
         try:
@@ -984,7 +985,8 @@ def mesures_tactique(jour, executer=subprocess.run, dossier=RACINE / "docs" / "e
         L += [f"## {nom}", "```", texte, "```", ""]
     f = Path(dossier) / f"mesures-tactique-{jour.isoformat()}.md"
     f.write_text("\n".join(L), encoding="utf-8")
-    return [f"mesures de la tactique : {f.name}" + (f" ; en échec : {', '.join(rates)}" if rates else "")]
+    neuf = cr.appris(avant[-1].read_text(encoding="utf-8"), "\n".join(L)) if avant else []
+    return [f"mesures de la tactique : {f.name}" + (f" ; en échec : {', '.join(rates)}" if rates else "")] + [f"appris : {x}" for x in neuf]
 
 
 def etude_match_engine(cfg, jour, rendu, lancer=True, passer=None) -> list:
@@ -1061,7 +1063,8 @@ def main() -> int:
             S = auj0.lire_sources(ctx[0], jour)
             _, rendu = auj0.rendre_jour(auj0.plan(ctx[0], ctx[1], jour, maintenant, ctx[3], S), ctx[0], ctx[1], jour, maintenant, S, fait=ctx[3])
             auj0.ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md", f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} -->\n{rendu}\n", ctx[1], ctx[2])
-    print("\n".join(mesures_tactique(jour) + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
+    mesures = mesures_tactique(jour)
+    print("\n".join(mesures + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     if any(p.get("lance") for p in polices):  # 28/12 : un « ne pas acheter » écrit par la police ce passage-ci vaut dans le plan court du même passage
@@ -1082,14 +1085,15 @@ def main() -> int:
     if not a.sans_git:
         ok, git_txt = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
         code = code or (0 if ok else 1)
-    print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE))
+    print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE,
+                                    appris=[x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")]))
     return code
 
 
 MARQUE_FINALE = "RÉPONSE FINALE (à recopier telle quelle, rien d'autre)"
 
 
-def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE) -> str:
+def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=()) -> str:
     """28/12 (utilisateur) : la réponse finale = UN tableau d'actions (reponse_finale.py) et les liens des fiches, jamais les compositions ni
     les consignes. Le tableau Transferts à 10 colonnes est dans le que-faire (lien « Détail »). Erreur de construction : ligne 🟥, jamais
     de silence. Remplace les anciennes lignes (agents, lignes Composition, polices non lancées, git) imprimées une à une."""
@@ -1102,7 +1106,7 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
         avant, apres = exports_a_faire(ctx, jour, maintenant, {}, plan=lambda *a: res_plan) if res_plan is not None else ([], [])
         texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
                                 horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
-                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres)
+                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris)
         faute = rfin.fautes(texte)
     except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes
         return (f"{MARQUE_FINALE}\n\n🟥 Réponse finale non construite ({type(x).__name__} : {str(x)[:120]}) : ouvre le que-faire "
