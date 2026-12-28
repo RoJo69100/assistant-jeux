@@ -1,0 +1,123 @@
+"""Vrai SQL de « que faire hardwood » sur un PostgreSQL jetable : les vues du dépôt lisent des pages inventées
+(jeu_essai/hardwood.py) et la commande en tire le plan. Aucune base du projet n'est touchée.
+
+  python -I pipelines/test_hardwood_sql.py   (code 1 si un cas se trompe ; « NON JOUÉ » sans PostgreSQL)
+"""
+import datetime as dt
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+sys.path.insert(0, str(ICI / "jeu_essai"))
+import aujourdhui_hardwood as hw  # noqa: E402
+import forme  # noqa: E402
+import hardwood as essai  # noqa: E402
+import pg_jetable  # noqa: E402
+
+# Fichiers du dépôt qui définissent ce que la commande lit. 045 redéfinit gold.hw_depth_suggest avec d'autres colonnes :
+# la vue de 043 est retirée juste avant.
+SQL = ["sql/silver/038_hw_base.sql", "sql/silver/039_hw_base_fixes.sql", "sql/silver/040_hw_games.sql",
+       "sql/silver/041_hw_profiles_refs.sql", "sql/silver/042_hw_player_ids_fix.sql", "sql/silver/044_hw_coach_market_fix.sql",
+       "sql/silver/050_hw_pages_cloudflare.sql", "sql/gold/043_hw_gold.sql", "drop view gold.hw_depth_suggest cascade",
+       "sql/gold/045_hw_notes.sql", "sql/gold/046_hw_recrue_fiches.sql", "sql/gold/071_hw_alerts_perf.sql"]
+
+
+def charger(connexion, lignes):
+    pg_jetable.inserer(connexion, "hardwood", "dom", lignes)
+
+
+def tout(p, maintenant):
+    return "\n".join([hw.rendre(p, maintenant, "lien"), p["fiche"] or ""])
+
+
+def cas(connexion, executer):
+    paris = ZoneInfo("Europe/Paris")
+    maintenant = dt.datetime.now(paris).replace(hour=12, minute=0, second=0, microsecond=0)
+
+    # 1. base vide : les vues répondent, le plan est la liste des exports
+    charger(connexion, [])
+    donnees, erreurs = hw.lire(executer)
+    yield "base vide : aucune requête en échec", erreurs == {}, erreurs
+    p = hw.construire(donnees, maintenant)
+    texte = tout(p, maintenant)
+    yield "base vide : Team, Schedule et Roster demandés", all(x in texte for x in ("Exporte Team", "Exporte Schedule",
+                                                                                  "Exporte Roster")), texte
+
+    # 2. pages d'il y a une heure
+    charger(connexion, essai.captures(maintenant))
+    donnees, erreurs = hw.lire(executer)
+    yield "pages reçues : aucune requête en échec", erreurs == {}, erreurs
+    vides = [n for n in hw.REQUETES if not donnees[n]]
+    yield "chaque lecture rend des lignes", not vides, vides
+    attendu = essai.vues(maintenant)
+    ecarts = {n: sorted(set(attendu[n][0]) - set(donnees[n][0]))
+              for n in hw.REQUETES if attendu.get(n) and donnees.get(n) and set(attendu[n][0]) - set(donnees[n][0])}
+    yield "les données d'essai des tests de règles ont les colonnes du vrai SQL", not ecarts, ecarts
+
+    yield "notre club lu sur la page Team", donnees["own"][0]["team_name"] == essai.CLUB, donnees["own"]
+    boursiers = [r for r in donnees["roster"] if r["scholarship"]]
+    yield "13 boursiers et 2 walk-ons lus", (len(boursiers), len(donnees["roster"])) == (13, 15), donnees["roster"]
+    yield "Adkins blessé 7 jours", [(r["name"], r["injury_days"]) for r in donnees["roster"] if r["injured"]] \
+        == [("Jay Adkins", 7)], donnees["roster"]
+    yield "calendrier : 8 matchs dont 2 à jouer", (len(donnees["calendrier"]),
+                                                  sum(g["not_played"] for g in donnees["calendrier"])) == (8, 2), \
+        donnees["calendrier"]
+    yield "six feuilles de match lues avec notre tactique", len(donnees["saison"]) == 6 and \
+        all(hw.reglage_joue(s) == hw.REFERENCE for s in donnees["saison"]), donnees["saison"]
+    yield "tactique enregistrée lue (Extend -2, Staggered C)", \
+        (donnees["tactique"][0]["extend"], donnees["tactique"][0]["sub_mode"]) == ("-2", "Staggered C"), donnees["tactique"]
+    yield "points et bourses lus sur la page Recruiting", donnees["recrutement"][0] == {"points": 42, "bourses": 3}, \
+        donnees["recrutement"]
+
+    p = hw.construire(donnees, maintenant)
+    texte = tout(p, maintenant)
+    actions = [a for _, _, a in p["lignes"]]
+    compo = " ".join(a for a in actions if a.startswith("Depth Chart"))
+    yield "depth chart : McDowell prend la place d'Adkins blessé", "SG titulaire : Max McDowell (au lieu de J. Adkins" in compo, \
+        compo or donnees["depth"]
+    yield "depth chart : aucun walk-on", not any(n in texte for n in ("Wallace", "Doe")), texte
+    yield "depth chart : pas de faux changement sur les postes déjà bons", \
+        not any(f"{poste} titulaire" in compo for poste in ("PG", "SF", "PF", "C ")), compo
+    yield "tactique : revenir à Extend 0", any("Extend 0 (actuel -2)" in a for a in actions), actions
+    yield "recrues : Tolliver cible PG ; Woodling (note de sa page) cible Grand, Binder remplaçant", \
+        any("Lyle Tolliver" in a and "Don Woodling" in a for a in actions) and "Luke Binder (HS SR" in p["fiche"], actions
+    yield "recrues : un grand de moins de 2,02 m n'est jamais proposé", "Lee Little" not in texte, texte
+    yield "recrues : une recrue qui n'est plus dans la liste est retirée", "Gone Guy" not in texte, texte
+    yield "recrues : la note de la page joueur remonte dans la fiche", "Lyle Tolliver (HS SR, Ohio, 1,9 m, note 2,5 → 4,5" \
+        in (p["fiche"] or ""), p["fiche"]
+    yield "jamais « High »", "high" not in texte.lower(), texte
+    yield "défaite d'hier analysée avec les chiffres", any(a.startswith("Défaite chez Western de 12 points") for a in actions), \
+        actions
+    yield "fatigue : les deux noms entiers", any("Abe Rush, Gus Howell" in a for a in actions), actions
+    yield "prochain match : Wartburg et son bilan", any("contre Wartburg" in n and "4-1 en conférence" in n for n in p["notes"]), \
+        p["notes"]
+    fautes = forme.fautes_tableaux(hw.rendre(p, maintenant, "lien"), "hardwood") \
+        + forme.fautes_tableaux(p["fiche"], "hardwood")
+    yield "le plan et la fiche passent le contrôle de forme", not fautes, fautes
+
+    # 3. une page de vérification Cloudflare après le Roster ne l'efface pas
+    lignes = essai.captures(maintenant)
+    lignes.append(("roster_id", essai.BASE_URL + f"/roster/{essai.TEAM_ID}", None,
+                   {"title": "Un instant…", "text": "Vérification", "tables": []},
+                   essai.utc(maintenant - dt.timedelta(minutes=5))))
+    charger(connexion, lignes)
+    donnees, erreurs = hw.lire(executer)
+    yield "page Cloudflare ignorée : l'effectif reste lu", erreurs == {} and len(donnees["roster"]) == 15, \
+        (erreurs, len(donnees["roster"] or []))
+
+    # 4. pages de trois jours : un match a été joué depuis, on le dit et on ne touche pas au depth chart
+    charger(connexion, essai.captures(maintenant - dt.timedelta(days=3)))
+    donnees, erreurs = hw.lire(executer)
+    p = hw.construire(donnees, maintenant)
+    actions = [a for _, _, a in p["lignes"]]
+    yield "pages anciennes : Schedule et Roster redemandés, depth chart en attente", \
+        erreurs == {} and any(a.startswith("Exporte Schedule") for a in actions) \
+        and any(a.startswith("Exporte Roster") for a in actions) and not any(a.startswith("Depth Chart") for a in actions), \
+        actions
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(pg_jetable.jouer(SQL, cas))

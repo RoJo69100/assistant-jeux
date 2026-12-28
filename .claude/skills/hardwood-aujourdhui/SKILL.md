@@ -1,19 +1,28 @@
 ---
 name: hardwood-aujourdhui
-description: Hardwood — que faire aujourd'hui : plan du jour depuis l'agenda et les alertes. Pour tout « que faire », « reprenons » ou plan du jour.
+description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, recrues, coachs et exports depuis la base. Pour tout « que faire », « reprenons » ou plan du jour.
 ---
 
 # Hardwood — que faire aujourd'hui
 
-Sources : `gold.hw_today`, `gold.daily_alerts` (vue matérialisée, rafraîchie toutes les 10 min ; sa source `gold.hw_daily_alerts` prend ~9 s et expire en HTTPS), `gold.hw_exports_state` (`sql/gold/043_hw_gold.sql`), registre `outputs/hardwood/fait-AAAA-MM-JJ.md`, derniers briefs `outputs/hardwood/briefs/`. Règles : skills `hardwood-regles`, `hardwood-tactique`, `hardwood-recrutement`. Résumé : `docs/fiches/hardwood/resume.md`.
+## La commande (pas d'agent, pas de modèle)
+1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_hardwood.py` (lancer avec un délai de 150 s). **Affiche sa sortie telle quelle**, sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/hardwood/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
+2. Commit et pousse ces deux fichiers : sans cela le lien de la fiche ne s'ouvre pas.
+- « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
+- « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre (skill `deja-fait`), puis relance.
+- Base injoignable ou lecture en échec : la sortie le dit et ne décide rien ; relance une fois.
 
-## Méthode (pas d'agent)
-1. Charger `deja-fait`, lire le registre `fait-` du jour.
-2. `select * from gold.hw_today` puis `select niveau, domaine, alerte, rafraichi_a from gold.daily_alerts where game = 'hardwood' order by prio`. Un export arrivé après `rafraichi_a` peut ne pas y être encore : le dire, sans relire la vue source.
-3. Pour une alerte Composition : afficher `gold.hw_depth_suggest` en entier (PG, SG, SF, PF, C × rangs), jamais « corrige le depth chart ».
-4. Pour une alerte Personnel : `gold.hw_coach_board` et trancher un coach nommé (un seul recrutement par jour réel).
-5. Pour une alerte Académie/Draft : `gold.hw_recrue_fiches` (pages ouvertes, note /5, verdict) pour dire à qui offrir et où mettre les points, puis `gold.hw_recrues_a_ouvrir limit 15` pour les pages à ouvrir (au moins 15 noms).
-6. Un export 🟧/🟥 dans `gold.hw_exports_state` : recouper d'abord avec `select page_type, max(captured_at) from bronze.raw_pages where game = 'hardwood' and captured_at > now() - interval '1 day' group by 1` (règle N15), puis une ligne « fais l'export X » pour ceux qui manquent vraiment. Les walk-ons ne s'exportent jamais.
+## Ce que la commande applique (chaque point a son test : `pipelines/test_aujourdhui_hardwood.py`, `pipelines/test_hardwood_sql.py`)
+- **Rendu** : un seul tableau d'actions et le lien de la fiche ; depth chart, Game Tactics et recrues en tableaux dans la fiche.
+- **Depth chart** : boursiers disponibles seulement (ni walk-on, ni blessé, ni redshirt) ; seuls les changements sont dits.
+- **Game Tactics** : plan validé (Pace 0, o, Zone 65, Pressure 15, Extend 0, Staggered C, `outputs/hardwood/learnings.md` L-004, L-005), tableau `Réglage | Actuel | À mettre`. Il ne change que si la saison en base le condamne (plus de défaites que de victoires sur 3 matchs au moins), qu'un autre réglage fait 60 % sur 3 matchs, et que les feuilles sont complètes.
+- **Exhibition** : jeunes boursiers titulaires.
+- **Recrues** : 4 lignes `Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2`, départs d'abord, au moins un grand d'au moins 2,02 m, jamais de niveau « High », une recrue sortie de la liste disparaît. Points à dépenser et offres de bourse nommés ; pages de recrues à ouvrir quand la note manque.
+- **Coachs** : un assistant nommé seulement avant la conférence ou après la saison ; jamais le head coach.
+- **Exports** : seulement s'ils servent (Schedule et Roster après un match, Recruiting après la mise à jour du jour, réglages quand ils sont vieux) ; aucune page de walk-on.
 
-## Format
-Un tableau : priorité (🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI) · catégorie · action « fais X » (joueur, coach ou recrue nommé). Puis une ligne « Prochain match : <adversaire>, <heure Paris> », puis la ligne `select ligne from gold.derniere_capture where game = 'hardwood'` (« Dernière capture il y a X h », migration gold 077) recopiée telle quelle. Aucune heure dans les actions, rien pour demain.
+## Choisi par Claude, à changer si l'utilisateur dit autre chose
+Points de recrutement répartis à parts égales sur les quatre cibles dès 10 points (urgent à 40) ; assistant remplacé à partir de +8 sur le total des six notes ; pages redemandées après 3 jours (Conference), 7 (Depth Chart, Statistics, Prospect Search, Coaches) ou 14 (Game Tactics, Game Management) ; un grand parmi les 4 lignes même sans départ.
+
+## Pas encore fait
+Les réglages d'entraînement (focus) ne sont pas lus ; les ajustements de mi-temps ne sont pas comparés ; les joueurs adverses ne sont pas analysés (leur page Statistics n'est pas demandée). La vue `silver.hw_games` coupe `my_injuries` et `my_overworked` à un caractère (quantificateur non gourmand en tête de motif) : la commande lit la fatigue elle-même ; la vue et `gold.hw_daily_alerts` restent à corriger par migration.

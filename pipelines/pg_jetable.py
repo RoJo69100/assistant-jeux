@@ -94,7 +94,8 @@ def executeur(connexion, adapter):
 
 
 def jouer(fichiers_sql, cas) -> int:
-    """Charge les fichiers SQL du dépôt puis joue cas(connexion, executer) -> (nom, ok, détail). Code 1 si un cas se trompe."""
+    """Charge les fichiers SQL du dépôt (ou des instructions écrites telles quelles), puis joue
+    cas(connexion, executer) -> (nom, réussi, détail). Code 1 si un cas se trompe."""
     with postgres() as (uri, raison):
         if uri is None:
             print(f"NON JOUÉ (aucune vérification du SQL ici) : {raison}")
@@ -105,7 +106,7 @@ def jouer(fichiers_sql, cas) -> int:
             connexion.execute(AMORCE)
             adapter = adapter_a(connexion)
             for f in fichiers_sql:
-                connexion.execute(adapter((RACINE / f).read_text(encoding="utf-8")))
+                connexion.execute(adapter((RACINE / f).read_text(encoding="utf-8") if f.endswith(".sql") else f))
             for nom, ok, detail in cas(connexion, executeur(connexion, adapter)):
                 total += 1
                 ko += not ok

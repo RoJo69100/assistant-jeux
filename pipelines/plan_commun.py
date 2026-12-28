@@ -82,6 +82,15 @@ def age_h(quand, maintenant) -> float:
     return math.inf if quand is None else (instant(maintenant) - instant(quand)).total_seconds() / 3600
 
 
+def derniere_capture(captures, maintenant):
+    """« Dernière capture il y a X h. » à partir des dates de capture lues, ou None."""
+    dates = [instant(c) for c in captures if c is not None]
+    if not dates:
+        return None
+    h = age_h(max(dates), maintenant)
+    return "Dernière capture il y a moins d'une heure." if h < 1 else f"Dernière capture il y a {int(h)} h."
+
+
 # ---------------------------------------------------------------------------
 # Registre, exports, rendu
 # ---------------------------------------------------------------------------
