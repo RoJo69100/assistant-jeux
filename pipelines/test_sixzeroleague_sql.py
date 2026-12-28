@@ -19,7 +19,8 @@ import sixzeroleague as essai  # noqa: E402
 # Fichiers du dépôt qui définissent ce que la commande lit, dans l'ordre des migrations.
 SQL = ["sql/silver/010_sz_base.sql", "sql/silver/011_sz_matches.sql", "sql/silver/020_sz_matches_cup_and_day.sql",
        "sql/silver/049_sz_fixtures_historiques.sql", "sql/gold/013_sz_gold.sql", "sql/gold/014_sz_cycles.sql",
-       "sql/gold/015_sz_agenda.sql", "sql/gold/055_sz_saisie_reglages.sql"]
+       "sql/gold/015_sz_agenda.sql", "sql/gold/055_sz_saisie_reglages.sql",
+       "sql/gold/099_sz_lineup_sans_partis.sql"]
 
 
 def charger(connexion, lignes):
@@ -56,6 +57,8 @@ def cas(connexion, executer):
 
     noms = {j["name"] for j in donnees["joueurs"]}
     yield "un joueur parti n'est plus lu", "Old Parti" not in noms and len(noms) == 15, sorted(noms)
+    surs = {r[0] for r in executer("select name from gold.sz_lineup_natural")[1]}
+    yield "composition sûre : aucun joueur parti, tous les autres gardés", surs == noms, sorted(surs ^ noms)
     suivant = sz.prochain(donnees, maintenant)
     yield "prochain match lu dans le calendrier", suivant and (suivant["round"], suivant["opponent"], suivant["venue"]) == (
         7, "Bravo HC", "domicile"), suivant
