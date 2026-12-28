@@ -1645,7 +1645,7 @@ def test_2026_12_28_hardwood_les_recrues_proches_d_abord():
     t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
 
 
-@regle("2026-12-28", "pk autant eparpiller les recrues")
+@regle("2026-12-28", "Pk autant eparpiller les recrues")
 def test_2026_12_28_hardwood_trois_cibles_pas_six():
     import test_aujourdhui_hardwood as t
     t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
