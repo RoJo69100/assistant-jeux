@@ -79,7 +79,7 @@ def vues(maintenant):
         else:
             d["detailles"].append({"match_id": mid})
     d["compos"] = [{"team_id": t, "match_id": mid, "formation": "1-4-4-2", "play_style": "neutral", "player_positions": None,
-                    "bench": None, "updated_at": frais, "day": frais[:10]} for t, mid in ((COWS, 8002), (DONKEY, 9002))]
+                    "bench": None, "tactical_orders": None, "updated_at": frais, "day": frais[:10]} for t, mid in ((COWS, 8002), (DONKEY, 9002))]
     releve = maintenant.date().isoformat()
     d["finances"] = [{"team_id": t, "day": releve, "balance": s, "new_signings": 0, "stadium_maintenance": 50000,
                       "total_wages": 200000, "captured_at": frais} for t, s in ((COWS, 1000000), (DONKEY, 100000))]

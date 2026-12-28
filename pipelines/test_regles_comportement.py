@@ -283,6 +283,16 @@ def test_2026_12_28_teamsoccer_une_commande_testee():
         f()
 
 
+@regle("2026-12-28", "une fiche avec tous les changements, toutes les compos")
+def test_2026_12_28_teamsoccer_fiche_complete():
+    import test_aujourdhui_teamsoccer as t
+    import test_fiche_html_teamsoccer as page
+    for f in (t.test_fiche_porte_toutes_les_actions, t.test_toutes_les_compos_des_prochains_jours,
+              t.test_composition_de_l_amical_avec_les_remplacants, t.test_consignes_differentes_en_rouge_une_par_une,
+              page.test_rouge_sur_la_case_seule, page.test_lien_seulement_si_la_page_montre_la_fiche):
+        f()
+
+
 @regle("2026-12-28", "« Corrige moteur-versions.yaml")
 def test_2026_12_28_v6_dans_tous_les_matchs():
     import test_moteur_versions as t

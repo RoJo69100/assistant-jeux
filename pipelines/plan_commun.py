@@ -146,7 +146,7 @@ def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_
     return "\n".join(res) + "\n"
 
 
-def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None) -> int:
+def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None, page=None) -> int:
     """Écrit outputs/<jeu>/que-faire-AAAA-MM-JJ.md (et fiche-… s'il y a quelque chose à saisir) et affiche le que-faire."""
     p = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--exports", action="store_true", help="la liste des exports seule")
@@ -176,6 +176,11 @@ def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu,
     if plan["fiche"]:
         (base / f"fiche-{jour.isoformat()}.md").write_text(plan["fiche"], encoding="utf-8")
         lien = f"{DEPOT}outputs/{jeu}/fiche-{jour.isoformat()}.md"
+        if page:  # page publiée à cases rouges : citée seulement si elle montre la fiche actuelle
+            publie, consigne = page(plan["fiche"], base)
+            lien = publie or lien
+            if consigne:
+                print(consigne, file=sys.stderr)
     texte = rendre_jeu(plan, maintenant, lien)
     (base / f"que-faire-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")
     print(texte, end="")

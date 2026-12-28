@@ -199,7 +199,7 @@ def test_banc_de_six_qui_couvre_chaque_ligne():
 def test_remplacements_programmes_dits():
     """R-12 : la ligne « Remplacements programmés » finit chaque composition."""
     p = plan()
-    assert p["fiche"].count("**Remplacements programmés** : aucun") == 2
+    assert p["fiche"].count("**Remplacements programmés** : aucun") == p["fiche"].count("| Banc |") >= 2
 
 
 def test_blesses_suspendus_vendus_exclus():
@@ -306,14 +306,73 @@ def test_meme_onze_que_la_derniere_fois_est_dit():
     assert "même onze et mêmes places que la dernière fois" in texte(plan(d), "Composition", "Cows")
 
 
-def test_match_lointain_pas_de_composition():
-    """R-1 : rien au-delà de demain."""
+def test_match_lointain_rien_a_saisir_mais_compo_dans_la_fiche():
+    """R-1 : rien à faire au-delà de demain ; u 28/12 : toutes les compos sont quand même dans la fiche."""
     d = donnees()
     for m in d["matchs"]:
         if m["status"] == "scheduled":
             m["match_date"] = essai.utc(MAINTENANT + dt.timedelta(days=4))
     p = plan(d)
-    assert "rien — prochain match le 01/01" in texte(p, "Composition", "Cows") and section(p["fiche"], "Cows – ") is None
+    assert "rien — prochain match le 01/01" in texte(p, "Composition", "Cows") and len(compo(p, "Cows")) == 11
+
+
+def test_toutes_les_compos_des_prochains_jours():
+    """u 28/12 : chaque match des 7 prochains jours est nommé dans la fiche ; des cases identiques ne sont écrites qu'une fois."""
+    d = donnees()
+    suivant = dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=8004,
+                   match_date=essai.utc(MAINTENANT + dt.timedelta(days=3)), competition="coupe")
+    d["matchs"].append(suivant)
+    p = plan(d)
+    assert "Mêmes cases pour : " in p["fiche"] and "(coupe)" in p["fiche"] and p["fiche"].count("## Cows – Rival FC") == 1, p["fiche"]
+
+
+def test_composition_de_l_amical_avec_les_remplacants():
+    """u 28/12, R-10 : l'amical a sa composition complète, les non-titulaires d'abord."""
+    p = plan()
+    bloc = section(p["fiche"], "Cows – Amical")
+    assert bloc and len(re.findall(r"(?m)^\| \d+ \| (?:GB|D[LCR]|M[LCR]|A[LCR]) \|", bloc)) == 11, p["fiche"]
+    assert "CowGardien2" in bloc.split("| Banc |")[0]
+
+
+def enregistrer(d, club, p):
+    """La composition du jeu, avec les consignes que la fiche propose (au format exporté par le site)."""
+    mots = {v: k for k, v in ts.ACTIONS_JEU.items()}
+    cibles = {v: k for k, v in ts.CIBLES_JEU.items()}
+    ordres = []
+    for r in compo(p, club):
+        e = {"playerId": joueur(d, r["Joueur"].split(" (")[0])["player_id"], "zones": {}, "targets": {}}
+        for z, colonne in zip(ts.ZONES_JEU, COLONNES_COMPO[5:]):
+            action, _, cible_ = r[colonne].partition(" → ")
+            e["zones"][z] = [mots[action]]
+            if cible_:
+                e["targets"][f"{z}_{mots[action]}"] = cibles[cible_]
+        ordres.append(e)
+    next(c for c in d["compos"] if c["team_id"] == club_id(club))["tactical_orders"] = ordres
+    return ordres
+
+
+def club_id(club):
+    return COWS if club == "Cows" else DONKEY
+
+
+def test_consignes_differentes_en_rouge_une_par_une():
+    """u 28/12 : « tous les changements » : seule la case qui diffère de l'enregistré est marquée, et le plan la compte."""
+    d = donnees()
+    ordres = enregistrer(d, "Cows", plan(d))
+    p = plan(d)
+    assert "consignes à changer" not in texte(p, "Composition", "Cows")
+    assert "🔁" not in section(p["fiche"], "Cows – Rival").split("| Banc |")[0]
+    ordres[1]["zones"]["finalizacion"] = ["despejar"]
+    p = plan(d)
+    assert "1 consignes à changer" in texte(p, "Composition", "Cows")
+    assert section(p["fiche"], "Cows – Rival").split("| Banc |")[0].count("🔁") == 1
+
+
+def test_fiche_porte_toutes_les_actions():
+    """u 28/12 : la fiche seule suffit : chaque ligne du plan y est, club par club."""
+    p = plan()
+    bloc = section(p["fiche"], "À faire")
+    assert all(a.replace("|", "/") in bloc for a in actions(p)), bloc
 
 
 # ---- Exports ----------------------------------------------------------------------------------------------------------------
@@ -563,7 +622,7 @@ def test_gymnase_seulement_les_changements():
     p = plan(d)
     assert "change 1 réglages" in texte(p, "Entraînement", "Cows")
     bloc = section(p["fiche"], "Gymnase Cows")
-    assert "| CowGardien1 101 | Contrôle 100 % | Contrôle 70 % |" in bloc and bloc.count("\n| Cow") == 1, bloc
+    assert "| CowGardien1 101 | Contrôle 100 % | Contrôle 70 % 🔁 |" in bloc and bloc.count("\n| Cow") == 1, bloc
 
 
 def test_academie_une_revelation_par_club_et_jeune_complet():
