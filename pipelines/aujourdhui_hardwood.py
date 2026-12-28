@@ -67,7 +67,7 @@ REQUETES = {
         r"substring(p.text from '(\d+) / \d+ Scholarships Available For Prospects Next Season')::int as bourses, "
         r"substring(p.text from 'Following Season:\s*(\d+(?:\s*-\s*\d+)?)') as suivante "
         "from silver.hw_pages p join silver.hw_own o on p.url_id = o.team_id where p.page_type = 'recruiting_id'"),
-    "board": _sql("select verdict, rang, prospect, class, pos, height_m, state, si, pot, teams_interested, we_offered, "
+    "board": _sql("select verdict, rang, prospect, class, pos, height_m, state, si, pot, stars, teams_interested, we_offered, "
                   "engageable_cette_saison from gold.hw_recruit_board"),
     "notes": _sql("select groupe, name, note, part_fin_saison from gold.hw_roster_notes"),
     "fiches": _sql("select verdict, name, poste, class, state, height_m, si, pot, note_now, note_plafond, teams_interested, "
@@ -493,6 +493,7 @@ def fiche_recrues(lignes) -> str:
     return "\n".join(t)
 
 
+REGION_PROCHE = ("Illinois", "Indiana", "Missouri", "Ohio", "West Virginia")   # USA Central, comme gold.hw_recruit_board
 CIBLES_JUNIORS = 6   # choisi par Claude : le jeu plafonne l'effet des gros contacts sur les classes jeunes
 
 
@@ -504,8 +505,12 @@ def points_sans_bourse(d, fait, points, suivante, fiche):
         return [], fiche, [note + ("" if points is None else f" Points gardés ({points}).")]
     if deja(fait, "points", "contacts", "recrutement"):
         return [], fiche, [note + " Points déjà dépensés aujourd'hui (registre)."]
-    juniors = sorted((b for b in d["board"] if b["class"] in ("HS JR", "JC FR")),
-                     key=lambda b: (b["pot"] or 0, b["si"] or 0), reverse=True)[:CIBLES_JUNIORS]
+    tous = sorted((b for b in d["board"] if b["class"] in ("HS JR", "JC FR") and (b.get("stars") or 0) < 4),
+                  key=lambda b: (b.get("state") in REGION_PROCHE, b["pot"] or 0, b["si"] or 0), reverse=True)
+    juniors = tous[:CIBLES_JUNIORS]
+    grand = lambda b: b.get("pos") in ("PF", "C") and float(b.get("height_m") or 0) >= GRAND_MIN_M
+    if juniors and not any(map(grand, juniors)):
+        juniors[-1] = next(filter(grand, tous), juniors[-1])
     debut = (f"Recruiting : {points} points (au-delà de 45 ils sont perdus), pour les HS JR et JC FR (saison d'après : "
              f"{suivante or '?'} bourses)")
     if juniors:

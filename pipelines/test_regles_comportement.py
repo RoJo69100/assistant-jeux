@@ -1638,6 +1638,12 @@ def test_2026_12_28_hardwood_points_de_recrutement_toujours_dits():
     t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
 
 
+@regle("2026-12-28", "US Central sont plus facil")
+def test_2026_12_28_hardwood_les_recrues_proches_d_abord():
+    import test_aujourdhui_hardwood as t
+    t.test_aucune_bourse_prochaine_les_points_vont_aux_juniors()
+
+
 @regle("2026-12-28", "la règle des jeunes du 03/12 revient en ligue")
 def test_2026_12_28_jeunes_sur_le_preset_sans_defaire_les_autres_regles():
     import test_preset_ligue_basketvibe as t

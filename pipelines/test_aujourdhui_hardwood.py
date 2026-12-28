@@ -405,6 +405,18 @@ def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
                    for n, c, pot in (("Jo Junior", "HS JR", 13), ("Al Juco", "JC FR", 12))]
     (a,) = actions(plan(d), "Académie/Draft")
     assert "Jo Junior 21" in a and "Al Juco 21" in a, a
+    # 28/12 : ceux de USA Central sont plus faciles à recruter, ils passent devant un meilleur potentiel venu d'ailleurs ;
+    # les 4-5 étoiles sont hors de portée en D3
+    d["board"] += [dict(d["board"][0], prospect=n, **{"class": "HS JR"}, pot=pot, state=etat, stars=et)
+                   for n, etat, pot, et in (("Tex Loin", "Texas", 16, 3), ("Sam Star", "Ohio", 16, 5),
+                                            *((f"Ohio {k}", "Ohio", 12, 2) for k in range(5)))]
+    (a,) = actions(plan(d), "Académie/Draft")
+    assert "Tex Loin" not in a and "Sam Star" not in a and "Ohio 3" in a, a
+    # toujours un grand d'au moins 2,02 m parmi les cibles, même moins coté
+    d["board"].append(dict(d["board"][0], prospect="Big Indiana", **{"class": "JC FR"}, pot=11, state="Indiana", stars=2,
+                           pos="C", height_m=2.04))
+    (a,) = actions(plan(d), "Académie/Draft")
+    assert "Big Indiana" in a, a
 
 
 def test_points_et_offres_faits_au_registre():
