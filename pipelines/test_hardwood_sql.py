@@ -21,7 +21,8 @@ import pg_jetable  # noqa: E402
 SQL = ["sql/silver/038_hw_base.sql", "sql/silver/039_hw_base_fixes.sql", "sql/silver/040_hw_games.sql",
        "sql/silver/041_hw_profiles_refs.sql", "sql/silver/042_hw_player_ids_fix.sql", "sql/silver/044_hw_coach_market_fix.sql",
        "sql/silver/050_hw_pages_cloudflare.sql", "sql/gold/043_hw_gold.sql", "drop view gold.hw_depth_suggest cascade",
-       "sql/gold/045_hw_notes.sql", "sql/gold/046_hw_recrue_fiches.sql", "sql/gold/071_hw_alerts_perf.sql"]
+       "sql/gold/045_hw_notes.sql", "sql/gold/046_hw_recrue_fiches.sql", "sql/gold/071_hw_alerts_perf.sql",
+       "sql/silver/059_hw_games_noms_entiers.sql"]
 
 
 def charger(connexion, lignes):
@@ -96,6 +97,11 @@ def cas(connexion, executer):
     fautes = forme.fautes_tableaux(hw.rendre(p, maintenant, "lien"), "hardwood") \
         + forme.fautes_tableaux(p["fiche"], "hardwood")
     yield "le plan et la fiche passent le contrôle de forme", not fautes, fautes
+
+    _, lus = executer("select is_home, my_result, my_injuries, my_overworked from silver.hw_games")
+    yield "vue des matchs : surmenés et blessés en entier, à domicile comme à l'extérieur", \
+        len(lus) == 6 and {r[0] for r in lus} == {True, False} and all(
+            r[2] == "Jay Adkins (7 days)" and r[3] == ("none" if r[1] == "W" else "Abe Rush, Gus Howell") for r in lus), lus
 
     # 3. une page de vérification Cloudflare après le Roster ne l'efface pas
     lignes = essai.captures(maintenant)

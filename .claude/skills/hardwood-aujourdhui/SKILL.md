@@ -25,4 +25,4 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 Points de recrutement répartis à parts égales sur les quatre cibles dès 10 points (urgent à 40) ; assistant remplacé à partir de +8 sur le total des six notes ; pages redemandées après 3 jours (Conference), 7 (Depth Chart, Statistics, Prospect Search, Coaches) ou 14 (Game Tactics, Game Management) ; un grand parmi les 4 lignes même sans départ.
 
 ## Pas encore fait
-Les réglages d'entraînement (focus) ne sont pas lus ; les ajustements de mi-temps ne sont pas comparés ; les joueurs adverses ne sont pas analysés (leur page Statistics n'est pas demandée). La vue `silver.hw_games` coupe `my_injuries` et `my_overworked` à un caractère (quantificateur non gourmand en tête de motif) : la commande lit la fatigue elle-même ; la vue et `gold.hw_daily_alerts` restent à corriger par migration.
+Les réglages d'entraînement (focus) ne sont pas lus ; les ajustements de mi-temps ne sont pas comparés ; les joueurs adverses ne sont pas analysés (leur page Statistics n'est pas demandée).

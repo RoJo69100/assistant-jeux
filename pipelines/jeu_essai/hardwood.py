@@ -234,10 +234,14 @@ def page_match(maintenant, ecart, genre, adv, chez_nous, score):
                       "\nExtend: Start 0, End of 1st Half 0, Start of 2nd Half 0, End of Regulation 0"
                       for e in (visiteur, domicile))
     si = "".join(f"\n{e}: {v} / {v + 2}" for e, v in ((visiteur, 119.0), (domicile, 121.0)))
+    # Ordre du site : le visiteur puis l'équipe à domicile (match 1319737).
+    blesses = "\n".join(f"{e}:  {'Jay Adkins (7 days)' if e == 'Eureka' else 'Zed Autre'}" for e in (visiteur, domicile))
+    nous_surmenes = "none" if gagne else "Abe Rush, Gus Howell"
+    surmenes = "\n".join(f"{e}:  {nous_surmenes if e == 'Eureka' else 'Zed Autre'}" for e in (visiteur, domicile))
     texte = (_entete(maintenant) + "HomeNewsTeamMailForumHelpSearch\n"
              f"{visiteur} {pts_v} - {domicile} {pts_d}\nDate: {date_du_jeu(d)} Game: College [{genre}]\n"
              "1st Half:  Offense  Pace 0, Emphasis o - Defense  Man-to-Man 20%, Zone 65%, Pressure 15%, Extend 0 - Sub-Mode "
-             f"Staggered C\n2nd Half:  same{zones}{defense}{si}\nInjuries\nEureka: none\nOverworked\nEureka: {'none' if gagne else 'Abe Rush, Gus Howell'}\n"
+             f"Staggered C\n2nd Half:  same{zones}{defense}{si}\nInjuries\n{blesses}\n \nOverworked\n{surmenes}\n\n"
              "Simulated: today\nColorful Dialog")
     return {"text": texte, "tables": [_table([]), _table([])]}
 

@@ -57,10 +57,7 @@ REQUETES = {
                        "home_pts, not_played, captured_at from silver.hw_schedule"),
     "saison": _sql("select game_id, game_day, game_type, opponent, my_result, my_margin, my_pace, my_emphasis, my_zone_pct, "
                    "my_pressure_pct, my_extend, rim_pct, three_pct, opp_rim_pct, opp_three_pct from gold.hw_season_games"),
-    # Lu ici et non dans silver.hw_games : sa regex (quantificateur non gourmand en tête) ne garde qu'un caractère.
-    "fatigue": _sql(r"select p.url_id as game_id, substring(replace(p.text, chr(160), ' ') from "
-                    r"('Overworked\s*\n[^\n]*' || split_part(o.team_name, ' ', 1) || ':[ \t]*([^\n]*)')) as noms "
-                    "from silver.hw_pages p cross join silver.hw_own o where p.page_type = 'game_id'"),
+    "fatigue": _sql("select game_id, my_overworked as noms from silver.hw_games"),
     "depth": _sql("select depth, pos, propose, actuel, controle from gold.hw_depth_suggest"),
     "tactique": _sql("select pace, emphasis, zone_pct, pressure_pct, man_pct, extend, sub_mode from silver.hw_tactics "
                      "where block = 0"),
