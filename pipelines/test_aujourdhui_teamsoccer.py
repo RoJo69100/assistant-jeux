@@ -437,6 +437,17 @@ def test_registre_ignore_ce_qui_n_est_pas_fait():
     assert not ts.fait_pour("- composition enregistrée donkey", COWS, ("compo",), ("enregistr",))
 
 
+def test_un_export_au_registre_ne_vaut_pas_saisie():
+    """« Export Composition — fait » dit que la page est arrivée, pas que la compo ou le gymnase sont saisis dans le jeu."""
+    for ligne in ("- export composition des cows fait", "- [21:24 utc] exports gymnase, composition — vérifié en base",
+                  "- nouveaux exports composition : fait"):
+        assert not ts.fait_pour(ligne, COWS, ("compo",), ("enregistr", "saisi", "fait")), ligne
+        assert ts.fait_pour(ligne, COWS, ("composition", "gymnase"), ("export",)), ligne
+    assert ts.fait_pour("- composition des cows saisie puis exportée", COWS, ("compo",), ("saisi",))
+    p = plan(donnees(), fait="- export composition fait\n")
+    assert "déjà saisie" not in texte(p, "Composition")
+
+
 # ---- Argent et transferts ---------------------------------------------------------------------------------------------------
 
 def test_reserve_d_une_semaine():

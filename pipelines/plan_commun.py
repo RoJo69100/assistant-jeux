@@ -7,6 +7,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -84,11 +85,17 @@ def age_h(quand, maintenant) -> float:
 # ---------------------------------------------------------------------------
 # Registre, exports, rendu
 # ---------------------------------------------------------------------------
+# Une ligne « - [21:24] Exports Composition … » dit qu'une page est arrivée, pas que le réglage est saisi dans le jeu.
+LIGNE_EXPORT = re.compile(r"^\s*-\s*(\[[^\]]*\]\s*)?(nouveaux\s+)?(ré)?exports?\b")
+
+
 def fait_pour(fait: str, mots: tuple, verbes: tuple = (), noms: dict | None = None, equipe=None) -> bool:
     """Une ligne du registre du jour dit la chose faite. `noms` : {équipe: noms écrits} ; une ligne qui nomme une autre
     équipe ne compte pas, une ligne sans équipe vaut pour toutes (R-7 : ne jamais redemander)."""
     for ligne in fait.splitlines():
         if not ligne.lstrip().startswith("-") or "pas encore" in ligne or "à faire" in ligne:
+            continue
+        if "export" not in verbes and LIGNE_EXPORT.search(ligne):
             continue
         if noms:
             nommes = [t for t, n in noms.items() if any(x in ligne for x in n)]
