@@ -30,7 +30,7 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md`, `docs/attent
 ## Vues prêtes (lis-les avant de calculer ; une requête, colonnes choisies, `LIMIT`)
 | Besoin | Vue |
 |---|---|
-| Argent disponible pour un achat | `gold.ts_capacite_invest` (solde − 2 semaines de salaires + entretien − dépenses décidées non relevées, table `silver.ts_depenses_decidees`) |
+| Argent disponible pour un achat | `gold.ts_capacite_invest` (réserve de 2 semaines ; la commande du plan n'en retire qu'**une**, règle du 21/12) |
 | Places de stade : quel type, combien | `gold.ts_stade_choix` (4 types classés par remboursement, places achetables avec la capacité) |
 | Effectif par poste, titulaire / remplaçant / surplus / en vente | `gold.ts_effectif_bilan` |
 | Cibles du marché (meilleures que le plus faible titulaire, finançables ou non) | `gold.ts_marche_cibles` |
@@ -39,14 +39,14 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md`, `docs/attent
 | Composition proposée du prochain match (onze + banc de 6, ordre de l'écran) | `gold.ts_saisie_composition` |
 | Autres | `gold.ts_upcoming`, `ts_agenda`, `ts_daily_alerts`, `ts_match_report`, `ts_player_match_ratings`, `ts_match_plays`, `ts_finance_status`, `ts_stadium_payback`, `ts_academy`, `ts_hpc_status`, `ts_player_progress`, `ts_season_calendar` |
 - Une vue donne les chiffres ; l'agent décide. Si elle contredit le registre `outputs/teamsoccer/fait-AAAA-MM-JJ.md` (action faite après l'export), le registre l'emporte.
-- `ts_saisie_composition` ne donne ni les consignes par zone ni les remplacements programmés : c'est le travail de l'agent Tactique.
+- Le plan du jour ne passe plus par ces agents : `pipelines/aujourdhui_teamsoccer.py` compose, donne les consignes par zone et la ligne des remplacements.
 
 ## Ordre des agents (tu lis les briefs du jour `outputs/teamsoccer/briefs/AAAA-MM-JJ-<domaine>.md` de ceux avant toi)
 Veille (si nouvelle source) → Match → Effectif (moi, vues gold, sans agent depuis le 2026-11-02) → Finances (moi, vues gold, sans agent depuis le 2026-11-02) → Académie → Entraînement → Tactique → Transferts. Un agent aval qui contredit un amont l'écrit en tête de son résumé.
 
 ## Ce que l'utilisateur attend (condensé ; → source : `docs/attentes/attentes.md`, `CLAUDE.md`)
-- **Horizon : aujourd'hui seulement.** L'utilisateur n'agit que le jour même, le soir. Jamais « demain », « le 29 », « après le prochain match » comme étape ; un match de demain se prépare aujourd'hui.
-- **Rendu** : actions « fais X » avec joueur, valeur, heure limite ; tableau 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI · catégorie · action ; saisie complète dans l'ordre de l'écran ; aucun « si » ; donnée manquante = « il me manque X, fais l'export Y » ; ne jamais redemander ce que `fait-…` ou la base prouvent ; une décision, le doute en une demi-ligne.
+- **Horizon : aujourd'hui seulement**, plan à la demande à n'importe quelle heure. Jamais « après le prochain match » comme étape ; un match de demain se prépare aujourd'hui.
+- **Rendu** : actions « fais X » avec joueur, valeur, heure limite ; un seul tableau 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI · catégorie · action, puis le lien de la fiche ; saisie complète dans la fiche, dans l'ordre de l'écran ; aucun « si » ; donnée manquante = « il me manque X, fais l'export Y » ; ne jamais redemander ce que `fait-…` ou la base prouvent ; une décision, le doute en une demi-ligne.
 - **Composition (R-12, 2026-10-30)** : les deux clubs, fiche complète (11 × 5 zones, banc, ligne Remplacements programmés) ; chaque « Passer » indique sa cible (défenseurs / milieux / attaquants), obligatoire dans le jeu.
 - **Finançable d'abord** : un achat n'est proposé que si `capacite_invest` le couvre (règle apprise 16) ; sinon la cible est abandonnée, pas « à surveiller ».
 - **Effectif à chaque passage** : verdict par poste (acheter / vendre / garder, joueur nommé, prix) ; une vente identifiée reste ouverte jusqu'à exécution ; jamais d'enchère ni de vente lancée sans accord.

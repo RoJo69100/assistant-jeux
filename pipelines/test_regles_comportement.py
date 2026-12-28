@@ -258,6 +258,14 @@ def _cas_28_12_ok(cas):
     assert not ko, ko
 
 
+@regle("2026-12-28", "« relance teamsoccer, dis-moi quoi exporter")
+def test_2026_12_28_teamsoccer_une_commande_testee():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_tout_frais_aucun_export, t.test_base_videe_par_la_purge, t.test_commande_ecrit_le_plan_et_la_fiche,
+              t.test_la_documentation_dit_la_meme_chose_que_le_code):
+        f()
+
+
 @regle("2026-12-28", "« Corrige moteur-versions.yaml")
 def test_2026_12_28_v6_dans_tous_les_matchs():
     import test_moteur_versions as t
@@ -899,7 +907,8 @@ def test_2026_12_10_jeux_lite_calendrier_de_la_semaine():
     assert all(j in t for j in jeux_lite.JOURS) and "20:00  jeu  match" in t and "09:00  jeu  compo" in t, t  # au-delà d'aujourd'hui
     s = " ".join(jeux_lite.SECTIONS_FICHE)
     assert all(x in s for x in ("Caractéristiques qui comptent", "Conseils des joueurs", "À faire", "À ne pas faire", "À améliorer", "Tactiques"))
-    assert {j["slug"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()} == {"hockeynation"}  # pas de plan du jour
+    avec_plan = {j["slug"]: j["niveau"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()}
+    assert avec_plan == {"hockeynation": "complet", "teamsoccer": "existant"}, avec_plan  # aucun jeu lite ; Team Soccer relancé le 28/12
 
 
 @regle("2026-12-10", "Ne propose plus « tester » par défaut")

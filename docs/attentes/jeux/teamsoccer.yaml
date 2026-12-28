@@ -63,7 +63,7 @@ ecrans:
   consignes_matrice:                # mode Avancé, une ligne par joueur
     colonnes: [joueur, Ultra défensive, Défensive, Médiane, Offensive, Finition]
     valeurs_permises: { action: [dégager, passer, dribbler, centrer, tirer], cible_passe: [défenseurs, milieux, attaquants] }
-    contraintes: "gardien : une consigne (dégager) ; aucune consigne en Finition pour défenseurs et gardien ; centraux ne centrent pas"
+    contraintes: "toutes les cases remplies (format validé le 2026-10-31) : gardien dégager partout ; Finition tirer pour tous ; centraux ne centrent pas"
   banc:
     colonnes: [remplaçant, rôle couvert]
     nombre: 6

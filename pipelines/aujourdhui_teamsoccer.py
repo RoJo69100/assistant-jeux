@@ -1,0 +1,852 @@
+"""Que faire Team Soccer, sans modèle ni agent (28/12 : « relance teamsoccer… base-toi sur le socle global, des tests »).
+
+Même socle que les autres jeux : lecture unique aujourdhui.lire_tout, registre aujourdhui.lire_fait, heure de Paris
+(heure_paris), format contrôlé par forme.py. Règles globales appliquées : docs/attentes/attentes.md (R-1 à R-13, A-1 à A-13)
+et docs/regles-utilisateur.md ; chaque règle a son test dans test_aujourdhui_teamsoccer.py.
+
+Usage :
+  python -I pipelines/aujourdhui_teamsoccer.py            le que-faire des deux clubs + la fiche (compositions, gymnase)
+  python -I pipelines/aujourdhui_teamsoccer.py --exports  la liste des exports seule
+  --jour AAAA-MM-JJ --heure HH:MM                          heure de Paris imposée (tests)
+Écrit outputs/teamsoccer/que-faire-AAAA-MM-JJ.md et, s'il y a une composition ou un réglage, fiche-AAAA-MM-JJ.md.
+
+Les seuils marqués « choisi » ne viennent ni du jeu ni de l'utilisateur.
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import aujourdhui as auj  # noqa: E402  (lecteur unique et registre « fait » uniques à tous les jeux)
+import heure_paris  # noqa: E402
+
+RACINE = Path(__file__).resolve().parent.parent
+BASE = RACINE / "outputs/teamsoccer"
+DEPOT = "https://github.com/RoJo69100/assistant-jeux/blob/main/"
+
+# 18 = équipe première (marché masculin), 15858 = équipe féminine (marché féminin) — docs/fiches/teamsoccer/resume.md
+CLUBS = ((18, "Chomelix Cows", "Cows", "masculin"), (15858, "Ben Ahmed Donkey", "Donkey", "feminin"))
+NOMS_CLUB = {18: ("chomelix", "cows"), 15858: ("ben ahmed", "donkey")}
+
+URGENT, IMPORTANT, SUIVI = "🟥 URGENT", "🟧 IMPORTANT", "🟩 SUIVI"
+RANG = {URGENT: 0, IMPORTANT: 1, SUIVI: 2}
+
+VERROU_H = 2                 # match calculé 2 h avant le coup d'envoi [skill teamsoccer-match]
+RESERVE_SEMAINES = 1         # règle de l'utilisateur du 21/12 : « une semaine de charge semble correct »
+MARCHE_MAX_H = 24            # règle de l'utilisateur du 17/11 : le marché chaque jour
+MATCHS_MAX_H = 24            # choisi
+ACADEMIE_MAX_H = 24          # une révélation par jour [U:2026-11-04]
+FORUM_MAX_J = 7              # choisi : veille hebdomadaire
+EFFECTIF_MAX_J = 7           # choisi
+EFFECTIF_PLEIN = 24          # [G:Limites de transferts]
+EFFECTIF_MINIMUM = 16        # [G]
+VENTE_A_PARTIR_DE = 19       # choisi : on ne propose une vente qu'au-dessus de 18 joueurs (marge de 2 sur le minimum)
+AGE_VENTE = 24               # choisi : un jeune prend de la valeur, on le garde (fiche transferts, mesure du 23/10)
+MARGE_ENCHERE = 1.28         # prévoir 3 offres de ≈ 8,2 % (fiche transferts, mesure du 23/10)
+STADE_MAX_MATCHS = 14        # fiche finances, méthode du stade : acheter si remboursé en 14 matchs ou moins
+PRIX_PLACE = {"debout": 80, "basique": 150, "couverte": 300, "VIP": 1500}
+
+COMPETENCES = {"goalkeeper": "Gardien", "defense": "Défense", "ball_control": "Contrôle", "passing": "Passe", "crosses": "Centres",
+               "dribbling": "Conduite", "heading": "Tête", "finishing": "Finition", "stamina": "Endurance", "pace": "Vitesse"}
+CLE_ZONE = {"GB": "goalkeeper", "DEF": "defense", "MIL": "dribbling", "ATT": "finishing"}
+STYLES = {"very_defensive": "Très défensif", "defensive": "Défensif", "neutral": "Neutre", "normal": "Neutre",
+          "offensive": "Offensif", "very_offensive": "Très offensif"}
+# Emplacements dans l'ordre de l'écran (format validé le 31/10 puis le 04/11)
+DEFENSE = {3: ["DC", "DC", "DC"], 4: ["DL", "DC", "DC", "DR"], 5: ["DL", "DC", "DC", "DC", "DR"]}
+MILIEU = {2: ["MC", "MC"], 3: ["ML", "MC", "MR"], 4: ["ML", "MC", "MC", "MR"], 5: ["ML", "MC", "MC", "MC", "MR"]}
+ATTAQUE = {1: ["AC"], 2: ["AC", "AC"], 3: ["AL", "AC", "AR"]}
+LARGES = ("DL", "DR", "ML", "MR", "AL", "AR")
+FORMATIONS = ("1-4-4-2", "1-3-5-2", "1-3-4-3", "1-4-3-3", "1-4-5-1", "1-5-4-1")
+UN_MILIEU_DE_PLUS = {"1-4-4-2": "1-3-5-2", "1-4-3-3": "1-4-4-2", "1-3-4-3": "1-3-5-2", "1-3-5-2": "1-4-5-1",
+                     "1-4-5-1": "1-5-4-1", "1-5-4-1": "1-4-5-1"}
+
+
+def _sql(requete: str) -> str:
+    return f"select to_jsonb(x) as v from ({requete}) x"
+
+
+REQUETES = {
+    "clubs": _sql("select team_id, name from silver.ts_my_teams"),
+    "captures": _sql("select endpoint, q_team_id, case when query ~ 'region_id=eq\\.200' then 'feminin' when query ~ 'region_id' "
+                     "then 'masculin' end as marche, max(captured_at) as quand from silver.ts_api group by 1, 2, 3"),
+    "joueurs": _sql("select * from silver.ts_players"),
+    "bilan": _sql("select team_id, player_id, statut, on_sale from gold.ts_effectif_bilan"),
+    "matchs": _sql("select match_id, my_team_id, match_date, status, competition, venue, home_team, away_team, home_score, away_score "
+                   "from silver.ts_matches where my_team_id is not null and match_date > now() - interval '40 days'"),
+    "adversaires": _sql("select team_id, match_id, opponent, opponent_is_bot, opponent_rating, my_rating from gold.ts_upcoming"),
+    "compos": _sql("select team_id, match_id, formation, play_style, player_positions, bench, updated_at, day "
+                   "from silver.ts_match_lineups"),
+    "finances": _sql("select distinct on (team_id) team_id, day, balance, new_signings, stadium_maintenance, total_wages, captured_at "
+                     "from silver.ts_finances order by team_id, day desc, captured_at desc"),
+    "controle": _sql("select team_id, wage_bill, maintenance_gap, attendance_rate from gold.ts_finance_status"),
+    "depenses": _sql("select team_id, decided_on, label, amount from silver.ts_depenses_decidees where not settled"),
+    "hpc": _sql("select team_id, total_tsc, account_tsc, tsc_needed, as_of from gold.ts_hpc_status"),
+    "stade": _sql("select team_id, seat_type, seats, room_left, price, home_matches_to_repay, rank_payback from gold.ts_stade_choix"),
+    "cibles": _sql("select team_id, zone, listing_id, name, age, key_skill, forme, weakest_starter, weakest_starter_key, gain_key, "
+                   "asking_price, bids, deadline_paris, seen_at from gold.ts_marche_cibles"),
+    "encheres": _sql("select b.team_id, b.listing_id, l.name, l.asking_price, l.deadline from silver.ts_my_bids b "
+                     "join silver.ts_transfer_listings l on l.listing_id = b.listing_id where l.deadline > now()"),
+    "academie": _sql("select team_id, youth_id, name, age, position, talent, revealed_count, key_col, key_skill, weakest_starter, "
+                     "weakest_starter_key, squad_size, verdict, team_reveals_left_today from gold.ts_academie_verdict"),
+    "gymnase": _sql("select player_id, training_type, intensity from silver.ts_training"),
+    "rapports": _sql("select match_id, my_team_id, result, my_shots, opp_shots, my_lost, my_attacks from gold.ts_match_report"),
+    "detailles": _sql("select distinct match_id from silver.ts_match_events"),
+}
+
+
+def lire(executer):
+    """(données, erreurs) : {nom: [dict]} ; une requête en échec donne None et son message."""
+    brut, erreurs, _ = auj.lire_tout(executer, requetes=REQUETES)
+    donnees = {}
+    for nom in REQUETES:
+        if brut.get(nom) is None:
+            donnees[nom] = None
+            continue
+        donnees[nom] = [json.loads(v) if isinstance(v, str) else v for v in (l["v"] for l in auj.lignes_de(brut, nom))]
+    return donnees, erreurs
+
+
+# ---------------------------------------------------------------------------
+# Temps
+# ---------------------------------------------------------------------------
+def instant(v):
+    """Horodatage (avec fuseau, UTC par défaut) depuis une valeur JSON de la base ou un datetime."""
+    if v is None:
+        return None
+    d = v if isinstance(v, dt.datetime) else dt.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def local(v) -> dt.datetime:
+    """Heure de Paris d'un instant."""
+    return heure_paris.paris(instant(v))
+
+
+def jour_heure(v, maintenant) -> str:
+    p = local(v)
+    return f"{p:%H:%M}" if p.date() == local(maintenant).date() else f"{p:%d/%m %H:%M}"
+
+
+def dernier(maintenant, jour_semaine: int, heure: int, minute: int = 0) -> dt.datetime:
+    """Dernier passage (lundi = 0) de l'heure de Paris donnée, à ou avant maintenant."""
+    p = local(maintenant)
+    cible = p.replace(hour=heure, minute=minute, second=0, microsecond=0) - dt.timedelta(days=(p.weekday() - jour_semaine) % 7)
+    if cible > p:
+        cible -= dt.timedelta(days=7)
+    return cible
+
+
+# ---------------------------------------------------------------------------
+# Registre « fait » : ne jamais redemander (R-7)
+# ---------------------------------------------------------------------------
+def fait_pour(fait: str, team_id: int, mots: tuple, verbes: tuple = ()) -> bool:
+    """Une ligne du registre du jour dit la chose faite pour ce club (ligne sans club nommé = les deux)."""
+    for ligne in fait.splitlines():
+        if not ligne.lstrip().startswith("-") or "pas encore" in ligne or "à faire" in ligne:
+            continue
+        nommes = [t for t, noms in NOMS_CLUB.items() if any(n in ligne for n in noms)]
+        if nommes and team_id not in nommes:
+            continue
+        if any(m in ligne for m in mots) and (not verbes or any(v in ligne for v in verbes)):
+            return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Exports
+# ---------------------------------------------------------------------------
+def capture(d, endpoint, team_id=None, marche=None):
+    """Dernière capture d'une page (None = jamais)."""
+    vus = [instant(c["quand"]) for c in d["captures"] or []
+           if c["endpoint"] == endpoint and (team_id is None or c["q_team_id"] == team_id) and (marche is None or c["marche"] == marche)]
+    return max(vus, default=None)
+
+
+def joue(m) -> bool:
+    return m["status"] in ("finished", "played") and m["home_score"] is not None
+
+
+def age_h(quand, maintenant) -> float:
+    return math.inf if quand is None else (instant(maintenant) - quand).total_seconds() / 3600
+
+
+def effectif_perime(d, team_id, maintenant) -> str | None:
+    """Raison d'un nouvel export de l'effectif, ou None : seulement si quelque chose a pu changer depuis (R : jamais sans besoin)."""
+    vu = capture(d, "players", team_id)
+    if vu is None:
+        return "jamais reçu"
+    joues = [instant(m["match_date"]) for m in d["matchs"] or []
+             if m["my_team_id"] == team_id and instant(m["match_date"]) + dt.timedelta(hours=2) <= instant(maintenant)]
+    if joues and vu < max(joues) + dt.timedelta(hours=2):
+        return f"un match a été joué depuis (le {local(max(joues)):%d/%m})"
+    if vu < dernier(maintenant, 4, 3):  # entraînement du vendredi (≈ 00:00-01:00 UTC) : Forme et compétences changent
+        return "l'entraînement du vendredi est passé depuis"
+    if age_h(vu, maintenant) > 24 * EFFECTIF_MAX_J:
+        return f"plus de {EFFECTIF_MAX_J} jours"
+    return None
+
+
+def score(m) -> tuple:
+    """(pour, contre) de mon côté."""
+    return (m["home_score"], m["away_score"]) if m["venue"] == "domicile" else (m["away_score"], m["home_score"])
+
+
+def matchs_sans_page(d, team_id, maintenant):
+    """Défaites récentes sans feuille de match : seules elles demandent une analyse, donc un export."""
+    detailles = {x["match_id"] for x in d["detailles"] or []}
+    return [m for m in d["matchs"] or []
+            if m["my_team_id"] == team_id and joue(m) and m["competition"] not in ("amical", "autre")
+            and score(m)[0] < score(m)[1]
+            and instant(maintenant) - instant(m["match_date"]) <= dt.timedelta(days=8) and m["match_id"] not in detailles]
+
+
+def adversaire_de(m) -> str:
+    return (m["away_team"] if m["venue"] == "domicile" else m["home_team"]) or "adversaire inconnu"
+
+
+def exports(d, maintenant, fait=""):
+    """[(priorité, club ou None, page du menu, pourquoi, bloquant)] : chaque ligne a un usage dans le plan du jour."""
+    res = []
+    lundi = dernier(maintenant, 0, 1, 5)  # clôture financière : lundi 00:05 heure du site
+    vendredi = dernier(maintenant, 4, 3)
+
+    def ajoute(prio, team_id, page, pourquoi, bloquant=False):
+        nom = next((c for t, c, _, _ in CLUBS if t == team_id), None)
+        mots = (page.lower().split(" (")[0],)
+        if fait_pour(fait, team_id if team_id else CLUBS[0][0], mots, ("export",)) and (
+                team_id or fait_pour(fait, CLUBS[1][0], mots, ("export",))):
+            return
+        res.append((prio, nom, page, pourquoi, bloquant))
+
+    if age_h(capture(d, "matches"), maintenant) > MATCHS_MAX_H:
+        ajoute(URGENT, None, "Matchs", "dates, adversaires et résultats", True)
+    for team_id, _, _, marche in CLUBS:
+        raison = effectif_perime(d, team_id, maintenant)
+        if raison:
+            ajoute(URGENT, team_id, "Effectif", raison, True)
+        for m in matchs_sans_page(d, team_id, maintenant):
+            ajoute(IMPORTANT, team_id, "Page du match",
+                   f"{adversaire_de(m)} du {local(m['match_date']):%d/%m} : sans elle, pas d'analyse")
+        if not any(c["team_id"] == team_id for c in d["compos"] or []):
+            ajoute(IMPORTANT, team_id, "Composition", "pour ne te donner que les changements")
+        finances = capture(d, "team_finances", team_id)
+        if finances is None or finances < lundi:
+            ajoute(IMPORTANT, team_id, "Finances", "une fois par semaine, après la clôture du lundi")
+        if capture(d, "stadiums", team_id) is None:
+            ajoute(IMPORTANT, team_id, "Stade", "jamais reçu : places et entretien")
+        if age_h(capture(d, "youth_academies", team_id), maintenant) > ACADEMIE_MAX_H \
+                and not fait_pour(fait, team_id, ("révél",)):
+            ajoute(IMPORTANT, team_id, "Scout jeunes", "la révélation du jour")
+        if age_h(capture(d, "transfer_listings", marche=marche), maintenant) > MARCHE_MAX_H:
+            ajoute(IMPORTANT, team_id, "Transferts", "le marché de plus de 24 h ne sert pas")
+    gym = capture(d, "player_training_assignments")
+    if gym is None or gym < vendredi:
+        ajoute(IMPORTANT, None, "Gymnase (entraînement)", "réglages actuels, les deux clubs")
+    classement = capture(d, "series")
+    ligue = [instant(m["match_date"]) for m in d["matchs"] or [] if m["competition"] == "ligue" and joue(m)]
+    if classement is None or (ligue and classement < max(ligue)):
+        ajoute(SUIVI, None, "Ligue", "classement et rang (affluence du stade)")
+    if age_h(capture(d, "forum_posts"), maintenant) > 24 * FORUM_MAX_J:
+        ajoute(SUIVI, None, "Forum", "règles changées (une fois par semaine)")
+    return res
+
+
+def lignes_exports(liste):
+    """Une ligne de plan par page, les clubs réunis."""
+    groupes = {}
+    for prio, club, page, pourquoi, _ in liste:
+        cle = (prio, page, pourquoi)
+        groupes.setdefault(cle, []).append(club)
+    res = []
+    for (prio, page, pourquoi), clubs in groupes.items():
+        qui = "" if clubs == [None] else " — " + " et ".join(c for c in clubs if c)
+        res.append((prio, "Export", f"Exporte {page}{qui} : {pourquoi}"))
+    return res
+
+
+# ---------------------------------------------------------------------------
+# Composition
+# ---------------------------------------------------------------------------
+def cle(j, zone) -> float:
+    return float(j.get(CLE_ZONE[zone]) or 0)
+
+
+def au_match(j, zone) -> float:
+    """Compétence au match = compétence × (0,70 + 0,30 × Forme / 100) [F:2026-06-27 Admin-Dev]."""
+    forme = j.get("forme")
+    return cle(j, zone) * (0.70 + 0.30 * (100 if forme is None else float(forme)) / 100)
+
+
+def indisponible(j) -> str | None:
+    if (j.get("injury_days") or 0) > 0:
+        return f"blessé {j['injury_days']} j"
+    if j.get("suspended"):
+        return "suspendu"
+    if j.get("on_sale"):
+        return "en vente"
+    return None
+
+
+def lire_formation(f) -> list | None:
+    """'1-4-4-2' -> [4, 4, 2] si c'est une formation du jeu."""
+    return [int(x) for x in f.split("-")[1:]] if f in FORMATIONS else None
+
+
+def positions_precedentes(compo) -> dict:
+    """{player_id: (numéro d'emplacement, étiquette)} de la composition enregistrée."""
+    if not compo or not compo.get("player_positions"):
+        return {}
+    brut = compo["player_positions"]
+    paires = brut.items() if isinstance(brut, dict) else enumerate(brut)
+    formation = lire_formation(compo.get("formation"))
+    if not formation:
+        return {}
+    etiquettes = ["GB"] + DEFENSE[formation[0]] + MILIEU[formation[1]] + ATTAQUE[formation[2]]
+    res = {}
+    for i, v in paires:
+        if isinstance(v, dict):
+            v = v.get("playerId") or v.get("player_id")
+        if v is not None and str(i).isdigit() and int(i) < len(etiquettes):
+            res[int(v)] = (int(i), etiquettes[int(i)])
+    return res
+
+
+def placer(choisis, etiquettes, avant, premier=0):
+    """Liste de joueurs dans l'ordre des emplacements : chacun garde sa case, sinon une case du même nom, puis les côtés
+    au meilleur centreur. `premier` = numéro d'emplacement de la première case de la ligne."""
+    places, restants = [None] * len(etiquettes), list(choisis)
+    for meme_case in (True, False):
+        for i, e in enumerate(etiquettes):
+            if places[i] is not None:
+                continue
+            for j in restants:
+                case, nom = avant.get(j["player_id"], (None, None))
+                if nom == e and (case == premier + i or not meme_case):
+                    places[i] = j
+                    restants.remove(j)
+                    break
+    restants.sort(key=lambda j: (-float(j.get("crosses") or 0), j["name"]))
+    libres = sorted((i for i, p in enumerate(places) if p is None), key=lambda i: (etiquettes[i] not in LARGES, i))
+    for i, j in zip(libres, restants):
+        places[i] = j
+    return places
+
+
+def onze(joueurs, formation: str, avant: dict, contre_bot: bool = False):
+    """([(emplacement, étiquette, joueur, hors_poste)], [(joueur, rôle couvert)], [indisponibles])."""
+    besoins = dict(zip(("GB", "DEF", "MIL", "ATT"), [1] + lire_formation(formation)))
+    libres = [j for j in joueurs if not indisponible(j)]
+    absents = [(j, indisponible(j)) for j in joueurs if indisponible(j)]
+
+    def rang(zone):
+        # contre un bot on repose les joueurs à 2 jaunes ; un titulaire sous 60 de Forme passe après [fiche tactique]
+        return lambda j: (contre_bot and (j.get("yellow_cards") or 0) >= 2, (j.get("forme") or 100) < 60,
+                          -au_match(j, zone), -float(j.get("ball_control") or 0), j["name"])
+
+    pris, choisis = set(), {}
+    for zone, n in besoins.items():
+        cand = sorted((j for j in libres if j["zone"] == zone), key=rang(zone))[:n]
+        choisis[zone] = cand
+        pris.update(j["player_id"] for j in cand)
+    hors = set()
+    for zone, n in besoins.items():  # un poste trop court : le meilleur restant sur la compétence du poste
+        for j in sorted((j for j in libres if j["player_id"] not in pris), key=rang(zone))[:n - len(choisis[zone])]:
+            choisis[zone].append(j)
+            pris.add(j["player_id"])
+            hors.add(j["player_id"])
+    xi, i = [], 0
+    etiquettes = {"GB": ["GB"], "DEF": DEFENSE[besoins["DEF"]], "MIL": MILIEU[besoins["MIL"]], "ATT": ATTAQUE[besoins["ATT"]]}
+    for zone in ("GB", "DEF", "MIL", "ATT"):
+        for e, j in zip(etiquettes[zone], placer(choisis[zone], etiquettes[zone], avant, i)):
+            if j is not None:
+                xi.append((i, e, j, j["player_id"] in hors))
+            i += 1
+    banc = []
+    for zone, etiquette, n in (("GB", "GB", 1), ("DEF", "DC", 2), ("MIL", "MC", 2), ("ATT", "AC", 1)):
+        for j in sorted((j for j in libres if j["player_id"] not in pris and j["zone"] == zone), key=rang(zone))[:n]:
+            banc.append((j, etiquette))
+            pris.add(j["player_id"])
+    for j in sorted((j for j in libres if j["player_id"] not in pris and j["zone"] != "GB"),
+                    key=lambda j: -au_match(j, j["zone"]))[:max(0, 6 - len(banc))]:
+        banc.append((j, {"DEF": "DC", "MIL": "MC", "ATT": "AC"}[j["zone"]]))
+    return xi, banc, absents
+
+
+def consignes(etiquette: str, j) -> list:
+    """[Ultra déf., Défensive, Médiane, Offensive, Finition] — format validé le 31/10 : toutes les cases remplies, GB dégager
+    partout, Ultra déf. dégager, Défensive passer → milieux, Finition tirer ; Médiane et Offensive = la compétence la plus
+    haute parmi celles qui servent l'action (égalité = passer). Chaque « Passer » porte sa cible (R-12)."""
+    if etiquette == "GB":
+        return ["Dégager"] * 5
+    passe, centre, conduite = (float(j.get(k) or 0) for k in ("passing", "crosses", "dribbling"))
+    mediane = offensive = "Passer → milieux"
+    if etiquette in ("DL", "DR"):
+        offensive = "Centrer → attaquants" if centre > passe else "Passer → milieux"
+    elif etiquette in ("ML", "MC", "MR"):
+        mediane = "Dribbler" if conduite > passe else "Passer → milieux"
+        offensive = "Centrer → attaquants" if etiquette != "MC" and centre > passe else "Passer → attaquants"
+    elif etiquette in ("AL", "AC", "AR"):
+        mediane = "Dribbler" if conduite > passe else "Passer → milieux"
+        if etiquette != "AC" and centre > max(conduite, passe):
+            offensive = "Centrer → attaquants"
+        else:
+            offensive = "Dribbler" if conduite >= passe else "Passer → attaquants"
+    return ["Dégager", "Passer → milieux", mediane, offensive, "Tirer"]
+
+
+def series_de_defaites(d, team_id) -> int:
+    joues = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["competition"] != "amical"),
+                   key=lambda m: instant(m["match_date"]), reverse=True)
+    n = 0
+    for m in joues:
+        pour, contre = score(m)
+        if pour >= contre:
+            break
+        n += 1
+    return n
+
+
+def prochain_match(d, team_id, maintenant):
+    """(prochain match encore modifiable, prochain match déjà verrouillé)."""
+    futurs = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and m["status"] == "scheduled"
+                     and instant(m["match_date"]) > instant(maintenant)), key=lambda m: instant(m["match_date"]))
+    ouvert = next((m for m in futurs if instant(m["match_date"]) - dt.timedelta(hours=VERROU_H) > instant(maintenant)), None)
+    verrou = next((m for m in futurs if instant(m["match_date"]) - dt.timedelta(hours=VERROU_H) <= instant(maintenant)), None)
+    return ouvert, verrou
+
+
+def composition(d, team_id, court, maintenant, fait, joueurs):
+    """(lignes de plan, section de fiche ou None)."""
+    lignes = []
+    m, verrou = prochain_match(d, team_id, maintenant)
+    if verrou:
+        lignes.append((SUIVI, "Composition", f"{court} : {adversaire_de(verrou)} à {jour_heure(verrou['match_date'], maintenant)} "
+                                             "est verrouillé, plus rien à saisir pour ce match"))
+    if not m:
+        if not verrou:
+            lignes.append((SUIVI, "Composition", f"{court} : rien — aucun match à venir dans l'export Matchs"))
+        return lignes, None
+    coup = local(m["match_date"])
+    limite = coup - dt.timedelta(hours=VERROU_H)
+    aujourdhui = local(maintenant).date()
+    if limite.date() > aujourdhui + dt.timedelta(days=1):
+        lignes.append((SUIVI, "Composition", f"{court} : rien — prochain match le {coup:%d/%m} ({adversaire_de(m)})"))
+        return lignes, None
+    adv = next((a for a in d["adversaires"] or [] if a["team_id"] == team_id and a["match_id"] == m["match_id"]), {})
+    bot = bool(adv.get("opponent_is_bot")) or adversaire_de(m) == "BOT"
+    compos = [c for c in d["compos"] or [] if c["team_id"] == team_id]
+    saisie = next((c for c in compos if c["match_id"] == m["match_id"]), None)
+    reference = saisie or max(compos, key=lambda c: (str(c.get("updated_at") or ""), str(c.get("day") or "")), default=None)
+    formation = reference["formation"] if reference and reference.get("formation") in FORMATIONS else "1-4-4-2"
+    style = STYLES.get(str((reference or {}).get("play_style") or "neutral").lower(), str((reference or {}).get("play_style")))
+    motifs = []
+    defaites = series_de_defaites(d, team_id)
+    if defaites >= 2:  # A-1 : série de défaites = changement fort, jamais « ne rien changer »
+        formation = UN_MILIEU_DE_PLUS[formation]
+        motifs.append(f"{defaites} défaites de suite : un milieu de plus pour le ballon")
+    avant = positions_precedentes(reference)
+    xi, banc, absents = onze(joueurs, formation, avant, bot)
+    if len(xi) < 11:
+        lignes.append((URGENT, "Export", f"Exporte Effectif — {court} : {len(xi)} joueurs disponibles lus, il en faut 11"))
+        return lignes, None
+
+    noms = {j["player_id"]: j["name"] for j in joueurs}
+    ids = [j["player_id"] for _, _, j, _ in xi]
+    entrent = [noms[i] for i in ids if avant and i not in avant]
+    sortent = [noms.get(i, f"joueur parti ({e})") for i, (_, e) in avant.items() if i not in ids]
+    deplaces = [f"{j['name']} en {e}" for _, e, j, _ in xi if j["player_id"] in avant and avant[j["player_id"]][1] != e]
+    changes = (saisie or {}).get("bench") or {}
+    remplacements = bool(changes.get("changes")) if isinstance(changes, dict) else False
+    conforme = (bool(saisie) and bool(avant) and not entrent and not sortent and not deplaces
+                and saisie.get("formation") == formation and not remplacements)
+
+    quand = "aujourd'hui" if limite.date() == aujourdhui else f"le {limite:%d/%m}"
+    titre = f"{court} – {adversaire_de(m)} ({m['competition']}, {m['venue']}, {'bot' if bot else 'humain ou inconnu'})"
+    heures = f"coup d'envoi {jour_heure(m['match_date'], maintenant)}, limite {quand} {limite:%H:%M}"
+    declare = fait_pour(fait, team_id, ("compo",), ("enregistr", "saisi", "fait"))
+    detail = []
+    if entrent or sortent:
+        detail.append(f"entrent : {', '.join(entrent) or 'personne'} ; sortent : {', '.join(sortent) or 'personne'}")
+    if deplaces:
+        detail.append(f"changent de place : {', '.join(deplaces)}")
+    if reference and reference.get("formation") != formation:
+        detail.append(f"formation {reference.get('formation')} → {formation}")
+    detail += motifs
+    if avant and not saisie and not detail:
+        detail.append("même onze et mêmes places que la dernière fois")
+    if declare or conforme:
+        lignes.append((SUIVI, "Composition", f"{court} : rien — composition contre {adversaire_de(m)} déjà saisie "
+                                             f"({'registre du jour' if declare else 'identique à la mienne'})"))
+    else:
+        prio = URGENT if limite.date() <= aujourdhui + dt.timedelta(days=0) else IMPORTANT
+        quoi = "saisis les changements" if saisie else "saisis la composition"
+        if remplacements:
+            detail.append("vide l'onglet Remplacements (aucun changement programmé)")
+        lignes.append((prio, "Composition", f"{court} : {quoi} contre {adversaire_de(m)} avant {limite:%H:%M} {quand} "
+                                            f"({formation}, {style}){' — ' + ' ; '.join(detail) if detail else ''}"))
+
+    f = [f"## {titre}", "", f"{heures[0].upper()}{heures[1:]}. **{formation}, style {style}, mode Avancé.**"]
+    if detail:
+        f.append("Par rapport à la composition enregistrée : " + " ; ".join(detail) + ".")
+    f += ["", "| Empl. | Poste | Joueur | Compétence clé | Forme | Ultra déf. | Défensive | Médiane | Offensive | Finition |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
+    for i, e, j, hors in xi:
+        zone = "GB" if e == "GB" else "DEF" if e.startswith("D") else "MIL" if e.startswith("M") else "ATT"
+        marque = (" (hors poste)" if hors else "") + (" (2 jaunes)" if (j.get("yellow_cards") or 0) >= 2 else "")
+        forme = "?" if j.get("forme") is None else int(j["forme"])
+        f.append(f"| {i} | {e} | {j['name']}{marque} | {COMPETENCES[CLE_ZONE[zone]]} {int(cle(j, zone))} | {forme} | "
+                 + " | ".join(consignes(e, j)) + " |")
+    f += ["", "| Banc | Joueur | Rôle couvert |", "|---|---|---|"]
+    f += [f"| {n} | {j['name']} | {role} |" for n, (j, role) in enumerate(banc, 1)]
+    f += ["", "**Remplacements programmés** : aucun (les titulaires sont choisis en forme ; un entrant couvre une blessure depuis le banc)."]
+    if absents:
+        f.append("Absents : " + " ; ".join(f"{j['name']} ({r})" for j, r in absents) + ".")
+    return lignes, "\n".join(f)
+
+
+# ---------------------------------------------------------------------------
+# Gymnase
+# ---------------------------------------------------------------------------
+def reglage(j) -> tuple:
+    """(compétence, intensité) à mettre.
+
+    Forme au vendredi selon l'intensité : 100 % −10, 90 % −6, 80 % −4, 70 % −2, 60 % 0, ≤ 40 % +10 [F:2026-06-27 Admin-Dev].
+    Endurance ≤ 30 : seule l'Endurance s'entraîne [P:Entraînement]. 28 ans et plus : plus de gain technique.
+    Seuils de Forme 65 et 78 : conseil C-019 (60 % sous 78), le reste choisi."""
+    forme = 100 if j.get("forme") is None else float(j["forme"])
+    intensite = 40 if forme <= 65 else 60 if forme <= 78 else 70
+    zone = j["zone"]
+    cible = CLE_ZONE[zone]
+    if float(j.get(cible) or 0) >= 100:
+        cible = "ball_control" if float(j.get("ball_control") or 0) < 100 else "stamina"
+    if float(j.get("stamina") or 100) <= 30:
+        cible = "stamina"
+    if (j.get("age") or 0) >= 28:
+        intensite = 40
+    return cible, intensite
+
+
+def gymnase(d, team_id, court, joueurs, maintenant, fait):
+    actuels = {g["player_id"]: g for g in d["gymnase"] or []}
+    vu = capture(d, "player_training_assignments")
+    if vu is None or vu < dernier(maintenant, 4, 3):
+        return [(SUIVI, "Entraînement", f"{court} : en attente de l'export Gymnase")], None
+    changements = []
+    for j in sorted(joueurs, key=lambda x: (x["zone"] != "GB", x["zone"], x["name"])):
+        cible, intensite = reglage(j)
+        a = actuels.get(j["player_id"])
+        if not a or a.get("training_type") != cible or a.get("intensity") != intensite:
+            avant = f"{COMPETENCES.get(a['training_type'], a['training_type'])} {a['intensity']} %" if a else "aucun"
+            changements.append((j["name"], avant, f"{COMPETENCES[cible]} {intensite} %"))
+    if not changements:
+        return [(SUIVI, "Entraînement", f"{court} : rien — {len(joueurs)} réglages vérifiés, tous bons")], None
+    if fait_pour(fait, team_id, ("gymnase", "entraînement"), ("saisi", "réglé", "fait", "changé")):
+        return [(SUIVI, "Entraînement", f"{court} : rien — réglages saisis aujourd'hui (registre)")], None
+    prio = URGENT if local(maintenant).weekday() == 3 else IMPORTANT
+    ligne = (prio, "Entraînement", f"{court} : change {len(changements)} réglages au Gymnase (tableau dans la fiche), "
+                                   "avant la mise à jour du vendredi")
+    fiche = [f"## Gymnase {court}", "", "| Joueur | Actuel | À mettre |", "|---|---|---|"]
+    fiche += [f"| {n} | {a} | {b} |" for n, a, b in changements]
+    return [ligne], "\n".join(fiche)
+
+
+# ---------------------------------------------------------------------------
+# Finances, transferts, académie, analyse
+# ---------------------------------------------------------------------------
+def argent(v) -> str:
+    return f"{int(round(v)):,}".replace(",", " ") + " $"
+
+
+def capacite(d, team_id):
+    """(solde, capacité d'investissement, salaires + entretien, date du relevé) ou None sans relevé.
+
+    Capacité = solde − 1 semaine de charges − dépenses décidées pas encore visibles. Une dépense décidée au moins 7 jours avant
+    le relevé y est déjà (la semaine financière est passée) : elle n'est plus retirée."""
+    f = next((x for x in d["finances"] or [] if x["team_id"] == team_id), None)
+    if f is None or f.get("balance") is None:
+        return None
+    c = next((x for x in d["controle"] or [] if x["team_id"] == team_id), {})
+    charges = float(c.get("wage_bill") or f.get("total_wages") or 0) + float(f.get("stadium_maintenance") or 0)
+    releve = dt.date.fromisoformat(str(f["day"])[:10])
+    attente = sum(float(x["amount"]) for x in d["depenses"] or []
+                  if x["team_id"] == team_id and (releve - dt.date.fromisoformat(str(x["decided_on"])[:10])).days < 7)
+    return float(f["balance"]), float(f["balance"]) - RESERVE_SEMAINES * charges - attente, charges, releve
+
+
+def transferts(d, team_id, court, marche, maintenant, fait, joueurs):
+    """(lignes, capacité encore libre après la cible proposée)."""
+    lignes = []
+    cap = capacite(d, team_id)
+    libre = cap[1] if cap else None
+    for e in (x for x in d["encheres"] or [] if x["team_id"] == team_id):
+        fin = instant(e["deadline"])
+        proche = fin - instant(maintenant) <= dt.timedelta(hours=2)
+        lignes.append((URGENT if proche else IMPORTANT, "Transferts",
+                       f"{court} : ton enchère sur {e['name']} finit à {jour_heure(fin, maintenant)}, vérifie-la"))
+    if lignes:
+        return lignes, libre
+    vu = capture(d, "transfer_listings", marche=marche)
+    if age_h(vu, maintenant) > MARCHE_MAX_H:
+        return [(SUIVI, "Transferts", f"{court} : en attente de l'export Transferts (marché de moins de 24 h)")], libre
+    if cap is None:
+        return [(SUIVI, "Transferts", f"{court} : en attente de l'export Finances (aucun solde lu)")], libre
+    solde, libre, _, _ = cap
+    if solde < 0 or libre <= 0:
+        return [(SUIVI, "Transferts", f"{court} : rien — aucun achat possible (solde {argent(solde)}, disponible {argent(libre)})")], libre
+    f = next(x for x in d["finances"] if x["team_id"] == team_id)
+    if (f.get("new_signings") or 0) > 0 and local(f.get("captured_at") or maintenant) >= dernier(maintenant, 0, 1, 5) \
+            or fait_pour(fait, team_id, ("acheté", "enchéri")):
+        return [(SUIVI, "Transferts", f"{court} : rien — l'achat de la semaine est fait (1 par semaine)")], libre
+    if len(joueurs) >= EFFECTIF_PLEIN:
+        return [(SUIVI, "Transferts", f"{court} : rien — effectif plein ({len(joueurs)}), vendre avant d'acheter")], libre
+    cibles = [c for c in d["cibles"] or [] if c["team_id"] == team_id and c["asking_price"] is not None
+              and float(c["gain_key"]) > 0 and float(c["asking_price"]) <= libre]
+    cibles.sort(key=lambda c: (-float(c["gain_key"]), c["age"] or 99, c["asking_price"]))
+    if not cibles:
+        trop_cheres = sum(1 for c in d["cibles"] or [] if c["team_id"] == team_id)
+        raison = {0: "personne de meilleur que nos titulaires", 1: "un seul joueur meilleur que nos titulaires, trop cher"}.get(
+            trop_cheres, f"{trop_cheres} joueurs meilleurs que nos titulaires, tous trop chers")
+        return [(SUIVI, "Transferts", f"{court} : rien — marché du {local(vu):%d/%m %H:%M} regardé, {raison} "
+                                      f"(disponible {argent(libre)})")], libre
+    c = cibles[0]
+    plafond = math.floor(min(float(c["asking_price"]) * MARGE_ENCHERE, libre) / 1000) * 1000
+    plafond = max(plafond, float(c["asking_price"]))
+    # deadline_paris est une heure locale sans fuseau (vue gold.ts_marche_cibles)
+    fin = dt.datetime.fromisoformat(str(c["deadline_paris"]))
+    poste = {"GB": "gardien", "DEF": "défense", "MIL": "milieu", "ATT": "attaque"}[c["zone"]]
+    lignes.append((IMPORTANT, "Transferts",
+                   f"{court} : enchéris sur {c['name']} ({poste}, {c['age']} ans, {int(c['key_skill'])} contre "
+                   f"{int(c['weakest_starter_key'])} pour {c['weakest_starter']}), prix {argent(c['asking_price'])}, "
+                   f"maximum {argent(plafond)}, fin {fin:%d/%m %H:%M} — c'est toi qui mises ; revente bloquée 7 semaines"))
+    return lignes, libre - plafond
+
+
+def vente(d, team_id, court, joueurs):
+    statuts = {b["player_id"]: b["statut"] for b in d["bilan"] or [] if b["team_id"] == team_id}
+    if len(joueurs) < VENTE_A_PARTIR_DE:
+        return []
+    surplus = [j for j in joueurs if statuts.get(j["player_id"]) == "surplus" and (j.get("age") or 0) >= AGE_VENTE]
+    if not surplus:
+        return []
+    j = min(surplus, key=lambda x: (au_match(x, x["zone"]), -(x.get("age") or 0)))
+    return [(SUIVI, "Transferts", f"{court} : vente possible de {j['name']} à la banque ({j['age']} ans, en surnombre), valeur "
+                                  f"{argent(j.get('value') or 0)} — seulement avec ton accord")]
+
+
+def finances(d, team_id, court, maintenant, libre):
+    cap = capacite(d, team_id)
+    vu = capture(d, "team_finances", team_id)
+    if cap is None or vu is None or vu < dernier(maintenant, 0, 1, 5):
+        return [(SUIVI, "Finances", f"{court} : en attente de l'export Finances")]
+    solde, disponible, charges, releve = cap
+    etat = f"solde {argent(solde)}, disponible {argent(disponible)} après une semaine de charges, relevé du {releve:%d/%m}"
+    lignes = []
+    c = next((x for x in d["controle"] or [] if x["team_id"] == team_id), {})
+    if (c.get("maintenance_gap") or 0) > 0:
+        lignes.append((URGENT, "Finances", f"{court} : entretien du stade facturé {argent(c['maintenance_gap'])} de trop, "
+                                           "écris au forum pour le remboursement"))
+    if solde < 0:
+        return lignes + [(URGENT, "Finances", f"{court} : aucun achat tant que le solde est négatif ({etat})")]
+    place = sorted((s for s in d["stade"] or [] if s["team_id"] == team_id and s.get("home_matches_to_repay") is not None),
+                   key=lambda s: s["rank_payback"])
+    place = place[0] if place else None
+    reste = max(0.0, disponible if libre is None else libre)
+    if place and float(place["home_matches_to_repay"]) <= STADE_MAX_MATCHS:
+        n = int(min(place["room_left"], reste // float(place["price"])))
+        if n >= 100:
+            return lignes + [(IMPORTANT, "Finances", f"{court} : achète {n} places {place['seat_type']} "
+                                                     f"({argent(n * float(place['price']))}, remboursées en "
+                                                     f"{float(place['home_matches_to_repay']):.0f} matchs) ; {etat}")]
+    motif = f"aucune place remboursée en {STADE_MAX_MATCHS} matchs ou moins" if place and reste >= 15000 else "pas d'achat de places"
+    return lignes + [(SUIVI, "Finances", f"{court} : rien — {motif} ; {etat}")]
+
+
+def haute_performance(d, team_id, court, maintenant):
+    """Centre de Haute Performance : 50 TSC par saison, sinon remboursés ; une ligne seulement quand le compte a des TSC."""
+    h = next((x for x in d["hpc"] or [] if x["team_id"] == team_id), None)
+    if not h or not h.get("tsc_needed") or not h.get("account_tsc"):
+        return []
+    if (local(maintenant).date() - dt.date.fromisoformat(str(h["as_of"])[:10])).days > 7:
+        return []
+    verser = min(int(h["account_tsc"]), int(h["tsc_needed"]))
+    return [(SUIVI, "Finances", f"{court} : Centre de Haute Performance, il manque {h['tsc_needed']} TSC pour 50 ; tu peux en verser "
+                                f"{verser} (compte : {h['account_tsc']}), seulement avec ton accord")]
+
+
+def academie(d, team_id, court, maintenant, fait):
+    jeunes = [y for y in d["academie"] or [] if y["team_id"] == team_id]
+    vu = capture(d, "youth_academies", team_id)
+    if not jeunes or vu is None or age_h(vu, maintenant) > 24 * 7:
+        return [(SUIVI, "Académie/Draft", f"{court} : en attente de l'export Scout jeunes")]
+    lignes = []
+    complets = [y for y in jeunes if y["revealed_count"] >= 10]
+    monter = [y for y in complets if y["verdict"] == "MONTER"]
+    for y in sorted(monter, key=lambda y: -float(y["key_skill"]))[:1]:
+        if (y.get("squad_size") or 0) >= EFFECTIF_PLEIN:
+            lignes.append((IMPORTANT, "Académie/Draft", f"{court} : {y['name']} mérite de monter mais l'effectif est plein : "
+                                                        "vends d'abord un joueur en surnombre"))
+        else:
+            lignes.append((IMPORTANT, "Académie/Draft",
+                           f"{court} : monte {y['name']} ({COMPETENCES[y['key_col']]} {int(y['key_skill'])} contre "
+                           f"{int(y['weakest_starter_key'])} pour {y['weakest_starter']})"))
+    vendre = [y["name"] for y in complets if y["verdict"] == "VENDRE"]
+    if vendre:
+        lignes.append((SUIVI, "Académie/Draft", f"{court} : vente possible des jeunes complets sous nos titulaires "
+                                                f"({', '.join(sorted(vendre)[:3])}) — seulement avec ton accord"))
+    if fait_pour(fait, team_id, ("révél",)) or not any((y.get("team_reveals_left_today") or 0) > 0 for y in jeunes):
+        lignes.append((SUIVI, "Académie/Draft", f"{court} : rien — révélation du jour déjà faite"))
+        return lignes
+    a_reveler = [y for y in jeunes if y["revealed_count"] < 10 and str(y["verdict"]).startswith("RÉVÉLER")]
+    # d'abord un jeune dont la compétence clé est déjà prometteuse, puis une compétence clé encore cachée, le plus jeune
+    a_reveler.sort(key=lambda y: (y["key_skill"] is None, -float(y["key_skill"] or 0), y["age"] or 99, y["name"]))
+    if a_reveler:
+        y = a_reveler[0]
+        competence = y["verdict"].split(" ", 1)[1]
+        lignes.append((IMPORTANT, "Académie/Draft", f"{court} : révèle la compétence {COMPETENCES.get(competence, competence)} chez {y['name']} "
+                                                    f"({y['age']} ans, {y['revealed_count']}/10 révélées)"))
+    else:
+        lignes.append((SUIVI, "Académie/Draft", f"{court} : rien — aucun jeune à révéler"))
+    return lignes
+
+
+def analyse(d, team_id, court, maintenant):
+    joues = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["competition"] != "amical"),
+                   key=lambda m: instant(m["match_date"]))
+    if not joues or instant(maintenant) - instant(joues[-1]["match_date"]) > dt.timedelta(days=8):
+        return []
+    m = joues[-1]
+    pour, contre = score(m)
+    issue = "victoire" if pour > contre else "défaite" if pour < contre else "nul"
+    texte = f"{court} : {issue} {pour}-{contre} contre {adversaire_de(m)} le {local(m['match_date']):%d/%m}"
+    rapports = {r["match_id"]: r for r in d["rapports"] or [] if r["my_team_id"] == team_id}
+    r = rapports.get(m["match_id"])
+    if r and r.get("my_shots") is not None:
+        texte += f", tirs {r['my_shots']} contre {r['opp_shots']}"
+        if r.get("my_attacks"):
+            pertes = 100 * r["my_lost"] / r["my_attacks"]
+            autres = [100 * x["my_lost"] / x["my_attacks"] for i, x in rapports.items() if i != m["match_id"] and x.get("my_attacks")]
+            texte += f", ballons perdus {pertes:.0f} %" + (f" (moyenne {sum(autres) / len(autres):.0f} %)" if autres else "")
+    elif issue == "défaite":
+        texte += " (détail en attente de la page du match)"
+    return [(IMPORTANT if issue == "défaite" else SUIVI, "Analyse", texte)]
+
+
+def amical(d, team_id, court, maintenant):
+    semaine = local(maintenant).isocalendar()[:2]
+    matchs = [m for m in d["matchs"] or [] if m["my_team_id"] == team_id]
+    if not matchs or any(m["competition"] == "coupe" and m["status"] == "scheduled" for m in matchs):
+        return []  # un amical est impossible tant que le club est en coupe [skill teamsoccer-saison]
+    if any(m["competition"] == "amical" and local(m["match_date"]).isocalendar()[:2] == semaine for m in matchs):
+        return []
+    return [(SUIVI, "Composition", f"{court} : lance l'amical de la semaine pour tester les jeunes et les nouveaux postes")]
+
+
+# ---------------------------------------------------------------------------
+# Plan
+# ---------------------------------------------------------------------------
+def joueurs_de(d, team_id):
+    vente_ = {b["player_id"] for b in d["bilan"] or [] if b["team_id"] == team_id and b.get("on_sale")}
+    return [dict(j, on_sale=j["player_id"] in vente_) for j in d["joueurs"] or [] if j["team_id"] == team_id]
+
+
+def construire(d, maintenant, fait="", erreurs=None):
+    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
+    erreurs = erreurs or {}
+    if erreurs:
+        return {"lignes": [(URGENT, "Question", "Lecture de la base incomplète : relance « que faire teamsoccer » ; rien n'est décidé "
+                                                "sur des données partielles")],
+                "notes": [f"Lectures en échec : {', '.join(sorted(erreurs))}."], "fiche": None}
+    d = {k: (d.get(k) or []) for k in REQUETES}
+    a_exporter = exports(d, maintenant, fait)
+    lignes, fiches, notes = lignes_exports(a_exporter), [], []
+    bloque_matchs = any(page == "Matchs" and bloquant for _, _, page, _, bloquant in a_exporter)
+    for team_id, nom, court, marche in CLUBS:
+        joueurs = joueurs_de(d, team_id)
+        perime = effectif_perime(d, team_id, maintenant)
+        if bloque_matchs or perime or not joueurs:
+            lignes.append((URGENT, "Question", f"{nom} : j'attends les exports ci-dessus avant de décider ; dis « fait » ensuite"))
+            continue
+        l, fiche = composition(d, team_id, court, maintenant, fait, joueurs)
+        lignes += l
+        fiches.append(fiche)
+        lignes += analyse(d, team_id, court, maintenant)
+        t, libre = transferts(d, team_id, court, marche, maintenant, fait, joueurs)
+        lignes += t + vente(d, team_id, court, joueurs)
+        l, fiche = gymnase(d, team_id, court, joueurs, maintenant, fait)
+        lignes += l
+        fiches.append(fiche)
+        lignes += academie(d, team_id, court, maintenant, fait)
+        lignes += finances(d, team_id, court, maintenant, libre)
+        lignes += haute_performance(d, team_id, court, maintenant)
+        lignes += amical(d, team_id, court, maintenant)
+        vu = capture(d, "players", team_id)
+        notes.append(f"{nom} : effectif du {local(vu):%d/%m %H:%M}, {len(joueurs)} joueurs.")
+    lignes.sort(key=lambda x: RANG[x[0]])
+    fiches = [f for f in fiches if f]
+    fiche = None
+    if fiches:
+        p = local(maintenant)
+        fiche = "\n\n".join([f"# Team Soccer — fiche du {p:%d/%m %H:%M} (Chomelix Cows et Ben Ahmed Donkey)",
+                             *fiches,
+                             "Consignes : la compétence la plus haute qui sert l'action (déduit des multiplicateurs du jeu ; "
+                             "à égalité, la passe)."]) + "\n"
+    return {"lignes": lignes, "notes": notes, "fiche": fiche}
+
+
+def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
+    p = local(maintenant)
+    titre = "exports à faire" if exports_seuls else "que faire"
+    res = [f"**Team Soccer — {titre}, {heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}** (Chomelix Cows et Ben Ahmed Donkey)", "",
+           "| Priorité | Catégorie | Action |", "|---|---|---|"]
+    res += [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in plan["lignes"]]
+    if not plan["lignes"]:
+        res.append(f"| {SUIVI} | Export | Tout est à jour pour les deux clubs : dis « fait » pour le que-faire |")
+    if lien_fiche:
+        res += ["", f"Compositions et réglages à saisir : {lien_fiche}"]
+    if plan.get("notes"):
+        res += ["", " ".join(plan["notes"])]
+    return "\n".join(res) + "\n"
+
+
+def main(argv=None, executer=None, base=BASE) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--exports", action="store_true")
+    p.add_argument("--jour")
+    p.add_argument("--heure")
+    a = p.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    maintenant = heure_paris.paris()
+    if a.jour or a.heure:
+        from zoneinfo import ZoneInfo
+        jour = dt.date.fromisoformat(a.jour) if a.jour else maintenant.date()
+        heure = dt.time.fromisoformat(a.heure) if a.heure else maintenant.time()
+        maintenant = dt.datetime.combine(jour, heure, ZoneInfo("Europe/Paris"))
+    if executer is None:
+        import sql as sqlmod
+        executer = sqlmod.executer
+    donnees, erreurs = lire(executer)
+    jour = local(maintenant).date()
+    fait = auj.lire_fait(jour, base)
+    if a.exports and not erreurs:
+        d = {k: (donnees.get(k) or []) for k in REQUETES}
+        print(rendre({"lignes": lignes_exports(exports(d, maintenant, fait)), "notes": []}, maintenant, exports_seuls=True), end="")
+        return 0
+    plan = construire(donnees, maintenant, fait, erreurs)
+    base.mkdir(parents=True, exist_ok=True)
+    lien = None
+    if plan["fiche"]:
+        (base / f"fiche-{jour.isoformat()}.md").write_text(plan["fiche"], encoding="utf-8")
+        lien = f"{DEPOT}outputs/teamsoccer/fiche-{jour.isoformat()}.md"
+    texte = rendre(plan, maintenant, lien)
+    (base / f"que-faire-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")
+    print(texte, end="")
+    for nom, err in erreurs.items():
+        print(f"lecture {nom} : {err}", file=sys.stderr)
+    return 1 if erreurs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
