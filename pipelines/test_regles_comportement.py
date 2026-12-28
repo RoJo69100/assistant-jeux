@@ -1547,6 +1547,7 @@ def test_2026_11_18_priorite_des_encheres():
 
 NON_TESTEES = {
     # appliquées par aucun code du dépôt
+    ("2026-12-28", "aime bien ce format pour les changes"): ("sans code", "page BasketVibe faite à la main le 28/12 ; aucun générateur dans le dépôt"),
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
