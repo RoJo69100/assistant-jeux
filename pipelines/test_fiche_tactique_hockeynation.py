@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fiche_html_hockeynation as fh  # noqa: E402
 import fiche_tactique_hockeynation as ft  # noqa: E402
 
 
@@ -101,9 +102,78 @@ def cas():
     yield "xp : la raison cite l'XP", "XP 8" in t4
 
 
+
+MAINTENANT = dt.datetime(2026, 12, 28, 9, tzinfo=dt.timezone.utc)
+
+
+def export(r, change=None):
+    """Export Lineups : la composition calculée sur le roster r, avec les cases de change {(ligne, poste): id}."""
+    ideal = ft.composer(ft.joueurs_de(r), ensemble=True)
+    lignes = {}
+    for (li, p), j in ideal.items():
+        lignes.setdefault(li, {})[p] = j["id"]
+    for (li, p), i in (change or {}).items():
+        lignes[li][p] = i
+    return [{"id": "A", "lines": lignes, "gameplan": {}}]
+
+
+def fiche_pro(r, lu, ref):
+    return ft.fiche("PRO", r, lu, "2026-12-23T10:57:00+00:00", [], MAINTENANT, "2026-12-28", ref=ref)[0]
+
+
+def recalcul_pro():
+    """28/12 (utilisateur) : recalcul au début de saison et à chaque changement d'effectif, sinon la saisie du jeu est gardée."""
+    r = roster()
+    ids = [p["id"] for p in r["players"]]
+    # saisie du jeu : L1 C et L4 C échangés, donc pas la meilleure lineup
+    faux = export(r, {("L1", "C"): "p3", ("L4", "C"): "p0"})
+    garde = fiche_pro(r, faux, {"matchs_joues": 5, "ids_dernier_match": ids})
+    yield "point 1 : effectif inchangé en cours de saison = saisie du jeu gardée", ft.cases_changees(garde) == []
+    yield "point 2 : rien ne change = la raison est dite", "Rien ne change : effectif inchangé depuis le dernier match de ligue" in ft.bilan(garde)
+    debut = fiche_pro(r, faux, {"matchs_joues": 0, "ids_dernier_match": None})
+    yield "point 1 : début de saison = lignes recalculées", {"L1 C", "L4 C"} <= {x[0] for x in ft.cases_changees(debut)}
+    yield "point 1 : le motif du recalcul est dit", "début de saison" in ft.bilan(debut)
+    arrive = fiche_pro(r, faux, {"matchs_joues": 5, "ids_dernier_match": ids[:-1]})
+    yield "point 1 : un joueur arrivé depuis le dernier match = recalcul", ft.cases_changees(arrive) and "changement d'effectif" in ft.bilan(arrive)
+    juste = fiche_pro(r, export(r), {"matchs_joues": 0, "ids_dernier_match": None})
+    yield "point 2 : recalcul qui redonne la saisie = « le calcul redonne la lineup du jeu »", \
+        ft.cases_changees(juste) == [] and "le calcul redonne la lineup du jeu" in ft.bilan(juste)
+
+    # un joueur parti : le trou est comblé par le script, sans case « hors roster »
+    sans = {"players": [p for p in r["players"] if p["id"] != "p12"] + [joueur(50, ["LD"], 40)]}
+    parti = fiche_pro(sans, export(r), {"matchs_joues": 5, "ids_dernier_match": ids, "anciens": {"p12": "Jean Parti"}})
+    yield "point 1 : le trou d'un joueur parti est comblé", "hors roster" not in parti.split("## ")[0] and \
+        all("vide" not in v for v in ft.cases_fiche(parti).values()) and not any("parti" in v for v in ft.cases_fiche(parti).values())
+    x = next(x for x in parti.splitlines() if x.startswith("| 🔁 L1 LD"))
+    yield "point 2 : la case dit qui sort, qui entre et le gain", "case comblée, note 67 — sort Jean Parti (parti), entre J 13" in x
+    x = next(x for x in debut.splitlines() if x.startswith("| 🔁 L1 C"))
+    yield "point 2 : gain chiffré et case d'arrivée du sortant", "note +9, END +1 — sort J 3 (note 61, END 5, passe en L4 C), entre J 0 (note 70, END 6, vient de L4 C)" in x
+    yield "point 2 : toute case changée porte un gain", all(g for *_, g in ft.cases_changees(debut) + ft.cases_changees(parti))
+
+    # double poste : prendre le meilleur case par case vidait le 4e centre
+    js = [joueur(1, ["C"], 60), joueur(2, ["C"], 59), joueur(3, ["C"], 58), joueur(4, ["RW", "C"], 90)] + \
+        [joueur(10 + k, ["RW"], 50 - k) for k in range(4)] + [joueur(20 + k, ["LW"], 50) for k in range(4)]
+    pl = ft.placer(ft.joueurs_de({"players": js}), {})
+    yield "point 1 : un double poste comble le trou évitable", all((li, p) in pl for li in ("L1", "L2", "L3", "L4") for p in ("LW", "C", "RW"))
+    js = [joueur(1, ["LW"], 73, end=4), joueur(2, ["LW"], 69, end=9), joueur(3, ["LW"], 50, end=9), joueur(4, ["LW"], 49, end=9)]
+    pl = ft.placer(ft.joueurs_de({"players": js}), {})
+    yield "point 1 : l'endurance compte (73 à END 4 laisse la ligne 1 à 69 à END 9)", pl[("L1", "LW")]["nom"] == "J 2"
+    route = fiche_pro(r, export(r), {"matchs_joues": 0, "ids_dernier_match": None, "en_route": ["p0"]})
+    yield "point 1 : un joueur renvoyé en U21 ne joue pas", "J 0" not in {v for v in ft.cases_fiche(route).values()}
+
+    # point 3 : page publiée
+    cal = [[{"status": "upcoming", "scheduledAt": "2027-01-03T16:15:00.000000Z", "type": "League",
+             "teams": {"home": {"id": "x", "city": "Forest Hills", "nickname": "Rangers"}, "away": {"id": ft.ID["PRO"]}}}]]
+    txt = ft.fiche("PRO", r, faux, "2026-12-23T10:57:00+00:00", cal, MAINTENANT, "2026-12-28", ref={"matchs_joues": 0})[0]
+    html, n = fh.page(txt)
+    yield "point 3 : page titrée par le match visé", "<title>Lineup PRO 03/01</title>" in html
+    yield "point 3 : une ligne rouge par case à changer", n == html.count('<tr class="chg">') == len(ft.cases_changees(txt)) > 0
+    yield "point 3 : l'empreinte change avec une case", ft.empreinte(txt) != ft.empreinte(garde) and ft.empreinte(txt) == ft.empreinte(txt + "\n## Annexe\nx")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = list(cas())
+    jeux = list(cas()) + list(recalcul_pro())
     echecs = 0
     for n, ok in jeux:
         echecs += not ok

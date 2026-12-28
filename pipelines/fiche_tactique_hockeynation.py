@@ -13,12 +13,14 @@ Règles de choix (toutes citées dans la fiche) :
 - infériorité : DEF + CHK + SKA + PWR (guide, Players), +1 chacune si Penalty Killer ; le registre du 25/11 confirme sur 268
   équipes-matchs que l'infériorité pèse sur le résultat (PK 75,8 % en défaite, 87,0 % en victoire) ;
 - 4 contre 4 : SKA + PAS + SHO ; gardien retiré : SHO + PAS ; un joueur une seule fois par type (PP, PK4, PK3, 4 contre 4) ;
-- PRO : seuls les réglages que le registre soutient changent (infériorité) ; le reste garde la saisie du jeu.
+- PRO (28/12, utilisateur) : au début de saison (aucun match de ligue joué) et dès que l'effectif diffère de celui du dernier match
+  de ligue, toutes les cases sont recalculées avec l'effectif actuel (motif_recalcul, placer) ; sinon la saisie du jeu est gardée.
 
 Usage : python -I pipelines/fiche_tactique_hockeynation.py <PRO|ISL|ISL21|HUA> [--jour AAAA-MM-JJ] [--ecrire]
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -42,6 +44,12 @@ TOLERANCE = 1
 # 80 % = compétences à 80 % (skill hockeynation-match-calendrier, 02-lignes-pro) ; une unité spéciale ajoute des présences à celles de la
 # ligne. Seuil repris de la 2e ligne (L2 6+, toléré à −1, Discord talonflame1 2026-04-04) : aucun seuil propre aux unités n'est publié.
 SEUIL_UNITE = SEUIL_END["L2"] - TOLERANCE
+# 28/12 : recalcul PRO. Temps de glace par match (secondes) : étude PRO, 33 matchs prouvés (match_engine_etat, étude (b)).
+TEMPS_AVANT = {"L1": 1147, "L2": 992, "L3": 886, "L4": 583}
+TEMPS_DEF = {"L1": 1347, "L2": 1188, "L3": 835}
+# Un point d'END sous le seuil toléré coûte 10 points de note. Fixé par Claude, à valider : la perte de condition par niveau d'END n'est pas
+# publiée ; avec 10, le calcul redonne les lignes saisies par l'utilisateur le 23/12.
+MALUS_END = 10
 PLAN = {"tempo": ("tempo", ["lent", "normal", "rapide"]), "mentality": ("mentalité", ["défensive", "équilibrée", "offensive"]),
         "aggression": ("agressivité", ["calme", "normale", "agressive"]), "puckPressure": ("pression sur le palet", ["légère", "normale", "forte"]),
         "shiftLength": ("durée des présences", ["courte (35-40 s)", "normale (41-49 s)", "longue (50-55 s)"]),
@@ -103,7 +111,82 @@ def ordre_ligne(j, seuil):
     return (fiable, j["note"] or 0, seuil is None or c(j, "END") >= seuil - TOLERANCE)
 
 
-def composer(joueurs, en_place=None, fige=None):
+def seuil_de(ligne, poste):
+    """Seuil d'END de la case (L1, L2, D1, D2), None pour L3 et L4."""
+    if poste in ("LD", "RD"):
+        return SEUIL_END.get({"L1": "D1", "L2": "D2"}.get(ligne))
+    return SEUIL_END.get(ligne) if ligne in ("L1", "L2") else None
+
+
+def affecter(valeurs):
+    """Affectation de valeur totale maximale (méthode hongroise) : valeurs[case][joueur], au moins autant de joueurs que de cases.
+    Rend la liste joueur par case."""
+    n, m, inf = len(valeurs), len(valeurs[0]), float("inf")
+    u, v, p, way = [0] * (n + 1), [0] * (m + 1), [0] * (m + 1), [0] * (m + 1)
+    for i in range(1, n + 1):
+        p[0], j0 = i, 0
+        minv, vu = [inf] * (m + 1), [False] * (m + 1)
+        while True:
+            vu[j0] = True
+            i0, delta, j1 = p[j0], inf, 0
+            for j in range(1, m + 1):
+                if not vu[j]:
+                    cur = -valeurs[i0 - 1][j - 1] - u[i0] - v[j]
+                    if cur < minv[j]:
+                        minv[j], way[j] = cur, j0
+                    if minv[j] < delta:
+                        delta, j1 = minv[j], j
+            for j in range(m + 1):
+                if vu[j]:
+                    u[p[j]] += delta
+                    v[j] -= delta
+                else:
+                    minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0:
+                break
+        while j0:
+            p[j0] = p[way[j0]]
+            j0 = way[j0]
+    res = [None] * n
+    for j in range(1, m + 1):
+        if p[j]:
+            res[p[j] - 1] = j - 1
+    return res
+
+
+def placer(patineurs, en_place):
+    """28/12 : {(ligne, poste): joueur} des 18 cases, meilleure répartition d'ensemble : aucun trou évitable, amateurs en dernier, puis
+    note (moins MALUS_END par point d'END sous le seuil toléré) pesée par le temps de glace ; à égalité, le joueur en place, puis l'XP."""
+    cases = [(li, p) for li in TEMPS_AVANT for p in ("LW", "C", "RW")] + [(li, p) for li in TEMPS_DEF for p in ("LD", "RD")]
+
+    def val(case, j):
+        ligne, poste = case
+        if poste not in j["postes"]:
+            return -10 ** 10  # hors de ses postes : jamais, la case reste vide
+        temps = (TEMPS_DEF if poste in ("LD", "RD") else TEMPS_AVANT)[ligne]
+        seuil = seuil_de(ligne, poste)
+        manque = max(0, seuil - TOLERANCE - c(j, "END")) if seuil else 0
+        fiable = j["note"] is not None and not j["amateur"]
+        return (0 if fiable else -10 ** 8) + temps * 100 * ((j["note"] or 0) - MALUS_END * manque) + \
+            (50 if en_place.get(case) == j["nom"] else 0) + (j.get("xp") or 0)
+    vides = [-10 ** 9] * len(cases)
+    choix = affecter([[val(k, j) for j in patineurs] + vides for k in cases])
+    return {k: patineurs[i] for k, i in zip(cases, choix) if i < len(patineurs)}
+
+
+def motif_recalcul(jeu, joueurs, ref):
+    """28/12 : pourquoi recalculer la lineup PRO, ou None (la saisie du jeu est gardée). ref : {matchs_joues, ids_dernier_match}."""
+    if not ref.get("matchs_joues"):
+        return "début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel"
+    if any("(parti)" in str(n) or str(n).startswith("joueur hors roster") for k, n in (jeu or {}).items() if k != "gameplan"):
+        return "changement d'effectif : un joueur de la lineup est parti, toutes les cases sont recalculées"
+    if ref.get("ids_dernier_match") is not None and {j["id"] for j in joueurs} != set(ref["ids_dernier_match"]):
+        return "changement d'effectif depuis le dernier match de ligue : toutes les cases sont recalculées"
+    return None
+
+
+def composer(joueurs, en_place=None, fige=None, ensemble=False):
     """{(ligne, poste): joueur} pour G, L1-L4, paires D, unités spéciales. en_place : {(ligne, poste): nom} du jeu ;
     à valeur égale, le joueur déjà en place garde la case (aucun changement sans gain)."""
     en_place = en_place or {}
@@ -115,7 +198,10 @@ def composer(joueurs, en_place=None, fige=None):
         out[("G", "SG")] = gardiens[0]
     if len(gardiens) > 1:
         out[("G", "BG")] = gardiens[1]
-    for ligne, seuil_f, seuil_d in (("L1", "L1", "D1"), ("L2", "L2", "D2"), ("L3", None, None), ("L4", None, None)):
+    if ensemble:  # 28/12 : recalcul PRO, répartition d'ensemble
+        out.update(placer(patineurs, en_place))
+        pris = {j["id"] for (ligne, _), j in out.items() if ligne != "G"}
+    for ligne, seuil_f, seuil_d in () if ensemble else (("L1", "L1", "D1"), ("L2", "L2", "D2"), ("L3", None, None), ("L4", None, None)):
         for poste in ("C", "LW", "RW") + (("LD", "RD") if ligne != "L4" else ()):
             seuil = SEUIL_END.get(seuil_d if poste in ("LD", "RD") else seuil_f) if (seuil_d or seuil_f) else None
             cand = [j for j in patineurs if poste in j["postes"] and j["id"] not in pris]
@@ -171,17 +257,22 @@ def composer(joueurs, en_place=None, fige=None):
                     out[(u, slot)] = best
                     utilises.add(best["id"])
                     charge[best["id"]] = charge.get(best["id"], 0) + 1
+    if ensemble:  # 28/12 : FW1 et FW2 d'une unité sont équivalents, un joueur gardé reste à sa case
+        for u in ("PK4-1", "PK4-2", "4V4-1", "4V4-2", "EXT"):
+            a, b = out.get((u, "FW1")), out.get((u, "FW2"))
+            if a and b and (en_place.get((u, "FW1")) == b["nom"] or en_place.get((u, "FW2")) == a["nom"]):
+                out[(u, "FW1")], out[(u, "FW2")] = b, a
     return out
 
 
-def lineup_jeu(corps, joueurs):
+def lineup_jeu(corps, joueurs, anciens=None):
     """{(ligne, poste): nom} de la lineup A exportée ; None si l'export est vide ou absent."""
     if not corps:
         return None
     a = next((l for l in corps if l.get("id") == "A"), None)
     if not a or not any(a.get("lines", {}).values()):
         return None
-    noms = {j["id"]: j["nom"] for j in joueurs}
+    noms = {**{i: f"{n} (parti)" for i, n in (anciens or {}).items()}, **{j["id"]: j["nom"] for j in joueurs}}  # 28/12 : parti nommé
     res = {(ligne, poste): noms.get(pid, f"joueur hors roster ({pid[:8]})") for ligne, s in a["lines"].items() for poste, pid in s.items()}
     res["gameplan"] = a.get("gameplan")
     return res
@@ -239,6 +330,39 @@ def raison_unite(j, u):
             + (f" (sous le seuil des unités {SEUIL_UNITE} : une seule unité spéciale pour lui)" if crit != "EXT" and end < SEUIL_UNITE else ""))
 
 
+def critere_de(u):
+    return "PP" if u.startswith("PP") else "PK" if u.startswith("PK") else "4V4" if u.startswith("4V4") else "EXT"
+
+
+def echange(case, actuel, j, joueurs, avant, apres):
+    """28/12 (utilisateur : « chaque case changée dit qui sort, qui entre et le gain ») : « gain — sort X (…), entre Y (…) »."""
+    ligne, poste = case
+    unite = ligne != "G" and not ligne.startswith("L")
+    sortant = next((x for x in joueurs if x["nom"] == actuel), None)
+    signe = lambda n: (f"{n:+d}".replace("-", "−") if n else "0")  # noqa: E731
+
+    def ou(nom, lineup, verbe):
+        autre = next((f"{li} {p}" for (li, p), n in lineup.items() if n == nom and li.startswith("L")), None)
+        return f"{verbe} {autre}" if autre else None
+    if j is None:
+        return f"case vide — sort {actuel}, aucun joueur du poste"
+    if unite:
+        crit = critere_de(ligne)
+        force = lambda x: f"{valeur(x, crit)}, END {c(x, 'END')}"  # noqa: E731
+        gain = f"{signe(valeur(j, crit) - valeur(sortant, crit))} à l'unité, END {signe(c(j, 'END') - c(sortant, 'END'))}" if sortant else "case comblée"
+        sort = f"{actuel} ({force(sortant)})" if sortant else (actuel or "personne")
+        return f"{gain} — sort {sort}, entre {j['nom']} ({force(j)})"
+    detail = lambda x: f"note {x['note']}, END {c(x, 'END')}"  # noqa: E731
+    vient = ou(j["nom"], avant, "vient de")
+    entre = f"{j['nom']} ({detail(j)}" + (f", {vient})" if vient else ", n'était pas dans les lignes)" if ligne != "G" else ")")
+    if not sortant:
+        return f"case comblée, note {j['note']} — sort {actuel or 'personne'}, entre {entre}"
+    va_ = ou(actuel, apres, "passe en")
+    sort = f"{actuel} ({detail(sortant)}" + (f", {va_})" if va_ else ", sort des lignes)" if ligne != "G" else ")")
+    gain = f"note {signe((j['note'] or 0) - (sortant['note'] or 0))}, END {signe(c(j, 'END') - c(sortant, 'END'))}"
+    return f"{gain} — sort {sort}, entre {entre}"
+
+
 def lire_etude():
     """Verdicts de pipelines/etude_evenements_hockeynation.py (outputs/hockeynation/etude-evenements.json) ; None si absent."""
     f = Path(__file__).resolve().parent.parent / "outputs" / "hockeynation" / "etude-evenements.json"
@@ -248,20 +372,20 @@ def lire_etude():
         return None
 
 
-def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None, etude=None):
+def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None, etude=None, ref=None):
     """etude : verdicts de l'étude des événements (lire_etude()) ; un verdict chiffré remplace « aucune règle ne porte sur ce réglage »."""
     joueurs = joueurs_de(roster)
-    jeu = lineup_jeu(lineups_corps, joueurs)
+    ref = ref or {"matchs_joues": 1}  # sans référence lue : la saisie du jeu est gardée
+    jeu = lineup_jeu(lineups_corps, joueurs, ref.get("anciens"))
     en_place = {k: v for k, v in (jeu or {}).items() if k != "gameplan"}
-    endu = {j["nom"]: c(j, "END") for j in joueurs}
-    # PRO (25/11) : PP et 4 contre 4 gardent les joueurs du jeu au-dessus du seuil d'END des unités ; seules les cases sous le seuil
-    # changent. L'infériorité suit entièrement la règle (soutenue par le registre).
-    fige = {k: v for k, v in en_place.items() if eq == "PRO" and k[0][:2] in ("PP", "4V") and endu.get(v, 0) >= SEUIL_UNITE}
-    ideal = composer(joueurs, en_place, fige)
-    pro = eq == "PRO"
+    motif = motif_recalcul(jeu, joueurs, ref) if eq == "PRO" else None
+    dispo = [j for j in joueurs if j["id"] not in (ref.get("en_route") or ())]  # renvoyé dans une autre équipe : ne joue pas
+    ideal = composer(dispo, en_place, ensemble=eq == "PRO")
+    apres = {k: j["nom"] for k, j in ideal.items()}
+    pro = eq == "PRO" and motif is None  # la saisie du jeu est gardée
     nx = prochain(cal, ID[eq], maintenant)
     l = [f"# Hockey Nation — fiche tactique {NOM[eq]} du {jour}", ""]
-    if pro and classement:  # en tête du plan PRO (consigne du 25/11)
+    if eq == "PRO" and classement:  # en tête du plan PRO (consigne du 25/11)
         l += [classement, ""]
     if nx:
         verrou = nx[0] - dt.timedelta(hours=1)
@@ -279,11 +403,7 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
     else:
         l.append(f"Lineup A lue dans l'export Lineups du {paris(me._dt(lineups_quand)):%d/%m %H:%M}. 🔁 = case à changer.")
         l.append("")
-    if pro:
-        l.append("PRO : seuls changent les réglages que le registre du Match Engine soutient (infériorité : confirmé sur 268 équipes-matchs) ; "
-                 "lignes, jeu de puissance, 4 contre 4 et plan de jeu gardent la saisie du jeu (aucune règle du registre ne soutient de changement ; "
-                 "durée des présences courte : aucun effet décelable, on garde).")
-        l.append("")
+    place_bilan = len(l)  # 28/12 : « N cases changent » ou « Rien ne change : pourquoi », écrit une fois le tableau fait
     l += ["| poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |", "|---|---|---|---|---|"]
 
     def rang(ligne, poste, j_ideal, raison, conf, garder_jeu=False):
@@ -293,11 +413,13 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
             j_jeu = next((x for x in joueurs if x["nom"] == actuel), None)
             seuil_txt = raison_ligne(j_jeu, ligne, poste) if j_jeu and ligne in ("L1", "L2", "L3", "L4") else ""
             a_saisir = actuel
-            raison = "garder : le registre ne soutient aucun changement de cette case" + (f" ; {seuil_txt}" if seuil_txt else "")
+            raison = "garder : effectif inchangé depuis le dernier match de ligue" + (f" ; {seuil_txt}" if seuil_txt else "")
             conf = confiance_ligne(j_jeu, ligne, poste) if j_jeu and ligne in ("L1", "L2", "L3", "L4") else "moyenne"
         else:
             a_saisir = j_ideal["nom"] if j_ideal else "case vide (aucun joueur du poste)"
         change = (actuel or "") != a_saisir
+        if change and jeu is not None and actuel != a_saisir:
+            raison = echange((ligne, poste), actuel, j_ideal, joueurs, en_place, apres)
         marque = "🔁 " if change and jeu is not None else ""
         l.append(f"| {marque}{ligne} {poste} | {actuel or ('—' if jeu is not None else 'inconnu')} | {a_saisir} | {raison} | {conf} |")
 
@@ -308,8 +430,10 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
         rang("G", f"{poste} ({lib})", j, r, "moyenne") if False else None
         actuel = jeu.get(("G", poste)) if jeu else None
         a_saisir = actuel if (pro and actuel) else (j["nom"] if j else "case vide")
-        raison = "garder : le registre ne soutient aucun changement de cette case" if pro and actuel else r
+        raison = "garder : effectif inchangé depuis le dernier match de ligue" if pro and actuel else r
         marque = "🔁 " if jeu is not None and (actuel or "") != a_saisir else ""
+        if marque and j:
+            raison = echange(("G", poste), actuel, j, joueurs, en_place, apres)
         l.append(f"| {marque}G {lib} | {actuel or ('—' if jeu is not None else 'inconnu')} | {a_saisir} | {raison} | moyenne |")
     for ligne in ("L1", "L2", "L3", "L4"):
         l.append(f"| **Ligne {ligne[1]} (attaque{' + paire D' if ligne != 'L4' else ''})** | | | | |")
@@ -320,7 +444,7 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
         l.append(f"| **{LIBELLE_UNITE[u].capitalize()}** | | | | |")
         for s in slots:
             j = ideal.get((u, s))
-            garder = pro and u == "EXT"  # 25/11 : PP, PK et 4 contre 4 suivent la règle avec endurance ; gardien retiré : fin de match, END sans importance
+            garder = pro  # 28/12 : effectif inchangé = toute la saisie est gardée, unités comprises
             conf = "faible" if j and c(j, "END") < SEUIL_UNITE else "moyenne"
             rang(u, s, j, raison_unite(j, u) if j else "aucun joueur", conf, garder_jeu=garder)
     # Rôles (automatiques ou cachés) et réglages d'équipe
@@ -337,9 +461,9 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
         act_txt = val[actuel] if isinstance(actuel, int) and 0 <= actuel < len(val) else ("—" if jeu is not None else "inconnu")
         cible = actuel if actuel is not None else 1
         raison = ("garder : le test du registre ne montre aucun effet décelable (arrêts 89,8 % en court contre 88,6 % en référence)"
-                  if k == "shiftLength" and pro else "garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage"
+                  if k == "shiftLength" and eq == "PRO" else "garder la valeur du jeu : aucune règle du registre ne porte sur ce réglage"
                   if actuel is not None else "valeur médiane : aucune règle du registre ne porte sur ce réglage")
-        conf = "moyenne" if k == "shiftLength" and pro else "faible"
+        conf = "moyenne" if k == "shiftLength" and eq == "PRO" else "faible"
         v = ((etude or {}).get("verdicts") or {}).get(k)
         if v:   # 30/11 : l'étude des événements du moteur parle avant la valeur du jeu
             source = f"étude des événements du {etude.get('jour')} : {v['raison']}"
@@ -351,7 +475,33 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
     l += ["", "Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par type (jeu de puissance, infériorité à 4, "
           "infériorité à 3, 4 contre 4). Poids exacts des compétences dans les unités spéciales : non publiés (formules sourcées en tête du script "
           "`pipelines/fiche_tactique_hockeynation.py`)."]
+    if jeu is not None:
+        n = sum(x.startswith("| 🔁") for x in l)
+        pourquoi = motif or ("effectif inchangé depuis le dernier match de ligue, la saisie du jeu est gardée" if eq == "PRO" else "composition calculée sur l'effectif actuel")
+        l[place_bilan:place_bilan] = [f"**{n} case(s) à changer** ; {pourquoi}." if n else
+                                      f"**Rien ne change** : {pourquoi}" + (" ; le calcul redonne la lineup du jeu." if motif or eq != "PRO" else "."), ""]
     return "\n".join(l), ideal, jeu
+
+
+def cases_changees(texte):
+    """28/12 : [(case, dans le jeu, à saisir, gain)] des cases 🔁 du tableau à saisir (annexes exclues), pour le plan du jour."""
+    res = []
+    for x in texte.split("## Annexe")[0].splitlines():
+        if x.startswith("| 🔁"):
+            k = [y.strip() for y in x.strip("|").split("|")]
+            res.append((k[0].replace("🔁", "").strip(), k[1], k[2], k[3].split(" — ")[0]))
+    return res
+
+
+def bilan(texte):
+    """Ligne « N case(s) à changer ; pourquoi » ou « Rien ne change : pourquoi » de la fiche, sans gras."""
+    return next((x.replace("**", "") for x in texte.splitlines() if x.startswith("**Rien ne change**") or "case(s) à changer**" in x), "")
+
+
+def empreinte(texte):
+    """Empreinte du tableau à saisir et du match visé : une page publiée n'est citée que si elle montre cette fiche."""
+    utile = [x for x in texte.split("## Annexe")[0].splitlines() if x.startswith("|") or x.startswith("Prochain match")]
+    return hashlib.sha256("\n".join(utile).encode("utf-8")).hexdigest()[:16]
 
 
 Q_CLASSEMENT = """select captured_at, body from silver.hn_api where route = '/league/:id/standings' and body::text like '%{id}%'
@@ -485,6 +635,30 @@ def rejet(fiche_txt):
             for e in va.bloquants(ecarts_fiche(fiche_txt))]
 
 
+Q_DERNIER_MATCH = """select count(*), max(g.scheduled_at) from silver.hn_games g where g.my_result is not null and g.game_type = 'League'
+ and '{id}' in (g.teams->'home'->>'id', g.teams->'away'->>'id') and g.scheduled_at >= (select day1 from gold.hn_today)"""
+Q_ROSTER_AVANT = """select p->>'id' from (select body from silver.hn_api where route = '/team/:id/roster' and endpoint like '%{id}%'
+ and captured_at <= '{quand}' order by captured_at desc limit 1) x, jsonb_array_elements(x.body->'players') p"""
+Q_NOMS = "select distinct on (player_id) player_id::text, name from silver.hn_player_snapshots where player_id::text in ({ids}) order by player_id, captured_at desc"
+# dernier relevé de la page du joueur : en route vers une autre équipe (renvoi en U21 ou en FRM, effet sous 3 jours)
+Q_EN_ROUTE = """select id from (select distinct on (body->>'id') body->>'id' as id, body->'onTheWayTo'->>'id' as vers from silver.hn_api
+ where route = '/player/:id' and captured_at > now() - interval '4 days' order by body->>'id', captured_at desc) t where vers is not null and vers <> '{id}'"""
+
+
+def reference(eq, lu):
+    """28/12 : ce qui décide du recalcul PRO : matchs de ligue joués cette saison, effectif au dernier, noms des partis, joueurs en route."""
+    if eq != "PRO":
+        return None
+    tid = ID[eq]
+    n, dernier = sqlmod.executer(Q_DERNIER_MATCH.format(id=tid))[1][0]
+    ids = [x[0] for x in sqlmod.executer(Q_ROSTER_AVANT.format(id=tid, quand=dernier))[1]] if dernier else []
+    a = next((x for x in lu or [] if x.get("id") == "A"), None) or {}
+    dans = sorted({pid for s in (a.get("lines") or {}).values() if isinstance(s, dict) for pid in s.values() if pid})
+    noms = sqlmod.executer(Q_NOMS.format(ids=", ".join(f"'{i}'" for i in dans)))[1] if dans else []
+    return {"matchs_joues": int(n), "ids_dernier_match": ids or None, "anciens": {i: x for i, x in noms},
+            "en_route": [x[0] for x in sqlmod.executer(Q_EN_ROUTE.format(id=tid))[1]]}
+
+
 def lire(eq):
     tid = ID[eq]
     cols, r = sqlmod.executer(Q_ROSTER.format(id=tid))
@@ -495,6 +669,28 @@ def lire(eq):
     return roster, lu, quand, [x[0] for x in r]
 
 
+def generer(eq, jour):
+    """(texte de la fiche, lignes de rejet, roster, référence) : lecture de la base et fiche complète d'une équipe."""
+    roster, lu, quand, cal = lire(eq)
+    ref = reference(eq, lu)
+    classement = None
+    if eq == "PRO":
+        cols, r = sqlmod.executer(Q_CLASSEMENT.format(id=ID["PRO"]))
+        classement = en_tete_classement(_json(r[0][1]), r[0][0], ID["PRO"]) if r else en_tete_classement(None, None, ID["PRO"])
+    txt, _, jeu = fiche(eq, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude(), ref)
+    if eq == "PRO":  # 25/11 : annexe des études PRO et composition d'après le fit (hypothèse)
+        cols, r = sqlmod.executer(Q_FIT)
+        verdicts = {(x[0], x[1]): x[2] for x in r}
+        cols, r2 = sqlmod.executer(Q_PLANS)
+        plans = variations_plan([dict(zip(cols, x)) for x in r2])
+        txt += "\n" + "\n".join(annexe_pro(joueurs_de(roster), jeu, verdicts, me.etudes_pro() + [""] + plans))
+    return txt, rejet(txt) if eq == "PRO" else [], roster, ref
+
+
+def chemin(eq, jour):
+    return BRIEFS / f"{jour}-tactique-{FICHIER[eq]}.md"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("equipe", choices=list(FICHIER))
@@ -503,9 +699,9 @@ def main():
     ap.add_argument("--controle", action="store_true", help="compare le dernier export Lineups à la fiche commitée (git HEAD)")
     a = ap.parse_args()
     jour = a.jour or dt.date.today().isoformat()
-    roster, lu, quand, cal = lire(a.equipe)
     if a.controle:  # 27/11 : saisie du jeu contre la fiche du jour lue sur le disque (avant : git HEAD, « aucun écart » à tort)
-        f = BRIEFS / f"{jour}-tactique-{FICHIER[a.equipe]}.md"
+        roster, lu, quand, _ = lire(a.equipe)
+        f = chemin(a.equipe, jour)
         sys.stdout.reconfigure(encoding="utf-8")
         print(f"Contrôle {NOM[a.equipe]} contre {f.relative_to(RACINE)} (disque) :")
         txt = f.read_text(encoding="utf-8") if f.exists() else ""
@@ -514,24 +710,14 @@ def main():
             return 1
         print("\n".join("- " + x for x in texte_saisie(txt, lineup_jeu(lu, joueurs_de(roster)), quand)))
         return 0
-    classement = None
-    if a.equipe == "PRO":
-        cols, r = sqlmod.executer(Q_CLASSEMENT.format(id=ID["PRO"]))
-        classement = en_tete_classement(_json(r[0][1]), r[0][0], ID["PRO"]) if r else en_tete_classement(None, None, ID["PRO"])
-    txt, _, jeu = fiche(a.equipe, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude())
-    if a.equipe == "PRO":  # 25/11 : annexe des études PRO et composition d'après le fit (hypothèse)
-        cols, r = sqlmod.executer(Q_FIT)
-        verdicts = {(x[0], x[1]): x[2] for x in r}
-        cols, r2 = sqlmod.executer(Q_PLANS)
-        plans = variations_plan([dict(zip(cols, x)) for x in r2])
-        txt += "\n" + "\n".join(annexe_pro(joueurs_de(roster), jeu, verdicts, me.etudes_pro() + [""] + plans))
+    txt, refus, _, _ = generer(a.equipe, jour)
     sys.stdout.reconfigure(encoding="utf-8")
-    if a.equipe == "PRO" and (refus := rejet(txt)):  # 03/12 : contrainte bloquante violée = fiche rejetée, rien d'écrit
+    if refus:  # 03/12 : contrainte bloquante violée = fiche rejetée, rien d'écrit
         print("\n".join(refus))
         return 1
     print(txt)
     if a.ecrire:
-        f = BRIEFS / f"{jour}-tactique-{FICHIER[a.equipe]}.md"
+        f = chemin(a.equipe, jour)
         f.write_text(txt + "\n", encoding="utf-8")
         print(f"\nÉcrit : {f.relative_to(RACINE)}")
     return 0

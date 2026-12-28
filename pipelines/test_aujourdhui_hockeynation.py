@@ -716,7 +716,7 @@ def forme_basketvibe():
         return sans_cap(modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks"))))
     q = court(ajoute_divers(base(), "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": 1740000}))
     titres = ["## À saisir aujourd'hui", "### Huaraz Lamas contre Mud Sharks, 19:45 — avant 18:45", "### Scouts", "\n---\n",
-              "Matchs : ", "News : ", "Exports à faire : ", "Décisions : aucune", "Finances : ", "Prochain match : ",
+              "Matchs : ", "News : ", "Exports à faire : ", "Décisions : ", "Finances : ", "Prochain match : ",
               "À exporter pour demain : ", "Détail : "]
     pos = [q.find(t) for t in titres]
     yield "forme : les blocs de la maquette, dans l'ordre", -1 not in pos and pos == sorted(pos)
@@ -727,7 +727,7 @@ def forme_basketvibe():
     yield "forme : passe forme.py", forme.fautes_de(q, "hockeynation") == []
     q = court(ajoute_divers(base(), "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": -5000}))
     yield "forme : plafond négatif en tête et dans les décisions", \
-        -1 < q.find("🟥 URGENT") < q.find("## À saisir") and "Décisions : repasser sous le plafond salarial" in q
+        -1 < q.find("🟥 URGENT") < q.find("## À saisir") and "\n- repasser sous le plafond salarial" in q
     yield "forme : salary cap non relevé = dit", "Finances : vide : salary cap absent de la base" in court(base())
     q = court(modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-07T00:15:00", "Goats"))))
     yield "forme : match de demain daté, limite la veille", "Huaraz Lamas contre Goats, 07/11 00:15 — avant 06/11 23:15" in q
@@ -748,6 +748,71 @@ def forme_basketvibe():
     yield "forme : deux rangs = une ligne", "Rang 1 : J1 · Rang 2 : J2" in entrainement(2, ["J2", "J1"])
     yield "forme : entraînement conforme = « rien à changer » daté", \
         "Entraînement U21 : rien à changer (relevé du jeu le 05/11 14:54)" in entrainement(2, ["J1", "J2"])
+
+
+def _coach(nom, somme, age=50, xp=5, rating=60, entrain=50):
+    q, reste = divmod(somme, 5)
+    return {"name": nom, "age": age, "xp": xp, "rating": rating, "training_rating": entrain,
+            **{k: q + (i < reste) for i, k in enumerate(("ofp", "dfp", "bat", "pp", "pk"))}}
+
+
+def _entree_decisions(**plus):
+    import test_fiche_tactique_hockeynation as tf
+    staff = [{**_coach(f"Nous {eq} {h}", 20), "team_level": eq, "head_coach": h} for eq in ("PRO", "FRM", "U21", "U17") for h in (True, False)]
+    agent = lambda n, note, prix, age=20: {"name": n, "age": age, "rating": note, "positions": ["C"], "fa_salary": prix,  # noqa: E731
+                                           "skills": [{"id": "END", "lvl": 8}]}
+    return {"roster": tf.roster(), "en_route": [], "agents": [agent("Cher Star", 90, 9000000), agent("Bon Marché", 68, 2000000), agent("Trop Faible", 40, 1)],
+            "coachs": [_coach("Vieux Maître", 45, age=64), _coach("Grand Chef", 34), _coach("Second Couteau", 30)], "staff": staff,
+            "releve_agents": "2026-11-06T12:04:00", "releve_coachs": "2026-11-06T10:06:00", **plus}
+
+
+def decisions_28_12():
+    """28/12 (utilisateur) : « Décisions » n'est plus « aucune » par défaut : nom, gain, coût, date ; trop vieux = « non regardé »."""
+    dh, quand = hn.dh, dt.datetime(2026, 11, 6, 18)
+    ls = dh.lignes(_entree_decisions(), 3000000, quand, 13)
+    t = "\n".join(ls)
+    yield "point 4 : head coach = nom, gain, coût, date", \
+        "Head coach PRO : Grand Chef (50 ans, note 60, 34 en match) à la place de Nous PRO True (20) : gain +14" in t and "relevé du 06/11 10:06" in t
+    yield "point 4 : un coach n'est proposé qu'à un poste, la retraite proche est écartée", t.count("Grand Chef") == 1 and "Vieux Maître" not in t
+    yield "point 4 : agent libre sous la marge = nom, sortant, gain, coût, date", \
+        "à ta portée : Bon Marché" in t and "J 3 (61) sort : gain +7, demande 2 000 000 $, marge restante 1 000 000 $ (relevé du 06/11 12:04)" in t
+    yield "point 4 : agent libre au-dessus de la marge dit hors budget", "hors budget : Cher Star" in t and "6 000 000 $ de trop" in t
+    t = "\n".join(dh.lignes(_entree_decisions(agents=[]), 3000000, quand, 13))
+    yield "point 4 : aucun renfort = dit avec le nombre comparé", "aucun renfort sous la marge de 3 000 000 $, 0 joueurs comparés" in t
+    vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)
+    yield "point 4 : relevé trop vieux ou absent = « non regardé », sans nom", \
+        len(vieux) == 2 and all("non regardé" in x for x in vieux) and not any("Chef" in x or "Marché" in x for x in vieux)
+    yield "point 4 : fenêtre fermée après le jour 35", "fenêtre fermée" in dh.lignes(_entree_decisions(), 1, quand, 36)[0]
+    yield "point 4 : offre déclarée = redite comme faite", "offre déjà déclarée faite" in dh.lignes(_entree_decisions(), 1, quand, 13, ["- offre à Grand Chef"])[0]
+    q = plan(charger_frais(), fait=[])["que_faire"]
+    yield "point 4 : sans lecture, « non regardé », jamais « aucune »", "non regardé" in q and "Décisions : aucune" not in q
+    d = charger_frais()
+    d["decisions"] = ls
+    q = plan(d, fait=[])["que_faire"]
+    yield "point 4 : accord demandé, aucun échange proposé", "aucune offre n'est faite sans ton accord" in q and "échange" not in "\n".join(ls).lower()
+
+
+def rendu_28_12():
+    """28/12 (utilisateur) : « Affiche le que-faire tel quel, avec les liens, sans le réécrire » : le plan porte tout ce qu'il faut."""
+    import test_fiche_tactique_hockeynation as tf
+    r = tf.roster()
+    fiche = tf.fiche_pro(r, tf.export(r, {("L1", "C"): "p3", ("L4", "C"): "p0"}), {"matchs_joues": 0})
+    d = modifier(charger_frais(), "jeux", lambda l: l.__setitem__(
+        slice(None), [x for x in l if x["equipe"] != "PRO" or x["my_result"]] + [match_a_venir("PRO", "2026-11-12T17:15:00", "Ours")]))
+    d = ajoute_divers(d, "case", {"controle": "vide"})
+    d["fiches"] = {"PRO": fiche}
+    d["pages"] = {"PRO": {"url": "https://claude.ai/artifact/abc", "titre": "Lineup PRO 12/11", "empreinte": hn.ft.empreinte(fiche)}}
+    q = plan(d, fait=[])["que_faire"]
+    yield "point 5 : lien de la page et de la fiche dans le plan", \
+        "[Lineup PRO 12/11](https://claude.ai/artifact/abc)" in q and "-tactique-pro.md](https://github.com/" in q
+    yield "point 5 : chaque case à changer est dans le plan (sort, entre, gain)", \
+        "| Case | Sort | Entre | Gain |" in q and "| L1 C | J 3 | J 0 | note +9, END +1 |" in q
+    yield "point 5 : match visé et heure limite nommés", "### PRO contre Ours, 12/11 17:15 — avant 12/11 16:15" in q
+    yield "point 5 : plus rien à finir à la main", "à venir : je la génère" not in q
+    d["pages"]["PRO"]["empreinte"] = "autre"
+    yield "point 5 : une page d'une autre fiche n'est pas citée", "claude.ai/artifact" not in plan(d, fait=[])["que_faire"]
+    skill = (hn.RACINE / ".claude/skills/hockeynation-aujourdhui/SKILL.md").read_text(encoding="utf-8")
+    yield "point 5 : la consigne « tel quel » est dans le skill", "Le que-faire se rend tel quel" in skill
 
 
 def nouvelle_saison():
@@ -797,7 +862,7 @@ if __name__ == "__main__":
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12, forme_basketvibe, nouvelle_saison):
+                   regles_26_12, forme_basketvibe, nouvelle_saison, decisions_28_12, rendu_28_12):
         for nom, ok in groupe():
             total += 1
             echecs += not ok
