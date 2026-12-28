@@ -2,7 +2,7 @@ J1 : Sierra Nevada (28/12)
 Verrou : lun. 28/12 19:45 (match 20:00, à domicile) — preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui 28/12
 Adversaire : Sierra Nevada (aperçu du 27/12 12:03 : 12 joueurs) — Intense sur Hola (plus gros volume de tirs), Normal ailleurs
 <!-- généré le 2026-12-28 10:56 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
-Preset « League Tactic » : tel quel, seul l'Écran 3 est à saisir
+Preset « League Tactic » : Q2 SG : Bourdon remplace Bonnet (36 min au plus) ; Q3 SF : Bourdon remplace Gimenez (36 min au plus)
 Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est visé en Intense, ≈ 17 pts/36 au lieu de 27
 <!-- base : preset League Tactic, page du 27/12 12:03 -->
 ## À saisir
@@ -10,8 +10,8 @@ Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est v
 | | PG | SG | SF | PF | C |
 |---|---|---|---|---|---|
 | Q1 | Richard | Bonnet | Gimenez | Lefebvre | Fournier |
-| Q2 | Boyer | Bonnet | Gimenez | Legrand | Bernard |
-| Q3 | Richard | Bonnet | Gimenez | Lefebvre | Fournier |
+| Q2 | Boyer | Bourdon | Gimenez | Legrand | Bernard |
+| Q3 | Richard | Bonnet | Bourdon | Lefebvre | Fournier |
 | Q4 | Boyer | Bonnet | Gimenez | Legrand | Bernard |
 | Prol. | Richard | Bonnet | Gimenez | Lefebvre | Fournier |
 ### Écran 2 — Consignes
@@ -20,10 +20,10 @@ Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est v
 | Baron | PG | — | — | — | — | — | 0 | 1 | 1 | 3 | 3 |
 | Boyer | PG | — | PG | — | PG | — | 24 | 2 | 2 | 3 | 3 |
 | Richard | PG | PG | — | PG | — | PG | 24 | 1 | 1 | 3 | 3 |
-| Bonnet | SG | SG | SG | SG | SG | SG | 48 | 5 | 5 | 5 | 3 |
+| Bonnet | SG | SG | — | SG | SG | SG | 36 | 5 | 5 | 5 | 3 |
 | Leclerc | SG | — | — | — | — | — | 0 | 4 | 4 | 5 | 3 |
-| Bourdon | SF | — | — | — | — | — | 0 | 3 | 3 | 3 | 3 |
-| Gimenez | SF | SF | SF | SF | SF | SF | 48 | 3 | 3 | 3 | 3 |
+| Bourdon | SF | — | SG | SF | — | — | 24 | 3 | 3 | 3 | 3 |
+| Gimenez | SF | SF | SF | — | SF | SF | 36 | 3 | 3 | 3 | 3 |
 | Lefebvre | PF | PF | — | PF | — | PF | 24 | 4 | 4 | 1 | 3 |
 | Legrand | PF | — | PF | — | PF | — | 24 | 3 | 3 | 1 | 3 |
 | Bernard | C | — | C | — | C | — | 24 | 2 | 2 | 1 | 3 |
@@ -44,7 +44,7 @@ Focus adverse : inconnu (0 match(s) mesuré(s)), preset gardé ; si Bonnet est v
 | Sadowski | C | 3 | Middle (3) |
 | Urban | C | 3 | Middle (3) |
 ## Après sauvegarde, vérifie
-- [ ] Min : Bonnet, Gimenez 48 ; Boyer, Richard, Lefebvre, Legrand, Bernard, Fournier 24 ; Baron, Leclerc, Bourdon 0
+- [ ] Min : Bonnet, Gimenez 36 ; Boyer, Richard, Bourdon, Lefebvre, Legrand, Bernard, Fournier 24 ; Baron, Leclerc 0
 - [ ] Off. focus, Rôle, Tir et Agress. joueur par joueur comme le tableau ; 5 joueurs différents par quart
 - [ ] Meneur (PG) : Q1 Richard, Q2 Boyer, Q3 Richard, Q4 Boyer, Prol. Richard
 - [ ] Intense (4) : Hola (SG) seul ; Normal (3) pour les autres
@@ -91,7 +91,7 @@ Anticipation (hypothèse) : plan B non appliqué (inconnu), les tableaux gardent
 - Urban : tirs à 3 0,0 % (2 tirs) → Middle
 
 ### Composition et réglages : preset « League Tactic » (utilisateur 26/12, `fiche_ligue.preset`)
-- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué ou un adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).
+- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué, un joueur à plus de 36 min (utilisateur 28/12) ou un adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).
 - Exclus : aucun.
 
 ### Prévisions (8 sur 10 doivent tomber dans l'intervalle ; jugées par le rapport d'après-match)
