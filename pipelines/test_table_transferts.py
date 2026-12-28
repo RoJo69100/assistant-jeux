@@ -121,9 +121,27 @@ def cas():
     yield "aucune annonce : une ligne, pas de tableau vide", s5 == ["Transferts : 0 annonce du Marché examinée ; aucun achat"] and r5 == [], s5
 
 
+def cas_renforts():
+    """28/12 (utilisateur : « tu dois connaître les meilleurs joueurs et ceux qui amélioreraient notre équipe ») : gains réels du Marché du 28/12."""
+    h = lambda *x: dt.datetime(2026, 12, *x)  # noqa: E731
+    ds = [d("Norkus", "ignorer", "C", 27, 60.3, 2_000_000, h(28, 16, 20), raison="prix 2 000 000 au-dessus de l'enchère max ; x", gain=7.1),
+          d("Liepiņš", "ignorer", "SF", 27, 62.4, 2_800_000, h(28, 11, 0), raison="prix", gain=7.8),
+          d("Chester", "ignorer", "SG", 27, 59.0, 1_950_000, h(28, 21, 0), raison="prix", gain=4.1),
+          d("Ochoa", "ignorer", "C", 27, 56.9, 2_800_000, h(28, 18, 0), raison="prix", gain=3.8),
+          d("Marchetti", "ignorer", "SF", 27, 57.0, 900_000, h(28, 18, 0), raison="prix", gain=3.2),
+          d("González", "ignorer", "PF", 29, 56.3, 750_000, h(28, 18, 25), raison="prix", gain=2.9)]
+    lignes, rangs = tt.table({"inconnu": None, "decisions": {str(i): x for i, x in enumerate(ds)}}, None, "", MAINT, SEUIL)
+    r = [x for x in rangs if x[1] == tt.RENFORTS]
+    yield "renforts : les 3 plus gros gains encore en vente, avec poste, note, gain, prix, fin et raison", len(r) == 1 and r[0][0] == "🟩 SUIVI" \
+        and r[0][2].startswith("Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix 2 000 000 au-dessus de l'enchère max ; Chester SG") \
+        and "Ochoa" in r[0][2] and "Marchetti" not in r[0][2], r
+    yield "renforts : vente finie ou gain sous 3 = pas nommé", "Liepiņš" not in r[0][2] and "González" not in r[0][2], r
+    yield "renforts : aucun gain de 3 = pas de ligne", not any(x[1] == tt.RENFORTS for x in tt.table(decisions(), None, "", MAINT, SEUIL)[1])
+
+
 def main() -> int:
     ko = 0
-    for nom, ok, *detail in cas():
+    for nom, ok, *detail in [*cas(), *cas_renforts()]:
         print(("OK   " if ok else "ECHEC"), nom, *([] if ok else detail))
         ko += not ok
     return 1 if ko else 0

@@ -291,6 +291,9 @@ etat_jour:
   # 19/11 : matchs de ma ligue joués hier (pas les miens) sans aperçu « finished » et play-by-play (22/12 : le site ne sert plus period-box, quarts recalculés par sql/silver/058)
   # en base ; liste dans outputs/basketvibe/<dossier>/ligue-<date des matchs>.md, du plus ancien au plus récent, plafond par jour.
   matchs_ligue: { plafond_jour: 8, objectif_etude: 150, dossier: exports-a-faire }
+  # 28/12 (utilisateur) : adversaire officiel des 3 prochains jours avec trop peu de matchs en base -> ses derniers matchs à exporter
+  # (seuils : fiche_ligue.anticipation.matchs_min et matchs_vises)
+  matchs_adversaire: { jours_avant: 3 }
   evenements:
     academie:    { quand: "jeudi 09:00", etats: [rapport_attendu, rapport_exporte, teste, decide], jours_decision: 7, cout_test: 25000 }   # tests à 25 000 : skill basketvibe-academie, fiche academie.md
     entrainement: { quand: "dimanche 04:00", etats: [traitement_attendu, page_exportee, saisi], jours_decision: 7 }   # 15/12 : la page du mardi 15/12 n'avait lancé aucun rapport (dimanche hors des 48 h d'horizon)
@@ -330,10 +333,9 @@ tactique:
   prolongation: Prol.                            # ligne OT de l'écran 1 ; exclue des minutes (consigne de l'utilisateur 02/12)
   emplacements: [PG, SG, SF, PF, C]              # [M§6.2] ; ecrans.composition.colonnes ci-dessus
   minutes_par_quart: 12                          # [M§6.2] 4 × 12 = 48
-  minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min)",
-                     # 28/12 (utilisateur : « garde le preset ; si un joueur dépasse 36 min, dis-le en tête, avec le coût estimé et le meilleur remplaçant ;
-                     # ne change pas les minutes sans mon accord ») : chiffres de l'étude du 02/12, mesurés en v4 ligue (v6 non remesuré)
-                     effet: { estime: -2.62, ic: [-3.63, -1.58], version: "v4 ligue", etude: "02/12", source: "docs/etudes/2026-12-02-match-engine.md" } }
+  # 28/12 (utilisateur : « j'espère que ça n'arrivera plus jamais, à part peut-être en coupe ou pas de fatigue ») : 36 min vaut aussi pour la fiche
+  # partie du preset (preset_ligue_basketvibe.plafonner), sauf en coupe sans fatigue
+  minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min, v4 ligue)" }
   minutes_total:   { valeur: 240, source: "20 emplacements × 12 min (Q1-Q4), [M§6.2]" }
   lignes_max_avant_separateur: { valeur: 20, compte: "hors lignes de tableau et titres « ### Écran »", source: "décision de l'utilisateur : R-10 (tableaux complets, docs/attentes/attentes.md) ; consigne du 02/12 (40 lignes tableaux compris = faux positifs) ; que_faire_blocs.TETE_MAX" }
   height_eff_min:  { valeur: 95, source: "docs/fiches/basketvibe/tactique.md règle 1 (sinon justifier en annexe)" }
@@ -375,6 +377,7 @@ tactique:
     agressivite_niveau:  { bloquante: true,  source: "décision de l'utilisateur du 09/11 (niveau du test : écran 3 ou 5)" }
     zone_test:           { bloquante: true,  source: "décision de l'utilisateur du 09/11 (zone constante pendant le test)" }
     focus_test:          { bloquante: true,  source: "décision de l'utilisateur du 09/11 (focus constant pendant le test)" }
+    tir_test:            { bloquante: true,  source: "décision de l'utilisateur du 28/12 (tests en amical par-dessus nos réglages ; E2 A : deux tireurs à Tir 5)" }
     primary_quart:       { bloquante: true,  source: "décision de l'utilisateur du 16/12 (test E3 A : un Primary sur le terrain à chaque quart)" }
     primary_zero_minute: { bloquante: true,  source: "décision de l'utilisateur du 16/12 (un joueur à 0 minute n'est jamais Primary)" }
     primary_nombre:      { bloquante: true,  source: "décision de l'utilisateur du 16/12 (deux Primary au plus, jamais trois)" }
@@ -514,6 +517,9 @@ fiche_ligue:
     min_match: 12               # le meilleur marqueur d'en face doit avoir joué ≥ 12 min dans le match
     min_saison: 60              # et ≥ 60 min de ligue hors ce match (même seuil que reglages.off_focus.min_minutes)
     derniers_matchs: 15         # matchs de l'adversaire retenus (les plus récents)
+    saisons: 2                  # 28/12 (utilisateur) : saison en cours et précédente, plus de retour à 0 en début de saison
+    matchs_min: 5               # 28/12 : en dessous, aucun verdict ; le plan demande l'export de ses matchs (etat_jour.matchs_adversaire)
+    matchs_vises: 10            # 28/12 : une équipe qui vise le meilleur marqueur (−10 contre −2,5 pts/36) se voit en ≈ 10 matchs (écart type 9)
     tirages: 2000
     graine: 20261116            # même graine que l'étude du Match Engine du 02/12
     effet_intense: { estime: -9.79, bas: -13.53, haut: -6.20, n: "13 joueurs-matchs, 10 matchs",

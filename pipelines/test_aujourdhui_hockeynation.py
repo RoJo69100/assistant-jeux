@@ -900,6 +900,22 @@ def fiche_de_saison():
         yield "fiche de saison : lien dès qu'elle est écrite", "2026-11-06-projection-s28.md)" in hn.fiche_saison(base("2026-11-05"), jour, d)
         yield "fiche de saison : plus de ligne après le jour 35", hn.fiche_saison(base("2026-10-01"), jour, d) is None
     yield "fiche de saison : la ligne est dans le que-faire", "Fiche de saison" in plan(base("2026-11-05"), fait=[])["que_faire"]
+    def due(day1, releve, fiches=(), le=jour):
+        d = modifier(base(day1), "divers", lambda l: l.__setitem__(slice(None), [x for x in l if x["k"] != "roster_equipe"]))
+        d = modifier(d, "divers", lambda l: [x.update(v=json.dumps({**(x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])), "season": 28}, ensure_ascii=False)) for x in l if x["k"] == "today"])
+        for eq in ("PRO", "FRM", "U21", "U17"):
+            d = ajoute_divers(d, "roster_equipe", {"team_level": eq, "dernier_paris": releve})
+        with tempfile.TemporaryDirectory() as t:
+            for nom, texte in fiches:
+                (Path(t) / nom).write_text(texte, encoding="utf-8")
+            return hn.fiche_saison_due(d, le, t)
+    en_base, neuf = hn.projection.EN_BASE + " le 06/11/2026.", "2026-11-05T21:00:00"
+    yield "fiche de saison : écrite par le plan dès que les 4 Roster sont en base", due("2026-11-05", neuf) == 28
+    yield "fiche de saison : Roster de la saison passée = on attend", due("2026-11-05", "2026-11-04T21:00:00") is None
+    yield "fiche de saison : faite d'après une vieille liste = refaite depuis la base", due("2026-11-05", neuf, [("2026-11-05-projection-s28.md", "liste")]) == 28
+    yield "fiche de saison : lue en base il y a moins de 7 jours = gardée, ensuite refaite", due("2026-11-05", neuf, [("2026-11-06-projection-s28.md", en_base)]) is None \
+        and due("2026-11-05", neuf, [("2026-11-06-projection-s28.md", en_base)], dt.date(2026, 11, 13)) == 28
+    yield "fiche de saison : plus rien après le jour 35", due("2026-10-01", neuf) is None
 
 
 def match_a_venir(eq, quand, contre):

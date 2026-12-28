@@ -516,7 +516,7 @@ def appliquer_controles(ev, reel, cfg) -> dict:
         fj = fiche.get("joueurs", [])
         fiche["defauts"] = controle_adversaire(fiche.get("adversaire"), ev["adversaire"], _commande_ev(ev)) \
             + (controle_blessures(fj, reel.get("blessures", {}), ev["jour"]) if ev.get("jour") else []) \
-            + ([] if fiche.get("preset") else controle_minutes(fj, cfg["minutes_max"])) \
+            + ([] if fiche.get("preset") and ev["genre"] != "ligue" else controle_minutes(fj, cfg["minutes_max"])) \
             + (controle_fatigue(fj, reel.get("fatigue", {}), reel["seuil_fatigue"], ev.get("coup_envoi") or ev.get("jour"),
                                 cfg.get("fatigue_signal", FATIGUE_SIGNAL))
                if regle.get("controle_fatigue") and reel.get("seuil_fatigue") is not None
@@ -662,6 +662,28 @@ def matchs_ligue(donnees, cfg, maintenant, base=None, etudes=None) -> list:
     return [{"id": f"export-ligue-{hier}", "type": "export_periodique", "evenement": "Matchs de la ligue", "ecran": "Matchs de la ligue",
              "etat": None, "prochain": "export_periodique", "rates": [], "echeance": None, "consigne": consigne, "age_h": None,
              "priorite": 3, "action": True, "defauts": []}]
+
+
+def matchs_adversaire(donnees, cfg, maintenant) -> list:
+    """28/12 (utilisateur : « si tu n'as pas les données, demande-moi, je les exporte, et au final on a la meilleure fiche possible ») : une ligne
+    par match officiel des `jours_avant` prochains jours dont l'adversaire a moins de `matchs_min` matchs de ligue en base (seuil de
+    l'indice de neutralisation, fiche_ligue.anticipation). La ligne disparaît dès que la base a assez de matchs."""
+    reg = cfg.get("matchs_adversaire")
+    if not reg:
+        return []
+    import neutralisation_basketvibe as nb
+    A, jour, res = nb.charger_config(), maintenant.date(), []
+    for r in _rows(donnees, "matchs_adversaire"):
+        d, n = _date(r["day"]), int(r["n"] or 0)
+        if n >= A["matchs_min"] or not jour <= d <= jour + dt.timedelta(days=int(reg["jours_avant"])):
+            continue
+        res.append({"id": f"export-adversaire-{r['opponent']}", "type": "export_periodique", "evenement": "Matchs de l'adversaire",
+                    "ecran": "Matchs de l'adversaire", "etat": None, "prochain": "export_periodique", "rates": [], "echeance": None, "age_h": None,
+                    "priorite": 2, "action": True, "defauts": [],
+                    "consigne": f"exporte les {A['matchs_vises'] - n} derniers matchs de ligue de {r['opponent']}, notre adversaire du {d:%d/%m} (page du club, "
+                                f"calendrier, rapport de chaque match, onglet Details) — {n} en base, il en faut {A['matchs_min']} au moins pour voir "
+                                "s'il vise le meilleur marqueur d'en face et qui tire le plus chez lui"})
+    return res
 
 
 # ---- Phase A (17/11) : offres et ventes du jour, seuils lus dans la section `offres` du yaml -------------------------------
@@ -1734,6 +1756,12 @@ REQUETES["matchs_ligue"] = (
     f"where {_MOI} in (g->>'home_team_id', g->>'away_team_id')) "
     "and (f->>'match_day')::date >= (now() at time zone 'Europe/Paris')::date - 3 "
     "and (f->>'match_day')::date < (now() at time zone 'Europe/Paris')::date order by f->>'id', p.captured_at desc")
+# 28/12 : matchs de ligue en base (90 jours) de chaque adversaire officiel à venir ; silver.bv_matches = une ligne par rapport de match capturé
+REQUETES["matchs_adversaire"] = (
+    "select e.opponent, e.day, count(m.fixture_id) as n from gold.bv_etat_match e left join silver.bv_matches m on m.competition = 'league' "
+    "and m.status = 'finished' and e.opponent in (m.home_team, m.away_team) and m.match_day >= e.day - 90 and m.match_day < e.day "
+    "where e.competition_kind in ('ligue', 'coupe') and not coalesce(e.played, false) "
+    "and e.day between (now() at time zone 'Europe/Paris')::date and (now() at time zone 'Europe/Paris')::date + 7 group by e.opponent, e.day order by e.day")
 REQUETES["matchs_en_base"] = (
     f"select count(*) as n from {_EN_BASE} b where b.fid in (select f->>'id' from bronze.raw_pages p "
     f"cross join lateral jsonb_array_elements(p.payload->'body'->'fixtures') f where p.game = 'basketvibe' and p.source = 'api' and p.{_FIX_LIGUE})")

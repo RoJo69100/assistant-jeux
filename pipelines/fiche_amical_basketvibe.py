@@ -12,6 +12,7 @@
   minutes, taille). Test : aujourdhui.test_en_cours (file d'expériences + registre fait-*), jamais choisi ici.
 - 16/12 : test E3 niveau A (Primary à chaque quart) : Primary choisis par primaires() parmi les joueurs de la composition
   (pts/36 de la saison de ligue, ≥ 60 min, puis minutes) ; au plus deux ; tout le reste neutre (Rôle 3).
+- 28/12 (utilisateur) : nos réglages de ligue joueur par joueur, puis le test par-dessus ; E2 niveau A : deux tireurs à Tir 5 (tireurs).
 - Porte : pas de fiche tant que la page du dernier amical joué n'est pas en base (« Étape 0 : exporte la page de l'amical … »).
 Code retour : 0 fiche écrite, 3 porte fermée (Étape 0), 1 génération impossible, 2 données illisibles.
 Tests : pipelines/test_fiche_amical_basketvibe.py (fixtures pipelines/jeu_essai/fiche_amical/, sans base).
@@ -124,8 +125,8 @@ def test_du_match(donnees: dict, fichier=None):
 
 
 def reglages(test, cfg_fiche: dict) -> dict:
-    """Réglages à l'écran : neutres de la config, seul le réglage du test change. Test dont le réglage demande un choix de
-    joueurs (tir) : Impossible (jamais choisi par le générateur). 16/12 : E3 A (primary_quarts_min) pris en charge, `primary`
+    """Réglages à l'écran : neutres de la config, seul le réglage du test change. 28/12 : E2 A (tir_cran4_min), `tireurs` = nombre de
+    joueurs à Tir 5, choisis après la composition (tireurs) ; `zone_test` : la zone est celle du test, pour tous. 16/12 : E3 A (primary_quarts_min) pris en charge, `primary`
     vrai ; les joueurs Primary sont choisis après la composition (primaires)."""
     n = cfg_fiche["neutre"]
     r = {k: n[k] for k in ("off_focus", "role", "tir", "agress", "focus", "zone")}
@@ -135,7 +136,9 @@ def reglages(test, cfg_fiche: dict) -> dict:
     joue = (e.get("joue") or {}).get(niveau) or {}
     if "primary_quarts_min" in joue:
         r["primary"] = int(joue["primary_quarts_min"])
-    autres = set(joue) - {"agress_cran", "primary_quarts_min"}
+    if "tir_cran4_min" in joue:
+        r["tireurs"] = int(joue["tir_cran4_min"])
+    autres = set(joue) - {"agress_cran", "primary_quarts_min", "tir_cran4_min"}
     if autres:
         raise Impossible(f"test {e['id']} niveau {niveau} : réglage par joueur ({', '.join(sorted(autres))}) non pris en charge par le générateur")
     if "agress_cran" in joue:
@@ -146,6 +149,7 @@ def reglages(test, cfg_fiche: dict) -> dict:
         r["focus"] = e["constants"]["focus"]
     if (e.get("constants") or {}).get("zone") and not (e.get("zone") or {}).get(niveau):
         r["zone"] = e["constants"]["zone"]
+    r["zone_test"] = bool((e.get("zone") or {}).get(niveau) or (e.get("constants") or {}).get("zone"))
     return r
 
 
@@ -372,6 +376,42 @@ def reglages_reels(donnees: dict, cfg: dict, cinq: dict):
     return {"joueurs": res, "zones": zones, "lignes": L}
 
 
+# ---- Tireurs du test E2 niveau A (28/12) -----------------------------------------------------------------------------------
+
+def tireurs(donnees: dict, cinq: dict, cfg: dict, n: int) -> list:
+    """[(nom, écart points par tir à 3 − à 2, demi-intervalle à 95 %, tirs à 2, tirs à 3)] : les `n` joueurs à mettre à Tir 5. Candidats : sur
+    le terrain en Q1-Q4, jamais un intérieur (plafond de tir). D'abord ceux dont l'écart n'est pas tranché (l'intervalle contient 0), du plus
+    proche de 0 au moins proche ; à égalité le plus de quarts, puis le nom. Impossible si les tirs manquent ou s'il y a moins de `n` candidats."""
+    import reglages_ligue_basketvibe as rg
+    RG, quarts, res = cfg["reglages_ligue"], cfg["tactique"]["quarts"], []
+    if not any(j.get("adresse") for j in donnees["joueurs"]):
+        raise Impossible("test E2 niveau A : tirs de nos joueurs absents des données (relance la lecture de la base)")
+    for j in donnees["joueurs"]:
+        k = sum(j["nom"] in cinq[q].values() for q in quarts)
+        p2, p3, _, t2, t3 = rg.points_par_tir(j)
+        if not k or rg.plafond_tir(j, RG) < 5 or p2 is None or p3 is None:
+            continue
+        s2, s3 = p2 / 2, p3 / 3
+        demi = 1.96 * (4 * s2 * (1 - s2) / t2 + 9 * s3 * (1 - s3) / t3) ** 0.5
+        z = abs(p3 - p2) / demi if demi else 99.0
+        res.append((z > 1, round(z, 4), -k, _cle_tri(j["nom"]), (j["nom"], p3 - p2, demi, t2, t3)))
+    if len(res) < n:
+        raise Impossible(f"test E2 niveau A : {len(res)} tireur(s) possible(s) sur le terrain, il en faut {n}")
+    return [x[-1] for x in sorted(res)[:n]]
+
+
+def annexe_tireurs(tir5: list, reels) -> list:
+    """Annexe « pourquoi ces deux tireurs » et ce que le résultat change."""
+    v = lambda x: f"{x:+.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
+    L = ["### Test (donné par le code) : par-dessus nos réglages de ligue (utilisateur 28/12)",
+         "- Tir 5 pour les deux joueurs dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points ; tout le reste = nos réglages de ligue."]
+    for nom, e, d, t2, t3 in tir5:
+        avant = f", Tir {reels['joueurs'][nom][2]} en ligue aujourd'hui" if reels else ""
+        L.append(f"- {nom} : points par tir à 3 moins points par tir à 2 = {v(e)}, entre {v(e - d)} et {v(e + d)} ({t2:.0f} tirs à 2, {t3:.0f} à 3){avant}.")
+    return L + ["- Ce que ça change : son Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris ; s'il rapporte plus à 3 points, "
+                "il monte à 4 ou 5 en ligue, sinon il descend.", ""]
+
+
 # ---- Rendu ------------------------------------------------------------------------------------------------------------------
 
 def ordre_ecran(joueurs: list) -> list:
@@ -410,9 +450,11 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
         reg = reglages(test, cfg["fiche"])
         cinq = composer(donnees, cfg)
         prim = primaires(donnees, cinq, cfg) if reg.get("primary") else None  # 16/12 : E3 niveau A
+        tir5 = tireurs(donnees, cinq, cfg, reg["tireurs"]) if reg.get("tireurs") else []  # 28/12 : E2 niveau A
     except Impossible as x:
         return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
-    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, None if test else reglages_reels(donnees, cfg, cinq))
+    reels = None if prim else reglages_reels(donnees, cfg, cinq)  # 28/12 : nos réglages de ligue, le test par-dessus
+    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, reels, tir5)
 
 
 def criteres_test(reg: dict, cfg: dict, prim=None) -> list:
@@ -446,12 +488,18 @@ def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
     except Exception:  # noqa: BLE001 - repli : ancien conseil
         crit = criteres_test(reg, cfg)
     t = f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
+    if reg.get("tireurs"):  # 28/12 : mêmes tireurs que la fiche ; calcul impossible = conseil sans les noms
+        try:
+            t += f" ({' et '.join(x[0] for x in tireurs(donnees, composer(donnees, cfg), cfg, reg['tireurs']))})"
+        except Exception:  # noqa: BLE001
+            pass
     return [{"match": cs.match_vise("amical", m["day"], m["opponent"]),
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
 
 
-def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=None) -> str:
+def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=None, tir5=()) -> str:
     import aujourdhui as auj
+    noms_t = [x[0] for x in tir5]
     noms_p = [n for n, _ in prim["primary"]] if prim else []
     off = lambda nom: cfg["off_focus_ligue"]["primary"] if nom in noms_p else reg["off_focus"]  # noqa: E731
     F, R = cfg["fiche"], cfg["tactique"]
@@ -460,25 +508,27 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     jour, d, ce = _d(donnees["jour"]), _d(m["day"]), _dt(m["coup_envoi"])
     verrou = _dt(m.get("verrou")) or ce - dt.timedelta(minutes=15)
     zone_txt = f"{reg['zone']} ({F['zones_ecran'][reg['zone']]})"
-    if reels:  # 28/12 : zone de chaque adversaire ; une seule valeur = citée telle quelle
+    if reels and not reg.get("zone_test"):  # 28/12 : zone de chaque adversaire ; une seule valeur = citée telle quelle
         defaut = cfg["reglages_ligue"]["zone"]["neutre"]
         zone_de = lambda n: (lambda z: f"{z} ({F['zones_ecran'][z]})")(reels["zones"].get(n, defaut))  # noqa: E731
         zone_txt = " ou ".join(sorted({zone_de(a["nom"]) for a in donnees["apercu"]})) or zone_de(None)
     else:
         zone_de = lambda n: zone_txt  # noqa: E731
-    trio = lambda nom: reels["joueurs"][nom] if reels else (off(nom), reg["role"], reg["tir"])  # noqa: E731
+    trio0 = lambda nom: reels["joueurs"][nom] if reels else (off(nom), reg["role"], reg["tir"])  # noqa: E731
+    trio = lambda nom: (*trio0(nom)[:2], 5) if nom in noms_t else trio0(nom)  # noqa: E731
     joueurs = ordre_ecran(donnees["joueurs"])
     n = len(joueurs)
     adv = donnees["apercu"]
     apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base"
-    t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}" if test
+    t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
+             + (f" ({' et '.join(noms_t)})" if noms_t else "") + (", le reste = nos réglages de ligue" if reels else "") if test
              else "réglages de ligue par joueur, aucun test" if reels else "aucun test en cours : réglage neutre")
     releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
     eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [f"Amical contre {m['opponent']} ({d:%d/%m})",
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
-         f"pas de preset, composition de {'l’amical' if reels else 'TEST'}, sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
+         f"pas de preset, composition de {'l’amical' if reels and not test else 'TEST'}, sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
          f"Adversaire : {m['opponent']} ({apercu}) — {t_txt}" + ("" if reels else " ; tout le reste au neutre"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse "
          f"{_hm(adv[0]['export']) if adv else 'absent'} -->",
@@ -501,16 +551,18 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
            f"- [ ] Agress. = {reg['agress']} pour les {n} ; Rôle {reg['role']}, Tir {reg['tir']} pour les {n}" if prim else
            f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus {reg['off_focus']}, Rôle {reg['role']}, Tir {reg['tir']} pour les {n}")]
     L += [f"- [ ] {ligne_primary(prim, quarts, reg['off_focus'])}"] if prim else []
+    L += [f"- [ ] Test : Tir 5 pour {' et '.join(noms_t)}"] if noms_t else []
     L += [f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
           f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous",
           "## À exporter ensuite",
-          f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M})" + ("." if reels else ", pour lire le test."),
+          f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M})" + (", pour lire le test." if test or not reels else "."),
           "---", "## Annexe — pourquoi", "",
           "Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
           "(`fiche_amical`, `tactique`).", ""]
     L += [f"⚠ {avertissement}", ""] if avertissement else []  # 17/12 : porte de la page de l'amical précédent = avertissement
+    L += annexe_tireurs(tir5, reels) if tir5 else []
     L += reels["lignes"] if reels else []
-    L += [] if reels else ["### Test (donné par le code)",
+    L += [] if reels or tir5 else ["### Test (donné par le code)",
           (f"{auj.texte_test(test[0], test[1])} — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` "
            f"+ registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre." if test
            else "Aucune expérience en cours (`aujourdhui.test_en_cours`) : tout au neutre."),

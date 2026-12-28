@@ -451,7 +451,7 @@ def cas_branchement():
         lignes, consignes = qfb.bloc_etat(d, S, tmp, maint.date(), maint)
         texte, cons = qfb.rendre_blocs({"actions": [], "exports": [], "garder": [], "infos": [], "capacite": None}, d, {}, maint.date(), maint,
                                        S, etudes=[], base=tmp)
-        attendu = [l for l in ej.lignes(ej.construire(d, S, tmp, maint.date(), maint, CFG), CFG, maint) if l["action"]] + ej.exports_periodiques(d, CFG, maint) + ej.matchs_ligue(d, CFG, maint) + ej.calendrier_a_refaire(d, maint) \
+        attendu = [l for l in ej.lignes(ej.construire(d, S, tmp, maint.date(), maint, CFG), CFG, maint) if l["action"]] + ej.exports_periodiques(d, CFG, maint) + ej.matchs_ligue(d, CFG, maint) + ej.matchs_adversaire(d, CFG, maint) + ej.calendrier_a_refaire(d, maint) \
             + qfb.lignes_transferts_du_jour(d, None, S, maint)
     t = "\n".join(lignes)
     rangs = [l for l in lignes if l.startswith("| ") and not l.startswith("| Priorité")]
@@ -517,6 +517,21 @@ def cas_exports_ligue_19():
     yield "matchs de la ligue : liste des liens écrite, du plus ancien au plus récent", liste.count("https://www.basketvibe.com/match/") == 8 \
         and liste.index("/match/m01") < liste.index("/match/m08") and "/match/m09" not in liste and "/match/moi" not in liste
     yield "matchs de la ligue : tout en base = aucune ligne", ej.matchs_ligue(donnees(matchs_ligue=(cm, rows[-2:-1])), CFG, MAINT) == []
+
+
+def cas_matchs_adversaire_28():
+    """28/12 (utilisateur : « si tu n'as pas les données, demande-moi, je les exporte ») : l'adversaire officiel des 3 prochains jours avec moins de
+    5 matchs de ligue en base donne une ligne d'export, qui disparaît dès que la base les a."""
+    cols = ["opponent", "day", "n"]
+    f = lambda *r: ej.matchs_adversaire(donnees(matchs_adversaire=(cols, list(r))), CFG, MAINT)  # noqa: E731
+    a = f(("Sierra Nevada", "2026-11-17", 2))
+    yield "adversaire : 2 matchs en base = une ligne d'export, nom, jour, nombre à exporter et pourquoi", len(a) == 1 and a[0]["prochain"] == "export_periodique" \
+        and a[0]["consigne"].startswith("exporte les 8 derniers matchs de ligue de Sierra Nevada, notre adversaire du 17/11") \
+        and "2 en base, il en faut 5" in a[0]["consigne"]
+    yield "adversaire : 5 matchs en base = aucune ligne", f(("Wrzos Zmigrod", "2026-11-18", 5)) == []
+    yield "adversaire : match dans plus de 3 jours ou déjà passé = aucune ligne", f(("X", "2026-11-21", 0), ("Y", "2026-11-16", 0)) == []
+    yield "adversaire : lecture absente = aucune ligne", ej.matchs_adversaire(donnees(), CFG, MAINT) == []
+    yield "adversaire : la requête est lue avec le plan", "count(m.fixture_id)" in ej.REQUETES["matchs_adversaire"]
 
 
 def cas_exports_periodiques():
@@ -1374,7 +1389,7 @@ def cas_commande_fiche():
 
 
 CAS = [cas_prix_cinq, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
-       cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
+       cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_matchs_adversaire_28, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

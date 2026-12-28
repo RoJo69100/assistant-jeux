@@ -1,7 +1,7 @@
 Amical contre Barcelona Jaguars (29/12)
-Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de l’amical, sauvegarde du match ; à saisir aujourd'hui 28/12
-Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — réglages de ligue par joueur, aucun test
-<!-- généré le 2026-12-28 14:59 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
+Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 28/12
+Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon), le reste = nos réglages de ligue
+<!-- généré le 2026-12-28 16:15 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -14,12 +14,12 @@ Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — réglag
 ### Écran 2 — Consignes
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 1 | 2 | 3 |
+| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 1 | 5 | 3 |
 | Boyer | PG | PG | SG | — | PG | — | 36 | 1 | 3 | 1 | 3 |
 | Richard | PG | — | — | — | — | PG | 0 | 3 | 3 | 1 | 3 |
 | Bonnet | SG | — | — | — | — | SG | 0 | 3 | 3 | 2 | 3 |
 | Leclerc | SG | SG | — | SG | SF | — | 36 | 3 | 2 | 1 | 3 |
-| Bourdon | SF | SF | SF | SF | — | — | 36 | 1 | 3 | 3 | 3 |
+| Bourdon | SF | SF | SF | SF | — | — | 36 | 1 | 3 | 5 | 3 |
 | Gimenez | SF | — | — | — | — | SF | 0 | 3 | 3 | 2 | 3 |
 | Lefebvre | PF | — | — | — | PF | PF | 12 | 5 | 5 | 1 | 3 |
 | Legrand | PF | PF | PF | PF | — | — | 36 | 5 | 4 | 1 | 3 |
@@ -43,14 +43,21 @@ Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — réglag
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)
+- [ ] Test : Tir 5 pour Baron et Bourdon
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
 - [ ] Adversaires : focus 3 et zone Middle (3) pour tous
 ## À exporter ensuite
-La page du match amical Barcelona Jaguars (29/12) après le match (~08:55).
+La page du match amical Barcelona Jaguars (29/12) après le match (~08:55), pour lire le test.
 ---
 ## Annexe — pourquoi
 
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
+
+### Test (donné par le code) : par-dessus nos réglages de ligue (utilisateur 28/12)
+- Tir 5 pour les deux joueurs dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points ; tout le reste = nos réglages de ligue.
+- Baron : points par tir à 3 moins points par tir à 2 = −0,04, entre −0,32 et +0,24 (248 tirs à 2, 124 à 3), Tir 2 en ligue aujourd'hui.
+- Bourdon : points par tir à 3 moins points par tir à 2 = +0,19, entre −0,13 et +0,51 (148 tirs à 2, 112 à 3), Tir 3 en ligue aujourd'hui.
+- Ce que ça change : son Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris ; s'il rapporte plus à 3 points, il monte à 4 ou 5 en ligue, sinon il descend.
 
 ### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)
 - Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2.

@@ -251,7 +251,7 @@ def texte_requis(e: dict) -> str:
 def statut(e: dict, s: dict, n_max) -> dict:
     """Statut d'une expérience dans la version de `s` (etat()) : {'statut', 'restant', 'niveau', 'texte'}.
     restant = n_requis − amicaux comptés à ses niveaux dans cette version (None : n requis non estimé).
-    statut : non_concluable (restant > n_max), a_conclure (restant ≤ 0 ; sans n requis : visé atteint), a_jouer.
+    statut : non_concluable (restant > n_max), a_conclure (restant ≤ 0 ; sans n requis : visé atteint), servi (`servi_par_la_base`), a_jouer.
     niveau : sans n requis, le manque de `ordre` ; sinon un niveau à 1 match au plus (variance non estimable, ordre puis fichier),
     sinon le niveau le moins joué."""
     niveaux = [str(n) for n in (e.get("niveaux") or {})]
@@ -271,6 +271,8 @@ def statut(e: dict, s: dict, n_max) -> dict:
         peu = sorted((n for n in niveaux if par.get(n, 0) <= 1), key=rang.index)
         niveau = peu[0] if peu else min(niveaux, key=lambda n: (par.get(n, 0), rang.index(n)))
     compte = ", ".join(f"{n} {par.get(n, 0)}" for n in niveaux)
+    if st == "a_jouer" and e.get("servi_par_la_base"):  # 28/12 : nos réglages de ligue jouent déjà ce niveau, rien à tester en plus
+        st = "servi"
     if st == "non_concluable":
         texte = f"{e['id']} non concluable par amicaux : {texte_requis(e)}"
     elif restant is None:

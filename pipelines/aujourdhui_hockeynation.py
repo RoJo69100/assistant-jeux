@@ -24,6 +24,7 @@ import decisions_hockeynation as dh  # noqa: E402  (28/12)
 import fiche_tactique_hockeynation as ft  # noqa: E402  (28/12)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
+import projection_hockeynation as projection  # noqa: E402  (28/12 : fiche de saison)
 import rapport_match_hockeynation as rmh  # noqa: E402
 import liens  # noqa: E402
 import heure_paris  # noqa: E402  (16/12 : heure et jour de Paris, jamais ceux du conteneur)
@@ -391,11 +392,31 @@ def fiche_saison(donnees, jour, briefs=None):
     if not jour1 or not jour1 <= jour < jour1 + dt.timedelta(days=JOURS_FICHE_SAISON):
         return None
     dossier = Path(briefs) if briefs else Path(__file__).resolve().parent.parent / "outputs" / "hockeynation" / "briefs"
-    fiches = [f for f in sorted(dossier.glob("*-projection-s*.md")) if f.name[:10] >= jour1.isoformat()]
+    fiches = fiches_saison(dossier, jour1)
     if fiches:
         return ("Fiche de saison (4 équipes en couleurs, trous des 3 saisons à venir) : "
                 f"[fiche du {vers_date(fiches[-1].name[:10]):%d/%m}](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/{fiches[-1].name})")
     return "Fiche de saison : à venir, je la génère dès que les 4 Roster de la saison sont en base (`pipelines/projection_hockeynation.py`)"
+
+
+def fiches_saison(dossier, jour1):
+    """Fiches de la saison en cours, la plus récente en dernier."""
+    return [f for f in sorted(Path(dossier).glob("*-projection-s*.md")) if f.name[:10] >= jour1.isoformat()]
+
+
+def fiche_saison_due(donnees, jour, dossier):
+    """28/12 (utilisateur : « j'aime bien cette fiche, on est tout le temps ça en début de saison ») : numéro de la saison si la fiche est à écrire
+    depuis la base (jours 1 à 35, les 4 Roster relevés depuis le jour 1, et aucune fiche lue en base depuis 7 jours) ; None sinon."""
+    jour1, today = jour1_saison(donnees), divers(donnees, "today")
+    if not jour1 or not jour1 <= jour < jour1 + dt.timedelta(days=JOURS_FICHE_SAISON) or not today[0].get("season"):
+        return None
+    releves = {x["team_level"]: x.get("dernier_paris") for x in divers(donnees, "roster_equipe")}
+    if any(not releves.get(e) or vers_dt(releves[e]).date() < jour1 for e in ("PRO", "FRM", "U21", "U17")):
+        return None
+    base_ = [f for f in fiches_saison(dossier, jour1) if projection.EN_BASE in f.read_text(encoding="utf-8")]
+    if base_ and (jour - vers_date(base_[-1].name[:10])).days < 7:
+        return None
+    return int(re.sub(r"\D", "", str(today[0]["season"])))
 
 
 def scouts_en_mission(donnees, fait, jour):
@@ -989,6 +1010,12 @@ def main() -> int:
             donnees["decisions"] = lire_decisions(donnees, jour, fait)
         except (Exception, SystemExit) as e:  # noqa: BLE001 - dit « non regardé » dans le plan
             erreurs["décisions"] = str(e)
+        try:
+            if saison := fiche_saison_due(donnees, jour, BASE / "briefs"):
+                _, page = projection.ecrire(saison, jour, projection.effectif_base())
+                print(f"Page à publier : {page.relative_to(RACINE)} (fiche de saison S{saison})", file=sys.stderr)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
+            erreurs["fiche de saison"] = str(e)
         donnees["fiches"], ko = fiches_du_jour(donnees, jour, fait, res)
         erreurs.update(ko)
         res = plan_du_jour(donnees, jour, fait, learnings, depuis)

@@ -16,9 +16,10 @@ from aujourdhui_sources import FICHIER_EXPERIENCES  # noqa: E402
 from experiences_deduites import plan  # noqa: E402
 
 CONF = yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8"))
-# 28/12 : la file est en pause dans le vrai YAML (tests_en_pause). Les cas de ce fichier testent la mécanique de choix : ils la lisent
-# rouverte ; cas_file_en_pause lit le vrai YAML.
-PAUSE = CONF.pop("tests_en_pause", None)
+# 28/12 : le vrai YAML marque E3 `servi_par_la_base` (nos réglages de ligue la jouent déjà). Les cas de ce fichier testent la mécanique de
+# choix sans cette marque ; cas_test_par_dessus_nos_reglages lit le vrai YAML.
+for _e in CONF["experiences"]:
+    _e.pop("servi_par_la_base", None)
 import aujourdhui_sources as _src  # noqa: E402
 
 lire_reel = _src.lire_experiences
@@ -27,7 +28,7 @@ lire_reel = _src.lire_experiences
 def _lire_rouverte(*a, **k):
     ex = lire_reel(*a, **k)
     if ex:
-        ex.pop("tests_en_pause", None)
+        ex["file"] = [{c: v for c, v in e.items() if c != "servi_par_la_base"} for e in ex["file"]]
     return ex
 
 
@@ -131,24 +132,26 @@ def cas_compteur():
     yield "état E1 en v5 : A 6, B 1, cran 0 5 → 3 utiles, manque B", (s5["utiles"], s5["manque"]) == (3, "B")
     yield "agressivité non uniforme : ne sert pas E1", not any(i == "E1" for i, _ in compter([reels()[3]], CONF)[0]["comptes"])
     yield "zone mixte : ne sert pas E5", not any(i == "E5" for i, _ in compter([reels()[32]], CONF)[0]["comptes"])
-    yield from cas_file_en_pause()
+    yield from cas_test_par_dessus_nos_reglages()
     yield from cas_coherence()
 
 
-def cas_file_en_pause():
-    """28/12 (utilisateur : « tout à 3 alors qu'on est à la saison 3 ») : la file d'expériences est en pause, aucun test n'est proposé à
-    l'amical (que-faire, fiche, validateur) ; les compteurs restent lus ; supprimer la clé rouvre la file."""
+def cas_test_par_dessus_nos_reglages():
+    """28/12 (utilisateur : « traiter ces données et en faire quelque chose ») : la file est ouverte ; E3 niveau A est joué par nos réglages de
+    ligue, jamais proposé ; le test du prochain amical est E2 niveau A. Une clé `tests_en_pause` fermerait la file."""
     import aujourdhui as auj
     from experiences_deduites import choix
     jour, am = dt.date(2026, 12, 28), {"match": "Barcelona Jaguars", "date": dt.date(2026, 12, 29)}
     ex = lire_reel(REGISTRE, jour)
-    yield "YAML : tests_en_pause avec date et raison", bool(PAUSE) and str(PAUSE["depuis"]) == "2026-12-28" and bool(PAUSE["raison"])
     c = choix(reels(), ex, am["date"])
-    yield "file en pause : aucun test proposé, statuts toujours calculés", c["propose"] is None and c["statuts"]["E3"]["statut"] == "a_jouer"
-    yield "file en pause : test_en_cours = None (fiche, que-faire, validateur)", auj.test_en_cours(ex, am, reels()) is None
-    rouverte = {**ex, "tests_en_pause": None}
-    yield "clé retirée : la file reprend (E3 niveau A)", choix(reels(), rouverte, am["date"])["propose"] == ("E3", "A") \
-        and auj.test_en_cours(rouverte, am, reels()) is not None
+    yield "vrai YAML : file ouverte, test proposé E2 niveau A", not ex.get("tests_en_pause") and c["propose"] == ("E2", "A")
+    yield "vrai YAML : E3 jouée par nos réglages, comptée, jamais proposée", c["statuts"]["E3"]["statut"] == "servi" and c["statuts"]["E3"]["niveau"] is None \
+        and c["statuts"]["E3"]["texte"].startswith("E3 : A 0, B 5")
+    t = auj.test_en_cours(ex, am, reels())
+    yield "vrai YAML : test_en_cours = E2 niveau A (fiche, que-faire, validateur)", t is not None and (t[0]["id"], t[1]) == ("E2", "A")
+    ferme = {**ex, "tests_en_pause": {"depuis": "2026-12-28"}}
+    yield "clé tests_en_pause : file fermée, statuts toujours calculés", choix(reels(), ferme, am["date"])["propose"] is None \
+        and auj.test_en_cours(ferme, am, reels()) is None
 
 
 def cas_coherence():

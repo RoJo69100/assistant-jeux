@@ -54,6 +54,8 @@ def cas():
                                                                           for l in t.splitlines())
     yield "transferts : les retenus et le refus de la police sont des actions, pas les écartés", \
         "Jin-woo Tan : police d'abord" in t and "Stefan Đurić : Police : ne pas acheter en l'état" in t and "Écarté 1" not in t, t
+    r = rendu(rangs_marche=RANGS + [("🟩 SUIVI", tt.RENFORTS, "Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix trop haut ; " + "x" * 200)])
+    yield "renforts : la ligne est dans la réponse finale, entière", "Meilleurs renforts du Marché : Norkus C 60,3, +7,1" in r and "x" * 200 in r and rf.fautes(r) == [], r
     yield "police « ne pas acheter » : aucune enchère proposée, la page à exporter", \
         "aucune enchère" in t and "exporte sa page aujourd'hui" in t and "954" not in t
     yield "exports d'abord : 🟥 pour la porte, 🟩 pour le reste", "| 🟥 URGENT | Export | le Marché" in t and "| 🟩 SUIVI | Export | Match de ligue : box du match contre X" in t

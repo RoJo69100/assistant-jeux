@@ -639,6 +639,8 @@ def compteurs_amicaux(m) -> str:
             cpt += " (n requis non estimé)"
         elif s["statut"] == "a_conclure":
             cpt += " (n requis atteint : à conclure)"
+        elif s["statut"] == "servi":  # 28/12
+            cpt += " (joué par nos réglages de ligue)"
         parts.append(f"{i} {cpt}")
     p = ch["propose"]
     b = (f"amicaux (prochain amical {_date_fr(m['jour_amical'])}, {ch['version']}, comptés/requis par niveau) — "

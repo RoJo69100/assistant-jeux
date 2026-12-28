@@ -1,5 +1,6 @@
 """26/12 (utilisateur : « oui partir du preset ») : la fiche de ligue et de coupe recopie le preset « League Tactic » et ne le change que
-pour un blessé ou un partant, un joueur fatigué (un quart de moins) et l'adversaire (écran 3). Sans base.
+pour un joueur à plus de 36 min (28/12, sauf coupe sans fatigue), un blessé ou un partant, un joueur fatigué (un quart de moins) et
+l'adversaire (écran 3). Sans base.
   python -I pipelines/test_preset_ligue_basketvibe.py   (code 1 si un cas se trompe)
 """
 import copy
@@ -41,6 +42,12 @@ def donnees(fatigues=None, blesses=(), partis=(), kind="ligue", **k):
     return d
 
 
+def sans_36(d):
+    """Le preset seul, sans la limite de 36 min (coupe sans fatigue) : pour lire les autres règles isolément."""
+    d["match"].update(kind="coupe", nom_coupe="FR Cup")
+    return d
+
+
 def minutes(c, nom):
     return 12 * sum(nom in c[q].values() for q in ("Q1", "Q2", "Q3", "Q4"))
 
@@ -57,46 +64,48 @@ def reglages(texte):
 def cas():
     d = donnees()
     ref = d["preset"]["cinq"]
+    c, ch = pl.composer(sans_36(donnees()), CFG)
+    yield "coupe sans fatigue, reposés : cinq du preset recopié, 48 min gardées, aucun changement", c == ref and ch == [] and minutes(c, "Bonnet") == 48
+    # 28/12 (utilisateur : « j'espère que ça n'arrivera plus jamais, à part peut-être en coupe ou pas de fatigue »)
     c, ch = pl.composer(d, CFG)
     code, texte = fl.generer(d, CFG)
-    yield "reposés : cinq du preset recopié, aucun changement", c == ref and ch == []
-    yield "fiche générée, cinq du preset à l'écran 1", code == 0 and cinq_de(texte)["Q1"] == A and cinq_de(texte)["Q2"] == B, texte[:200]
-    yield "48 min gardées", minutes(c, "Bonnet") == 48 and "| Bonnet | SG | SG | SG | SG | SG | SG | 48 | 5 | 5 | 5 | 3 |" in texte
-    yield "réglages du preset", all(v == REG.get(n, (3, 3, 3, 3)) for n, v in reglages(texte).items()) and len(reglages(texte)) == len(d["joueurs"])
-    yield "« preset tel quel » dit en tête", "tel quel" in texte.split("## À saisir")[0]
-    # 28/12 (utilisateur) : le preset est gardé ; un joueur à plus de 36 min est dit en tête, avec le coût estimé et le meilleur remplaçant
     tete36 = texte.split("## À saisir")[0]
-    l36 = next((l for l in tete36.splitlines() if "Plus de 36 min" in l), "")
-    yield "36 min : dit en tête, avant la ligne du preset", l36 != "" and tete36.index(l36) < tete36.index("Preset « League Tactic »"), tete36
-    yield "36 min : les deux joueurs à 48 min nommés, aucun autre", "Bonnet 48 min" in l36 and "Gimenez 48 min" in l36 and "Richard" not in l36, l36
-    yield "36 min : coût estimé = −2,62 par joueur (IC −3,63 ; −1,58) × 2 = −5,24 [−7,26 ; −3,16], version du moteur de l'étude citée", \
-        "−5,24" in l36 and "−7,26" in l36 and "−3,16" in l36 and "−2,62" in l36 and "v4 ligue" in l36 and "02/12" in l36, l36
-    fit_ = d["fit"]
-    l_rempl = next((l for l in tete36.splitlines() if l.startswith("Meilleur remplaçant")), "")
-    yield "36 min : meilleur remplaçant de chaque joueur, avec son fit, le quart et la perte", \
-        l_rempl.startswith("Meilleur remplaçant : Bonnet → ") and "Gimenez → " in l_rempl and "perte" in l_rempl and "fit" in l_rempl, l_rempl
-    m_ = re.search(r"Bonnet → (\S+) \(SG, (Q\d) : fit ([\d,]+) au lieu de ([\d,]+), (perte|gain) ([\d,]+)\)", l_rempl)
-    if m_:  # calcul indépendant : meilleur fit au SG parmi ceux qui ne sont pas dans le quart (grand assez, reposé, valide)
-        rep, q = m_.group(1), m_.group(2)
-        eligibles = [n for n in fit_ if n not in ref[q].values() and fit_[n]["SG"]["height_eff"] >= 95]
-        meilleur = max(fit_[n]["SG"]["fit_with_form"] for n in eligibles)
-        yield "36 min : remplaçant de Bonnet = meilleur fit au SG hors du quart (calcul indépendant)", \
-            rep in eligibles and abs(fit_[rep]["SG"]["fit_with_form"] - meilleur) < 1e-9, (rep, q, meilleur)
-        perte = round(fit_["Bonnet"]["SG"]["fit_with_form"] - meilleur, 1)
-        yield "36 min : perte de fit = fit de Bonnet − fit du remplaçant (« gain » si le remplaçant fait mieux)", \
-            (m_.group(5), m_.group(6)) == (("perte" if perte >= 0 else "gain"), str(abs(perte)).replace(".", ",")), (m_.group(5, 6), perte)
-    else:
-        yield "36 min : format « Bonnet → X (SG, Qn : fit a au lieu de b, perte c) »", False, l_rempl
-    yield "36 min : minutes jamais changées sans accord (cinq du preset, 48 min gardées)", c == ref and minutes(c, "Bonnet") == 48 and minutes(c, "Gimenez") == 48
-    yield "36 min : aucune ligne si personne ne dépasse 36 min", "Plus de 36 min" not in fl.generer(donnees({"Bonnet": 26.0, "Gimenez": 26.0}), CFG)[1], ""
+    mins = {n: minutes(c, n) for n in {x for q in ("Q1", "Q2", "Q3", "Q4") for x in c[q].values()}}
+    yield "36 min : personne au-dessus en ligue, cinq complets", max(mins.values()) == 36 and sum(mins.values()) == 240 and complet(c), mins
+    yield "36 min : Bonnet et Gimenez passent de 48 à 36, un quart chacun, en Q2 ou Q3", (minutes(c, "Bonnet"), minutes(c, "Gimenez"), len(ch)) == (36, 36, 2) \
+        and all(x.startswith(("Q2 ", "Q3 ")) for x in ch), ch
+    m_ = [re.match(r"(Q\d) (\w+) : (\S+) remplace (\S+) \(36 min au plus\)$", x) for x in ch]
+    yield "36 min : chaque changement dit en tête : quart, poste, remplaçant, raison", all(m_) and all(x in tete36 for x in ch) and "tel quel" not in tete36, tete36
+    poste = {x["nom"]: x["poste"] for x in d["joueurs"]}
+    ok_ = []
+    for m in m_:  # calcul indépendant : le remplaçant est à son poste ou au poste voisin, et personne d'aussi proche ne fait mieux dans ce quart
+        q, s, rep, sorti = m.groups()
+        proche = lambda n: poste[n] == s or s in CFG["postes_voisins"][poste[n]]  # noqa: E731
+        libres = [n for n in d["fit"] if n not in ref[q].values() and proche(n) and d["fit"][n][s]["height_eff"] >= 95 and minutes(ref, n) + 12 <= 36]
+        ok_.append(sorti == ref[q][s] and rep in libres and d["fit"][rep][s]["fit_with_form"] >= max(d["fit"][n][s]["fit_with_form"] for n in libres
+                                                                                                  if n == rep or minutes(c, n) + 12 <= 36))
+    yield "36 min : remplaçant = meilleur fit au poste, poste naturel ou voisin (calcul indépendant)", all(ok_), ch
+    yield "36 min : les autres places et la prolongation ne bougent pas", sum(c[q][s] != ref[q][s] for q in ref for s in ref[q]) == 2 and c["Prol."] == ref["Prol."]
+    yield "36 min : écran 2 suit (Bonnet 36, réglages du preset)", code == 0 and re.search(r"^\| Bonnet \| SG \|.*\| 36 \| 5 \| 5 \| 5 \| 3 \|$", texte, re.M), texte[:200]
+    yield "réglages du preset", all(v == REG.get(n, (3, 3, 3, 3)) for n, v in reglages(texte).items()) and len(reglages(texte)) == len(d["joueurs"])
+    yield "36 min : aussi en coupe avec fatigue (BasketVibe Cup) et coupe de nom inconnu", all(
+        max(minutes(x, n) for n in REG) == 36 for x in (pl.composer(donnees(kind="coupe"), CFG)[0],
+                                                        pl.composer(dict(donnees(), match=dict(donnees()["match"], kind="coupe", nom_coupe="BasketVibe Cup")), CFG)[0]))
     yield "l'écran 3 suit l'adversaire", "- [ ] Intense (4) : Desmet (SF) seul ; Normal (3) pour les autres" in bloc(texte, "## Après sauvegarde, vérifie")
     yield "forme de fiche", qfb.controle_forme_fiche(texte) == [], qfb.controle_forme_fiche(texte)
     ecarts = vf.verifier(texte, donnees_validateur(d), REGLES)
-    yield "validateur sans écart à 48 min", not ecarts, ecarts[:3]
-    yield "plus de limite à 36 min ni de jeunes imposés dans le texte", "à plus de 36 min" not in texte and "un jeune entre en" not in texte
+    yield "validateur sans écart à 36 min", not ecarts, ecarts[:3]
+    vieux = texte.replace(ch[0], "x")
+    for q in ("Q2", "Q3"):  # la fiche du matin du 28/12 : Bonnet à 48 min en ligue
+        vieux = re.sub(rf"^\| {q} \| (\S+) \| \S+ \|", rf"| {q} | \\1 | Bonnet |", vieux, flags=re.M)
+    yield "36 min : une fiche de ligue à 48 min est refusée par le validateur, même partie du preset", \
+        any(e["regle"] == "minutes_max" and "Bonnet" in e["case"] for e in vf.verifier(vieux, donnees_validateur(d), REGLES))
+    s36 = sans_36(donnees())
+    yield "coupe sans fatigue : fiche à 48 min acceptée", not vf.verifier(fl.generer(s36, CFG)[1], donnees_validateur(s36), REGLES)
+    yield "pas de jeunes imposés dans le texte", "un jeune entre en" not in texte
     yield "déterministe, données intactes", fl.generer(copy.deepcopy(d), CFG) == (code, texte) and d["preset"]["cinq"] == preset()["cinq"]
 
-    f = donnees({"Bonnet": 26.0, "Lefebvre": 26.0})
+    f = sans_36(donnees({"Bonnet": 26.0, "Lefebvre": 26.0}))
     c, ch = pl.composer(f, CFG)
     yield "fatigué (Q1 à Q4) : Q2 en moins, 36 min", minutes(c, "Bonnet") == 36 and "Bonnet" not in c["Q2"].values(), c
     yield "fatigué absent de Q2 : Q3 en moins, jamais 0", minutes(c, "Lefebvre") == 12 and "Lefebvre" not in c["Q3"].values(), c
@@ -107,8 +116,8 @@ def cas():
     ecarts = vf.verifier(texte, donnees_validateur(f), REGLES)
     yield "validateur : un joueur fatigué qui joue est accepté", code == 0 and not ecarts, ecarts[:3]
     yield "changements en tête de fiche", all(x in texte.split("## À saisir")[0] for x in ch)
-    yield "fatigue à 22 : pas de changement", pl.composer(donnees({"Bonnet": 22.0}), CFG)[1] == []
-    u = donnees({"Bonnet": 26.0})
+    yield "fatigue à 22 : pas de changement", pl.composer(sans_36(donnees({"Bonnet": 22.0})), CFG)[1] == []
+    u = sans_36(donnees({"Bonnet": 26.0}))
     next(j for j in u["joueurs"] if j["nom"] == "Bonnet")["releve"] = None
     yield "fatigue inconnue : pas de changement", pl.composer(u, CFG)[1] == []
     seul = donnees({"Legrand": 30.0})
@@ -116,7 +125,9 @@ def cas():
     yield "un seul quart : gardé, jamais 0 minute", minutes(pl.composer(seul, CFG)[0], "Legrand") == 12
     tous = donnees({j["nom"]: 30.0 for j in d["joueurs"]})
     c, ch = pl.composer(tous, CFG)
-    yield "personne de reposé : le preset reste", c == ref and all("aucun remplaçant reposé" in x for x in ch) and ch, ch
+    yield "personne de reposé : le preset reste, dit en tête", c == ref and ch and all("aucun remplaçant" in x for x in ch) \
+        and "Bonnet reste à 48 min (aucun remplaçant pour passer à 36)" in ch, ch
+    yield "personne de reposé : fiche acceptée par le validateur", not vf.verifier(fl.generer(tous, CFG)[1], donnees_validateur(tous), REGLES)
 
     for nom, x in (("blessé", donnees(blesses=["Bonnet"])), ("parti", donnees(partis=["Bonnet"]))):
         c, ch = pl.composer(x, CFG)
@@ -135,7 +146,7 @@ def cas():
     x["preset"] = None
     code, texte = fl.generer(x, CFG)
     yield "preset introuvable : Étape 0, aucune fiche", code == fl.PORTE and texte.startswith("Étape 0") and "League Tactic" in texte, texte
-    code, texte = fl.generer(donnees(kind="coupe"), CFG)
+    code, texte = fl.generer(sans_36(donnees()), CFG)
     yield "coupe : même preset, à choisir à l'écran", code == 0 and cinq_de(texte)["Q2"] == B and "choisis « League Tactic »" in texte.split("## À saisir")[0]
     yield "coupe : réglages du preset, pas d'agressivité 5", all(v[3] == 3 for v in reglages(texte).values())
 
@@ -147,7 +158,7 @@ def cas():
         return d
 
     tete = lambda x: x.split("## À saisir")[0]  # noqa: E731
-    code, texte = fl.generer(freine(), CFG)
+    code, texte = fl.generer(sans_36(freine()), CFG)
     r = reglages(texte)
     yield "freine : Bonnet leurre (3, 3), son tir et son agressivité gardés", r["Bonnet"] == (3, 3, 5, 3), r["Bonnet"]
     yield "freine : relais par quart, Lefebvre (Q1, Q3) et Legrand (Q2, Q4) à 5", r["Lefebvre"] == (5, 5, 1, 3) and r["Legrand"] == (5, 5, 1, 3), r
@@ -156,25 +167,26 @@ def cas():
     yield "freine : changement et raison en tête", ("tel quel" not in tete(texte) and "Bonnet 3 (leurre)" in tete(texte)
                                                   and "Lefebvre 5 (Q1, Q3)" in tete(texte) and "Legrand 5 (Q2, Q4)" in tete(texte)
                                                   and "−7,8" in tete(texte) and "−2,4" in tete(texte)), tete(texte)
-    ecarts = vf.verifier(texte, donnees_validateur(freine()), REGLES)
+    ecarts = vf.verifier(texte, donnees_validateur(sans_36(freine())), REGLES)
     yield "freine : fiche valide et conforme", code == 0 and not ecarts and qfb.controle_forme_fiche(texte) == [], ecarts[:3]
-    texte = fl.generer(freine(ic=(-9.0, -1.0)), CFG)[1]
+    texte = fl.generer(sans_36(freine(ic=(-9.0, -1.0))), CFG)[1]
     yield "indistinct de la ligue : preset gardé, risque écrit en tête", (reglages(texte)["Bonnet"] == (5, 5, 5, 3) and "tel quel" in tete(texte)
                                                                         and "Focus adverse" in tete(texte) and "Bonnet" in tete(texte)), tete(texte)
     x = donnees()
     x["neutralisation"] = {"indice": {"equipe": "X", "n": 0, "moyenne": None, "ic": None, "exclus": 0, "details": []},
                            "temoin": {"n": 1048, "moyenne": -2.4, "ic": (-3.0, -1.8), "exclus": 0}}
     texte = fl.generer(x, CFG)[1]
-    yield "0 match : inconnu, preset gardé", reglages(texte)["Bonnet"] == (5, 5, 5, 3) and "inconnu" in tete(texte), tete(texte)
+    yield "0 match : inconnu, preset gardé", reglages(texte)["Bonnet"] == (5, 5, 5, 3) and "inconnu" in tete(texte) \
+        and "0 match en base, il en faut 5 : exporte ses derniers matchs de ligue" in tete(texte), tete(texte)
     x["neutralisation"] = None
     yield "indice absent : fiche générée quand même", fl.generer(x, CFG)[0] == 0
-    x = freine()
+    x = sans_36(freine())
     x["preset"]["cinq"]["Q2"]["PF"] = x["preset"]["cinq"]["Q4"]["PF"] = "Lefebvre"
     x["preset"]["cinq"]["Q1"]["PF"], x["preset"]["cinq"]["Q1"]["SF"] = "Legrand", "Lefebvre"
     r = reglages(fl.generer(x, CFG)[1])
     yield "un seul relais s'il joue tous les quarts du leurre", r["Lefebvre"][:2] == (5, 5) and r["Legrand"] == REG["Legrand"], r
 
-    # plan du jour : la fiche partie du preset n'est pas dite fautive à 48 min ni à plus de 22 de fatigue
+    # plan du jour : la fiche partie du preset n'est pas dite fautive à plus de 22 de fatigue ; 28/12 : à 48 min, oui en ligue, non en coupe
     joueurs = [{"nom": "Bonnet", "minutes": 48}]
     ev = {"type": "match", "genre": "ligue", "adversaire": "X", "coup_envoi": None, "jour": None,
           "fiche": {"adversaire": "X", "joueurs": joueurs}}
@@ -182,7 +194,10 @@ def cas():
     reel = {"fatigue": {"Thibault Bonnet": 30.0}, "seuil_fatigue": 20}
     yield "plan : fiche d'avant toujours contrôlée", len(ej.appliquer_controles(ev, reel, cfg)["fiche"]["defauts"]) == 2
     ev["fiche"]["preset"] = True
-    yield "plan : fiche partie du preset, aucun défaut", ej.appliquer_controles(ev, reel, cfg)["fiche"]["defauts"] == []
+    defauts = ej.appliquer_controles(ev, reel, cfg)["fiche"]["defauts"]
+    yield "plan : fiche partie du preset à 48 min en ligue = un défaut (minutes), la fatigue n'en est pas un", len(defauts) == 1 and "48" in str(defauts), defauts
+    coupe = {"matchs": {"coupe": cfg["matchs"]["ligue"]}, **{k: v for k, v in cfg.items() if k != "matchs"}}
+    yield "plan : même fiche en coupe, aucun défaut", ej.appliquer_controles(dict(ev, genre="coupe"), reel, coupe)["fiche"]["defauts"] == []
 
     # lecture : cinq du dernier preset du bon nom, réglages de la dernière page non sauvegardée, identifiants traduits
     ids = {f"id-{n}": n for n in REG}

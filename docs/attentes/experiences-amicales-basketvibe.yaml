@@ -39,14 +39,10 @@ N_MAX_A_JOUER:
 #   (docs/etudes/2026-12-15-amicaux-tous.md, point 4 : n × (2,8 × erreur type / estimé)², jamais moins de 16), pour la mesure
 #   principale de l'expérience, dans la seule version où la variance est estimable (`version`). `plus_de` : borne basse.
 #   Absent : non estimé (E4 : mesure non calculée).
-# `tests_en_pause` (28/12) : aucun test n'est proposé au prochain amical ; la fiche prend les réglages de ligue par joueur
-#   (basketvibe.yaml, fiche_amical.sans_test). Supprimer la clé rouvre la file. Seule fonction : experiences_deduites.choix.
-tests_en_pause:
-  depuis: 2026-12-28
-  raison: >-
-    Utilisateur : « les réglages pour mon équipe, on dirait qu'on vient de commencer le jeu, tout à 3 ». La mesure du 28/12
-    (docs/etudes/mesures-tactique-2026-12-28.md, 903 joueurs-matchs) répond déjà à E3 et E2 : un cran d'Off. focus = +1,32 tir / 36 min,
-    un cran de Rôle = +2,70, un cran de Tir = +2,75 tirs à 3 / 36 min. E1 et E5 ne sont pas concluables par amicaux (N_MAX_A_JOUER).
+# 28/12 (utilisateur : « traiter ces données et en faire quelque chose ») : chaque amical = nos réglages de ligue joueur par joueur
+#   (basketvibe.yaml, fiche_amical.sans_test) + UN test par-dessus. `servi_par_la_base` : niveau que ces réglages jouent déjà à chaque
+#   amical (Off. focus 5 au meilleur marqueur de chaque quart) ; il se compte seul et n'est jamais proposé comme test.
+#   Une clé `tests_en_pause` au premier niveau fermerait la file (experiences_deduites.choix).
 neutre: {agress_cran: 2, zone: Perimeter, tir_cran4_max: 1, primary_quarts_max: 0}
 debut: 2026-11-10
 experiences:
@@ -88,6 +84,8 @@ experiences:
     n_requis: {n: 31, version: v5 amical, etude: 2026-12-15, mesure: "tirs à 3 pts / 36 min, même joueur, cran 4 contre cran 2 : n = 20, +4,9 [+0,6 ; +9,1]"}
     niveaux:
       A: focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs
+      # 28/12 : les deux tireurs = ceux dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points (fiche_amical_basketvibe.tireurs) ;
+      # leur Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris (reglages_ligue_basketvibe.tir_mesure).
       B: focus de tir 3 à l'écran (cran 2, référence, déjà en base)
     joue:
       A: {tir_cran4_min: 2}
@@ -97,6 +95,7 @@ experiences:
     export_requis: [la page du match]  # 18/11 : un seul libellé, celui de la fiche
   - id: E3
     reglage: focus offensif Primary à chaque quart-temps
+    servi_par_la_base: true
     n_requis: {n: 28, version: v5 amical, etude: 2026-12-15, mesure: "tirs / 12 min du joueur Primary contre Normal, même joueur : n = 10, +2,5 [−0,9 ; +4,9]"}
     niveaux:
       A: focus offensif Primary (5 à l'écran) à chaque quart-temps

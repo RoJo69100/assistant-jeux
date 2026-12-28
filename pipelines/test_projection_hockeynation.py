@@ -2,6 +2,8 @@
 import datetime as dt
 import importlib.util
 import json
+import re
+import tempfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -35,6 +37,14 @@ besoins = dict(p.besoins(annees, VRAI))
 JOUR = dt.date(2026, 12, 28)
 md, page = p.rendre_md(annees, 28, JOUR, VRAI, D), p.rendre_html(annees, 28, JOUR, VRAI, D)
 faire = p.a_faire(annees, 28, D, VRAI)
+
+
+def ecrits(base):
+    with tempfile.TemporaryDirectory() as t:
+        f, h = p.ecrire(28, JOUR, D, base=base, dossier=t)
+        return p.EN_BASE in f.read_text(encoding="utf-8") and h.exists()
+
+
 tous = [x["nom"] for e in p.EQUIPES for v in annees[2][e].values() for x in v]
 
 CAS = [
@@ -62,6 +72,11 @@ CAS = [
     ("couleurs de la fiche : reprises de l'intersaison", p.categorie(j("A", "PRO", "C", 21, 50, 95)) == "future" and p.categorie(j("A", "PRO", "C", 24, 50, 95)) == "devenir"
      and p.categorie(j("A", "PRO", "C", 24, 50, 60)) == "bouche" and p.categorie(j("A", "PRO", "C", 31, 50, 95)) == "vieux"),
     ("fiche : les 4 équipes, en plus compris", all(f"## {e} aujourd'hui" in md for e in ("FRM", "U21", "U17")) and "## Équipe PRO" in md and "En plus : " in md),
+    ("mots : jamais « x sur y » ni « sous le niveau » ; le joueur trop faible est nommé avec ses points manquants", not any(re.search(r"\d sur \d|sous le niveau", x) for x in (md, page))
+     and "| LD | Burns 66 (il manque 4), Munk 66 (il manque 4), Koukal 63 (il manque 2) |" in md and "Koukal 63 (il manque 2)" in page),
+    ("mots : l'équipe complète est dite complète", p.effectif_complet(annees) == "L'équipe PRO est complète aujourd'hui : chaque place a son joueur." and p.effectif_complet(annees) in md and "est complète" in page),
+    ("mots : jamais de point d'interrogation à la place d'une note", "Nakipov note pas lue" in md and " ? " not in md and ">?<" not in page and "note pas lue" in page),
+    ("fiche écrite depuis la base : elle le dit ; depuis une liste : non", ecrits(True) and not ecrits(False)),
     ("remarque d'équipe : dite dans la fiche et dans la page", "Il en manque un." in p.rendre_md(annees, 28, JOUR, VRAI, D, {"FRM": "Il en manque un."})
      and "Il en manque un." in p.rendre_html(annees, 28, JOUR, VRAI, D, {"FRM": "Il en manque un."})),
     ("page : complète, 4 saisons, noms échappés", page.startswith("<!DOCTYPE html>") and "S31 (N+3)" in page and "Hakkarainen" in page and "<script" not in page),

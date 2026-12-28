@@ -89,9 +89,10 @@ def cas_generateurs():
     a = json.loads((ICI / "jeu_essai" / "fiche_amical" / "benyo-30-11-1155.json").read_text(encoding="utf-8"))
     import yaml
     from aujourdhui_sources import FICHIER_EXPERIENCES
-    yield "amical : file des tests en pause (28/12) → aucun test, donc aucun conseil", fa.test_du_match(a) is None
     conf = yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8"))
-    conf.pop("tests_en_pause", None)  # file rouverte : le conseil d'un test reste testé
+    fermee = Path(tempfile.mkdtemp()) / "experiences.yaml"
+    fermee.write_text(yaml.safe_dump({**conf, "tests_en_pause": {"depuis": "2026-12-28"}}, allow_unicode=True), encoding="utf-8")
+    yield "amical : file fermée (tests_en_pause) → aucun test, donc aucun conseil", fa.test_du_match(a, fermee) is None
     rouverte = Path(tempfile.mkdtemp()) / "experiences.yaml"
     rouverte.write_text(yaml.safe_dump(conf, allow_unicode=True), encoding="utf-8")
     t = fa.test_du_match(a, rouverte)

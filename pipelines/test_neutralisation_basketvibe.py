@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_ligue_basketvibe as fl  # noqa: E402
 import neutralisation_basketvibe as nb  # noqa: E402
 
-A = nb.charger_config()
+REEL = nb.charger_config()
+A = dict(REEL, matchs_min=2)  # données de synthèse à 2 matchs ; le vrai seuil (5) : test_peu_de_matchs_inconnu
 CFG = fl.charger_config()
 FIGE = Path(__file__).resolve().parent / "jeu_essai" / "neutralisation" / "bc-gelrode-2026-12-09.json"
 
@@ -43,9 +44,55 @@ def test_temoin_et_verdict():
     assert tem["n"] == 6 and tem["moyenne"] == 0.0 and tem["exclus"] == 2, tem
     ind = nb.indice(donnees_synthese(), "G", A)
     assert nb.verdict(ind, tem) == "neutralise plus que la ligue"
+    assert nb.verdict(nb.indice(donnees_synthese(), "G", REEL), tem) == "inconnu"  # 28/12 : 2 matchs < matchs_min
     assert nb.verdict(dict(ind, ic=(-5.0, 3.0)), tem) == "indistinct de la ligue"
     assert nb.verdict(dict(ind, ic=None), tem) == "inconnu"
     assert "(déduit)" in nb.resume(ind, tem)
+
+
+def test_deux_saisons_moyennes_separees():
+    """28/12 (utilisateur : « tu regardes plusieurs matchs ») : la saison précédente compte ; la moyenne d'un joueur est celle de la même saison."""
+    s1 = [dict(r, saison="s1") for r in donnees_synthese()["lignes"]]
+    s2 = [dict(r, saison="s2", fixture_id="b" + r["fixture_id"], day="2026-12-" + r["day"][-2:], pts=r["pts"] / 2) for r in donnees_synthese()["lignes"]]
+    ind = nb.indice({"lignes": s1 + s2}, "G", A)
+    assert ind["n"] == 4 and [d["ecart"] for d in ind["details"]] == [-18.0, -10.0, -9.0, -5.0], ind
+
+
+def test_lire_deux_saisons():
+    """28/12 : les deux dernières saisons commencées avant le match, une tranche de 7 jours par requête."""
+    vues = []
+
+    def executer(q):
+        vues.append(q)
+        if "limit" in q:
+            return ["season_id", "debut"], [("s2", "2026-12-01"), ("s1", "2026-11-20")]
+        return ["fixture_id", "saison", "day", "team", "player_id", "name", "position", "min", "pts"], []
+    d = nb.lire("2026-12-28", executer)
+    assert d["saison"] == "s2" and "limit 2" in vues[0] and "'2026-12-28'" in vues[0], vues[0]
+    assert len(vues) == 1 + 6 and "between '2026-11-20' and '2026-11-26'" in vues[1] and all("in ('s2', 's1')" in q for q in vues[1:]), vues[1]
+
+
+def test_match_sans_repere_compte_par_la_moyenne_de_la_ligue():
+    """28/12 : club d'une autre ligue dont seuls quelques matchs sont exportés, joueurs d'en face jamais vus ailleurs : le meilleur marqueur du match
+    contre la moyenne des meilleurs marqueurs (f1 à f4 : 20, 18, 36, 30, 20, 20, 36, 30 = 26,25 ; avec z1 20 et 15 : 24,5), sur l'échelle du témoin."""
+    d = donnees_synthese()
+    d["lignes"] += [_r("z1", "2026-11-05", "Z", "Z1", 20), _r("z1", "2026-11-05", "W", "W1", 15)]
+    ind, tem = nb.indice(d, "Z", A), nb.temoin(d, A)
+    assert ind["n"] == 1 and ind["details"][0]["repere"] == "ligue" and ind["details"][0]["joueur"] == "W1", ind
+    assert ind["details"][0]["ecart"] == round(15 - 24.5 + tem["moyenne"], 1), ind
+    assert "moyenne des meilleurs marqueurs" in nb.lignes(ind, tem)[1]
+
+
+def test_trait_reel_une_moitie_predit_l_autre():
+    """28/12 : preuve que l'indice dit quelque chose d'une équipe (données figées du 09/12) : corrélation entre moitiés de matchs."""
+    d = json.loads(FIGE.read_text(encoding="utf-8"))
+    par = {}
+    for x in nb._ecarts(d["lignes"], None, A)[1]:
+        par.setdefault(x["defense"], []).append(x["ecart"])
+    p = [(sum(v[::2]) / len(v[::2]), sum(v[1::2]) / len(v[1::2])) for v in par.values() if len(v) >= 8]
+    mx, my = sum(a for a, _ in p) / len(p), sum(b for _, b in p) / len(p)
+    r = sum((a - mx) * (b - my) for a, b in p) / (sum((a - mx) ** 2 for a, _ in p) * sum((b - my) ** 2 for _, b in p)) ** 0.5
+    assert len(p) == 71 and 0.4 < r < 0.65, (len(p), r)
 
 
 def test_indice_meme_resultat_a_chaque_lancement():

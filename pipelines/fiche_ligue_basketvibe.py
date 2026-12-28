@@ -41,7 +41,8 @@ def charger_config(chemin=fa.CONFIG) -> dict:
     import yaml
     y = yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))
     return {"fiche": y["fiche_ligue"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"],
-            "conseil_marge": y["rapport_match"]["conseil_marge_quart_jeunes"]}
+            "conseil_marge": y["rapport_match"]["conseil_marge_quart_jeunes"],
+            "postes_voisins": y["fiche_amical"]["postes_voisins"]}
 
 
 def conseils_fiche(donnees: dict, cfg: dict, cinq: dict, jeunes: dict) -> list:
@@ -471,7 +472,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
          f"Adversaire : {m['opponent']} (aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs) — "
          + (f"Intense sur {intense[0]} (plus gros volume de tirs), Normal ailleurs" if intense else "Normal pour tous (parts de tirs inconnues)"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse {_hm(adv[0]['export'])} -->",
-         *(pl.tete(donnees, changements, *pl.reglages_focus(donnees, cfg, cinq)[2:], trop=pl.depassements(donnees, cfg, cinq)) if base else []),
+         *(pl.tete(donnees, changements, *pl.reglages_focus(donnees, cfg, cinq)[2:]) if base else []),
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
     L += [f"| {q} | " + " | ".join(fa.va.echapper(cinq[q][s]) for s in POSTES) + " |" for q in quarts + [prol]]
     L += ["### Écran 2 — Consignes",
@@ -605,8 +606,8 @@ def annexe_preset(donnees, exclus) -> list:
     """26/12 : d'où viennent le cinq et les réglages ; « Exclus » ne cite que les blessés (un joueur fatigué joue un quart de moins)."""
     p = donnees["preset"]
     return [f"### Composition et réglages : preset « {p['nom']} » (utilisateur 26/12, `fiche_ligue.preset`)",
-            "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué ou un "
-            "adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). "
+            "- Cinq, minutes, Off. focus, Rôle, Tir et Agress. recopiés ; changés seulement pour un blessé, un partant, un joueur fatigué, un joueur à plus de "
+            "36 min (utilisateur 28/12, sauf coupe sans fatigue) ou un adversaire qui freine les meilleurs marqueurs plus que la ligue (leurre et relais, voir Anticipation). "
             "Écart preset contre anciennes fiches du code : piste, pas preuve (docs/etudes/2026-12-26-fiches-contre-preset.md).",
             f"- Exclus : {'; '.join(f'{k} ({v})' for k, v in exclus.items() if v.startswith('blessé')) or 'aucun'}."]
 

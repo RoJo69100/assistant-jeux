@@ -13,6 +13,8 @@ import re
 
 COLONNES = ["Priorité", "Joueur", "Poste", "Âge", "Note", "Prix actuel", "Enchère max", "Fin", "Gain dans notre cinq", "Verdict"]
 N_ECARTES = 5
+RENFORTS = "Meilleurs renforts du Marché"  # 28/12 (utilisateur) : les joueurs qui améliorent le plus notre cinq, nommés même trop chers
+N_RENFORTS, GAIN_RENFORT = 3, 3.0  # seuil fixé par Claude : +3 dans notre cinq
 ACHAT = ("acheter", "enchère", "décidé")
 LIBELLES = {"jeune": "signer le jeune", "amélioration": "améliorer le cinq", "revente": "revente"}  # motif de la décision d'achat
 SECTION = re.compile(r"^## (achat|vente) — (.+?) — (\d\d:\d\d)\s*$", re.M)
@@ -76,6 +78,14 @@ def _ligne(*c) -> str:
     return "| " + " | ".join(_cel(x) for x in c) + " |"
 
 
+def ligne_renforts(ecartes, maintenant):
+    """« Nom poste note, +gain dans notre cinq, prix (fin) : raison » pour les `N_RENFORTS` plus gros gains d'au moins GAIN_RENFORT dont la
+    vente court encore ; None sans aucun. Ils sont écartés (prix, police…) : dits pour qu'il décide, jamais proposés à l'enchère."""
+    v = [x for x in ecartes if x.get("gain_fit") is not None and float(x["gain_fit"]) >= GAIN_RENFORT and not (x.get("fin") and maintenant and x["fin"] <= maintenant)]
+    return " ; ".join(f"{x['nom']} {x.get('poste') or ''} {_virg(x.get('note'))}, {_virg(x['gain_fit'], signe=True)} dans notre cinq, {_fr(x.get('prix'))}"
+                      f" (fin {_quand(x.get('fin'), maintenant)}), {raison_courte(x.get('raison') or 'écarté', 60)}" for x in v[:N_RENFORTS]) or None
+
+
 def table(achats, ventes, police: str, maintenant, seuil: float, n_ecartes: int = N_ECARTES):
     """(lignes, rangs) : le tableau Transferts (titre « Transferts : … », en-tête, lignes, ligne du nombre des autres) et la liste des
     rangs de la réponse finale [(priorité, joueur, texte)] ; ([], []) si `achats` est absent ou inconnu (l'appelant garde l'ancienne ligne).
@@ -130,6 +140,8 @@ def table(achats, ventes, police: str, maintenant, seuil: float, n_ecartes: int 
                                 -(float(x["note"]) if x.get("note") is not None else 0.0), str(x.get("nom"))))
     for x in ecartes[:n_ecartes]:
         ajoute("🟩 SUIVI", x, "—", "écarté : " + raison_courte(x.get("raison") or x.get("decision")))
+    if texte := ligne_renforts(ecartes, maintenant):
+        rangs.append(("🟩 SUIVI", RENFORTS, texte))
     reste = len(ecartes) - min(len(ecartes), n_ecartes)
     sortie = [f"Transferts : {len(ds)} annonce{'s' if len(ds) > 1 else ''} du Marché examinée{'s' if len(ds) > 1 else ''}"
               + (f" ; {len(retenus)} à acheter ou tester" if retenus else " ; aucun achat") + (f" ; {len(refus)} refus de la police" if refus else "")]

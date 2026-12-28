@@ -27,11 +27,13 @@ import tempfile  # noqa: E402
 
 import yaml  # noqa: E402
 
-YAML_REEL = _src.FICHIER_EXPERIENCES  # 28/12 : file en pause (tests_en_pause), lue par cas_reglages_reels
+YAML_REEL = _src.FICHIER_EXPERIENCES  # 28/12 : lu tel quel par cas_test_tireurs
 _conf = yaml.safe_load(YAML_REEL.read_text(encoding="utf-8"))
-_conf.pop("tests_en_pause", None)
-# VRAI_YAML = le vrai fichier d'expériences, file rouverte : la mécanique de choix et la fiche d'un test restent testées
-VRAI_YAML = Path(tempfile.mkdtemp()) / "experiences-file-rouverte.yaml"
+_ferme = Path(tempfile.mkdtemp()) / "experiences-file-fermee.yaml"  # aucun test : nos réglages de ligue seuls (cas_reglages_reels)
+_ferme.write_text(yaml.safe_dump({**_conf, "tests_en_pause": {"depuis": "2026-12-28"}}, allow_unicode=True), encoding="utf-8")
+_conf["experiences"] = [{k: v for k, v in e.items() if k != "servi_par_la_base"} for e in _conf["experiences"]]
+# VRAI_YAML = le vrai fichier d'expériences sans la marque `servi_par_la_base` : la fiche d'un test E3 niveau A reste testée
+VRAI_YAML = Path(tempfile.mkdtemp()) / "experiences-e3-proposee.yaml"
 VRAI_YAML.write_text(yaml.safe_dump(_conf, allow_unicode=True), encoding="utf-8")
 _conf["experiences"] = [{k: v for k, v in e.items() if k != "n_requis"} for e in _conf["experiences"]]
 SANS_N_REQUIS = Path(tempfile.mkdtemp()) / "experiences-sans-n-requis.yaml"
@@ -187,14 +189,14 @@ def cas_tests():
     code, txt = fa.generer(h5, CFG)
     yield "E5 B après E5 A joué : zone Middle (3) pour tous, focus 3", code == 0 and vf.test_declare(txt) == ("E5", "B") \
         and "focus 3 et zone Middle (3) pour tous" in txt
-    # E2 : réglage par joueur, jamais choisi par le générateur
-    e2 = {"id": "E2", "joue": {"A": {"tir_cran4_min": 2}}, "niveaux": {"A": "x"}}
+    # réglage par joueur inconnu du générateur : jamais deviné
+    ex = {"id": "EX", "joue": {"A": {"rebond_min": 2}}, "niveaux": {"A": "x"}}
     try:
-        fa.reglages((e2, "A"), CFG["fiche"])
+        fa.reglages((ex, "A"), CFG["fiche"])
         ok = False
     except fa.Impossible:
         ok = True
-    yield "E2 (deux tireurs à choisir) : génération impossible, aucun joueur choisi par le générateur", ok
+    yield "réglage de test inconnu : génération impossible, rien n'est deviné", ok
 
 
 def cas_regle_n_max():
@@ -208,6 +210,7 @@ def cas_regle_n_max():
         code == fa.IMPOSSIBLE and "pts de ligue absents" in txt
     yield from cas_e3()
     yield from cas_reglages_reels()
+    yield from cas_test_tireurs()
 
 
 # 16/12 : pts et minutes de la saison de ligue (fictifs). Gimenez a le meilleur pts/36 mais 0 min (titulaire ménagé) ; Bernard
@@ -293,11 +296,11 @@ def cas_reglages_reels():
     """28/12 (utilisateur : « les réglages pour mon équipe, tout à 3 alors qu'on est à la saison 3, c'est inadmissible ») : sans test en
     cours, un amical prend les réglages de ligue par joueur ; Agress. et focus défensif neutres ; zone par adversaire."""
     h = avec_tirs(charger("hannover-01-12-2202"))
-    code, txt = fa.generer(h, CFG, YAML_REEL)
+    code, txt = fa.generer(h, CFG, _ferme)
     e1, e2, e3 = ecrans(txt)
     l = {x["Joueur"]: x for x in e2}
     joue = [n for n, x in l.items() if int(x["Min"])]
-    yield "file en pause : fiche générée, aucun test déclaré à la ligne 3", code == 0 and vf.test_declare(txt) is None and "réglages de ligue par joueur" in txt.splitlines()[2]
+    yield "file fermée : fiche générée, aucun test déclaré à la ligne 3", code == 0 and vf.test_declare(txt) is None and "réglages de ligue par joueur" in txt.splitlines()[2]
     yield "réglages réels : jamais tout à 3 (Off. focus, Rôle et Tir varient)", all(len({l[n][c] for n in joue}) > 1 for c in ("Off. focus", "Rôle", "Tir"))
     yield "Tir : 1 pour Boyer, Bernard, Legrand, Leclerc ; 2 pour Baron ; 3 pour Bourdon", \
         [l[n]["Tir"] for n in ("Boyer", "Bernard", "Legrand", "Leclerc", "Baron", "Bourdon")] == ["1", "1", "1", "1", "2", "3"]
@@ -311,9 +314,41 @@ def cas_reglages_reels():
     d["test_attendu"] = None
     ko = [e["regle"] for e in vf.verifier(txt, vf.completer_test(d, REGLES), REGLES) if e["bloquante"]]
     yield f"validateur : aucun écart bloquant ({ko})", ko == []
-    neutre = fa.generer(h, {**CFG, "fiche": {**CFG["fiche"], "sans_test": "neutre"}}, YAML_REEL)[1]
+    neutre = fa.generer(h, {**CFG, "fiche": {**CFG["fiche"], "sans_test": "neutre"}}, _ferme)[1]
     yield "sans_test: neutre = ancien comportement (tout à 3)", {(x["Off. focus"], x["Rôle"], x["Tir"]) for x in ecrans(neutre)[1]} == {("3", "3", "3")}
-    yield "données d'avant le 28/12 (sans adresse) : neutre, jamais une erreur", fa.generer(avec_pts(charger("hannover-01-12-2202")), CFG, YAML_REEL)[0] == 0
+    yield "données d'avant le 28/12 (sans adresse) : neutre, jamais une erreur", fa.generer(avec_pts(charger("hannover-01-12-2202")), CFG, _ferme)[0] == 0
+
+
+def cas_test_tireurs():
+    """28/12 (utilisateur : « traiter ces données et en faire quelque chose ») : vrai YAML, nos réglages de ligue + E2 niveau A : Tir 5 pour les
+    deux joueurs dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points."""
+    h = avec_tirs(charger("hannover-01-12-2202"))
+    code, txt = fa.generer(h, CFG, YAML_REEL)
+    sans = fa.generer(h, CFG, _ferme)[1]
+    e1, e2, e3 = ecrans(txt)
+    l, s = {x["Joueur"]: x for x in e2}, {x["Joueur"]: x for x in ecrans(sans)[1]}
+    t5 = sorted(n for n, x in l.items() if x["Tir"] == "5")
+    yield "E2 A : fiche générée, test déclaré à la ligne 3 avec les deux noms", code == 0 and vf.test_declare(txt) == ("E2", "A") \
+        and "(Baron et Bourdon), le reste = nos réglages de ligue" in txt.splitlines()[2]
+    yield "E2 A : Tir 5 pour Baron et Bourdon seulement (écart de points par tir non tranché)", t5 == ["Baron", "Bourdon"]
+    cols = ("Off. focus", "Rôle", "Tir", "Agress.")
+    yield "E2 A : tout le reste = nos réglages de ligue (même composition, mêmes réglages, même écran 3)", e1 == ecrans(sans)[0] and e3 == ecrans(sans)[2] \
+        and all(l[n][c] == s[n][c] for n in l for c in cols if not (n in t5 and c == "Tir")) and len({l[n]["Rôle"] for n in l}) > 1
+    yield "E2 A : « vérifie » nomme les deux tireurs, page à exporter pour lire le test", "- [ ] Test : Tir 5 pour Baron et Bourdon" in txt and "pour lire le test." in txt
+    yield "E2 A : l'annexe donne l'écart, son intervalle et ce que le résultat change", "- Baron : points par tir à 3 moins points par tir à 2 = −0,04, entre −0,32 et +0,24" in txt \
+        and "Ce que ça change : son Tir de ligue est recalculé" in txt
+    yield "E2 A : forme de fiche conforme", qfb.controle_forme_fiche(txt) == []
+    d = donnees_validateur(h, txt)
+    regles = lambda x: sorted({e["regle"] for e in vf.verifier(x, vf.completer_test(dict(d, test_attendu={"id": "E2", "niveau": "A"}), REGLES), REGLES) if e["bloquante"]})  # noqa: E731
+    yield "E2 A : validateur sans écart bloquant", regles(txt) == []
+    yield "E2 A : un seul tireur à Tir 5 = refusé", regles(_case(txt, "Baron", "Tir", 2)) == ["tir_test"]
+    br = fa.conseils_fiche(h, CFG, fa.test_du_match(h, YAML_REEL), fa.reglages(fa.test_du_match(h, YAML_REEL), CFG["fiche"]))
+    yield "E2 A : le conseil nomme les deux tireurs", len(br) == 1 and "(Baron et Bourdon)" in br[0]["reglage"]
+    import experiences_deduites as xd
+    r = reglage_073(tactique_jouee(txt), "e2a", h["match"]["day"][:10], h["match"]["opponent"])
+    comptes = xd.compter([r], yaml.safe_load(YAML_REEL.read_text(encoding="utf-8")))[0]["comptes"]
+    yield "E2 A joué : compté E2 A et, par nos réglages de ligue, E3 A", ("E2", "A") in comptes and ("E3", "A") in comptes
+    yield "E2 A sans tirs dans les données : impossible, jamais au hasard", fa.generer(avec_pts(charger("hannover-01-12-2202")), CFG, YAML_REEL)[0] == fa.IMPOSSIBLE
 
 
 def _case(texte, nom, colonne, valeur):

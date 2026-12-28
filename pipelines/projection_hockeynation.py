@@ -150,6 +150,26 @@ def besoins(annees, R):
     return sorted(out, key=lambda x: (-x[1][-1] / QUOTA[x[0]], -sum(x[1]), list(QUOTA).index(x[0])))
 
 
+def faibles(postes, p, R):
+    """Joueurs PRO du poste sous la note visée, avec les points qui manquent, puis les places sans personne ; « assez forts » si rien."""
+    m = manques(postes, R)[p]
+    noms = [f"{court(j)} {fmt(j['note'])} (il manque {x})" for j, x in zip(postes[p], m) if x]
+    vide = QUOTA[p] - len(postes[p])
+    return ", ".join(noms + ([f"{vide} place{'s' if vide > 1 else ''} sans joueur"] if vide else [])) or "assez forts"
+
+
+def effectif_complet(annees):
+    """Phrase sur l'effectif PRO d'aujourd'hui : complet, ou combien de places n'ont personne."""
+    vide = sum(q - len(annees[0]["PRO"][p]) for p, q in QUOTA.items())
+    return ("L'équipe PRO est complète aujourd'hui : chaque place a son joueur." if not vide else
+            f"Il manque {vide} joueur{'s' if vide > 1 else ''} en PRO aujourd'hui.")
+
+
+def note_visee(R):
+    return (f"Note visée en PRO : {R['niveau_pro']['titulaire']} pour les deux premiers de chaque poste (le premier gardien), "
+            f"{R['niveau_pro']['fond']} pour les suivants.")
+
+
 def a_prolonger(joueurs, R):
     """Joueurs PRO dont le contrat finit cette saison : (comptés après, donc à prolonger ; partants à l'âge de départ)."""
     fins = sorted((j for j in joueurs if j["equipe"] == "PRO" and j.get("fin_de_contrat")), key=lambda j: (-(j["note"] or 0), j["nom"]))
@@ -180,7 +200,7 @@ def court(j):
 
 
 def fmt(note):
-    return "?" if note is None else f"{note:.0f}"
+    return "note pas lue" if note is None else f"{note:.0f}"
 
 
 def saisons(saison, R):
@@ -211,7 +231,8 @@ def a_faire(annees, saison, joueurs, R):
         parti = [j for j in partants if j["poste"] == p]
         prolonge = f" {' et '.join(court(j) for j in parti)} {'finissent' if len(parti) > 1 else 'finit'} son contrat en S{saison}.".replace("finissent son", "finissent leur") if parti else ""
         ages = ", ".join(f"{note_a_acheter(a, R)} à {a} ans" for a in (18, 20, 22, 24))
-        out.append(f"{POSTES_FR[p].capitalize()} : {par_an[-1]} place{'s' if par_an[-1] > 1 else ''} sur {QUOTA[p]} sous le niveau en {S[-1]}, le manque commence en {debut}."
+        n = par_an[-1]
+        out.append(f"{POSTES_FR[p].capitalize()} : il faudra {n} joueur{'s' if n > 1 else ''} plus fort{'s' if n > 1 else ''} en {S[-1]} ; trop juste dès {debut}."
                    f"{chez_nous}{prolonge} À chercher : note d'au moins {ages}, potentiel max au-dessus de {R['niveau_pro']['titulaire']}.")
     return out
 
@@ -221,7 +242,7 @@ def rendre_md(annees, saison, jour, R, joueurs=(), remarques=None):
     md = [f"# Hockey Nation : fiche de saison S{saison} et projection jusqu'à {S[-1]} ({jour:%d/%m/%Y})", "",
           " · ".join(f"{EMOJI[c]} {t}" for c, t in LEGENDE), "",
           *([c, ""] if (c := phrase_contrats(joueurs, saison, R)) else []),
-          f"Niveau PRO visé : {R['niveau_pro']['titulaire']} pour les titulaires, {R['niveau_pro']['fond']} pour le fond de banc. « −4 » = 4 points sous ce niveau.", "",
+          f"{effectif_complet(annees)} {note_visee(R)} « −4 » = il manque 4 points au joueur.", "",
           "## Équipe PRO", "", "| Place | " + " | ".join(S) + " |", "|---|" + "---|" * len(S)]
     M = [manques(a["PRO"], R) for a in annees]
     for p, q in QUOTA.items():
@@ -232,8 +253,8 @@ def rendre_md(annees, saison, jour, R, joueurs=(), remarques=None):
                 cases.append("**TROU**" if j is None else f"{EMOJI[categorie(j)]} {court(j)} {fmt(j['note'])}" + (f" (−{m[p][r]})" if m[p][r] else ""))
             md.append(f"| {p}{r + 1} | " + " | ".join(cases) + " |")
     md += ["", "Moyenne des 20 : " + " · ".join(f"{s} {moyenne(a['PRO']):.1f}".replace(".", ",") for s, a in zip(S, annees)) + ".", "",
-           "## Places PRO sous le niveau", "", "| Poste | " + " | ".join(S) + " |", "|---|" + "---|" * len(S)]
-    md += [f"| {p} | " + " | ".join(f"{x} sur {QUOTA[p]}" for x in par_an) + " |" for p, par_an in besoins(annees, R)]
+           "## Postes PRO à renforcer", "", "Les joueurs sont là, mais leur note est sous la note visée ; entre parenthèses, les points qui manquent.", "", "| Poste | " + " | ".join(S) + " |", "|---|" + "---|" * len(S)]
+    md += [f"| {p} | " + " | ".join(faibles(a["PRO"], p, R) for a in annees) + " |" for p, _ in besoins(annees, R)]
     md += ["", "## À chercher", ""] + [f"- {x}" for x in a_faire(annees, saison, joueurs, R)]
     md += ["", "Pour être titulaire PRO en " + S[-1] + ", un joueur acheté aujourd'hui doit avoir : "
            + ", ".join(f"{note_a_acheter(a, R)} à {a} ans" for a in (19, 21, 23, 25)) + " (et un potentiel max au-dessus de "
@@ -282,9 +303,11 @@ td.name{font-weight:600;background:var(--bg)}tr.deb td{border-top:0}tr.deb>*{pad
 def case_html(j, manque=0, grand=False):
     if j is None:
         return '<td class="trou">trou</td>'
-    sous = f'<small class="sous">{manque} sous le niveau</small>' if manque else ""
+    sous = f'<small class="sous">il manque {manque}</small>' if manque else ""
     bas = f"{j['age']} ans" + (" · à drafter" if j.get("a_drafter") else "")
-    return f'<td class="{categorie(j)}"><span class="n">{fmt(j["note"])}</span>{html.escape(court(j))}<small>{bas}</small>{sous}</td>'
+    bas += " · note pas lue" if j["note"] is None else ""
+    note = "" if j["note"] is None else f'<span class="n">{fmt(j["note"])}</span>'
+    return f'<td class="{categorie(j)}">{note}{html.escape(court(j))}<small>{bas}</small>{sous}</td>'
 
 
 def rendre_html(annees, saison, jour, R, joueurs=(), remarques=None):
@@ -301,7 +324,7 @@ def rendre_html(annees, saison, jour, R, joueurs=(), remarques=None):
             lignes.append(f'<tr{" class=deb" if r == 0 else ""}><td class="name">{p}{r + 1}</td>{cases}</tr>')
     tete = "".join(f"<th>{s}{' (maintenant)' if k == 0 else f' (N+{k})'}</th>" for k, s in enumerate(S))
     bes = "".join(f'<tr><td class="name">{p} <small>{POSTES_FR[p]}</small></td>' + "".join(
-        f'<td class="{"bouche" if x * 2 >= QUOTA[p] else "place" if not x else "inconnu"}">{x} sur {QUOTA[p]}</td>' for x in v) + "</tr>"
+        f'<td class="{"bouche" if x * 2 >= QUOTA[p] else "place" if not x else "inconnu"}">{e(faibles(a["PRO"], p, R)).replace("), ", ")<br>")}</td>' for x, a in zip(v, annees)) + "</tr>"
         for p, v in besoins(annees, R))
     ages = "".join(f'<tr><td class="name">{a} ans</td><td class="inconnu"><b>{note_a_acheter(a, R)}</b> ou plus</td></tr>' for a in (18, 19, 20, 21, 22, 23, 24, 25))
     eqs = []
@@ -319,17 +342,17 @@ def rendre_html(annees, saison, jour, R, joueurs=(), remarques=None):
     niv = R["niveau_pro"]
     g = R["croissance"]
     tranches = ", ".join(f"+{str(x).replace('.', ',')} jusqu'à {a} ans" for a, x in g)
-    an = "".join(f"<div>{s}<b>{str(round(moyenne(a['PRO']), 1)).replace('.', ',')}</b>{x} places sur 20 sous le niveau</div>" for s, a, x in zip(S, annees, sous))
+    an = "".join(f"<div>{s}<b>{str(round(moyenne(a['PRO']), 1)).replace('.', ',')}</b>{x} joueurs à renforcer</div>" for s, a, x in zip(S, annees, sous))
     return f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Projection PRO S{saison} à {S[-1]}</title>
-<meta name="claude:search" content="Fiche de début de saison d'un club de hockey en ligne : les quatre équipes en couleurs par joueur et la projection de l'équipe première sur trois saisons, avec les places sous le niveau et l'âge et la note à viser pour recruter.">
+<meta name="claude:search" content="Fiche de début de saison d'un club de hockey en ligne : les quatre équipes en couleurs par joueur et la projection de l'équipe première sur trois saisons, avec les postes à renforcer et l'âge et la note à viser pour recruter.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap">
 <style>{CSS}</style></head><body>
 <header class="band top"><h1>Sans recrue, l'équipe PRO passe de {str(round(moyenne(annees[0]['PRO']), 1)).replace('.', ',')} à {str(round(moyenne(annees[-1]['PRO']), 1)).replace('.', ',')} de moyenne en {S[-1]}</h1>
 <p>Note moyenne des 20 joueurs PRO, saison par saison, avec les seuls joueurs que nous avons aujourd'hui.</p><div class="an">{an}</div></header>
 <section class="band"><h2>L'équipe PRO, place par place</h2><p>{e(phrase_contrats(joueurs, saison, R))}</p>{leg}<div class="scroll"><table class="pro"><tr><th></th>{tete}</tr>{''.join(lignes)}</table></div></section>
-<section class="band"><h2>Où il manque du monde</h2><p>Places PRO sous le niveau visé ({niv['titulaire']} pour les titulaires, {niv['fond']} pour les autres), du poste le plus creux au plus solide.</p>
+<section class="band"><h2>Postes à renforcer</h2><p>{e(effectif_complet(annees))} Ici, les joueurs dont la note est sous la note visée, et les points qui leur manquent. {e(note_visee(R))}</p>
 <div class="scroll"><table class="eq"><tr><th></th>{tete}</tr>{bes}</table></div></section>
 <section class="band">{faire}<h2 style="margin-top:28px">Qui acheter pour {S[-1]}</h2><p>Note minimale aujourd'hui, selon l'âge, pour être titulaire PRO en {S[-1]}. Il faut aussi un potentiel max au-dessus de {niv['titulaire']}.</p>
 <div><table class="ages">{ages}</table></div></section>
@@ -340,6 +363,26 @@ C'est une moyenne : un joueur peut faire 0 comme +7. Les joueurs de 30 ans ou pl
 """
 
 
+EN_BASE = "Effectif lu en base"  # ligne de la fiche écrite depuis la base ; sans elle, la fiche vient d'une liste et doit être refaite
+
+
+def effectif_base():
+    """L'effectif des 4 équipes lu en base ; une note absente reste inconnue (jamais 0)."""
+    return [{**j, "note": j["note"] or None} for j in inter.lire()]
+
+
+def ecrire(saison, jour, joueurs, remarques=None, base=True, dossier=HN):
+    """Écrit la fiche (md) et la page (html) ; rend leurs deux chemins."""
+    R = reglages()
+    annees = [annee(joueurs, n, R) for n in range(R["saisons"] + 1)]
+    md, page = Path(dossier) / "briefs" / f"{jour.isoformat()}-projection-s{saison}.md", Path(dossier) / f"projection-s{saison}.html"
+    md.parent.mkdir(parents=True, exist_ok=True)
+    pied = f"\n{EN_BASE} le {jour:%d/%m/%Y}.\n" if base else "\n"
+    md.write_text(rendre_md(annees, saison, jour, R, joueurs, remarques) + pied, encoding="utf-8", newline="\n")
+    page.write_text(rendre_html(annees, saison, jour, R, joueurs, remarques), encoding="utf-8", newline="\n")
+    return md, page
+
+
 def main():
     args = sys.argv[1:]
     saison, remarques = int(args[0]), None
@@ -347,12 +390,9 @@ def main():
         d = json.loads(Path(args[args.index("--effectif") + 1]).read_text(encoding="utf-8"))
         joueurs, remarques = d["joueurs"], d.get("remarques")
     else:
-        joueurs = inter.lire()
-    R = reglages()
+        joueurs = effectif_base()
     jour = dt.date.today()
-    annees = [annee(joueurs, n, R) for n in range(R["saisons"] + 1)]
-    (HN / "briefs" / f"{jour.isoformat()}-projection-s{saison}.md").write_text(rendre_md(annees, saison, jour, R, joueurs, remarques) + "\n", encoding="utf-8", newline="\n")
-    (HN / f"projection-s{saison}.html").write_text(rendre_html(annees, saison, jour, R, joueurs, remarques), encoding="utf-8", newline="\n")
+    ecrire(saison, jour, joueurs, remarques, base="--effectif" not in args)
     print(f"Fiche : outputs/hockeynation/briefs/{jour.isoformat()}-projection-s{saison}.md")
     print(f"Page : outputs/hockeynation/projection-s{saison}.html")
 

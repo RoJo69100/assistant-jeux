@@ -9,6 +9,7 @@ import re
 
 import forme
 import liens
+from table_transferts import RENFORTS
 
 CATEGORIES = {c.lower(): c for c in ("Composition", "Tactique", "Entraînement", "Transferts", "Académie/Draft", "Finances", "Export", "Question", "Analyse")}
 LIGNES_DOMAINE = (("Entraînement", re.compile(r"^Entraînement : ")), ("Finances", re.compile(r"^Finances : ")), ("Finances", re.compile(r"^Sponsor : ")))
@@ -60,8 +61,10 @@ def rangs_domaines(court: str) -> list:
 
 def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
     """[(pastille, "Transferts", action)] depuis les rangs de table_transferts.table : achats, refus de la police et ventes (🟧) ;
-    les écartés (🟩) ne sont qu'un compte dans le que-faire, pas dans cette réponse."""
-    return [(p, "Transferts", _court(f"{nom} : {verdict}")) for p, nom, verdict in rangs if p != "🟩 SUIVI"]
+    les écartés (🟩) restent dans le que-faire, sauf la ligne des meilleurs renforts (28/12, utilisateur : « tu dois connaître les meilleurs
+    joueurs et ceux qui amélioreraient notre équipe »)."""
+    return [(p, "Transferts", _cel(f"{nom} : {verdict}") if nom == RENFORTS else _court(f"{nom} : {verdict}"))
+            for p, nom, verdict in rangs if p != "🟩 SUIVI" or nom == RENFORTS]
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,

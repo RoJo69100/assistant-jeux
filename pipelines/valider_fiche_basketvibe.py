@@ -90,7 +90,9 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
         if mn != attendu:
             ecart("minutes_quarts", f"Écran 2 {nom} Min", mn, attendu)
         jouees = sum(1 for q in quarts if nom in cinq.get(q, {}).values()) * R["minutes_par_quart"]  # minutes de l'écran 1
-        if jouees > R["minutes_max"]["valeur"] and not du_preset:  # 26/12 : le preset de l'utilisateur garde ses 48 min
+        # 28/12 (utilisateur) : 36 min aussi avec le preset ; exceptés la coupe (sans fatigue : 48 min permises) et l'absence de remplaçant, écrite en tête
+        permis = du_preset and (donnees.get("genre") == "coupe" or f"{nom} reste à {jouees} min (aucun remplaçant" in f["texte"])
+        if jouees > R["minutes_max"]["valeur"] and not permis:
             ecart("minutes_max", f"Écran 1 {nom}", jouees, f"≤ {R['minutes_max']['valeur']}")
         total += attendu
         j = joueurs.get(nom)
@@ -202,6 +204,13 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
                 v = va.entier(va.col(l, c))
                 if v != n[k] and not (k == "off_focus" and v == P):
                     ecart("reglage_non_neutre", f"Écran 2 {nom} {c}", v, f"{n[k]} (test {test['id']} : seul le focus offensif change)")
+
+    # 28/12 : test E2 niveau A par-dessus nos réglages : au moins `tir_cran4_min` joueurs sur le terrain (Q1-Q4) à Tir 5
+    if test.get("tir_cran4_min"):
+        t5 = [nom for l in lignes2 if (nom := va.col(l, "Joueur").strip()) and va.entier(va.col(l, "Tir")) == 5
+              and any(nom in cinq.get(q, {}).values() for q in quarts)]
+        if len(t5) < test["tir_cran4_min"]:
+            ecart("tir_test", "Écran 2 Tir", f"{len(t5)} joueur(s) à Tir 5 sur le terrain", f"au moins {test['tir_cran4_min']} (test {test['id']})")
 
     # Ordre de l'écran et nombre de lignes
     if joueurs:
@@ -367,6 +376,8 @@ def completer_test(donnees: dict, regles: dict) -> dict:
             t["agress_ecran"] = joue["agress_cran"] + 1
         t["zone"] = (e.get("zone") or {}).get(t["niveau"]) or (e.get("constants") or {}).get("zone")
         t["focus"] = (e.get("constants") or {}).get("focus")
+        if "tir_cran4_min" in joue:  # 28/12 : E2 A, le reste = réglages de ligue (non contrôlés ici)
+            t["tir_cran4_min"] = int(joue["tir_cran4_min"])
         if "primary_quarts_min" in joue:  # 16/12 : E3 A, tout le reste au neutre de fiche_amical (écran 3 compris)
             y = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
             t["primary_quarts_min"] = int(joue["primary_quarts_min"])

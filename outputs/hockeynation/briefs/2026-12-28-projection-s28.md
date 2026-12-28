@@ -4,7 +4,7 @@
 
 La projection suppose que tu prolonges, avant la fin de S28 : Conte (73), Nokelainen (73), Jasiński (54), Carpentier (47). Elle les fait partir en fin de contrat, parce qu'ils auront 30 ans ou plus : Kovalev (73), de Bruin (72), Marquardt (71), Burns (66), Munk (66), Stone (66).
 
-Niveau PRO visé : 70 pour les titulaires, 65 pour le fond de banc. « −4 » = 4 points sous ce niveau.
+L'équipe PRO est complète aujourd'hui : chaque place a son joueur. Note visée en PRO : 70 pour les deux premiers de chaque poste (le premier gardien), 65 pour les suivants. « −4 » = il manque 4 points au joueur.
 
 ## Équipe PRO
 
@@ -33,22 +33,24 @@ Niveau PRO visé : 70 pour les titulaires, 65 pour le fond de banc. « −4 » =
 
 Moyenne des 20 : S28 67,6 · S29 66,5 · S30 66,5 · S31 65,9.
 
-## Places PRO sous le niveau
+## Postes PRO à renforcer
+
+Les joueurs sont là, mais leur note est sous la note visée ; entre parenthèses, les points qui manquent.
 
 | Poste | S28 | S29 | S30 | S31 |
 |---|---|---|---|---|
-| LD | 3 sur 3 | 3 sur 3 | 3 sur 3 | 3 sur 3 |
-| G | 0 sur 2 | 2 sur 2 | 2 sur 2 | 2 sur 2 |
-| RW | 2 sur 4 | 1 sur 4 | 1 sur 4 | 3 sur 4 |
-| RD | 0 sur 3 | 1 sur 3 | 1 sur 3 | 1 sur 3 |
-| C | 1 sur 4 | 2 sur 4 | 2 sur 4 | 1 sur 4 |
-| LW | 1 sur 4 | 1 sur 4 | 1 sur 4 | 0 sur 4 |
+| LD | Burns 66 (il manque 4), Munk 66 (il manque 4), Koukal 63 (il manque 2) | Juras 67 (il manque 3), Koukal 66 (il manque 4), von Arx 60 (il manque 5) | Koukal 68 (il manque 2), Juras 67 (il manque 3), von Arx 60 (il manque 5) | Koukal 69 (il manque 1), Busch 61 (il manque 9), von Arx 60 (il manque 5) |
+| G | assez forts | Lauper 69 (il manque 1), Matouš 55 (il manque 10) | Matouš 55 (il manque 15), Ahmala 53 (il manque 12) | Matouš 56 (il manque 14), Signer 45 (il manque 20) |
+| RW | Yokoyama 69 (il manque 1), Arnold 55 (il manque 10) | Yokoyama 69 (il manque 1) | Yokoyama 69 (il manque 1) | Yokoyama 69 (il manque 1), Hateboer 63 (il manque 2), Kaneda 62 (il manque 3) |
+| RD | assez forts | Busch 61 (il manque 4) | Busch 61 (il manque 4) | van den Berg 58 (il manque 7) |
+| C | Jasiński 54 (il manque 11) | Hrdlička 61 (il manque 4), Jasiński 56 (il manque 9) | Hrdlička 64 (il manque 1), Jasiński 58 (il manque 7) | Jasiński 60 (il manque 5) |
+| LW | Bélanger 63 (il manque 2) | Bélanger 64 (il manque 1) | Bélanger 64 (il manque 1) | assez forts |
 
 ## À chercher
 
-- Défenseur gauche : 3 places sur 3 sous le niveau en S31, le manque commence en S28. Le mieux placé chez nous : Koukal, 69 en S31. Burns et Munk finissent leur contrat en S28. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
-- Gardien : 2 places sur 2 sous le niveau en S31, le manque commence en S29. Le mieux placé chez nous : Matouš, 56 en S31. Kovalev finit son contrat en S28. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
-- Ailier droit : 3 places sur 4 sous le niveau en S31, le manque commence en S28. Le mieux placé chez nous : Spinka, 76 en S31. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
+- Défenseur gauche : il faudra 3 joueurs plus forts en S31 ; trop juste dès S28. Le mieux placé chez nous : Koukal, 69 en S31. Burns et Munk finissent leur contrat en S28. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
+- Gardien : il faudra 2 joueurs plus forts en S31 ; trop juste dès S29. Le mieux placé chez nous : Matouš, 56 en S31. Kovalev finit son contrat en S28. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
+- Ailier droit : il faudra 3 joueurs plus forts en S31 ; trop juste dès S28. Le mieux placé chez nous : Spinka, 76 en S31. À chercher : note d'au moins 65 à 18 ans, 64 à 20 ans, 63 à 22 ans, 67 à 24 ans, potentiel max au-dessus de 70.
 
 Pour être titulaire PRO en S31, un joueur acheté aujourd'hui doit avoir : 64 à 19 ans, 63 à 21 ans, 65 à 23 ans, 68 à 25 ans (et un potentiel max au-dessus de 70).
 
@@ -74,9 +76,9 @@ Le plan du 28/12 compte 19 joueurs en FRM, un centre de moins que ce tableau : H
 | RW | 🟦 Rosenbaum 47 | 🟩 Francis 46 | 🟥 Hawkins 43 | 🟦 Carbone 43 |
 | LD | 🟥 Krenn 47 | 🟩 Dosymkhanov 43 | 🟦 Garcia 43 |  |
 | RD | 🟥 Pagac 51 | 🟩 Marchenko 42 | 🟩 Bischoff 42 |  |
-| G | 🟩 Signer 39 | ⬜ Nakipov ? |  |  |
+| G | 🟩 Signer 39 | ⬜ Nakipov note pas lue |  |  |
 
-En plus : 🟦 Beaudin C 41, 🟩 Barrett LW 42, 🟥 Bashirian LW 41, 🟩 Koudela LD 39, ⬜ Collins RD ?.
+En plus : 🟦 Beaudin C 41, 🟩 Barrett LW 42, 🟥 Bashirian LW 41, 🟩 Koudela LD 39, ⬜ Collins RD note pas lue.
 
 ## U17 aujourd'hui
 
@@ -89,5 +91,5 @@ En plus : 🟦 Beaudin C 41, 🟩 Barrett LW 42, 🟥 Bashirian LW 41, 🟩 Koud
 | RD | 🟥 Varjus 48 | 🟥 Vandervort 44 | ⬜ Lamb 37 |  |
 | G | 🟩 Sluka 54 | 🟩 Palmer 33 |  |  |
 
-Six nouveaux de 15 ans (Blais, Leipheimer, Roy, Stewart, Johnston, Davison) ne sont pas dans cette fiche, leur poste n'y est pas connu : ils remplissent les 5 trous affichés.
+Six nouveaux de 15 ans sont arrivés (Blais, Leipheimer, Roy, Stewart, Johnston, Davison). Cette fiche vient de la liste du 22/12, d'avant leur arrivée : la prochaine sera faite avec la base, qui les connaît, avec leur poste et leur note.
 

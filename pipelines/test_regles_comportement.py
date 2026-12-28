@@ -157,11 +157,11 @@ def test_2026_12_26_hn_plan_forme_basketvibe():
 
 @regle("2026-12-26", "partir du preset, tu veux partir de quoi sinon")
 def test_2026_12_26_fiche_part_du_preset():
-    d = TP.donnees()
+    d = TP.sans_36(TP.donnees())  # 28/12 : 36 min au plus partout ailleurs, le preset seul se lit en coupe sans fatigue
     assert pl.composer(d, TP.CFG) == (d["preset"]["cinq"], [])
-    c, _ = pl.composer(TP.donnees({"Bonnet": 26.0, "Lefebvre": 26.0}), TP.CFG)
+    c, _ = pl.composer(TP.sans_36(TP.donnees({"Bonnet": 26.0, "Lefebvre": 26.0})), TP.CFG)
     assert (TP.minutes(c, "Bonnet"), TP.minutes(c, "Lefebvre")) == (36, 12), c  # un quart de moins, jamais 0
-    assert pl.composer(TP.donnees({"Bonnet": 22.0}), TP.CFG)[1] == []
+    assert pl.composer(TP.sans_36(TP.donnees({"Bonnet": 22.0})), TP.CFG)[1] == []
     c, _ = pl.composer(TP.donnees(blesses=["Bonnet"]), TP.CFG)
     assert TP.minutes(c, "Bonnet") == 0 and TP.complet(c), c
     t = fl.generer(TP.donnees(), TP.CFG)[1]
@@ -278,10 +278,22 @@ def test_2026_12_28_zone_pas_assez_de_tirs():
     _cas_28_12_ok(t.cas_zone_pas_assez_de_tirs())
 
 
-@regle("2026-12-28", "« Garde le preset.")
-def test_2026_12_28_plus_de_36_min_dit_en_tete():
+@regle("2026-12-28", "« J'espère que ça n'arrivera plus jamais")
+def test_2026_12_28_jamais_plus_de_36_min_en_ligue():
     import test_preset_ligue_basketvibe as t
-    _cas_28_12_ok(n for n in t.cas() if "36 min" in n[0])
+    cas = [n for n in t.cas() if "36 min" in n[0] or "coupe sans fatigue" in n[0]]
+    assert len(cas) >= 9
+    _cas_28_12_ok(cas)
+
+
+@regle("2026-12-28", "« Tu regardes plusieurs matchs de cette équipe")
+def test_2026_12_28_defense_adverse_sur_deux_saisons_et_export_demande():
+    import test_etat_jour as te
+    import test_neutralisation_basketvibe as t
+    for f in (t.test_deux_saisons_moyennes_separees, t.test_lire_deux_saisons, t.test_match_sans_repere_compte_par_la_moyenne_de_la_ligue,
+              t.test_temoin_et_verdict, t.test_anticipation_plan_b_applique_si_neutralise_plus):
+        f()
+    _cas_28_12_ok(te.cas_matchs_adversaire_28())
 
 
 @regle("2026-12-28", "« Match de ligue : box : ne la demande")
@@ -300,6 +312,14 @@ def test_2026_12_28_tableau_transferts():
 def test_2026_12_28_verdict_police_sans_enchere():
     import test_table_transferts as t
     _cas_28_12_ok(x for x in t.cas() if "police" in x[0].lower() or "verdict" in x[0].lower())
+
+
+@regle("2026-12-28", "« Tu dois connaître les meilleurs joueurs")
+def test_2026_12_28_meilleurs_renforts_nommes():
+    import test_reponse_finale as tr
+    import test_table_transferts as t
+    _cas_28_12_ok(t.cas_renforts())
+    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("renforts"))
 
 
 @regle("2026-12-28", "« Réponse finale du plan : le tableau")
@@ -401,8 +421,9 @@ def test_2026_12_27_nouvelle_saison_redemande_les_effectifs():
 @regle("2026-12-28", "« Les réglages pour mon équipe")
 def test_2026_12_28_amical_reglages_de_ligue():
     import yaml
-    assert yaml.safe_load(TF.YAML_REEL.read_text(encoding="utf-8")).get("tests_en_pause")  # le reste de la pause : test_experiences_deduites.cas_file_en_pause
+    assert not yaml.safe_load(TF.YAML_REEL.read_text(encoding="utf-8")).get("tests_en_pause")  # jamais en pause sans son accord
     _tous_ok(TF.cas_reglages_reels())
+    _tous_ok((c[0], c[1]) for c in TF.cas_test_tireurs())
 
 
 @regle("2026-12-28", "« Pourquoi on revient à 0 à chaque saison")

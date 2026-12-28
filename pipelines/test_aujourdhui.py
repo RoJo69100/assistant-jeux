@@ -817,7 +817,6 @@ def cas_experiences(COLS_CAL, MIDI):
             """Registre du 08/11 ; `debut` remplace celui du YAML (None : pas de borne M4, cas H7 d'avant 5g)."""
             (reg / "fait-2026-11-08.md").write_text("\n".join(lignes) + "\n", encoding="utf-8")
             x = src.lire_experiences(reg, jour)
-            x.pop("tests_en_pause", None)  # 28/12 : file en pause dans le vrai YAML ; ici, la mécanique de la file rouverte
             if x is not None:
                 x["debut"] = debut
                 # 15/12 (règle N_MAX_A_JOUER) : mécanique de la file sans n requis (manque de `ordre`) ; la règle elle-même
@@ -1346,9 +1345,9 @@ def cas_experience_e5():
     termine = {"file": [{**e1, "amicaux_vises": 0}] + exps["file"][1:], "faits": [], "debut": None}
     am = {"match": "Opper Cards", "date": dt.date(2026, 11, 10), "limite": dt.datetime(2026, 11, 10, 7, 45)}
     t = auj.test_en_cours(termine, am, [])
-    # 15/12 (règle N_MAX_A_JOUER) : E5 (n requis > 1 000) n'est plus jamais proposée ; E3 (n requis 28) l'emporte sur E2 (31)
-    yield "Y4 présent (15/12) : E1 terminée, E5 non concluable par amicaux → test E3 niveau A, pas E5", \
-        t is not None and (t[0]["id"], t[1]) == ("E3", "A")
+    # 15/12 (règle N_MAX_A_JOUER) : E5 (n requis > 1 000) n'est plus jamais proposée ; 28/12 : E3 est jouée par nos réglages de ligue → E2
+    yield "Y4 présent (15/12) : E1 terminée, E5 non concluable par amicaux → test E2 niveau A, pas E5", \
+        t is not None and (t[0]["id"], t[1]) == ("E2", "A")
     yield "Y4 texte du niveau A de E5 inchangé", \
         auj.texte_test(e5, "A") == "test E5 niveau A : zone Perimeter (1) sur les adversaires"
     yield "Y4 absent : aucune expérience ne teste le focus défensif par joueur adverse", \
