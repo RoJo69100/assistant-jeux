@@ -17,6 +17,7 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 - **Depth chart** : boursiers disponibles seulement (ni walk-on, ni blessé, ni redshirt) ; seuls les changements sont dits.
 - **Game Tactics** : plan validé (Pace 0, o, Zone 65, Pressure 15, Extend 0, Staggered C, `outputs/hardwood/learnings.md` L-004, L-005), tableau `Réglage | Actuel | À mettre`. Il ne change que si la saison en base le condamne (plus de défaites que de victoires sur 3 matchs au moins), qu'un autre réglage fait 60 % sur 3 matchs, et que les feuilles sont complètes.
 - **Exhibition** : jeunes boursiers titulaires.
+- **Aucune bourse la saison prochaine** : les points sont quand même dits et vont aux HS JR et JC FR (6 cibles au plus) ; sans ces noms en base, Prospect Search Class Jr puis JC Fr est demandé.
 - **Recrues** : 4 lignes `Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2`, départs d'abord, au moins un grand d'au moins 2,02 m, jamais de niveau « High », une recrue sortie de la liste disparaît. Points à dépenser et offres de bourse nommés ; pages de recrues à ouvrir quand la note manque.
 - **Coachs** : un assistant nommé seulement avant la conférence ou après la saison ; jamais le head coach.
 - **Exports** : seulement s'ils servent (Schedule et Roster après un match, Recruiting après la mise à jour du jour, réglages quand ils sont vieux) ; aucune page de walk-on.

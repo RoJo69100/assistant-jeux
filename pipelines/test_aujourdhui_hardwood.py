@@ -393,11 +393,18 @@ def test_offres_seulement_aux_cibles_non_offertes():
     assert "Vic Norris" in a and "Lyle Tolliver" not in a and "Kay Simon" not in a
 
 
-def test_aucune_bourse_libre_rien_a_depenser():
+def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
     d = donnees()
-    d["recrutement"][0]["bourses"] = 0
+    d["recrutement"][0].update(bourses=0, suivante="1 - 10")
+    d["board"] = [b for b in d["board"] if b["class"] not in ("HS JR", "JC FR")]
     p = plan(d)
-    assert not actions(p, "Académie/Draft") and "aucune bourse libre" in notes(p) and rangees(p, "Recrues")
+    (a,) = actions(p, "Académie/Draft")
+    assert "42 points" in a and "Class Jr puis JC Fr" in a and "1 - 10" in a, a
+    assert "offre de bourse" not in a and rangees(p, "Recrues")
+    d["board"] += [dict(d["board"][0], prospect=n, **{"class": c}, pot=pot, state="Ohio")
+                   for n, c, pot in (("Jo Junior", "HS JR", 13), ("Al Juco", "JC FR", 12))]
+    (a,) = actions(plan(d), "Académie/Draft")
+    assert "Jo Junior 21" in a and "Al Juco 21" in a, a
 
 
 def test_points_et_offres_faits_au_registre():

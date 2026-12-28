@@ -174,7 +174,7 @@ def vues(maintenant):
                       "sub_mode": "Staggered C"}],
         "gestion": [{"name": f"{pr} {n}", "max_minutes": 0 if p == 114 else 32, "red_shirt": "oui" if p == 114 else "non"}
                     for p, pr, n, *_ in JOUEURS],
-        "recrutement": [{"points": POINTS, "bourses": BOURSES}],
+        "recrutement": [{"points": POINTS, "bourses": BOURSES, "suivante": "1 - 10"}],
         "board": board,
         "notes": notes,
         "fiches": fiches,
@@ -284,7 +284,7 @@ def page_recrutement(maintenant):
     rows = [[cl, "", nom, h, pos, f"Town, {etat}", 4, si, pot, et, "Passing", "12 ppg", "✔" if off else "", "High",
              f"{eq} Team(s)"] for nom, cl, pos, h, etat, si, pot, et, eq, off, suivie in RECRUES if suivie]
     texte = (_entete(maintenant) + "Recruiting Round #11 / 53\n"
-             f"Recruiting Point(s): {POINTS} / 45 Max\n{BOURSES} / 13 Scholarships Available For Prospects Next Season\n")
+             f"Recruiting Point(s): {POINTS} / 45 Max\n{BOURSES} / 13 Scholarships Available For Prospects Next Season Following Season: 1 - 10\n")
     entetes = ["Class", "", "Prospect", "Ht", "Pos", "Hometown", "Contacts", "SI", "Pot", "Stars", "Top Skills", "HS Stats",
                "Offer", "Interest", "Competition"]
     return {"text": texte, "tables": [_table(rows, entetes)]}

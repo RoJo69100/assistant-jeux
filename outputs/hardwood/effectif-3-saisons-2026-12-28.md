@@ -25,7 +25,7 @@ N = saison 2055 (en cours), N+1 = 2056, N+2 = 2057. 13 boursiers ; les walk-ons 
 | Larry Chance | C pf | JR | SR | parti | 1,5 | 99 | 9 | 126-139 |
 | Darnel McCleary | C sg pf | JR | SR | parti | 1,0 | 92 | 10 | 140-153 |
 
-## Compo N (celle que tu as saisie)
+## Compo N (à remettre : le jeu a encore l'ancien échange, lu à 21:44)
 
 | Poste | Titulaire | 2e | 3e |
 |---|---|---|---|

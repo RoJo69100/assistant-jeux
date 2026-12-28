@@ -69,7 +69,7 @@ def cas(connexion, executer):
         all(hw.reglage_joue(s) == hw.REFERENCE for s in donnees["saison"]), donnees["saison"]
     yield "tactique enregistrée lue (Extend -2, Staggered C)", \
         (donnees["tactique"][0]["extend"], donnees["tactique"][0]["sub_mode"]) == ("-2", "Staggered C"), donnees["tactique"]
-    yield "points et bourses lus sur la page Recruiting", donnees["recrutement"][0] == {"points": 42, "bourses": 3}, \
+    yield "points et bourses lus sur la page Recruiting", donnees["recrutement"][0] == {"points": 42, "bourses": 3, "suivante": "1 - 10"}, \
         donnees["recrutement"]
 
     p = hw.construire(donnees, maintenant)

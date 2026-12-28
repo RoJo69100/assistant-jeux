@@ -64,7 +64,8 @@ REQUETES = {
     "gestion": _sql("select name, max_minutes, red_shirt from silver.hw_management"),
     "recrutement": _sql(
         r"select substring(p.text from 'Recruiting Point\(s\): (\d+)')::int as points, "
-        r"substring(p.text from '(\d+) / \d+ Scholarships Available For Prospects Next Season')::int as bourses "
+        r"substring(p.text from '(\d+) / \d+ Scholarships Available For Prospects Next Season')::int as bourses, "
+        r"substring(p.text from 'Following Season:\s*(\d+(?:\s*-\s*\d+)?)') as suivante "
         "from silver.hw_pages p join silver.hw_own o on p.url_id = o.team_id where p.page_type = 'recruiting_id'"),
     "board": _sql("select verdict, rang, prospect, class, pos, height_m, state, si, pot, teams_interested, we_offered, "
                   "engageable_cette_saison from gold.hw_recruit_board"),
@@ -492,18 +493,42 @@ def fiche_recrues(lignes) -> str:
     return "\n".join(t)
 
 
+CIBLES_JUNIORS = 6   # choisi par Claude : le jeu plafonne l'effet des gros contacts sur les classes jeunes
+
+
+def points_sans_bourse(d, fait, points, suivante, fiche):
+    """Aucune bourse la saison prochaine (28/12 : « j'ai beaucoup de recrutements, il faut que je les utilise ») : les points
+    vont aux HS JR et JC FR, qui arrivent la saison d'après."""
+    note = "Recrutement : aucune bourse la saison prochaine ; les HS SR et JC SO de la fiche ne peuvent pas signer."
+    if points is None or points < POINTS_UTILES:
+        return [], fiche, [note + ("" if points is None else f" Points gardés ({points}).")]
+    if deja(fait, "points", "contacts", "recrutement"):
+        return [], fiche, [note + " Points déjà dépensés aujourd'hui (registre)."]
+    juniors = sorted((b for b in d["board"] if b["class"] in ("HS JR", "JC FR")),
+                     key=lambda b: (b["pot"] or 0, b["si"] or 0), reverse=True)[:CIBLES_JUNIORS]
+    debut = (f"Recruiting : {points} points (au-delà de 45 ils sont perdus), pour les HS JR et JC FR (saison d'après : "
+             f"{suivante or '?'} bourses)")
+    if juniors:
+        part, reste = divmod(points, len(juniors))
+        suite = " · ".join(f"{b['prospect']} {part + (1 if i < reste else 0)}" for i, b in enumerate(juniors))
+    else:
+        suite = "lance Prospect Search (USA Central) avec Class Jr puis JC Fr, puis dis « fait »"
+    return [(URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"{debut} : {suite}")], fiche, [note]
+
+
 def recrutement(d, fait, bloque: bool):
     """(lignes, tableau de la fiche, notes)."""
     if not d["notes"] or not d["board"]:
         return [], None, ["Recrutement : il me manque la liste des recrues (Recruiting, Prospect Search)."]
     tableau = tableau_recrues(d)
     fiche = fiche_recrues(tableau)
-    if bloque:
-        return [], fiche, ["Recrutement : points et offres attendent l'export Recruiting du jour."]
     etat = d["recrutement"][0] if d["recrutement"] else {}
     points, bourses = etat.get("points"), etat.get("bourses")
+    if bloque:
+        dernier = "" if points is None else f" ({points} points au dernier export)"
+        return [], fiche, [f"Recrutement : points et offres attendent l'export Recruiting du jour{dernier}."]
     if bourses == 0:
-        return [], fiche, ["Recrutement : rien, aucune bourse libre pour la saison prochaine."]
+        return points_sans_bourse(d, fait, points, etat.get("suivante"), fiche)
     cibles = [ligne["choix"][0] for ligne in tableau if ligne["choix"]]
     lignes, notes = [], []
     if not cibles:
