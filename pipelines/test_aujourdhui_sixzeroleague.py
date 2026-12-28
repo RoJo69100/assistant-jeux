@@ -175,6 +175,11 @@ def test_match_lointain_sans_changement_pas_de_ligne():
     assert not actions(p, "Composition") and "Prochain match : J7" in notes(p), p["lignes"]
 
 
+def test_export_au_registre_avec_heure_et_cle_ne_compte_pas():  # format imposé par deja-fait
+    ligne = "- [21:45 UTC] [clé=Exports] Exports faits (Tactique, Training) — source : déclaré"
+    assert not sz.deja(ligne, "tactique", "training"), ligne
+
+
 def test_composition_saisie_au_registre_pas_redite():         # R-7
     p = plan(fait="- [11:40] Composition saisie pour J7")
     assert not actions(p, "Composition") and "saisie aujourd'hui" in notes(p)
