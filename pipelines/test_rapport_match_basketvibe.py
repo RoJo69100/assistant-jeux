@@ -85,7 +85,9 @@ def cas_regles():
     yield "plafond de 3 pistes", len(rm.pistes(x, CFG)) == 3
     x = copy.deepcopy(d)
     x["match"]["competition"] = "friendly"
-    yield "amical : pas de rapport", rm.generer(x, CFG)[0] == rm.IMPOSSIBLE
+    yield "amical : rapport généré (28/12)", rm.generer(x, CFG)[0] == 0
+    x["match"]["competition"] = "autre"
+    yield "compétition inconnue : pas de rapport", rm.generer(x, CFG)[0] == rm.IMPOSSIBLE
     x = copy.deepcopy(d)
     x["joueurs"] = []
     yield "sans feuille : pas de rapport", rm.generer(x, CFG)[0] == rm.IMPOSSIBLE

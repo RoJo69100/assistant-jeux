@@ -177,7 +177,7 @@ def alertes_amical(res: list) -> list:
 
 
 def rapports_match(donnees, jour, executer=subprocess.run, base=BASE, jours=3) -> list:
-    """03/12 (étape 1d-i) : après chaque match de ligue ou de coupe joué et exporté (page du match en base) des `jours` derniers
+    """03/12 (étape 1d-i), amicaux depuis le 28/12 : après chaque match joué et exporté (page du match en base) des `jours` derniers
     jours, python -I pipelines/rapport_match_basketvibe.py <jour du match> <clé> → briefs/<jour>-match-<clé>.md ; rapport déjà
     présent = pas de relance. Retour : alertes « 🟥 Analyse » des rapports non générés (l'agent analyste part de ce rapport)."""
     import etat_jour as ej
@@ -185,7 +185,7 @@ def rapports_match(donnees, jour, executer=subprocess.run, base=BASE, jours=3) -
     alertes = []
     for r in ej._rows(donnees, "etat_match"):
         d = ej._date(r.get("day"))
-        if r.get("competition_kind") not in ("ligue", "coupe") or not r.get("played") or not r.get("page_paris") or d is None \
+        if r.get("competition_kind") not in ("ligue", "coupe", "amical") or not r.get("played") or not r.get("page_paris") or d is None \
                 or not (jour - dt.timedelta(days=jours) <= d <= jour):
             continue
         cle = fa.cle_de(r["opponent"], d)

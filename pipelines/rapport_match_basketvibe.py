@@ -29,7 +29,7 @@ BASE = fa.BASE
 CONFIG = RACINE / "docs" / "attentes" / "jeux" / "basketvibe.yaml"
 IMPOSSIBLE, ILLISIBLE = 1, 2
 OPS = {"=": operator.eq, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
-GENRE = {"league": "ligue", "cup": "coupe"}
+GENRE = {"league": "ligue", "cup": "coupe", "friendly": "amical"}
 
 
 def charger_config(chemin=CONFIG) -> dict:
@@ -91,8 +91,9 @@ def classement(donnees: dict, cfg: dict) -> tuple:
 def pistes(donnees: dict, cfg: dict) -> list:
     """Pistes produites par les règles du YAML, dans l'ordre, au plus pistes_max : [(texte, n, source)]."""
     res = []
+    amical = donnees["match"]["competition"] == "friendly"  # 28/12 : un amical permet 48 min, le plafond ne s'y applique pas
     for r in cfg["pistes"]:
-        if r["id"] == "au_dela_36":
+        if r["id"] == "au_dela_36" and not amical:
             for j in donnees["joueurs"]:
                 if float(j["min"] or 0) > cfg["minutes_max"]["valeur"]:
                     res.append((r["texte"].format(joueur=court(j["name"]), min=nb(j["min"], 0)), r["n"], r["source"]))
@@ -120,7 +121,7 @@ def refus(donnees: dict, cfg: dict):
     """Raison de ne pas générer le rapport, None sinon (squelette commun rapport.generer)."""
     m = donnees["match"]
     if m["competition"] not in GENRE:
-        return f"rapport non généré : {m['competition']} n'est ni une ligue ni une coupe"
+        return f"rapport non généré : {m['competition']} n'est ni une ligue, ni une coupe, ni un amical"
     if not m.get("my_result") or not donnees["joueurs"]:
         return "rapport non généré : match sans résultat ou sans feuille de joueurs en base (page du match à exporter)"
     return None
@@ -168,7 +169,7 @@ def rendre(donnees: dict, cfg: dict) -> str:
     # 4. Joueurs
     best, faibles, epm = classement(donnees, cfg)
     mm = cfg["minutes_max"]
-    au_dela = [j for j in donnees["joueurs"] if float(j["min"] or 0) > mm["valeur"]]
+    au_dela = [] if m["competition"] == "friendly" else [j for j in donnees["joueurs"] if float(j["min"] or 0) > mm["valeur"]]
     fiche = lambda j: f"{court(j['name'])} {nb(j['pts'], 0)} pts, éval {nb(j['eval'], 0)} en {nb(j['min'], 0)} min ({nb(epm(j), 2)}/min, {signe(j['plus_minus'])})"  # noqa: E731
     L += [f"## 4. Joueurs (`gold.bv_match_player_lines`, éval/min, {cfg['joueurs']['minutes_min_classement']} min ou plus)",
           "- Meilleurs : " + (" ; ".join(fiche(j) for j in best) if best else "aucun joueur classé") + ".",
@@ -208,15 +209,20 @@ def rendre(donnees: dict, cfg: dict) -> str:
         L.append(f"| {court(j['name'])} | {j.get('position') or ''} | {nb(j['min'], 0)} | {nb(j['pts'], 0)} | {nb(j['fgm'], 0)}/{nb(j['fga'], 0)} | "
                  f"{nb(j['fg3m'], 0)}/{nb(j['fg3a'], 0)} | {nb(j['ftm'], 0)}/{nb(j['fta'], 0)} | {nb(j['reb'], 0)} | {nb(j['ast'], 0)} | "
                  f"{nb(j['tov'], 0)} | {nb(j['pf'], 0)} | {signe(j['plus_minus'])} | {nb(j['eval'], 0)} |")
-    L += ["", "Défaite : l'agent `analyste` continue sur ce rapport (sans recalculer ses chiffres)." if res == "L"
-          else "Victoire : pas d'`analyste`."]
+    if m["competition"] == "friendly":  # arbitrage 15 : un amical est un test, jamais d'agent
+        fin = "Amical : un test, jugé par ses conseils."
+    elif res == "L":
+        fin = "Défaite : l'agent `analyste` continue sur ce rapport (sans recalculer ses chiffres)."
+    else:
+        fin = "Victoire : pas d'`analyste`."
+    L += ["", fin]
     return "\n".join(L) + "\n"
 
 
 # ---- Lecture de la base (seule fonction qui la touche) ------------------------------------------------------------------------
 
 def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cfg=None, fraicheur=None) -> dict:
-    """Données du rapport : match de ligue ou de coupe du `jour` contre `adversaire` (nom ou clé) ; dict sérialisable (JSON).
+    """Données du rapport : match (ligue, coupe, amical) du `jour` contre `adversaire` (nom ou clé) ; dict sérialisable (JSON).
     Avant la lecture : vue matérialisée à jour (cs.garantir_vue_fraiche, migration n° 1 du 03/12), sinon cs.VuePerimee."""
     if executer is None:
         import sql as sqlmod
@@ -234,7 +240,7 @@ def lire_donnees(jour: dt.date, adversaire: str, executer=None, journal=None, cf
     a = adversaire.strip().lower()
     m = next((r for r in rep if r["opponent"].lower() == a or fa.cle_de(r["opponent"], jour) == a), None)
     if m is None:
-        raise LookupError(f"aucun match de ligue ou de coupe contre « {adversaire} » le {jour} dans gold.bv_match_report")
+        raise LookupError(f"aucun match contre « {adversaire} » le {jour} dans gold.bv_match_report")
     m = {k: (str(v)[:10] if k == "match_day" else v if k in ("fixture_id", "competition", "opponent", "venue", "my_result")
              else json.loads(v) if k == "quarter_margins" and isinstance(v, str) else num(v)) for k, v in m.items()}
     if m.get("round_number") is not None:

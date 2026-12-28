@@ -1630,6 +1630,7 @@ def trous(texte):
 def test_2026_12_28_analyse_dite_sans_la_demander():
     import test_analyse_match as t
     _cas_28_12_ok(t.cas())
+    _cas_28_12_ok(t.cas_amical())
 
 
 @regle("2026-12-28", "Pourquoi tu ne m'as pas parlé des recrutements")

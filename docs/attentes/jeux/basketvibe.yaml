@@ -589,7 +589,7 @@ fiche_ligue:
 # Lu par pipelines/rapport_match_basketvibe.py ; l'agent match n'écrit plus de chiffres. Modèles : briefs 2026-11-30-match-eindhoven.md
 # (J13) et 2026-11-30-match.md (J12), jugés bons par l'utilisateur.
 rapport_match:
-  competitions: { ligue: league, coupe: cup }
+  competitions: { ligue: league, coupe: cup, amical: friendly }
   # Facteurs comparés aux moyennes de nos victoires et défaites (gold.bv_match_factors_by_result, même compétition).
   # Différentiel = nous − adversaire (pertes : adversaire − nous, plus c'est haut mieux c'est).
   facteurs:

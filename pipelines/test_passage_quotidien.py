@@ -757,10 +757,11 @@ def cas_rapport_match():
             appels.append(cmd)
             return types.SimpleNamespace(returncode=1, stdout="RAPPORT DE MATCH NON GÉNÉRÉ : x", stderr="")
         al = pq.rapports_match(donnees, dt.date(2026, 12, 3), executer=ex, base=Path(d))
-        yield "rapport : seul le match de ligue joué et exporté", [c[-2:] for c in appels] == [["2026-12-02", "povoa-riptide-02-12"]]
-        yield "rapport : échec → alerte 🟥 Analyse", len(al) == 1 and al[0].startswith("🟥 Analyse : rapport du match Póvoa Riptide")
+        yield "rapport : matchs joués et exportés, amical compris", [c[-2:] for c in appels] == [["2026-12-02", "povoa-riptide-02-12"], ["2026-12-02", "benyo-fighters-02-12"]]
+        yield "rapport : échec → alerte 🟥 Analyse", len(al) == 2 and al[0].startswith("🟥 Analyse : rapport du match Póvoa Riptide")
         (Path(d) / "briefs").mkdir()
         (Path(d) / "briefs" / "2026-12-02-match-povoa-riptide-02-12.md").write_text("x", encoding="utf-8")
+        (Path(d) / "briefs" / "2026-12-02-match-benyo-fighters-02-12.md").write_text("x", encoding="utf-8")
         appels.clear()
         pq.rapports_match(donnees, dt.date(2026, 12, 3), executer=ex, base=Path(d))
         yield "rapport déjà présent : pas de relance", appels == []
