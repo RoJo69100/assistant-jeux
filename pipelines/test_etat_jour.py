@@ -1215,6 +1215,36 @@ def cas_battre_le_meilleur():
         len(a) == 1 and a[0]["faible"] == "Léo Durand" and round(a[0]["gain_fit"], 1) == 1.5
 
 
+def cas_prix_cinq():
+    """28/12 (utilisateur : « on trouve jamais un joueur à mettre dans l'équipe ») : le prix de référence d'un joueur qui entre dans le cinq
+    vient des ventes de note voisine, plus du palier de 5 points (un 59,9 était plafonné au prix des 55-59)."""
+    jour = dt.date(2026, 12, 28)
+    vente = lambda ps, fee, j=5, poste="PF", age=29: [poste, ps, age, fee, (jour - dt.timedelta(days=j)).isoformat()]  # noqa: E731
+    rows = [vente(p, f) for p, f in ((55.2, 700000), (55.8, 800000), (56.1, 900000), (59.2, 1200000), (59.6, 1300000), (60.1, 1400000), (60.4, 1500000), (60.8, 1600000))]
+    d = {"ventes_cinq": (["position", "ps", "age", "fee", "sold_on"], rows)}
+    cases = {("PF", 55, "26-29"): {"n": 5, "p25": 1, "median": 900000, "p75": 2, "mini": 1, "maxi": 2}}
+    r = {"position": "PF", "ps": 59.9, "age": 29}
+    c = ej.case_cinq(ej.ventes_cinq(d), cases, r, O, jour)
+    yield "PF 59,9 : médiane des 5 ventes à ± 1 (1 400 000), pas celle des 55-59 (900 000)", (c["n"], c["median"], c["fenetre"]) == (5, 1400000, 1.0)
+    yield "note voisine : 59,9 et 60,1 ont le même prix de référence", ej.case_cinq(ej.ventes_cinq(d), cases, dict(r, ps=60.1), O, jour)["median"] == c["median"]
+    vieux = {"ventes_cinq": (d["ventes_cinq"][0], [v[:4] + ["2026-09-01"] for v in rows])}
+    yield "aucune vente de moins de 60 jours : toutes les ventes servent", ej.case_cinq(ej.ventes_cinq(vieux), cases, r, O, jour)["median"] == 1400000
+    peu = {"ventes_cinq": (d["ventes_cinq"][0], rows[3:6])}
+    yield "3 ventes voisines (case_min_ventes) : acceptées à la plus grande fenêtre", ej.case_cinq(ej.ventes_cinq(peu), cases, r, O, jour)["n"] == 3
+    yield "moins de 3 ventes voisines ou autre poste : palier d'avant", ej.case_cinq(ej.ventes_cinq({"ventes_cinq": (d["ventes_cinq"][0], rows[:1])}), cases, r, O, jour)["median"] == 900000 \
+        and ej.case_cinq({}, cases, r, O, jour)["median"] == 900000
+    yield "requête ventes_cinq : lecture seule, au moins une enchère", ej.REQUETES["ventes_cinq"].startswith("select") and "l.bids > 0" in ej.REQUETES["ventes_cinq"]
+    # bout en bout : une recrue qui entre dans le cinq, note 54,9, refusée au palier 50-54 et proposée au prix des ventes voisines
+    p = marche(**_plan_19())
+    ann = (ANN + ["height_cm", "best_slot", "best_fit"], [["f2", "Tom Gain", "SG", 24, 54.9, 250000, "2026-12-29T10:00:00", 10000, None, "SG", 61.5]])
+    pal = (["position", "ps_band", "age_band", "n", "p25", "median", "p75", "mini", "maxi"], [["SG", 50, "22-25", 4, 100000, 200000, 300000, 90000, 400000]])
+    vs = (["position", "ps", "age", "fee", "sold_on"], [vente(54.5 + i / 5, 300000 + 10000 * i, poste="SG", age=24) for i in range(5)])
+    avant = ej.offres_du_jour(dict(p, annonces_actives=ann, prix_cases_poste=pal), O, 1000000, dt.datetime(2026, 12, 28, 12))
+    apres = ej.offres_du_jour(dict(p, annonces_actives=ann, prix_cases_poste=pal, ventes_cinq=vs), O, 1000000, dt.datetime(2026, 12, 28, 12))
+    yield "recrue du cinq : refusée au palier (200 000), proposée au prix voisin (320 000)", [x["nom"] for x in avant["offres"]] == [] \
+        and [(x["nom"], x["type"], x["max"]) for x in apres["offres"]] == [("Tom Gain", "amélioration", 320000)]
+
+
 def cas_sans_revente():
     """02/12 (utilisateur) : « la revente je m'en fous » : motif_achat sans « revente » → aucune ligne de revente."""
     d = marche(**_plan_19())
@@ -1343,7 +1373,7 @@ def cas_commande_fiche():
         and "date '2027-01-15'" in ej.sql_revente_stock(dt.date(2027, 1, 15))
 
 
-CAS = [cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+CAS = [cas_prix_cinq, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

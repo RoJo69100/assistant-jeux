@@ -817,6 +817,7 @@ def cas_experiences(COLS_CAL, MIDI):
             """Registre du 08/11 ; `debut` remplace celui du YAML (None : pas de borne M4, cas H7 d'avant 5g)."""
             (reg / "fait-2026-11-08.md").write_text("\n".join(lignes) + "\n", encoding="utf-8")
             x = src.lire_experiences(reg, jour)
+            x.pop("tests_en_pause", None)  # 28/12 : file en pause dans le vrai YAML ; ici, la mécanique de la file rouverte
             if x is not None:
                 x["debut"] = debut
                 # 15/12 (règle N_MAX_A_JOUER) : mécanique de la file sans n requis (manque de `ordre`) ; la règle elle-même

@@ -239,6 +239,18 @@ fraicheur:
   nouvelle_saison:
     - { ecran: Coaching staff, pourquoi: "coachs en poste, embauches ouvertes jours 1 à 35" }
     - { ecran: Scouting staff, pourquoi: "scouts en poste avant le début du scouting, jour 4" }
+    # 28/12 (utilisateur : « quid du scouting, tu m'as rien demandé, c'est ultra important ») : nouvelle classe = nouvelles cibles
+    - { ecran: Draft class, pourquoi: "nouvelle classe de draft (chaque ligue où nous avons un choix) : cibles des scouts dès le jour 4" }
+    - { ecran: Scouting budget, pourquoi: "300 000 $ + reliquat : combien de scouts garder du jour 4 au jour 63" }
     - { ecran: Club finances, pourquoi: "salaires et plafond de la saison" }
     - { ecran: Free Agent Center, pourquoi: "agents libres ouverts jours 1 à 35, Frenzy au jour 3" }
   verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)
+projection:   # 28/12 (utilisateur : « en début de saison une fiche avec les couleurs, et des projections N+1, N+2, N+3 pour voir nos trous ») : pipelines/projection_hockeynation.py
+  saisons: 3
+  croissance:   # [âge max, points de note par saison] mesurés sur 83 de nos joueurs du 25/10 au 22/12 (n = 28, 16, 15, 15 ; 9 joueurs de 29 ans et plus : 0,1)
+    - [18, 1.4]
+    - [21, 2.1]
+    - [24, 2.5]
+    - [28, 0.7]
+  niveau_pro: { titulaire: 70, fond: 65 }   # seuils fixés par Claude : moyenne de nos deux premiers par poste en S28 (70), reste du banc (65)
+  age_depart: 30   # on reconstruit : 30 ans ou plus = départ à la fin du contrat (à revoir une fois l'équipe construite)

@@ -858,7 +858,7 @@ def test_en_cours(experiences, amical, joues=()):
     Les expériences passent dans l'ordre du fichier ; un fait dont la clé désigne cet amical ne le fait pas avancer :
     il dit l'amical saisi à ce niveau. M3 (5g) : la suivante démarre quand la précédente a `amicaux_vises` amicaux
     vérifiés (réglage joué conforme dans `joues`) ; le niveau suit les vérifiés et les déclarés en attente, pas les écarts."""
-    if not experiences or not amical:
+    if not experiences or not amical or experiences.get("tests_en_pause"):  # 28/12 : file fermée, réglages de ligue
         return None
     ici = faits_ici(experiences, amical)
     # 15/12 (point 1, règle N_MAX_A_JOUER) : expérience et niveau = experiences_deduites.choix (compteur corrigé : réglage joué en

@@ -87,7 +87,14 @@ def cas_generateurs():
     yield "ligue : fonction pure", fl.conseils_fiche(copy.deepcopy(d), c, cinq, jeunes) == b
     ca = fa.charger_config()
     a = json.loads((ICI / "jeu_essai" / "fiche_amical" / "benyo-30-11-1155.json").read_text(encoding="utf-8"))
-    t = fa.test_du_match(a)
+    import yaml
+    from aujourdhui_sources import FICHIER_EXPERIENCES
+    yield "amical : file des tests en pause (28/12) → aucun test, donc aucun conseil", fa.test_du_match(a) is None
+    conf = yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8"))
+    conf.pop("tests_en_pause", None)  # file rouverte : le conseil d'un test reste testé
+    rouverte = Path(tempfile.mkdtemp()) / "experiences.yaml"
+    rouverte.write_text(yaml.safe_dump(conf, allow_unicode=True), encoding="utf-8")
+    t = fa.test_du_match(a, rouverte)
     x = fa.conseils_fiche(a, ca, t, fa.reglages(t, ca["fiche"]))
     yield "amical : test → agressivité saisie (e) et minutes max (c)", len(x) == 1 and [k["type"] for k in x[0]["critere"]] == ["e", "c"]
     reg = dict(fa.reglages(t, ca["fiche"]), zone="Rim")

@@ -390,6 +390,47 @@ def test_2026_12_27_nouvelle_saison_redemande_les_effectifs():
     _tous_ok(TH.nouvelle_saison())
 
 
+@regle("2026-12-28", "« Les réglages pour mon équipe")
+def test_2026_12_28_amical_reglages_de_ligue():
+    import yaml
+    assert yaml.safe_load(TF.YAML_REEL.read_text(encoding="utf-8")).get("tests_en_pause")  # le reste de la pause : test_experiences_deduites.cas_file_en_pause
+    _tous_ok(TF.cas_reglages_reels())
+
+
+@regle("2026-12-28", "« Pourquoi on revient à 0 à chaque saison")
+def test_2026_12_28_adversaire_saison_precedente():
+    import volume_tirs_basketvibe as vt
+    vus = []
+    vt.lire_tirs("Adv", "2026-12-28", lambda q: vus.append(q) or [])
+    vt.lire_volumes("Adv", "2026-12-28", lambda q: vus.append(q) or [])
+    assert len(vus) == 2 and not any("season_id" in q for q in vus), vus  # plus aucun filtre de saison
+    assert all(f"rang <= {vt.charger_fenetre()['matchs_max']}" in q for q in vus)
+
+
+@regle("2026-12-28", "« Toutes les autres équipes se sont renforcées")
+def test_2026_12_28_prix_par_note_voisine():
+    _tous_ok(TE.cas_prix_cinq())
+
+
+@regle("2026-12-28", "« Quid du scouting")
+def test_2026_12_28_scouting_nouvelle_saison():
+    _tous_ok(TH.scouting_nouvelle_saison())
+
+
+@regle("2026-12-28", "« En début de saison tu dois me faire une fiche")
+def test_2026_12_28_fiche_de_saison():
+    _tous_ok(TH.fiche_de_saison())
+
+
+@regle("2026-12-28", "« Laisser partir à 30 ans")
+def test_2026_12_28_depart_a_30_ans():
+    import projection_hockeynation as ph
+    R = ph.reglages()
+    j = lambda age, fin: {"nom": "X Y", "equipe": "PRO", "age": age, "poste": "C", "postes": ["C"], "note": 70, "pot_max": 70, "fin_de_contrat": fin}  # noqa: E731
+    assert R["age_depart"] == 30
+    assert ph.a_n(j(29, True), 1, R) is None and ph.a_n(j(29, False), 1, R) and ph.a_n(j(28, True), 1, R)
+
+
 @regle("2026-12-28", "« recalcule toutes les lignes avec l'effectif actuel")
 def test_2026_12_28_compo_pro_recalculee():
     import test_fiche_tactique_hockeynation as TFH
@@ -1433,6 +1474,7 @@ def test_2026_11_18_priorite_des_encheres():
 
 NON_TESTEES = {
     # appliquées par aucun code du dépôt
+    ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
     ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),

@@ -133,6 +133,12 @@ offres:
   # moins) garde sa place, donc un adulte sort. gain_min fixé par Claude : 3 points de cinq ≈ 2,5 points de marge par match
   # (0,214 par quart et par point, docs/etudes/2026-12-22-compo-performance.md).
   achat_cinq: { gain_min: 3.0, jeune_age_max: 21 }
+  # 28/12 (utilisateur : « on trouve jamais un joueur à mettre dans l'équipe ») : prix de référence d'un joueur qui entre dans le cinq =
+  # médiane des ventes de note voisine (± fenêtre, la plus petite qui garde ventes_min ventes ; `jours` derniers jours, puis toutes), au lieu du palier de 5 points : un 59,9 était
+  # comparé aux 55-59 (médiane 999 500) et un 60,0 aux 60-64 (1 574 999), donc le meilleur du palier était toujours « trop cher ». Le plafond
+  # reste la médiane (règle du 22/12). Seuils fixés par Claude. Moins de ventes_min ventes : plus grande fenêtre si elle garde
+  # case_min_ventes ventes, sinon palier d'avant (etat_jour.case_cinq).
+  prix_cinq: { jours: 60, ps_fenetre: [1, 1.5, 2, 2.5], ventes_min: 5 }
   # 22/12 (utilisateur : « garder de quoi payer les salaires et l'académie, c'est suffisant ») : plus de part de 25 % ; la réserve d'une
   # semaine de charges est déjà retirée de la capacité (capacite_invest)
   amelioration:
@@ -405,6 +411,11 @@ fiche_amical:
   neutre: { off_focus: 3, role: 3, tir: 3, agress: 3, focus: 3, zone: Perimeter,
             source: "docs/attentes/experiences-amicales-basketvibe.yaml (neutre : agress_cran 2, zone Perimeter, aucun Primary, au plus 1 Tir 5 ; constants focus 3) ; consigne de l'utilisateur 02/12 (focus 3, Perimeter, Off. focus / Rôle / Tir 3)" }
   zones_ecran: { Perimeter: 1, Middle: 3, Rim: 5 }   # area_step (docs/fiches/basketvibe/resume.md)
+  # 28/12 (utilisateur : « tout à 3 alors qu'on est à la saison 3, c'est inadmissible ») : sans test en cours, l'amical prend les vrais
+  # réglages par joueur, calculés par les règles de ligue (fiche_ligue.reglages : Off. focus, Rôle, Tir) sur les tirs des 60 derniers jours.
+  # Agress. et focus défensif restent à `neutre` (fatigue ×1,65 et blessure ×2 à 5 [M§6.3], la ligue suit) ; zone : règle de ligue par
+  # adversaire, Middle si ses tirs ne sont pas en base. `neutre` : ancien comportement (tout à 3).
+  sans_test: ligue               # ligue | neutre
   jeune_age_max: 21              # « jeunes de 21 ans ou moins d'abord » (consigne 02/12 ; expérience plus vite jusqu'à 21 ans [M§5.4])
   # « titulaires de ligue ménagés si une ligue est à moins de 24 h » (consigne 02/12) : titulaires = les `n` joueurs aux plus de
   # minutes en ligue sur les `matchs` derniers matchs de ligue joués (silver.bv_match_player_stats) ; ménagés = pris en dernier,
@@ -492,7 +503,7 @@ fiche_ligue:
       effet_ouvert: 0.05
       # 22/12 : effets mesurés sur 65 matchs (Perimeter : 2P% +2,5, 3P% −2,5 ; Rim : 2P% −1,8, 3P% +10,3) → bascules 40 % et 10 %
       seuils: { perimeter: 0.40, rim: 0.10, source: "docs/etudes/2026-12-22-curseurs-et-defense.md ; utilisateur 22/12" }
-      fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs dans la saison = Middle
+      fga_min: 20               # seuil fixé par Claude le 05/12 : moins de 20 tirs sur la fenêtre (intense.fenetre.matchs_max) = Middle
       neutre: Middle
       source: "utilisateur 05/12 ; Perimeter : 3P% −3, 2P% +5 ; Rim : 2P% −3, 3P% +5 ; Middle = aucun décalage [M§6.6.2, skill basketvibe-tactique 04]"
   # 09/12 (consigne de l'utilisateur) : section « Anticipation » de la fiche — focus adverse DÉDUIT (aucune page ne l'enregistre),
@@ -537,14 +548,14 @@ fiche_ligue:
   coupes_sans_fatigue: { sauf: ["BasketVibe Cup"], agress: 5 }
   # Écran 3 : Intense (4) sur le plus gros volume de tirs seulement (tactique.focus_intense_max, C-149, L-033) ; jamais de Light
   # (tactique.light) ; tous les autres Normal (3). Part de tirs (consigne de l'utilisateur du 03/12) : part moyenne de chaque joueur
-  # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les matchs officiels (ligue, coupe) de l'adversaire
-  # dans la saison courante ; candidat = joueur à 5 matchs joués ou plus ; 3 ou 4 : candidat, annexe « effectif faible » ;
+  # adverse (FGA / FGA de son équipe, moyenne sur les matchs qu'il a joués) sur les `matchs_max` derniers matchs officiels (ligue, coupe) de
+  # l'adversaire en base, saison précédente comprise (28/12, utilisateur : « pourquoi on revient à 0 à chaque saison ») ; candidat = joueur à 5 matchs joués ou plus ; 3 ou 4 : candidat, annexe « effectif faible » ;
   # moins de 3 : écarté ; aucun candidat (adversaire ou joueurs à moins de 3 matchs) : dernier match seul, signalé.
   # Inconnue = Normal pour tous. Zone : aucune règle sourcée « zone par poste » → Perimeter (neutre) pour tous, signalée.
   intense:
     niveau: 4
     sur: plus_gros_volume
-    fenetre: { matchs_min: 5, matchs_faible_min: 3, source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C : effet mesuré par écart du joueur à sa propre moyenne, 3 matchs au moins) ; consigne de l'utilisateur du 03/12" }
+    fenetre: { matchs_min: 5, matchs_faible_min: 3, matchs_max: 10, source: "étude du Match Engine du 02/12 (docs/etudes/2026-12-02-match-engine.md, C : effet mesuré par écart du joueur à sa propre moyenne, 3 matchs au moins) ; consigne de l'utilisateur du 03/12" }
     # Disponibilité (étape 1d-i bis, 03/12 ; J13 : Huisman en Intense sans avoir joué, L-043 : l'aperçu ne dit pas qui joue) :
     # candidat à l'Intense = joué dans au moins 2 des 3 derniers matchs officiels de son équipe ; sinon écarté, signalé en annexe.
     disponibilite: { derniers: 3, joues_min: 2, source: "L-043 (Molina 0 min en J12) ; J13 Huisman 0 min ; consigne de l'utilisateur du 03/12" }

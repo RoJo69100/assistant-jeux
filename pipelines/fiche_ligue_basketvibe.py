@@ -310,7 +310,7 @@ def somme_fit(cinq: dict, fit: dict, quarts) -> float:
 def fenetre_tirs(donnees: dict, cfg: dict) -> dict:
     """Part de tirs moyenne de chaque joueur adverse (consigne du 03/12, fiche.intense.fenetre).
 
-    donnees["tirs"] : matchs officiels de la saison courante de l'adversaire, du plus récent au plus ancien,
+    donnees["tirs"] : derniers matchs officiels de l'adversaire, saison précédente comprise (28/12), du plus récent au plus ancien,
     [{"jour", "contre", "fga": {nom complet: fga}}] (joueurs entrés en jeu seulement). Part d'un match = fga / fga de l'équipe ; moyenne sur les matchs joués par le joueur.
     Candidat = joueur aux matchs joués ≥ matchs_faible_min (3) ; 3 ou 4 = « effectif faible » ; ≥ matchs_min (5) = sûr.
     "saison" si un candidat existe ; sinon "dernier" (dernier match seul, tous les joueurs) ; aucun match : "inconnu".
@@ -683,10 +683,10 @@ def annexe_tirs(donnees, cfg, parts) -> list:
     pa = parts_apercu(donnees, cfg)
     us = f["matchs"]
     lim = f"{_d(us[-1]['jour']):%d/%m} au {_d(us[0]['jour']):%d/%m}" if us else ""
-    tete = {"saison": f"saison courante, matchs officiels (ligue, coupe) de {m['opponent']} du {lim}",
+    tete = {"saison": f"derniers matchs officiels en base (ligue, coupe ; {W['matchs_max']} au plus, saison précédente comprise) de {m['opponent']} du {lim}",
             "dernier": f"**dernier match seul** (le {lim.split(' au ')[-1]} contre {us[0]['contre']}) : aucun joueur à "
-                       f"{W['matchs_faible_min']} matchs joués ou plus dans la saison ({f['n']} match(s))" if us else "",
-            "inconnu": f"aucun match officiel de {m['opponent']} dans la saison courante en base : parts inconnues"}[f["mode"]]
+                       f"{W['matchs_faible_min']} matchs joués ou plus ({f['n']} match(s) en base)" if us else "",
+            "inconnu": f"aucun match officiel de {m['opponent']} en base, saison précédente comprise : parts inconnues"}[f["mode"]]
     L = [f"- « Plus gros volume de tirs » (part de tirs moyenne : FGA du joueur / FGA de l'équipe, moyenne sur les matchs qu'il a "
          f"joués ; candidat à {W['matchs_faible_min']} matchs joués au moins, {W['matchs_faible_min']} ou {W['matchs_min'] - 1} = "
          f"effectif faible ; source : {W['source']}) — fenêtre : {tete} ; matchs utilisés : {len(us)}."]
@@ -786,10 +786,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         f"and m.match_day < {j_} and m.season_id = (select season_id from s) group by p.name")}
     # 22/12 : adresse au tir de nos joueurs (réussis, tentés) sur les derniers jours, tous matchs (reglages.tir.mesure, role.mesure)
     nj = int(charger_config()["fiche"]["reglages"]["tir"]["mesure"]["jours"])
-    adresse = {r["name"]: {k: float(r[k] or 0) for k in ("r2", "t2", "r3", "t3")} for r in lignes(
-        "select p.name, sum(p.fgm - p.fg3m) as r2, sum(p.fga - p.fg3a) as t2, sum(p.fg3m) as r3, sum(p.fg3a) as t3 "
-        "from silver.bv_match_player_stats p join silver.bv_matches m on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 "
-        f"and m.status = 'finished' and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))} group by p.name")}
+    adresse = vt.lire_adresse(match["day"], lignes, nj)
     # 22/12 : mêmes matchs un par un avec les réglages joués (prévisions) ; crans de la base 0-4 → écran 1-5
     historique = {}
     for r in lignes(
@@ -799,14 +796,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
             "join silver.bv_match_player_stats p on p.fixture_id = t.fixture_id and p.period = 0 and p.player_id::text = d.v ->> 'player_id' "
             f"where m.status = 'finished' and p.min >= 10 and m.match_day < {j_} and m.match_day >= {lit(_d(match['day']) - dt.timedelta(days=nj))}"):
         historique.setdefault(r["name"], []).append({k: None if r[k] is None else float(r[k]) for k in ("min", "fga", "fg3a", "eval", "role", "focus", "tir")})
-    a_ = lit(match["opponent"])
-    t3 = lignes(
-        "with o as (select fixture_id, season_id, match_day from silver.bv_matches where competition in ('league', 'cup') "
-        f"and status = 'finished' and {a_} in (home_team, away_team) and match_day < {j_}), "
-        "s as (select season_id from o order by match_day desc limit 1) "
-        "select p.name, sum(p.fga) as fga, sum(p.fg3a) as fg3a, sum(p.fgm) as fgm, sum(p.fg3m) as fg3m from o join silver.bv_match_player_stats p "
-        f"on p.fixture_id = o.fixture_id and p.period = 0 and p.team = {a_} and p.min > 0 "
-        "where o.season_id = (select season_id from s) group by p.name")
+    t3 = vt.lire_volumes(match["opponent"], match["day"], lignes)  # 28/12 : mêmes matchs que `tirs`, saison précédente comprise
     # 09/12 : indice de neutralisation de l'adversaire (déduit), requêtes courtes par semaine, l'une après l'autre
     import neutralisation_basketvibe as nb
     A = nb.charger_config()

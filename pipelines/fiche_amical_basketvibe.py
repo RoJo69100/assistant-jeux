@@ -78,7 +78,8 @@ def charger_config(chemin=CONFIG) -> dict:
     y = yaml.safe_load(Path(chemin).read_text(encoding="utf-8"))
     return {"fiche": y["fiche_amical"], "tactique": y["tactique"], "duree_match_h": y["etat_jour"]["duree_match_h"],
             "coup_envoi_ligue": y["etat_jour"]["matchs"]["ligue"]["coup_envoi_defaut"],
-            "off_focus_ligue": y["fiche_ligue"]["reglages"]["off_focus"]}  # 16/12 : seuil pts/36 (60 min) et valeur Primary (5)
+            "off_focus_ligue": y["fiche_ligue"]["reglages"]["off_focus"],  # 16/12 : seuil pts/36 (60 min) et valeur Primary (5)
+            "reglages_ligue": y["fiche_ligue"]["reglages"]}  # 28/12 : réglages par joueur quand aucun test n'est en cours
 
 
 def coup_envoi(l: dict, defaut="20:00"):
@@ -111,7 +112,7 @@ def experiences_de(donnees: dict, fichier=None) -> dict:
     conf = yaml.safe_load(Path(fichier or src.FICHIER_EXPERIENCES).read_text(encoding="utf-8"))
     faits = [{**f, "jour": _d(f["jour"]), "cle": f["cle"] and {**f["cle"], "date": _d(f["cle"].get("date")), "jour": _d(f["cle"]["jour"])}}
              for f in donnees["faits"]]
-    return {"file": conf["experiences"], "faits": faits, "debut": _d(conf.get("debut"))}
+    return {"file": conf["experiences"], "faits": faits, "debut": _d(conf.get("debut")), "tests_en_pause": conf.get("tests_en_pause")}
 
 
 def test_du_match(donnees: dict, fichier=None):
@@ -339,6 +340,38 @@ def annexe_primary(prim: dict, cfg: dict, quarts: list) -> list:
     return L
 
 
+# ---- Réglages réels sans test (28/12) --------------------------------------------------------------------------------------
+
+def reglages_reels(donnees: dict, cfg: dict, cinq: dict):
+    """28/12 (utilisateur : « tout à 3 alors qu'on est à la saison 3 ») : {"joueurs": {nom: (off. focus, rôle, tir)}, "zones": {adversaire: zone},
+    "lignes": annexe} par les règles de ligue (reglages_ligue_basketvibe), pour un amical sans test. None si la config garde `neutre` ou si
+    les données ne portent pas l'adresse au tir (données figées d'avant le 28/12). Agressivité et focus défensif : neutres."""
+    if cfg["fiche"].get("sans_test") != "ligue" or not any(j.get("adresse") is not None for j in donnees["joueurs"]):
+        return None
+    import reglages_ligue_basketvibe as rg
+    RG, quarts = cfg["reglages_ligue"], cfg["tactique"]["quarts"]
+    ligue = {r["nom"]: r for r in donnees.get("pts_ligue") or []}
+    js = [dict(j, pts_ligue=(ligue.get(j["nom"]) or {}).get("pts"), min_ligue=(ligue.get(j["nom"]) or {}).get("min")) for j in donnees["joueurs"]]
+    off = rg.off_focus(js, cinq, quarts, RG)
+    role = rg.role(js, cinq, quarts, off, RG)
+    res = {j["nom"]: (off[j["nom"]], role[j["nom"]], rg.tir(j, RG)) for j in js}
+    vol = donnees.get("zones") or {}
+    zones = {a["nom"]: rg.zone(vol.get(a["nom"]), RG["zone"]) for a in donnees["apercu"]}
+    v2 = lambda x: "inconnu" if x is None else f"{x:.2f}".replace(".", ",").replace("-", "−")  # noqa: E731
+    v1 = lambda x: "inconnu" if x is None else f"{x:.1f}".replace(".", ",")  # noqa: E731
+    L = ["### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)",
+         "- Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les "
+         "deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2."]
+    for j in ordre_ecran(js):
+        p2, p3, p, t2, t3 = rg.points_par_tir(j)
+        o, r, t = res[j["nom"]]
+        L.append(f"- {j['nom']} : pts/36 {v1(rg.pts36(j, RG))} → Off. focus {o} ; points par tir {v2(p)}, Passe {j.get('passe') or 'inconnue'} → Rôle {r} ; "
+                 f"à 2 {v2(p2)} ({t2:.0f} tirs), à 3 {v2(p3)} ({t3:.0f} tirs) → Tir {t}")
+    connus = [a for a in donnees["apercu"] if vol.get(a["nom"]) and float(vol[a["nom"]][0] or 0) >= float(RG["zone"]["fga_min"])]
+    L += [f"- Zones : tirs connus pour {len(connus)} adversaires sur {len(donnees['apercu'])} ; inconnu = Middle (aucun décalage).", ""]
+    return {"joueurs": res, "zones": zones, "lignes": L}
+
+
 # ---- Rendu ------------------------------------------------------------------------------------------------------------------
 
 def ordre_ecran(joueurs: list) -> list:
@@ -379,7 +412,7 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
         prim = primaires(donnees, cinq, cfg) if reg.get("primary") else None  # 16/12 : E3 niveau A
     except Impossible as x:
         return IMPOSSIBLE, f"fiche d'amical non générée : {x}"
-    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert)
+    return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, None if test else reglages_reels(donnees, cfg, cinq))
 
 
 def criteres_test(reg: dict, cfg: dict, prim=None) -> list:
@@ -417,7 +450,7 @@ def conseils_fiche(donnees: dict, cfg: dict, test, reg: dict) -> list:
              "reglage": f"{t} (agressivité écran {reg['agress']}, zone {reg['zone']}, focus {reg['focus']})", "critere": crit}]
 
 
-def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None) -> str:
+def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=None) -> str:
     import aujourdhui as auj
     noms_p = [n for n, _ in prim["primary"]] if prim else []
     off = lambda nom: cfg["off_focus_ligue"]["primary"] if nom in noms_p else reg["off_focus"]  # noqa: E731
@@ -427,19 +460,26 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None) -> str:
     jour, d, ce = _d(donnees["jour"]), _d(m["day"]), _dt(m["coup_envoi"])
     verrou = _dt(m.get("verrou")) or ce - dt.timedelta(minutes=15)
     zone_txt = f"{reg['zone']} ({F['zones_ecran'][reg['zone']]})"
+    if reels:  # 28/12 : zone de chaque adversaire ; une seule valeur = citée telle quelle
+        defaut = cfg["reglages_ligue"]["zone"]["neutre"]
+        zone_de = lambda n: (lambda z: f"{z} ({F['zones_ecran'][z]})")(reels["zones"].get(n, defaut))  # noqa: E731
+        zone_txt = " ou ".join(sorted({zone_de(a["nom"]) for a in donnees["apercu"]})) or zone_de(None)
+    else:
+        zone_de = lambda n: zone_txt  # noqa: E731
+    trio = lambda nom: reels["joueurs"][nom] if reels else (off(nom), reg["role"], reg["tir"])  # noqa: E731
     joueurs = ordre_ecran(donnees["joueurs"])
     n = len(joueurs)
     adv = donnees["apercu"]
     apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base"
     t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}" if test
-             else "aucun test en cours : réglage neutre")
+             else "réglages de ligue par joueur, aucun test" if reels else "aucun test en cours : réglage neutre")
     releves = [_dt(j["releve"]) for j in donnees["joueurs"] if j.get("releve")]
     eff = "absent" if not releves else _hm(max(releves)) + (" (après la génération : forme et fatigue inconnues)" if max(releves) > maintenant else "")
     lieu = "à domicile" if m.get("home") else "à l'extérieur"
     L = [f"Amical contre {m['opponent']} ({d:%d/%m})",
          f"Verrou : {JOURS[verrou.weekday()]} {verrou:%d/%m %H:%M} (match {ce:%H:%M}, {lieu}) — "
-         f"pas de preset, composition de TEST, sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
-         f"Adversaire : {m['opponent']} ({apercu}) — {t_txt} ; tout le reste au neutre",
+         f"pas de preset, composition de {'l’amical' if reels else 'TEST'}, sauvegarde du match ; {horizon_saisie.mention(verrou, maintenant)}",
+         f"Adversaire : {m['opponent']} ({apercu}) — {t_txt}" + ("" if reels else " ; tout le reste au neutre"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse "
          f"{_hm(adv[0]['export']) if adv else 'absent'} -->",
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
@@ -450,25 +490,27 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None) -> str:
     for j in joueurs:
         cases = [next((s for s, x in cinq[q].items() if x == j["nom"]), "—") for q in quarts + [prol]]
         mins[j["nom"]] = sum(c != "—" for c in cases[:len(quarts)]) * mpq
-        L.append(f"| {va.echapper(j['nom'])} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | {off(j['nom'])} | {reg['role']} | "
-                 f"{reg['tir']} | {reg['agress']} |")
+        L.append(f"| {va.echapper(j['nom'])} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | "
+                 + " | ".join(map(str, trio(j["nom"]))) + f" | {reg['agress']} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
-    L += ([f"| {va.echapper(a['nom'])} | {a['poste']} | {reg['focus']} | {zone_txt} |" for a in adv] if adv
+    L += ([f"| {va.echapper(a['nom'])} | {a['poste']} | {reg['focus']} | {zone_de(a['nom'])} |" for a in adv] if adv
           else [f"| Tous les joueurs de {va.echapper(m['opponent'])} | tous | {reg['focus']} | {zone_txt} |"])
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {_minutes_groupees(mins)}",
-          (f"- [ ] Agress. = {reg['agress']} pour les {n} ; Rôle {reg['role']}, Tir {reg['tir']} pour les {n}" if prim else
+          (f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)" if reels else
+           f"- [ ] Agress. = {reg['agress']} pour les {n} ; Rôle {reg['role']}, Tir {reg['tir']} pour les {n}" if prim else
            f"- [ ] Agress. = {reg['agress']} pour les {n} ; Off. focus {reg['off_focus']}, Rôle {reg['role']}, Tir {reg['tir']} pour les {n}")]
     L += [f"- [ ] {ligne_primary(prim, quarts, reg['off_focus'])}"] if prim else []
     L += [f"- [ ] Aucun joueur à plus de {R['minutes_max']['valeur']} min ; 5 joueurs différents par quart",
           f"- [ ] Adversaires : focus {reg['focus']} et zone {zone_txt} pour tous",
           "## À exporter ensuite",
-          f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M}), pour lire le test.",
+          f"La page du match amical {m['opponent']} ({d:%d/%m}) après le match (~{ce + dt.timedelta(minutes=55):%H:%M})" + ("." if reels else ", pour lire le test."),
           "---", "## Annexe — pourquoi", "",
           "Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` "
           "(`fiche_amical`, `tactique`).", ""]
     L += [f"⚠ {avertissement}", ""] if avertissement else []  # 17/12 : porte de la page de l'amical précédent = avertissement
-    L += ["### Test (donné par le code)",
+    L += reels["lignes"] if reels else []
+    L += [] if reels else ["### Test (donné par le code)",
           (f"{auj.texte_test(test[0], test[1])} — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` "
            f"+ registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre." if test
            else "Aucune expérience en cours (`aujourdhui.test_en_cours`) : tout au neutre."),
@@ -537,7 +579,8 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "with c as (select p.*, r.captured_at at time zone 'Europe/Paris' as paris from silver.bv_player_daily p "
         f"join bronze.raw_pages r on r.id = p.capture_id where p.team_id = {team} and p.day between {lit(jour - dt.timedelta(days=7))} "
         f"and {lit(jour)}), j as (select max(day) d from c) "  # effectif du dernier relevé du jour ; forme et fatigue d'après : inconnues
-        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris from c "
+        "select distinct on (c.player_id) c.name, c.position, c.age, c.form, c.fatigue, c.injury_return_on, c.paris, c.two_point, c.three_point, "
+        "c.passing from c "
         "where c.day = (select d from j) order by c.player_id, c.paris desc")
     hauteurs = {}
     for h in lignes("select name, slot, height_eff from gold.bv_slot_fit"):
@@ -555,6 +598,10 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "select p.name, sum(p.pts) as pts, sum(p.min) as mins from silver.bv_match_player_stats p join silver.bv_matches m "
         "on m.fixture_id = p.fixture_id where p.is_mine and p.period = 0 and m.competition = 'league' and m.status = 'finished' "
         f"and m.match_day < {j_} and m.season_id = (select season_id from s) group by p.name")
+    # 28/12 : adresse au tir de nos joueurs et tirs adverses, mêmes lectures que la fiche de ligue (réglages par joueur sans test)
+    import volume_tirs_basketvibe as vt
+    adresse, volumes = vt.lire_adresse(match["day"], lignes, int(charger_config()["reglages_ligue"]["tir"]["mesure"]["jours"])), \
+        vt.lire_volumes(match["opponent"], match["day"], lignes)
     apercu = lignes("select ordre, adversaire, poste, export_paris from gold.bv_saisie_adversaires where kind = 'amical' "
                     f"and fixture_id = {lit(match['fixture_id'])} and export_paris < {av} order by ordre")
     joues = lignes(xd.REQUETE_REGLAGE + " "  # 15/12 : colonnes du compteur corrigé (agress_uniforme, zone)
@@ -569,7 +616,9 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "ligues": [{"day": s(f["day"]), "coup_envoi": s(f["coup_envoi"]), "opponent": f["opponent"]} for f in fx if f["competition_kind"] == "ligue"],
         "joueurs": [{"nom": nom_court(r["name"]), "poste": r["position"], "age": r["age"], "forme": r["form"],
                      "fatigue": None if r["fatigue"] is None else float(r["fatigue"]), "blesse_jusqu_au": s(r["injury_return_on"]),
-                     "releve": s(r["paris"])[:16] if r["paris"] else None} for r in roster],
+                     "releve": s(r["paris"])[:16] if r["paris"] else None, "deux": r.get("two_point"), "trois": r.get("three_point"),
+                     "passe": r.get("passing"), "adresse": adresse.get(r["name"]) or {}} for r in roster],
+        "zones": vt.zones_apercu(volumes, [a["adversaire"] for a in apercu]),
         "height_eff": hauteurs,
         "minutes_ligue": [{"nom": nom_court(r["name"]), "minutes": float(r["minutes"] or 0)} for r in minutes],
         "pts_ligue": [{"nom": nom_court(r["name"]), "pts": float(r["pts"] or 0), "min": float(r["mins"] or 0)} for r in pts],

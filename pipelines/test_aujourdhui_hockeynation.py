@@ -851,6 +851,57 @@ def nouvelle_saison():
         not any(f.startswith("Roster") or f == "Free Agent Center" for f in p["a_faire"])
 
 
+def scouting_nouvelle_saison():
+    """28/12 (utilisateur : « quid du scouting, tu m'as rien demandé, c'est ultra important ») : au jour 2, le plan disait les 6 scouts « en
+    mission » (missions de la saison passée) et ne demandait pas la nouvelle classe de draft."""
+    def base(day1, classe, mission):
+        def change(lst):
+            for x in lst:
+                v = x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])
+                if x["k"] == "today":
+                    x["v"] = json.dumps({**v, "day1": day1}, ensure_ascii=False)
+                if x["k"] == "export" and v.get("ecran") in ("Draft class", "Scouting budget"):
+                    x["v"] = json.dumps({**v, "dernier_paris": classe}, ensure_ascii=False)
+        d = modifier(charger_frais(), "divers", change)
+        d = modifier(d, "divers", lambda l: l.__setitem__(slice(None), [x for x in l if x["k"] != "mission"]))
+        if not [x for x in hn.divers(d, "export") if x["ecran"] == "Draft class"]:
+            d = ajoute_divers(d, "export", {"ecran": "Draft class", "dernier_paris": classe, "age_h": 1, "statut": "x"})
+        d = ajoute_divers(d, "roster_equipe", {"team_level": "PRO", "dernier_paris": "2026-11-06T10:00:00"})
+        d["scouts"] = (["scout", "nb_total"], [["A", 1]])
+        d["cibles"] = (["scout", "categorie", "rang", "joueur", "poste", "nation", "rapports"], [("A", "B poste", 1, "Un", "C", "Norway", 0)])
+        return ajoute_divers(d, "mission", {"scout": "A", "day": mission})
+    p = plan(base("2026-11-05", "2026-11-01T10:00:00", "2026-11-03"), fait=[])
+    yield "scouting : une mission de la saison passée n'occupe plus le scout", "En mission, rien à placer" not in p["que_faire"]
+    yield "scouting : la nouvelle classe de draft et le budget sont demandés", {"Draft class", "Scouting budget"} <= set(p["a_faire"])
+    yield "scouting : date de la première mission (jour 4) dite, aucune cible de l'ancienne classe", \
+        "première mission le 08/11 (jour 4)" in p["que_faire"] and "n° 1 Un" not in p["que_faire"] and "première mission le 08/11" in p["temps1"]
+    p = plan(base("2026-10-30", "2026-10-25T10:00:00", "2026-10-20"), fait=[])
+    yield "scouting : après le jour 4 sans classe = chaque jour perdu", "missions ouvertes depuis le 02/11 : chaque jour sans mission est perdu" in p["que_faire"]
+    p = plan(base("2026-11-05", "2026-11-06T10:00:00", "2026-11-03"), fait=[])
+    yield "scouting : classe exportée = une cible par scout", "n° 1 Un" in p["que_faire"] and "Draft class" not in p["a_faire"]
+
+
+def fiche_de_saison():
+    """28/12 (utilisateur : « en début de saison tu dois me faire une fiche avec les couleurs, et des projections N+1, N+2, N+3 »)."""
+    import tempfile
+    def base(day1):
+        def change(lst):
+            for x in lst:
+                if x["k"] == "today":
+                    v = x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])
+                    x["v"] = json.dumps({**v, "day1": day1}, ensure_ascii=False)
+        return modifier(charger_frais(), "divers", change)
+    jour = dt.date(2026, 11, 6)
+    with tempfile.TemporaryDirectory() as d:
+        yield "fiche de saison : due au début de la saison", "à venir, je la génère" in hn.fiche_saison(base("2026-11-05"), jour, d)
+        (Path(d) / "2026-11-01-projection-s27.md").write_text("x", encoding="utf-8")
+        yield "fiche de saison : celle de la saison passée ne compte pas", "à venir" in hn.fiche_saison(base("2026-11-05"), jour, d)
+        (Path(d) / "2026-11-06-projection-s28.md").write_text("x", encoding="utf-8")
+        yield "fiche de saison : lien dès qu'elle est écrite", "2026-11-06-projection-s28.md)" in hn.fiche_saison(base("2026-11-05"), jour, d)
+        yield "fiche de saison : plus de ligne après le jour 35", hn.fiche_saison(base("2026-10-01"), jour, d) is None
+    yield "fiche de saison : la ligne est dans le que-faire", "Fiche de saison" in plan(base("2026-11-05"), fait=[])["que_faire"]
+
+
 def match_a_venir(eq, quand, contre):
     return {"game_id": f"futur-{eq}", "equipe": eq, "game_type": "League", "scheduled_at": quand, "my_result": None,
             "home": "Nous", "away": contre, "home_is_mine": True, "detail": False, "status": "scheduled", "passe": False,
@@ -862,7 +913,7 @@ if __name__ == "__main__":
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12, forme_basketvibe, nouvelle_saison, decisions_28_12, rendu_28_12):
+                   regles_26_12, forme_basketvibe, nouvelle_saison, scouting_nouvelle_saison, fiche_de_saison, decisions_28_12, rendu_28_12):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

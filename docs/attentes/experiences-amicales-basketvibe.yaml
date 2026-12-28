@@ -39,6 +39,14 @@ N_MAX_A_JOUER:
 #   (docs/etudes/2026-12-15-amicaux-tous.md, point 4 : n × (2,8 × erreur type / estimé)², jamais moins de 16), pour la mesure
 #   principale de l'expérience, dans la seule version où la variance est estimable (`version`). `plus_de` : borne basse.
 #   Absent : non estimé (E4 : mesure non calculée).
+# `tests_en_pause` (28/12) : aucun test n'est proposé au prochain amical ; la fiche prend les réglages de ligue par joueur
+#   (basketvibe.yaml, fiche_amical.sans_test). Supprimer la clé rouvre la file. Seule fonction : experiences_deduites.choix.
+tests_en_pause:
+  depuis: 2026-12-28
+  raison: >-
+    Utilisateur : « les réglages pour mon équipe, on dirait qu'on vient de commencer le jeu, tout à 3 ». La mesure du 28/12
+    (docs/etudes/mesures-tactique-2026-12-28.md, 903 joueurs-matchs) répond déjà à E3 et E2 : un cran d'Off. focus = +1,32 tir / 36 min,
+    un cran de Rôle = +2,70, un cran de Tir = +2,75 tirs à 3 / 36 min. E1 et E5 ne sont pas concluables par amicaux (N_MAX_A_JOUER).
 neutre: {agress_cran: 2, zone: Perimeter, tir_cran4_max: 1, primary_quarts_max: 0}
 debut: 2026-11-10
 experiences:

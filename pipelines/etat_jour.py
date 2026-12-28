@@ -928,6 +928,33 @@ def case_du_poste(cases, poste, ps, age):
     return cases.get((poste, qfb.palier_note(ps), qfb.tranche_age(age)))
 
 
+def ventes_cinq(donnees) -> dict:
+    """{(poste, tranche d'âge): [(note, prix, jour de vente)]} (requête ventes_cinq, 28/12)."""
+    import que_faire_blocs as qfb
+    res = {}
+    for r in _rows(donnees, "ventes_cinq"):
+        if _f(r.get("ps")) is not None and _f(r.get("fee")) is not None and r.get("age") is not None:
+            res.setdefault((r["position"], qfb.tranche_age(r["age"])), []).append((float(r["ps"]), float(r["fee"]), _date(r["sold_on"])))
+    return res
+
+
+def case_cinq(ventes, cases, r, o, jour):
+    """28/12 : prix de référence d'un joueur qui entre dans le cinq = ventes de note voisine (même poste, même tranche d'âge, note ± fenêtre),
+    au lieu du palier de 5 points (un 59,9 était comparé aux 55-59, un 60,0 aux 60-64). Ordre : ventes des `jours` derniers jours, plus petite
+    fenêtre à ventes_min ventes ; puis toutes les ventes ; puis la plus grande fenêtre à case_min_ventes ventes ; sinon case_du_poste."""
+    import que_faire_blocs as qfb
+    P = o.get("prix_cinq")
+    toutes = ventes.get((r["position"], qfb.tranche_age(r["age"])), []) if P and r.get("age") is not None else []
+    recentes = [v for v in toutes if v[2] >= jour - dt.timedelta(days=int(P["jours"]))] if toutes else []
+    for lot, mini in ((recentes, int(P["ventes_min"])), (toutes, int(P["ventes_min"])), (toutes, int(o["case_min_ventes"]))) if toutes else ():
+        f, garde = fenetre_revente(lot, r["ps"], P["ps_fenetre"], mini)
+        if f is not None:
+            prix = [v[1] for v in garde]
+            return {"n": len(prix), "p25": percentile(prix, 0.25), "median": percentile(prix, 0.5), "p75": percentile(prix, 0.75),
+                    "mini": min(prix), "maxi": max(prix), "fenetre": f}
+    return case_du_poste(cases, r["position"], r["ps"], r["age"])
+
+
 def fits_au_poste(donnees) -> dict:
     """{(player_id, poste): (nom, ajustement, poste du joueur)} de gold.bv_slot_fit (requête slot_fit)."""
     return {(str(r["player_id"]), r["slot"]): (r["name"], float(r["fit"]), r.get("position")) for r in _rows(donnees, "slot_fit") if _f(r.get("fit")) is not None}
@@ -1051,6 +1078,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     age_export = auj.age_export_h(donnees, MARCHE, maintenant)
     cases = cases_poste(donnees)
     rev = cases_revente(donnees)
+    v_cinq = ventes_cinq(donnees)  # 28/12 : ventes de note voisine pour les joueurs qui entrent dans le cinq
     import jeunes_d_abord as jd0  # 04/12 : fenêtre des 3 h, fin sous 24 h
     fits = fits_au_poste(donnees)
     gain_min = float(o.get("gain_ajustement_min", 1.0))
@@ -1204,7 +1232,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                         "fin": _dt(r.get("ends_paris")), "gain": pj - prix, "capacite": float(capacite), "salaire": sal,
                         "age_export_h": age_export, "potentiel": pot, "max": pj, "source_plafond": PJ[1], "aid": r["auction_id"], "gain_fit": g})
             continue
-        case = case_du_poste(cases, r["position"], r["ps"], r["age"])
+        case = case_cinq(v_cinq, cases, r, o, (maintenant or heure_paris.paris()).date()) if titulaire else case_du_poste(cases, r["position"], r["ps"], r["age"])
         if case is None or int(float(case["n"])) < int(o["case_min_ventes"]):
             note(r, "ignorer", f"prix inconnu : moins de {o['case_min_ventes']} ventes au poste", gain=g)
             continue  # 19/11 : moins de case_min_ventes ventes au poste = prix inconnu, aucune ligne
@@ -1215,7 +1243,8 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
                 "gain": med - prix, "capacite": float(capacite), "salaire": sal, "age_export_h": age_export}
         x = enchere_max(case, capacite, sal)
         if x is None or prix > x:  # prix relu au-dessus de l'enchère max : ligne supprimée
-            note(r, "ignorer", "prix au-dessus de l'enchère max (médiane de la tranche)", x, "amélioration" if titulaire else "jeune", g)
+            ref = f"{base['n_case']} ventes de même poste et de note voisine" if case.get("fenetre") else "de la tranche"
+            note(r, "ignorer", f"prix au-dessus de l'enchère max (médiane {'des ' if case.get('fenetre') else ''}{ref})", x, "amélioration" if titulaire else "jeune", g)
             continue
         if titulaire:
             res.append(dict(base, type="amélioration", faible=f["name"], faible_note=float(f["ps"]), max=x, slot=poste, fit=fit_c,
@@ -1662,6 +1691,11 @@ REQUETES["matchs_60j"] = ("select s.player_id, sum(s.min) as minutes, sum(s.eval
 REQUETES["slot_fit"] = "select player_id, name, position, slot, fit from gold.bv_slot_fit"
 # 03/12 : comparables de revente = ventes à au moins une enchère des 30 derniers jours (offres.revente.jours), tranches 16-17/18/19-21/22-25/26-29/30+ ;
 # une ligne par vente (note), la fenêtre de note revente.ps_fenetre est appliquée en Python (candidat_revente)
+# 28/12 : ventes à au moins une enchère des joueurs notés 50 ou plus (niveau de notre cinq), une ligne par vente ; fenêtre de note en Python (case_cinq)
+REQUETES["ventes_cinq"] = (
+    "select t.position, t.ps, t.age, t.fee, t.sold_on from gold.bv_transfer_history t where t.fee > 0 and t.position is not null "
+    "and t.ps >= 50 and t.age is not null and (t.fee > t.starting_price or exists (select 1 from core.market_listing l "
+    "where l.game = 'basketvibe' and l.listing_id = t.auction_id::text and l.bids > 0))")
 REQUETES["prix_cases_revente"] = (
     "select t.position, t.ps, case when t.age <= 17 then '16-17' when t.age = 18 then '18' when t.age <= 21 then '19-21' "
     "when t.age <= 25 then '22-25' when t.age <= 29 then '26-29' else '30+' end as age_band, t.fee from gold.bv_transfer_history t "

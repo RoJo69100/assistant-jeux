@@ -1,7 +1,7 @@
 Amical contre Barcelona Jaguars (29/12)
-Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 28/12
-Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-28 10:57 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
+Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de l’amical, sauvegarde du match ; à saisir aujourd'hui 28/12
+Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — réglages de ligue par joueur, aucun test
+<!-- généré le 2026-12-28 14:59 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -14,55 +14,59 @@ Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E3
 ### Écran 2 — Consignes
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 3 | 3 | 3 |
-| Boyer | PG | PG | SG | — | PG | — | 36 | 3 | 3 | 3 | 3 |
-| Richard | PG | — | — | — | — | PG | 0 | 3 | 3 | 3 | 3 |
-| Bonnet | SG | — | — | — | — | SG | 0 | 3 | 3 | 3 | 3 |
-| Leclerc | SG | SG | — | SG | SF | — | 36 | 3 | 3 | 3 | 3 |
-| Bourdon | SF | SF | SF | SF | — | — | 36 | 3 | 3 | 3 | 3 |
-| Gimenez | SF | — | — | — | — | SF | 0 | 3 | 3 | 3 | 3 |
-| Lefebvre | PF | — | — | — | PF | PF | 12 | 5 | 3 | 3 | 3 |
-| Legrand | PF | PF | PF | PF | — | — | 36 | 5 | 3 | 3 | 3 |
-| Bernard | C | C | C | C | — | — | 36 | 3 | 3 | 3 | 3 |
+| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 1 | 2 | 3 |
+| Boyer | PG | PG | SG | — | PG | — | 36 | 1 | 3 | 1 | 3 |
+| Richard | PG | — | — | — | — | PG | 0 | 3 | 3 | 1 | 3 |
+| Bonnet | SG | — | — | — | — | SG | 0 | 3 | 3 | 2 | 3 |
+| Leclerc | SG | SG | — | SG | SF | — | 36 | 3 | 2 | 1 | 3 |
+| Bourdon | SF | SF | SF | SF | — | — | 36 | 1 | 3 | 3 | 3 |
+| Gimenez | SF | — | — | — | — | SF | 0 | 3 | 3 | 2 | 3 |
+| Lefebvre | PF | — | — | — | PF | PF | 12 | 5 | 5 | 1 | 3 |
+| Legrand | PF | PF | PF | PF | — | — | 36 | 5 | 4 | 1 | 3 |
+| Bernard | C | C | C | C | — | — | 36 | 3 | 2 | 1 | 3 |
 | Fournier | C | — | — | — | C | C | 12 | 3 | 3 | 3 | 3 |
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Miranda | PG | 3 | Perimeter (1) |
-| Sanz | PG | 3 | Perimeter (1) |
-| Alfaro | SG | 3 | Perimeter (1) |
-| Delgado | SG | 3 | Perimeter (1) |
-| Quintana | SG | 3 | Perimeter (1) |
-| Acevedo | SF | 3 | Perimeter (1) |
-| Suárez | SF | 3 | Perimeter (1) |
-| Núñez | PF | 3 | Perimeter (1) |
-| Torres | PF | 3 | Perimeter (1) |
-| Alcántara | C | 3 | Perimeter (1) |
-| Arce | C | 3 | Perimeter (1) |
-| Avila | C | 3 | Perimeter (1) |
+| Miranda | PG | 3 | Middle (3) |
+| Sanz | PG | 3 | Middle (3) |
+| Alfaro | SG | 3 | Middle (3) |
+| Delgado | SG | 3 | Middle (3) |
+| Quintana | SG | 3 | Middle (3) |
+| Acevedo | SF | 3 | Middle (3) |
+| Suárez | SF | 3 | Middle (3) |
+| Núñez | PF | 3 | Middle (3) |
+| Torres | PF | 3 | Middle (3) |
+| Alcántara | C | 3 | Middle (3) |
+| Arce | C | 3 | Middle (3) |
+| Avila | C | 3 | Middle (3) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
-- [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
-- [ ] Primary (Off. focus 5) : Lefebvre (Q4), Legrand (Q1-Q3) ; les autres à 3
+- [ ] Agress. = 3 pour les 11 ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
-- [ ] Adversaires : focus 3 et zone Perimeter (1) pour tous
+- [ ] Adversaires : focus 3 et zone Middle (3) pour tous
 ## À exporter ensuite
-La page du match amical Barcelona Jaguars (29/12) après le match (~08:55), pour lire le test.
+La page du match amical Barcelona Jaguars (29/12) après le match (~08:55).
 ---
 ## Annexe — pourquoi
 
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
 
-### Test (donné par le code)
-test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps — `aujourdhui.test_en_cours` (file `docs/attentes/experiences-amicales-basketvibe.yaml` + registre `fait-*.md`, réglages joués `gold.bv_amical_reglage`). Seul ce réglage s'écarte du neutre.
-Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Perimeter ; ici : Agress. 3, focus 3, zone Perimeter (1), Off. focus 5 pour Lefebvre, Legrand.
-
-### Primary du test E3 niveau A (choix décidé avec l'utilisateur le 16/12)
-- Candidats : les joueurs sur le terrain en Q1-Q4 de cette composition (0 min : jamais Primary) ; classement : pts/36 de la saison de ligue (au moins 60 min, même source que la règle de ligue du 05/12), égalité ou inconnu : le plus de minutes de ligue, puis le nom. Même classement d'un jour à l'autre tant que l'effectif et les données ne bougent pas.
-- Classement : Lefebvre (pts/36 25,3, 716 min de ligue) ; Legrand (pts/36 19,7, 462 min de ligue) ; Bernard (pts/36 13,0, 336 min de ligue) ; Fournier (pts/36 11,4, 672 min de ligue) ; Boyer (pts/36 10,2, 384 min de ligue) ; Bourdon (pts/36 10,1, 240 min de ligue) ; Baron (pts/36 inconnu, 48 min de ligue) ; Leclerc (pts/36 inconnu, 48 min de ligue).
-- Premier Primary : Lefebvre, tête du classement, sur le terrain en Q4.
-- Second Primary : Legrand, le joueur qui couvre le plus de quarts sans Primary (Q1, Q2, Q3) ; sur le terrain en Q1-Q3.
-- Rôle reste à 3 : le focus offensif bouge seul (trou H5, `docs/etudes/2026-12-16-ligue-v5-hypotheses.md`, corrélation 0,88 entre focus offensif et rôle en ligue).
+### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)
+- Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2.
+- Baron : pts/36 inconnu → Off. focus 3 ; points par tir 1,00, Passe 61 → Rôle 1 ; à 2 1,01 (248 tirs), à 3 0,97 (124 tirs) → Tir 2
+- Boyer : pts/36 10,2 → Off. focus 1 ; points par tir 1,08, Passe 53 → Rôle 3 ; à 2 1,15 (427 tirs), à 3 0,93 (183 tirs) → Tir 1
+- Richard : pts/36 inconnu → Off. focus 3 ; points par tir 1,04, Passe 69 → Rôle 3 ; à 2 1,26 (111 tirs), à 3 0,59 (56 tirs) → Tir 1
+- Bonnet : pts/36 inconnu → Off. focus 3 ; points par tir 1,16, Passe 40 → Rôle 3 ; à 2 1,23 (229 tirs), à 3 1,12 (432 tirs) → Tir 2
+- Leclerc : pts/36 inconnu → Off. focus 3 ; points par tir 0,95, Passe 40 → Rôle 2 ; à 2 1,03 (429 tirs), à 3 0,85 (336 tirs) → Tir 1
+- Bourdon : pts/36 10,1 → Off. focus 1 ; points par tir 1,07, Passe 40 → Rôle 3 ; à 2 0,99 (148 tirs), à 3 1,18 (112 tirs) → Tir 3
+- Gimenez : pts/36 inconnu → Off. focus 3 ; points par tir 1,21, Passe 40 → Rôle 3 ; à 2 1,25 (290 tirs), à 3 1,14 (185 tirs) → Tir 2
+- Lefebvre : pts/36 25,3 → Off. focus 5 ; points par tir 1,17, Passe 40 → Rôle 5 ; à 2 1,20 (571 tirs), à 3 1,02 (112 tirs) → Tir 1
+- Legrand : pts/36 19,7 → Off. focus 5 ; points par tir 1,12, Passe 40 → Rôle 4 ; à 2 1,20 (752 tirs), à 3 0,74 (149 tirs) → Tir 1
+- Bernard : pts/36 13,0 → Off. focus 3 ; points par tir 0,95, Passe 40 → Rôle 2 ; à 2 1,00 (696 tirs), à 3 0,68 (120 tirs) → Tir 1
+- Fournier : pts/36 11,4 → Off. focus 3 ; points par tir 1,02, Passe 40 → Rôle 3 ; à 2 0,98 (354 tirs), à 3 1,16 (101 tirs) → Tir 3
+- Zones : tirs connus pour 0 adversaire sur 12 ; inconnu = Middle (aucun décalage).
+- Tirs : mesure du 28/12 (`docs/etudes/mesures-tactique-2026-12-28.md`) ; points de ligue : fiche du 28/12 10:57.
 
 ### Composition (règles `fiche_amical`)
 - Jeunes (21 ans ou moins) d'abord : Bourdon (17), Baron (18), Leclerc (18), Bernard (19), Boyer (21).
@@ -86,5 +90,5 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Fournier : forme 7, fatigue 0,2 (relevé 27/12 11:28)
 
 ### Adversaires
-Aperçu exporté le 27/12 12:03 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Perimeter (1) pour tous.
+Aperçu exporté le 27/12 12:03 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Middle (3) pour tous : aucun tir de ces joueurs en base.
 Aucun achat, vente ni enchère.

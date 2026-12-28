@@ -160,7 +160,7 @@ def cas_tirs():
     yield f"part moyenne de {b} = {pb}", f["parts"][b] == (pb, 6)
     texte = fl.generer(t, CFG)[1]
     yield "annexe : fenêtre, nombre de matchs, candidats", all(x in texte for x in (
-        "fenêtre : saison courante", "matchs utilisés : 6", f"{b} {str(pb).replace('.', ',')} % (6 matchs)", "Candidats"))
+        "fenêtre : derniers matchs officiels en base", "saison précédente comprise", "matchs utilisés : 6", f"{b} {str(pb).replace('.', ',')} % (6 matchs)", "Candidats"))
     yield "annexe : source étude 02/12", "étude du Match Engine du 02/12" in texte
     # Moyenne sur les matchs joués : absent d'un match = non compté.
     t = avec([{a: 10, b: 10}, {a: 10, c: 10}] + [{a: 10, b: 10, c: 10}] * 3)

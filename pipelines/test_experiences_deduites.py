@@ -16,6 +16,22 @@ from aujourdhui_sources import FICHIER_EXPERIENCES  # noqa: E402
 from experiences_deduites import plan  # noqa: E402
 
 CONF = yaml.safe_load(FICHIER_EXPERIENCES.read_text(encoding="utf-8"))
+# 28/12 : la file est en pause dans le vrai YAML (tests_en_pause). Les cas de ce fichier testent la mécanique de choix : ils la lisent
+# rouverte ; cas_file_en_pause lit le vrai YAML.
+PAUSE = CONF.pop("tests_en_pause", None)
+import aujourdhui_sources as _src  # noqa: E402
+
+lire_reel = _src.lire_experiences
+
+
+def _lire_rouverte(*a, **k):
+    ex = lire_reel(*a, **k)
+    if ex:
+        ex.pop("tests_en_pause", None)
+    return ex
+
+
+_src.lire_experiences = _lire_rouverte
 # 16/12 : registre figé au 15/12 avant 15:42 (lignes [expérience=…] de outputs/basketvibe/fait-*.md : E1 3). Le registre réel
 # bouge à chaque passage (Cordoba 01/12 ajouté le 15/12 15:42 : E1 4) et ne fait plus échouer ce test.
 REGISTRE = Path(__file__).resolve().parent / "jeu_essai" / "experiences_deduites" / "registre-2026-12-15"
@@ -115,7 +131,24 @@ def cas_compteur():
     yield "état E1 en v5 : A 6, B 1, cran 0 5 → 3 utiles, manque B", (s5["utiles"], s5["manque"]) == (3, "B")
     yield "agressivité non uniforme : ne sert pas E1", not any(i == "E1" for i, _ in compter([reels()[3]], CONF)[0]["comptes"])
     yield "zone mixte : ne sert pas E5", not any(i == "E5" for i, _ in compter([reels()[32]], CONF)[0]["comptes"])
+    yield from cas_file_en_pause()
     yield from cas_coherence()
+
+
+def cas_file_en_pause():
+    """28/12 (utilisateur : « tout à 3 alors qu'on est à la saison 3 ») : la file d'expériences est en pause, aucun test n'est proposé à
+    l'amical (que-faire, fiche, validateur) ; les compteurs restent lus ; supprimer la clé rouvre la file."""
+    import aujourdhui as auj
+    from experiences_deduites import choix
+    jour, am = dt.date(2026, 12, 28), {"match": "Barcelona Jaguars", "date": dt.date(2026, 12, 29)}
+    ex = lire_reel(REGISTRE, jour)
+    yield "YAML : tests_en_pause avec date et raison", bool(PAUSE) and str(PAUSE["depuis"]) == "2026-12-28" and bool(PAUSE["raison"])
+    c = choix(reels(), ex, am["date"])
+    yield "file en pause : aucun test proposé, statuts toujours calculés", c["propose"] is None and c["statuts"]["E3"]["statut"] == "a_jouer"
+    yield "file en pause : test_en_cours = None (fiche, que-faire, validateur)", auj.test_en_cours(ex, am, reels()) is None
+    rouverte = {**ex, "tests_en_pause": None}
+    yield "clé retirée : la file reprend (E3 niveau A)", choix(reels(), rouverte, am["date"])["propose"] == ("E3", "A") \
+        and auj.test_en_cours(rouverte, am, reels()) is not None
 
 
 def cas_coherence():

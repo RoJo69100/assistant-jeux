@@ -359,10 +359,51 @@ def heure_scouts_declares(fait, jour):
     return max(heures) if heures else None
 
 
+JOUR_SCOUTING = 4  # première mission possible de la saison (skill hockeynation-draft-scouting, [G:Scouting])
+
+
+def jour1_saison(donnees):
+    today = divers(donnees, "today")
+    return vers_date(today[0]["day1"]) if today and today[0].get("day1") else None
+
+
+def scouting_a_preparer(donnees, jour):
+    """28/12 (utilisateur : « quid du scouting, tu m'as rien demandé, c'est ultra important ») : ligne du bloc Scouts tant que la classe de
+    draft de la saison n'est pas en base (les cibles lues sont celles de la classe d'avant, déjà draftée) ; None sinon."""
+    jour1 = jour1_saison(donnees)
+    classe = next((e for e in divers(donnees, "export") if e.get("ecran") == "Draft class"), None)
+    if not jour1 or not jour or not classe or (classe.get("dernier_paris") and vers_dt(classe["dernier_paris"]).date() >= jour1):
+        return None
+    debut = jour1 + dt.timedelta(days=JOUR_SCOUTING - 1)
+    vu = f"relevé du {vers_dt(classe['dernier_paris']):%d/%m}" if classe.get("dernier_paris") else "jamais relevée"
+    quand_ = f"première mission le {debut:%d/%m} (jour {JOUR_SCOUTING})" if jour < debut else f"missions ouvertes depuis le {debut:%d/%m} : chaque jour sans mission est perdu"
+    return (f"Scouts : {quand_}. Classe de draft de la saison pas en base ({vu}) : exporte Draft class (chaque ligue où nous avons un choix), "
+            "Scouting staff et Scouting budget ; je te rends une cible par scout.")
+
+
+JOURS_FICHE_SAISON = 35  # agents libres et coachs ouverts jours 1 à 35 : la fiche de saison sert à les choisir
+
+
+def fiche_saison(donnees, jour, briefs=None):
+    """28/12 (utilisateur : « en début de saison tu dois me faire une fiche avec les couleurs, et des projections N+1, N+2, N+3 ») : ligne du
+    que-faire des 35 premiers jours ; lien si la fiche de la saison est écrite, sinon elle est due. None hors de cette période."""
+    jour1 = jour1_saison(donnees)
+    if not jour1 or not jour1 <= jour < jour1 + dt.timedelta(days=JOURS_FICHE_SAISON):
+        return None
+    dossier = Path(briefs) if briefs else Path(__file__).resolve().parent.parent / "outputs" / "hockeynation" / "briefs"
+    fiches = [f for f in sorted(dossier.glob("*-projection-s*.md")) if f.name[:10] >= jour1.isoformat()]
+    if fiches:
+        return ("Fiche de saison (4 équipes en couleurs, trous des 3 saisons à venir) : "
+                f"[fiche du {vers_date(fiches[-1].name[:10]):%d/%m}](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/{fiches[-1].name})")
+    return "Fiche de saison : à venir, je la génère dès que les 4 Roster de la saison sont en base (`pipelines/projection_hockeynation.py`)"
+
+
 def scouts_en_mission(donnees, fait, jour):
     """26/12 : scouts à qui rien n'est à redonner. Un scout est libre seulement s'il n'a aucune mission en base, ou si les News le
-    disent « scouté » après le jour de sa mission et après une déclaration « scouts faits » du jour. Sans la vue : personne."""
-    missions = {m["scout"]: vers_date(m["day"]) for m in divers(donnees, "mission")}
+    disent « scouté » après le jour de sa mission et après une déclaration « scouts faits » du jour. Sans la vue : personne.
+    28/12 : une mission d'avant le jour 1 est finie (la saison passée ferme le scouting au jour 63) : elle n'occupe plus personne."""
+    jour1 = jour1_saison(donnees)
+    missions = {m["scout"]: vers_date(m["day"]) for m in divers(donnees, "mission") if not jour1 or vers_date(m["day"]) >= jour1}
     if not missions:
         return []
     declare = heure_scouts_declares(fait, jour)
@@ -672,9 +713,11 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     debut_saison = vers_date(today[0]["day1"]) if today and today[0].get("day1") else dt.date(2026, 10, 25)
     depuis = depuis or analyse_depuis(learnings, jour - dt.timedelta(days=2))
     actions1, a_faire = bloc_exports(donnees, fait, jour, jeux)
-    scouts = bloc_scouts(donnees, fait, jour)
+    preparer = scouting_a_preparer(donnees, jour)  # 28/12 : classe de la saison absente = aucune cible, l'export est demandé
+    scouts = [] if preparer else bloc_scouts(donnees, fait, jour)
     occupes = scouts_en_mission(donnees, fait, jour)
-    sans_scout = [] if occupes else [scouts_vide(donnees), ""]
+    absents = preparer or scouts_vide(donnees)
+    sans_scout = [] if occupes and not preparer else [absents, ""]
     par_match = {}  # 03/12 : rapports de match PRO (rapport_match_hockeynation.ecrire)
     matchs, defaites, registre, inconnus = bloc_matchs(donnees, jour, depuis, debut_saison, par_match)
     cap = divers(donnees, "cap")
@@ -761,7 +804,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
-    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_vide(donnees), cases_jour)
+    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, absents, cases_jour)
     if attente:
         saisies = [x for x in saisies if x != "Rien à saisir."]
         for eq in attente:
@@ -816,7 +859,7 @@ def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, 
     if scouts:
         out += ["### Scouts", ""] + table(["Scout", "À placer", "Poste"], [s[:3] for s in scouts]) + [""]
     elif not occupes:
-        out += [scouts_absents, ""]
+        out += ["### Scouts", "", scouts_absents, ""] if scouts_absents.startswith("Scouts : ") else [scouts_absents, ""]
     out += ligne_en_mission(occupes)
     return out if a_saisir or scouts else out + ["Rien à saisir.", ""]
 
@@ -861,6 +904,7 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     # 28/12 (utilisateur) : plus jamais « aucune » par défaut ; agents libres et coachs comparés à nos titulaires (decisions_hockeynation.py)
     deci = (["repasser sous le plafond salarial"] if negatif else []) + (donnees.get("decisions") or dh.lignes(None, None, None, None))
     q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""]
+    q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
     if not cap or cap.get("cap_space") is None:
         q += ["Finances : vide : salary cap absent de la base", ""]
     else:
