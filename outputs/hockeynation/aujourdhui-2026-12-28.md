@@ -1,18 +1,15 @@
-<!-- généré le 2026-12-28 11:28 -->
+<!-- généré le 2026-12-28 21:18 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 2, 2026-12-28)
-
-⏰ Huaraz Lamas : match à 17:45, saisie avant 16:45
 
 Dernière capture il y a moins d'1 h
 
-⚠ Base à 80 % de la limite (400 Mo sur 500, plan gratuit), croissance 14,1 Mo/jour sur 7 jours
+⚠ Base à 80 % de la limite (402 Mo sur 500, plan gratuit), croissance 14,1 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-27 09:17, 26 h) |
-| 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (1 match(s) passé(s) sans résultat depuis le 27/12 19:15 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 27/12 19:15 contre Wilhelmsburg Cormorettes |
+| 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (2 match(s) passé(s) sans résultat depuis le 27/12 19:15 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 27/12 19:15 contre Wilhelmsburg Cormorettes ; Huaraz Lamas 28/12 17:45 contre Litija Turtles |
 
 ## 2. Scouts
 
@@ -34,10 +31,10 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U17 | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 27/12 19:15, programme relevé le 2026-12-24 19:05 ; prochain le 28/12 17:45 contre Litija Turtles | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 27/12 19:15, programme relevé le 2026-12-24 19:05 ; prochain le 30/12 01:15 contre Miami Lightning | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md) |
 
 Aucun match joué depuis le dernier passage.
 
@@ -48,7 +45,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 300 sur 600 équipes-matchs ; D 87.9 % (IC95 87.3–88.5 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : programme de Huaraz Lamas
 
 # Hockey Nation — temps 2 : Agir (2026-12-28)
 
@@ -70,10 +67,10 @@ Fiches tactiques de nos 7 équipes :
 | PRO | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
-| U17 | vide : aucun match en base cette saison (programme relevé le 2026-12-23 11:59) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| U17 | vide : aucun match joué depuis le 26/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : aucun match à venir en base |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 27/12 19:15, programme relevé le 2026-12-24 19:05 ; prochain le 28/12 17:45 contre Litija Turtles | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | vide : 2 passé(s) sans résultat (encore « à venir ») depuis le 27/12 19:15, programme relevé le 2026-12-24 19:05 ; prochain le 30/12 01:15 contre Miami Lightning | fiche du jour : [outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-28-tactique-huaraz-lamas.md) |
 
 Entraînement PRO (relevé du jeu le 24/12 14:42)
 
@@ -136,4 +133,4 @@ Entraînement U21 (relevé du jeu le 24/12 14:54)
 
 Entraînement U17 : rien à changer (relevé du jeu le 28/12 10:09)
 
-Exports à faire aujourd'hui : Matchs (programme) ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : programme de Huaraz Lamas

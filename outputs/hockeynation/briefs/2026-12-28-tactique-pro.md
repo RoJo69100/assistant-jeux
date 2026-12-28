@@ -1,6 +1,6 @@
 # Hockey Nation — fiche tactique PRO (Chomelix Cows) du 2026-12-28
 
-**Classement (relevé du 22/12 00:56)** : 7e de la conférence East, 29 points (11 V, 12 D, 7 prol.), 30 matchs joués, 0 restants ; ligne des playoffs (top 4) : 4 point(s) derrière la 4e place (Kocúrkovo HK Rakety, 33 pts, 30 matchs).
+**Classement (relevé du 28/12 18:22)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
 
 Prochain match : **03/01/2027 17:15 (heure de Paris)**, League, contre Forest Hills Rangers. Verrouillage : **03/01/2027 16:15** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
