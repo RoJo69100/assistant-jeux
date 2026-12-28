@@ -25,9 +25,10 @@ def _court(t, n=MAX_ACTION) -> str:
     return t if len(t) <= n else t[:n - 1].rstrip() + "…"
 
 
-def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None) -> list:
+def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, lien_page=None) -> list:
     """[(pastille, "Composition", action)] : une ligne par fiche à saisir aujourd'hui, avec son lien (jamais ses écrans). Fiche périmée
-    ou régénération en échec : ligne 🟥 « ne la saisis pas ». `a_saisir_aujourdhui(echeance, maintenant)` = horizon_saisie."""
+    ou régénération en échec : ligne 🟥 « ne la saisis pas ». `a_saisir_aujourdhui(echeance, maintenant)` = horizon_saisie.
+    `lien_page(fiche)` (28/12) : lien de la page à cases rouges, None si elle ne montre pas la fiche actuelle."""
     refaites = refaites or {}
     out, vus = [], set()
     for e in sorted(etats or [], key=lambda e: (e.get("echeance") is None, e.get("echeance") or maintenant)):
@@ -38,6 +39,8 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None) ->
         r = refaites.get(f)
         quand = f"{ech:%d/%m %H:%M}" if ech else "heure inconnue"
         lien = liens.md(f if str(f).startswith("outputs/") else f"outputs/basketvibe/{f}")
+        rouge = (lien_page(f) if lien_page else None) or ""
+        rouge += " · " if rouge else ""
         genre = e.get("genre")
         if (r is not None and not r["ok"]) or (e.get("perimee") and r is None):
             out.append(("🟥 URGENT", "Composition", f"{e['evenement']} : fiche périmée, ne la saisis pas — "
@@ -45,7 +48,7 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None) ->
             continue
         suite = " ; après la saisie, exporte la page du match sauvegardé" if genre in ("ligue", "coupe") else ""
         out.append(("🟥 URGENT" if genre in ("ligue", "coupe") else "🟧 IMPORTANT", "Composition",
-                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite} — fiche : {lien}"))
+                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite} — {rouge}fiche : {lien}"))
     return out
 
 
@@ -68,11 +71,11 @@ def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
-               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=()) -> str:
+               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None) -> str:
     """Réponse finale complète : titre, UN tableau, puis les lignes Agents, agents non lancés, Détail et git. `exports_avant` : exports
     qui ferment une porte du plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf."""
     lignes = [("🟥 URGENT", "Export", _court(e)) for e in exports_avant] + [("🟩 SUIVI", "Export", _court(e)) for e in exports_apres]
-    lignes += rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites)
+    lignes += rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page)
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
     ordre = {"🟥": 0, "🟧": 1, "🟩": 2}

@@ -505,6 +505,7 @@ def a_saisir(etats: list, maintenant, base=BASE, refaites=None) -> str:
     16/12 (point 1) : fiche périmée (e["perimee"], etat_jour ← fiche_perimee.perimee) ou régénération en échec (`refaites`, de
     refaites_du_passage) → « 🟥 Fiche périmée, ne pas la saisir : <raison> » à la place du tableau ; fiche refaite → « fiche refaite
     le JJ/MM HH:MM (effectif du … au lieu du …) ». Une erreur sur un match : ligne rouge, les autres matchs restent."""
+    import fiche_html_basketvibe
     import horizon_saisie
     refaites = refaites or {}
     blocs, vus = [], set()
@@ -523,7 +524,8 @@ def a_saisir(etats: list, maintenant, base=BASE, refaites=None) -> str:
             vus.add(f)
             b = _bloc_saisie(e, ech, chemin.read_text(encoding="utf-8"), maintenant, refaites.get(f))
             if b:
-                blocs.append(b)
+                rouge = fiche_html_basketvibe.lien_page(f, base=base) if "### Écran 1" in b else None  # 28/12 : page à cases rouges
+                blocs.append(b.replace("\n\n### Écran 1", f"\n\nCases à changer en rouge : {rouge}\n\n### Écran 1", 1) if rouge else b)
         except Exception as x:  # noqa: BLE001 — le passage ne tombe jamais sur la section
             blocs.append(f"### {e.get('evenement', 'match')}\n\n🟥 Section « À saisir » illisible pour ce match "
                          f"({type(x).__name__} : {str(x)[:100]}) : ouvre la fiche {e.get('fiche')} et vérifie-la avant de saisir")
@@ -1078,6 +1080,8 @@ def main() -> int:
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
     capture = {}
     court = plan_court_du_passage(ctx, jour, maintenant, S, capture=capture)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
+    import fiche_html_basketvibe
+    a_publier = fiche_html_basketvibe.pages_du_passage(etats, maintenant)  # 28/12 : page à cases rouges de chaque fiche à saisir
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
     f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)), encoding="utf-8")
     code = 2 if alerte else 0
@@ -1085,6 +1089,8 @@ def main() -> int:
     if not a.sans_git:
         ok, git_txt = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
         code = code or (0 if ok else 1)
+    if a_publier:
+        print("AVANT LA RÉPONSE FINALE, pour chaque page (à exécuter, ne pas afficher) :\n" + "\n".join(a_publier))
     print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE,
                                     appris=[x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")]))
     return code
@@ -1097,6 +1103,7 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
     """28/12 (utilisateur) : la réponse finale = UN tableau d'actions (reponse_finale.py) et les liens des fiches, jamais les compositions ni
     les consignes. Le tableau Transferts à 10 colonnes est dans le que-faire (lien « Détail »). Erreur de construction : ligne 🟥, jamais
     de silence. Remplace les anciennes lignes (agents, lignes Composition, polices non lancées, git) imprimées une à une."""
+    import fiche_html_basketvibe
     import horizon_saisie
     import liens
     import plan_court
@@ -1106,7 +1113,8 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
         avant, apres = exports_a_faire(ctx, jour, maintenant, {}, plan=lambda *a: res_plan) if res_plan is not None else ([], [])
         texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
                                 horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
-                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris)
+                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris,
+                                lien_page=fiche_html_basketvibe.lien_page)
         faute = rfin.fautes(texte)
     except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes
         return (f"{MARQUE_FINALE}\n\n🟥 Réponse finale non construite ({type(x).__name__} : {str(x)[:120]}) : ouvre le que-faire "

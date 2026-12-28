@@ -36,6 +36,9 @@ Priorité | Catégorie | Action, les fiches en liens ; jamais les compositions n
 ligne « agent X non lancé : raison », « Détail : … » et « git : … »). Le tableau Transferts à 10 colonnes est dans le que-faire.
 ```
 
+28/12 (soir) : la sortie peut porter, avant « RÉPONSE FINALE », un bloc « AVANT LA RÉPONSE FINALE » : publier chaque page à cases rouges, puis lancer la
+commande `--publiee` donnée, qui rend la ligne de lien à ajouter à la fin de la réponse. Rien à changer dans le prompt collé.
+
 23/12 (lot 5 du rafraîchissement) : `passage_quotidien.py --apres-exports` demande et attend lui-même le rafraîchissement quand des
 pages BasketVibe sont en attente (180 s au plus), au lieu de sortir en code 2 ; l'étape 1 bis reste valable telle quelle.
 

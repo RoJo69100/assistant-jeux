@@ -1543,11 +1543,21 @@ def test_2026_11_18_priorite_des_encheres():
     assert len(p(100000)) == 1 and p(100000)[0]["priorite"] == 1 and "120 000" in p(100000)[0]["consigne"] and p(300000) == [], p(100000)
 
 
+@regle("2026-12-28", "aime bien ce format pour les changes")
+def test_2026_12_28_page_cases_rouges():
+    import fiche_html_basketvibe as fh
+    import test_fiche_html_basketvibe as tfh
+    s = tfh.saisie()
+    s["joueurs"]["Deux"]["Tir"] = 5
+    h, n = fh.page(tfh.FICHE, s)
+    assert n == 1 and tfh.rouges(h) == ["3"] and h.count("<table>") == 3
+    assert fh.page(tfh.FICHE, tfh.saisie())[1] == 0
+
+
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {
     # appliquées par aucun code du dépôt
-    ("2026-12-28", "aime bien ce format pour les changes"): ("sans code", "page BasketVibe faite à la main le 28/12 ; aucun générateur dans le dépôt"),
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
