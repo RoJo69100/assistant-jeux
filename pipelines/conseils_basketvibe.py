@@ -328,7 +328,7 @@ def reprendre(texte: str) -> list:
 # ---- Ajout par un agent (étape 1d-ii, 03/12) ------------------------------------------------------------------------------------
 
 CLES_CRITERE = ("type", "mesure", "vue", "comparaison", "seuil")
-TYPES = ("a", "b", "c", "d", "e", "g", "points")
+TYPES = ("a", "b", "c", "d", "e", "g", "p", "points")
 MOTIF_MIN = 15  # caractères : « critère à écrire » sans vraie raison refusé
 
 

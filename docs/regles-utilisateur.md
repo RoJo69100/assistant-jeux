@@ -3,6 +3,7 @@
 Avant toute modification du plan, lire ce fichier. Toute règle nouvelle de l'utilisateur y est ajoutée dans la même session :
 date, ses mots, et la clé de `docs/attentes/jeux/basketvibe.yaml` qui la porte (« — » si aucune clé ne la porte).
 Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée existe dans le yaml).
+**une règle nouvelle n'est écrite qu'avec son test dans test_regles_comportement.py** (`pipelines/test_regles_comportement.py`).
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
