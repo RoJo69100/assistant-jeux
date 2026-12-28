@@ -4860,9 +4860,13 @@ conseils:
     joueur: Legrand
     quarts:
     - 4
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  - 'Lefebvre : quarts en Off. focus 5 sur Q1, Q2, Q3 = 3 (attendu = 3) : oui'
+  - 'Legrand : quarts en Off. focus 5 sur Q4 = 1 (attendu = 1) : oui'
   source: fiche_amical
 - id: C-226
   date: '2026-12-27'
