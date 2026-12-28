@@ -885,6 +885,9 @@ def main(argv) -> int:
         ids = cs.enregistrer(conseils_fiche(donnees, cfg, cinq, jeunes), fa.jour_conseil(donnees, fa.aujourdhui_paris()), "fiche_ligue")
         print("conseils : " + (", ".join(ids) or "aucun réglage hors neutre"))
     print(sortie.relative_to(RACINE) if sortie.is_relative_to(RACINE) else sortie)
+    if not opt("--donnees"):  # 28/12 (utilisateur) : page à cases rouges avec chaque fiche
+        import fiche_html_basketvibe as fh
+        print(fh.apres_fiche(sortie))
     return 0
 
 
