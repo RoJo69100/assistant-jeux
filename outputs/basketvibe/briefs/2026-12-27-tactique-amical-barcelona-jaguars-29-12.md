@@ -1,7 +1,7 @@
 Amical contre Barcelona Jaguars (29/12)
-Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 29/12 07:45)
-Adversaire : Barcelona Jaguars (aucun aperçu en base) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
-<!-- généré le 2026-12-27 11:32 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse absent -->
+Verrou : mar. 29/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 28/12
+Adversaire : Barcelona Jaguars (aperçu du 27/12 12:03 : 12 joueurs) — test E3 niveau A : focus offensif Primary (5 à l'écran) à chaque quart-temps ; tout le reste au neutre
+<!-- généré le 2026-12-28 10:57 Paris ; effectif capturé 27/12 11:28 ; aperçu adverse 27/12 12:03 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -28,7 +28,18 @@ Adversaire : Barcelona Jaguars (aucun aperçu en base) — test E3 niveau A : fo
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Tous les joueurs de Barcelona Jaguars | tous | 3 | Perimeter (1) |
+| Miranda | PG | 3 | Perimeter (1) |
+| Sanz | PG | 3 | Perimeter (1) |
+| Alfaro | SG | 3 | Perimeter (1) |
+| Delgado | SG | 3 | Perimeter (1) |
+| Quintana | SG | 3 | Perimeter (1) |
+| Acevedo | SF | 3 | Perimeter (1) |
+| Suárez | SF | 3 | Perimeter (1) |
+| Núñez | PF | 3 | Perimeter (1) |
+| Torres | PF | 3 | Perimeter (1) |
+| Alcántara | C | 3 | Perimeter (1) |
+| Arce | C | 3 | Perimeter (1) |
+| Avila | C | 3 | Perimeter (1) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Rôle 3, Tir 3 pour les 11
@@ -75,5 +86,5 @@ Neutre de la config : Off. focus 3, Rôle 3, Tir 3, Agress. 3, focus 3, zone Per
 - Fournier : forme 7, fatigue 0,2 (relevé 27/12 11:28)
 
 ### Adversaires
-Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Barcelona Jaguars » ; focus 3, zone Perimeter (1).
+Aperçu exporté le 27/12 12:03 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Perimeter (1) pour tous.
 Aucun achat, vente ni enchère.
