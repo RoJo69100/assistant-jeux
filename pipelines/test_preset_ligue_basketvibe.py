@@ -39,6 +39,7 @@ def donnees(fatigues=None, blesses=(), partis=(), kind="ligue", **k):
     for j in d["joueurs"]:
         j["fatigue"], j["releve"] = (fatigues or {}).get(j["nom"], 5.0), d["maintenant"][:10] + "T09:00"
         j["blesse_jusqu_au"] = "2027-01-31" if j["nom"] in blesses else None
+        j["academie"] = False
     return d
 
 
@@ -61,7 +62,41 @@ def reglages(texte):
             if l.startswith("| ") and l.count("|") == 13 and not l.startswith("| Joueur")}
 
 
+def cas_jeunes():
+    """28/12 (utilisateur : « Appliquer aux presets ») : la règle « jeunes en ligue » du 03/12 vaut aussi pour la fiche partie du preset."""
+    def avec(ecart, kind="ligue"):
+        d = donnees(kind=kind)
+        if kind == "coupe":
+            d["match"]["nom_coupe"] = "FR Cup"
+        for j in d["joueurs"]:  # un seul jeune possible hors preset : Bourdon
+            j["academie"] = j["nom"] in ("Bourdon", "Boyer", "Bernard")
+            if j["nom"] == "Bourdon":
+                j["age"] = 17
+        g = d["fit"]["Gimenez"]["SF"]
+        for s, f in d["fit"]["Bourdon"].items():
+            f["fit_with_form"] = float(g["fit_with_form"]) - ecart if s == "SF" else 0
+        d["fit"]["Bourdon"]["SF"]["height_eff"] = g["height_eff"]
+        return d, pl.composer(d, CFG)
+    d, (c, ch) = avec(2.0)
+    q_ = lambda x: {n for q in ("Q1", "Q2", "Q3", "Q4") for n in x[q].values()}  # noqa: E731
+    yield "jeunes : personne ne tombe à 0 minute à cause d'un jeune", q_(pl.composer(donnees(), CFG)[0]) <= q_(c), ch
+    quarts = [q for q, x in c.items() if "Bourdon" in x.values()]
+    yield "jeunes : Bourdon (perte 2,0) entre en Q2 ou Q3 seulement", quarts and set(quarts) <= {"Q2", "Q3"}, (quarts, ch)
+    large = copy.deepcopy(CFG)
+    large["tactique"]["minutes_max"]["valeur"] = 48  # la règle des jeunes seule, sans remplacement dû à la limite de 36 min
+    seul = pl.composer(avec(2.0)[0], large)[1]
+    yield "jeunes : changement dit avec la perte", any("Bourdon remplace" in x and "(jeune, fit perdu 2,0)" in x for x in seul), seul
+    yield "jeunes : 2 au plus par quart, personne au-dessus de 36 min, cinq complets", complet(c) \
+        and all(len({"Bourdon", "Boyer", "Bernard"} & set(c[q].values())) <= 2 for q in ("Q2", "Q3")) \
+        and all(minutes(c, n) <= 36 for q in ("Q1", "Q2", "Q3", "Q4") for n in c[q].values())
+    _, (c, _) = avec(7.9)
+    yield "jeunes : perte 7,9 > 3,5 : Bourdon ne remplace pas", not any("Bourdon" in x.values() for x in c.values())
+    _, (c, ch) = avec(2.0, kind="coupe")
+    yield "jeunes : coupe hors règle", not any("jeune" in x for x in ch), ch
+
+
 def cas():
+    yield from cas_jeunes()
     d = donnees()
     ref = d["preset"]["cinq"]
     c, ch = pl.composer(sans_36(donnees()), CFG)
