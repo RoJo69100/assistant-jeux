@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 import que_faire_blocs as qfb  # noqa: E402  (controle_forme_fiche : contrat de forme commun)
 import preset_ligue_basketvibe as pl  # noqa: E402  (26/12 : fiche partie du preset)
 import volume_tirs_basketvibe as vt  # noqa: E402  (« plus gros volume de tirs », commun au générateur de fiche)
@@ -271,7 +272,7 @@ def lire_donnees(fiche: Path, jour=None, avant=None, executer=None, base=None, h
     fiche = Path(fiche)
     texte = fiche.read_text(encoding="utf-8")
     import aujourdhui_sources as src
-    jour = jour or src.jour_fiche(fiche, texte) or dt.date.today()  # 16/12 : « généré le » d'abord, nom du fichier en repli
+    jour = jour or src.jour_fiche(fiche, texte) or heure_paris.aujourdhui()  # 16/12 : « généré le » d'abord, nom du fichier en repli
     t = _titre(texte, jour)
 
     def lignes(sql):

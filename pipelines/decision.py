@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 from sql import (DEBUT_OK, ECRITURE, auth_refusee, executer, marquer_pg_refuse, rpc_post,  # noqa: E402
                  transport, url_ro)
 
@@ -110,7 +111,7 @@ def cmd_new(a) -> int:
     except json.JSONDecodeError as e:
         print(f"❌ preuve illisible : {e}")
         return 1
-    erreurs = [x for x in (valider_prediction(pred), valider_date(a.evaluer_le, dt.date.today())) if x]
+    erreurs = [x for x in (valider_prediction(pred), valider_date(a.evaluer_le, heure_paris.aujourdhui())) if x]
     if not isinstance(preuve, list):
         erreurs.append("preuve doit être une liste JSON")
     if erreurs:
@@ -167,7 +168,7 @@ def _new_pg(a, pred, preuve, eval_apres) -> int:
 
 def _marquer(a) -> None:
     try:  # trace lue par le hook police (H3) quand la commande n'est pas dans la session
-        marque(a.jeu, a.domaine).write_text(dt.datetime.now().isoformat(), encoding="utf-8")
+        marque(a.jeu, a.domaine).write_text(heure_paris.paris().isoformat(), encoding="utf-8")
     except OSError:
         pass
 
@@ -175,7 +176,7 @@ def _marquer(a) -> None:
 def marque(jeu: str, domaine: str, jour: dt.date | None = None) -> Path:
     """Fichier témoin d'une décision enregistrée aujourd'hui (hook police, H3)."""
     import tempfile
-    return Path(tempfile.gettempdir()) / f"claude-decision-{jeu}-{domaine}-{(jour or dt.date.today()).isoformat()}"
+    return Path(tempfile.gettempdir()) / f"claude-decision-{jeu}-{domaine}-{(jour or heure_paris.aujourdhui()).isoformat()}"
 
 
 def cmd_statut(a) -> int:

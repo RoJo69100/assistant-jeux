@@ -31,6 +31,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 import forme  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -159,7 +160,7 @@ def gros_transferts(text: str, jeu: str | None) -> set[str]:
 
 
 def jours() -> list[str]:
-    return sorted({date.today().isoformat(), datetime.now(timezone.utc).date().isoformat()})
+    return sorted({heure_paris.aujourdhui().isoformat(), datetime.now(timezone.utc).date().isoformat()})
 
 
 def dossier_fait(jeu: str, type_: str, cmds: str) -> bool:
@@ -210,7 +211,7 @@ def h5_du(session: str, nb: int, n: str) -> bool:
     if marque.exists():
         return False
     try:
-        marque.write_text(date.today().isoformat(), encoding="utf-8")
+        marque.write_text(heure_paris.aujourdhui().isoformat(), encoding="utf-8")
     except OSError:
         return False
     return True
@@ -238,7 +239,7 @@ def fautes_de(text: str, ents: list[dict], principal: bool, session: str = "") -
             f.append(f"H1 : décision {t} ({jeu}) sans dossier — lance `python pipelines/dossier.py {jeu} {t}`")
         if t in gros and not police_faite(jeu, t):
             f.append(f"H2 : décision {t} ({jeu}) sans trace police — agent `police`, qui écrit "
-                     f"outputs/{jeu}/police-{date.today().isoformat()}.md")
+                     f"outputs/{jeu}/police-{heure_paris.aujourdhui().isoformat()}.md")
         if prise and travail_du_jeu(jeu, cmds) and not decision_faite(jeu, t, cmds):
             f.append(f"H3 : décision {t} ({jeu}) absente du journal — `python -I pipelines/decision.py new {jeu} "
                      f"{DOM_TYPE.get(t, (t,))[0]} --label … --prediction '<json>' --evaluer-le AAAA-MM-JJ`")

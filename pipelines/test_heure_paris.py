@@ -21,6 +21,55 @@ CAS = [
     ("ligne : jour et heure", h.ligne(U(2026, 11, 7, 11, 20))[:40], "Heure de Paris : samedi 07/11/2026 12:20"),
 ]
 
+def _jour_fichier_a_00h01(utc):
+    """28/12 (utilisateur : « les fichiers portent la date de Paris, pas la date UTC ») : le passage de 00:01 Paris tourne la veille en UTC ;
+    horloge figée à `utc`, jour du plan (aujourdhui.heure_paris_naive), nom du fichier de la liste des exports et jour par défaut du
+    dossier et de la police (heure_paris.aujourdhui) doivent tous porter la date de Paris."""
+    import tempfile
+    import aujourdhui as auj
+    import passage_quotidien as pq
+    vrai = h.paris
+    h.paris = lambda u=None: vrai(utc)
+    try:
+        maintenant = auj.heure_paris_naive()
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            pq.sortie_exports(maintenant.date(), maintenant, ["le Marché (toutes les pages)"], [], base=d)
+            fichiers = sorted(p.name for p in Path(d).iterdir())
+        return maintenant.strftime("%d/%m %H:%M"), fichiers, str(h.aujourdhui())
+    finally:
+        h.paris = vrai
+
+
+MODULES_DATES = ("police.py", "dossier.py", "decision.py", "menage.py", "valider_fiche_basketvibe.py", "vente_rotation.py", "contrat_core.py",
+                 "me_veille.py", "etat_jour.py", "passage_quotidien.py", "aujourdhui.py", "plan_court.py", "table_transferts.py", "reponse_finale.py")
+
+
+def _horloges_du_shell():
+    """Lignes de code (hors commentaires) qui lisent la date du shell (UTC en cloud) au lieu de heure_paris.py."""
+    import re
+    res = []
+    for m in MODULES_DATES:
+        for i, l in enumerate((Path(__file__).resolve().parent / m).read_text(encoding="utf-8").splitlines(), 1):
+            code = l.split("#", 1)[0]
+            if re.search(r"\b(?:date|dt\.date|datetime|dt\.datetime)\.(?:today|now|utcnow)\(", code) and "tz" not in code and "timezone" not in code:
+                res.append(f"{m}:{i}")
+    return res
+
+
+CAS += [
+    ("aujourdhui hiver : 00:01 Paris = 23:01 UTC la veille", str(h.aujourdhui(U(2026, 12, 27, 23, 1))), "2026-12-28"),
+    ("aujourdhui été : 00:01 Paris = 22:01 UTC la veille", str(h.aujourdhui(U(2026, 7, 14, 22, 1))), "2026-07-15"),
+    ("aujourdhui hiver : 23:59 Paris = 22:59 UTC, même jour", str(h.aujourdhui(U(2026, 12, 28, 22, 59))), "2026-12-28"),
+    ("aujourdhui été : 23:59 Paris = 21:59 UTC, même jour", str(h.aujourdhui(U(2026, 7, 14, 21, 59))), "2026-07-14"),
+    ("hiver 00:01 : jour du plan, fichier exports et jour par défaut = Paris (28/12), pas UTC (27/12)",
+     _jour_fichier_a_00h01(U(2026, 12, 27, 23, 1)), ("28/12 00:01", ["exports-2026-12-28.md"], "2026-12-28")),
+    ("été 00:01 : jour du plan, fichier exports et jour par défaut = Paris (15/07), pas UTC (14/07)",
+     _jour_fichier_a_00h01(U(2026, 7, 14, 22, 1)), ("15/07 00:01", ["exports-2026-07-15.md"], "2026-07-15")),
+    ("aucune lecture de la date du shell dans les modules du passage (heure_paris.aujourdhui)", _horloges_du_shell(), []),
+]
+
 if __name__ == "__main__":
     echecs = 0
     for nom, obtenu, attendu in CAS:

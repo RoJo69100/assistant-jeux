@@ -11,6 +11,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
+
 RACINE = Path(__file__).resolve().parent.parent
 REGLES = (("*/briefs/*.md", 30), ("*/aujourdhui-*.md", 7), ("*/session-*.md", 7), ("*/plan-detail-*.md", 7),
           ("*/police-*.md", 90), ("*/que-faire-*.md", 60), ("*/base-indisponible-*.md", 30))
@@ -42,7 +45,7 @@ def main() -> int:
     ap.add_argument("--ecrire", action="store_true")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    fs = perimes(dt.date.today())
+    fs = perimes(heure_paris.aujourdhui())
     for f in fs:
         print(f.relative_to(RACINE).as_posix())
         if a.ecrire:

@@ -18,6 +18,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
+
 RACINE = Path(__file__).resolve().parent.parent
 ETUDES = RACINE / "docs" / "etudes"
 ETAT = ETUDES / "match-engine-etat.json"
@@ -71,7 +74,7 @@ def mesurer(rendu: str = "", jour=None) -> dict:
     `matchs_v4_ligue` garde son nom (état déjà écrit) mais compte les matchs de `groupe_ligue`."""
     sys.path.insert(0, str(RACINE / "pipelines" / "etudes"))
     import match_engine_2026_12_02 as me
-    g = me.groupe("league", jour or dt.date.today())
+    g = me.groupe("league", jour or heure_paris.aujourdhui())
     M = me.matchs_decoupe()
     P = M[(M.groupe == g) & M.p0 & (M.nq == 4) & (M.nev > 0)]
     T = me.C.lire("select t.fixture_id, e->>'focus' as focus from silver.bv_match_tactics t, "

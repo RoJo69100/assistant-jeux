@@ -31,6 +31,12 @@ def paris(utc: datetime | None = None) -> datetime:
         return (utc + decalage_regle(utc)).replace(tzinfo=None)
 
 
+def aujourdhui(utc: datetime | None = None):
+    """Date de Paris (28/12 : le passage de 00:01 Paris tourne à 23:01 ou 22:01 UTC la veille ; `date.today()` du shell donnerait la veille).
+    Tout nom de fichier daté et tout « jour du plan » viennent d'ici, jamais de la date du shell."""
+    return paris(utc).date()
+
+
 def ligne(utc: datetime | None = None) -> str:
     p = paris(utc)
     return f"Heure de Paris : {JOURS[p.weekday()]} {p:%d/%m/%Y %H:%M} (source : pipelines/heure_paris.py, pas `date`)"

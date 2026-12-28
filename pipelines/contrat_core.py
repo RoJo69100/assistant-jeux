@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 from build_core import CONTRAT, branchements  # noqa: E402
 from sql import executer  # noqa: E402
 
@@ -149,7 +150,7 @@ def controle(cur, jeu: str, entite: str, limites: list[str], fraicheur: int) -> 
         dernier = cur.fetchone()[0]
         if isinstance(dernier, str):  # HTTPS : la date arrive en texte ISO
             dernier = dt.date.fromisoformat(dernier[:10])
-        age = (dt.date.today() - dernier).days if dernier else None
+        age = (heure_paris.aujourdhui() - dernier).days if dernier else None
         res.append(("❌" if age is None or age > fraicheur else "✅", "fraîcheur",
                     f"dernier jour {dernier} ({age} j)" if dernier else "aucun jour passé"))
 

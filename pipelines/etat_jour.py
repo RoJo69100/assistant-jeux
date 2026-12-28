@@ -13,6 +13,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
 import prospective  # noqa: E402  (21/12 : jeunes de l'académie et du marché)
@@ -893,7 +894,7 @@ def choisir_revente(cands, o, capacite, autres, donnees, maintenant=None, cinq=(
     if arret:
         return {"offres": [], "bloque": arret}
     stock = [s for s in _rows(donnees, "revente_stock") if str(s.get("player_id")) not in {str(c) for c in cinq}]
-    jour = (maintenant or dt.datetime.now()).date()
+    jour = (maintenant or heure_paris.paris().replace(tzinfo=None)).date()
     if len(stock) >= int(rv["positions_max"]):
         return {"offres": [], "bloque": f"revente : {len(stock)} positions ouvertes (au plus {rv['positions_max']})"}
     if sum(1 for s in stock if str(s.get("sold_on"))[:10] == jour.isoformat()) >= int(rv["nouvelles_par_jour"]):
@@ -1529,7 +1530,7 @@ def lignes_transferts(donnees, capacite, tolerance, police="", maintenant=None, 
     if not of["offres"] and not of["inconnu"] and noms_refus and not exclus:  # 23/11 ; 30/11 : pas si une cible est décidée
         res.append(dict(ligne("achats-aucun", "offre", texte_aucun_achat(noms_refus)), action=False, priorite=3))
     if not ventes:  # 18/11 : jamais de silence sur les ventes ; 30/11 : avec le brief Transferts du jour qui en donne les raisons
-        jour = (maintenant or dt.datetime.now()).date()
+        jour = (maintenant or heure_paris.paris().replace(tzinfo=None)).date()
         lien = lien_brief_transferts(jour)
         texte = VENTES_A_VALIDER if ventes_a_valider(o) else texte_aucune_vente(bilan) + (f" — raisons : {lien}" if lien else "")
         res.append(dict(ligne("ventes-a-valider" if ventes_a_valider(o) else "ventes-aucune", "vente", texte), action=False, priorite=3))

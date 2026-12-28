@@ -30,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # sql.py, même avec python -I
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 
 MOTS = {
     "achat": ["transfer", "market", "auction", "bid", "buy", "free agent", "price", "transfert",
@@ -277,7 +278,7 @@ def main() -> int:
     ap.add_argument("jeu")
     ap.add_argument("type", choices=sorted(MOTS))
     ap.add_argument("--mots", default="", help="mots précis séparés par des virgules (noms de joueurs, réglage)")
-    ap.add_argument("--date", default=date.today().isoformat())
+    ap.add_argument("--date", default=heure_paris.aujourdhui().isoformat())
     ap.add_argument("--marquer", action="store_true", help="note le commit courant comme sources lues dans la carte")
     ap.add_argument("--complet", action="store_true", help="ignore la carte et recompile tout")
     a = ap.parse_args()

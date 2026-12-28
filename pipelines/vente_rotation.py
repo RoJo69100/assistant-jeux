@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 
 POSTES = ("PG", "SG", "SF", "PF", "C")
 
@@ -123,7 +124,7 @@ def main() -> int:
     d = depuis_donnees({k: sqlmod.executer(v) for k, v in q.items()})
     for p in POSTES if d.get("titulaires") else ():
         print(f"{p} : {d['titulaires'][p]} / {d['remplacants'].get(p, '—')}")
-    print(f"{dt.date.today():%d/%m} {texte(d)}")
+    print(f"{heure_paris.aujourdhui():%d/%m} {texte(d)}")
     return 0
 
 
