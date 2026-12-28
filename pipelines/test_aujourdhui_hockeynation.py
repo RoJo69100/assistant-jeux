@@ -792,6 +792,20 @@ def decisions_28_12():
     yield "point 4 : accord demandé, aucun échange proposé", "aucune offre n'est faite sans ton accord" in q and "échange" not in "\n".join(ls).lower()
 
 
+def negociations_28_12():
+    """28/12 (utilisateur) : « en début de saison tu dois me demander chaque jour les négociations »."""
+    dh, quand = hn.dh, dt.datetime(2026, 11, 6, 18)
+    n = lambda nom, statut, salaire=None, ans=None: {"releve": "2026-11-06T17:00:00", "nom": nom, "statut": statut, "salaire": salaire, "ans": ans}  # noqa: E731
+    negos = [n("Conte", "waiting_for_gm", 4420000, 7), n("Noke", "waiting_for_agent", 4460000, 5), n("Burns", None)]
+    ls = dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 13)
+    yield "négociations : réponse attendue de nous en premier, avec montant et durée", ls[0] == "Négociations, à toi de répondre : Conte (4 420 000 $, 7 ans) (relevé du 06/11 17:00)"
+    yield "négociations : agent qui réfléchit et pas commencées, dites aussi", "l'agent réfléchit : Noke" in ls[1] and "pas commencées : Burns" in ls[2]
+    demain = dh.lignes(_entree_decisions(negos=negos), 3000000, quand + dt.timedelta(days=1), 14)
+    yield "négociations : relevé de la veille = la question est reposée", demain[0].startswith("Négociations : où en es-tu ?") and "06/11 17:00" in demain[0]
+    yield "négociations : jamais relevées = demandées aussi", "jamais relevées" in dh.lignes(_entree_decisions(negos=[]), 3000000, quand, 13)[0]
+    yield "négociations : plus demandées après le jour 35", not any("Négociations" in x for x in dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 36))
+
+
 def rendu_28_12():
     """28/12 (utilisateur) : « Affiche le que-faire tel quel, avec les liens, sans le réécrire » : le plan porte tout ce qu'il faut."""
     import test_fiche_tactique_hockeynation as tf
@@ -929,7 +943,7 @@ if __name__ == "__main__":
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12, forme_basketvibe, nouvelle_saison, scouting_nouvelle_saison, fiche_de_saison, decisions_28_12, rendu_28_12):
+                   regles_26_12, forme_basketvibe, nouvelle_saison, scouting_nouvelle_saison, fiche_de_saison, decisions_28_12, negociations_28_12, rendu_28_12):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

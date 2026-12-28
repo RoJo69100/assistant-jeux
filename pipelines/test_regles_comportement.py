@@ -524,6 +524,11 @@ def test_2026_12_28_decisions_comparees():
     _tous_ok(TH.decisions_28_12())
 
 
+@regle("2026-12-28", "« En début de saison tu dois me demander chaque jour les négociations")
+def test_2026_12_28_negociations_chaque_jour():
+    _tous_ok(TH.negociations_28_12())
+
+
 @regle("2026-12-28", "« Affiche le que-faire tel quel")
 def test_2026_12_28_que_faire_tel_quel():
     _tous_ok(TH.rendu_28_12())
