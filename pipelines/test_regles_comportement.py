@@ -501,6 +501,18 @@ def test_2026_12_28_depart_a_30_ans():
     assert ph.a_n(j(29, True), 1, R) is None and ph.a_n(j(29, False), 1, R) and ph.a_n(j(28, True), 1, R)
 
 
+@regle("2026-12-28", "« Si on n'a pas des jeunes qui font l'affaire")
+def test_2026_12_28_veteran_garde_faute_de_jeune():
+    import projection_hockeynation as ph
+    R = ph.reglages()
+    j = lambda nom, eq, age, note, pot, fin=False: {"nom": f"X {nom}", "equipe": eq, "age": age, "poste": "G", "postes": ["G"], "note": note, "pot_max": pot, "fin_de_contrat": fin}  # noqa: E731
+    for note_jeune, attendu in ((50, ["Vieux"]), (66, [])):
+        js = [j("Vieux", "PRO", 31, 73, 73, True), j("Titulaire", "PRO", 25, 70, 70), j("Jeune", "FRM", 25, note_jeune, note_jeune)]
+        garde = ph.a_garder([ph.annee(js, n, R) for n in range(2)], js, R)
+        assert [ph.court(v) for v, _ in garde] == attendu
+    assert ph.a_prolonger([j("Nul", "PRO", 21, 47, 58, True)], R) == ([], [])
+
+
 @regle("2026-12-28", "« recalcule toutes les lignes avec l'effectif actuel")
 def test_2026_12_28_compo_pro_recalculee():
     import test_fiche_tactique_hockeynation as TFH
