@@ -229,7 +229,13 @@ def analyse_courte(texte: str) -> str:
     cle = re.search(r"Facteur principal[^\n]*?\*\*(.+?)\*\* \(([^ )]+)", texte)
     q = re.search(r"quart décisif[^\n]*?\*\*(Q\d [^*]+)\*\*", texte)
     if cle:
-        part.append(f"clé {cle[1]} {cle[2]}" + (f", quart {q[1]}" if q else ""))
+        e = float(cle[2].replace("−", "-").replace(",", "."))
+        perdu = "Écart au diff. moyen des défaites" in texte
+        if (e < 0) if perdu else (e > 0):
+            tete = f"clé {cle[1]} {cle[2]}"
+        else:  # 28/12 : l'écart le plus grand va à l'envers du résultat, aucun facteur ne l'explique
+            tete = f"aucun facteur {'sous nos défaites' if perdu else 'au-dessus de nos victoires'}"
+        part.append(tete + (f", quart {q[1]}" if q else ""))
     ecarts = [(float(e.replace("−", "-").replace(",", ".")), nom, e)
               for nom, e in re.findall(r"^\| ([^|]+?) \|(?:[^|\n]*\|){5} ([+−-][\d,]+) \|$", texte, re.M)]
     if ecarts and min(ecarts)[0] < 0:
@@ -279,7 +285,7 @@ def bloc_matchs(donnees, jour, maintenant, fiche_de=_fiche_jouee, rapport_de=_ra
             ligne += " — " + ligne_reglages(siens, fiche_de(genre, r["opponent"], d, jour) if siens else None)
         except Exception as x:  # noqa: BLE001 — jamais de silence
             ligne += f" — réglages non comparés ({type(x).__name__})"
-        if genre in ("ligue", "coupe"):  # 28/12 (utilisateur) : l'analyse se dit d'elle-même, sans qu'il la demande
+        if genre in ("ligue", "coupe", "amical"):  # 28/12 (utilisateur) : l'analyse se dit d'elle-même, amicaux compris
             texte = rapport_de(r["opponent"], d)
             ligne += "\n  " + (analyse_courte(texte) if texte else
                               "analyse : 🟥 rapport non généré" if r.get("page_paris") else
