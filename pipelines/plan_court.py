@@ -223,7 +223,38 @@ def ligne_reglages(joues, fiche) -> str:
     return (f"réglages joués ≠ fiche {lien} : " + " ; ".join(parts)) if parts else f"réglages joués = fiche {lien}"
 
 
-def bloc_matchs(donnees, jour, maintenant, fiche_de=_fiche_jouee) -> list:
+def analyse_courte(texte: str) -> str:
+    """Une ligne tirée du rapport du code (rapport_match_basketvibe.py) : facteur clé, quart, point faible, joueurs, conseils."""
+    part = []
+    cle = re.search(r"Facteur principal[^\n]*?\*\*(.+?)\*\* \(([^ )]+)", texte)
+    q = re.search(r"quart décisif[^\n]*?\*\*(Q\d [^*]+)\*\*", texte)
+    if cle:
+        part.append(f"clé {cle[1]} {cle[2]}" + (f", quart {q[1]}" if q else ""))
+    ecarts = [(float(e.replace("−", "-").replace(",", ".")), nom, e)
+              for nom, e in re.findall(r"^\| ([^|]+?) \|(?:[^|\n]*\|){5} ([+−-][\d,]+) \|$", texte, re.M)]
+    if ecarts and min(ecarts)[0] < 0:
+        _, nom, e = min(ecarts)
+        part.append(f"point faible {nom} {e} sous nos victoires")
+    top = re.search(r"- Meilleurs : (\S+)", texte)
+    bas = re.search(r"- Plus faible : (\S+)", texte)
+    if top and bas:
+        part.append(f"meilleur {top[1]}, plus faible {bas[1]}")
+    v = re.findall(r"^- \*\*C-\d+\*\* : \*\*(conforme|non conforme)\*\*", texte, re.M)
+    if v:
+        n = v.count("conforme")
+        part.append(f"conseils {n} conforme{'s' if n > 1 else ''} sur {len(v)}")
+    return "analyse : " + " ; ".join(part) if part else "analyse : 🟥 rapport illisible"
+
+
+def _rapport(adv, d):
+    """Texte du rapport de match du code ; None s'il n'est pas écrit."""
+    import fiche_amical_basketvibe as fa
+    import passage_quotidien as pq
+    f = pq.rapport_de(fa.cle_de(adv, d))
+    return f.read_text(encoding="utf-8") if f else None
+
+
+def bloc_matchs(donnees, jour, maintenant, fiche_de=_fiche_jouee, rapport_de=_rapport) -> list:
     """25/12 (utilisateur : « qu'est ce qu'il y avait aujourd'hui ? ») : tête du plan court — match officiel encore à jouer
     aujourd'hui, puis matchs joués depuis 24 h (officiels d'abord) avec leur résultat ; rien : aucune ligne."""
     import fraicheur as fr
@@ -248,6 +279,11 @@ def bloc_matchs(donnees, jour, maintenant, fiche_de=_fiche_jouee) -> list:
             ligne += " — " + ligne_reglages(siens, fiche_de(genre, r["opponent"], d, jour) if siens else None)
         except Exception as x:  # noqa: BLE001 — jamais de silence
             ligne += f" — réglages non comparés ({type(x).__name__})"
+        if genre in ("ligue", "coupe"):  # 28/12 (utilisateur) : l'analyse se dit d'elle-même, sans qu'il la demande
+            texte = rapport_de(r["opponent"], d)
+            ligne += "\n  " + (analyse_courte(texte) if texte else
+                              "analyse : 🟥 rapport non généré" if r.get("page_paris") else
+                              "analyse : impossible, exporte la page du match")
         joues.append(((genre == "amical", ce), ligne))
     lignes = [l for _, l in sorted(venir)] + [l for _, l in sorted(joues)]
     return ["Match du jour :"] + lignes[:4] if lignes else []

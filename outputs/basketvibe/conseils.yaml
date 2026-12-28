@@ -5371,9 +5371,11 @@ conseils:
     joueur: Holub
     attendu: -8.8
     hypothese: 'acquis du Match Engine : −8,8 pts/36 attendus (hypothèse)'
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'focus saisi sur Holub = intense (attendu = intense) : oui'
+  - 'Holub : pts/36 du match − pts/36 de saison (−8,8 attendu, hypothèse) = −2,9 (attendu < 0) : oui'
   source: fiche_ligue
 - id: C-234
   date: '2026-12-28'
@@ -5428,9 +5430,10 @@ conseils:
       attendu: 17.8
       bas: 12.2
       haut: 23.3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'prévisions Rôle et Off. focus dans l''intervalle (%) (8 sur 8 dans l''intervalle) = 100 (attendu ≥ 60) : oui'
   source: fiche_ligue
 - id: C-235
   date: '2026-12-28'
@@ -5485,9 +5488,10 @@ conseils:
       attendu: 0.4
       bas: 0
       haut: 3.4
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'prévisions Tir dans l''intervalle (%) (8 sur 8 dans l''intervalle) = 100 (attendu ≥ 60) : oui'
   source: fiche_ligue
 - id: C-236
   date: '2026-12-28'
@@ -5512,9 +5516,10 @@ conseils:
       attendu: 27.6
       bas: 16.9
       haut: 38.3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-28'
+  detail:
+  - 'prévisions Zone dans l''intervalle (%) (2 sur 2 dans l''intervalle) = 100 (attendu ≥ 60) : oui'
   source: fiche_ligue
 - id: C-237
   date: '2026-12-28'

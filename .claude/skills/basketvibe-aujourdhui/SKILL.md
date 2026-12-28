@@ -8,7 +8,7 @@ description: BasketVibe — que faire aujourd'hui : plan du jour en 11 blocs (sc
 Le script calcule tout (vues gold, briefs, registre « déjà fait », décisions d'achat, études de `docs/etudes/`). Gabarit des 11 blocs : `docs/attentes/gabarit-que-faire-basketvibe.md`. Rythme de la semaine : skill basketvibe-saison [M§1.3].
 
 ## Méthode
-1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui.py basketvibe`.
+1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/rafraichir_avant_aujourdhui.py --attendre` (sans `--passage` : un match exporté à l'instant doit être vu), puis `python -I pipelines/aujourdhui.py basketvibe`. La ligne « analyse : … » d'un match joué se redit toujours à l'utilisateur.
 2. **Affiche tel quel tout ce qui précède** la ligne `--- session (à exécuter, ne pas afficher) ---` (blocs 0 à 10) : sans reformulation, sans tableau de ton cru, sans ajout dans ses lignes. Ce qui suit la ligne ne s'affiche jamais.
 3. **Exécute les consignes de session** (après le séparateur), dans cet ordre :
    - consigne de fiche de match (encore libellée « lance / relance l'agent tactique » par le script) : **aucun agent**, l'agent tactique n'écrit plus aucune fiche (archivé le 03/12) ; lance le code : `python -I pipelines/fiche_amical_basketvibe.py <jour> <cle>` pour un amical, `python -I pipelines/fiche_ligue_basketvibe.py <jour> <cle>` pour la ligue et la coupe (`<jour>` AAAA-MM-JJ, `<cle>` = `<adversaire en slug>-<jj-mm>`) ;
