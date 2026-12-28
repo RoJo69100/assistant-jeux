@@ -663,7 +663,12 @@ def annexe_reglages(donnees, cfg, reg, fat, foc) -> list:
     L.append(f"- Zone : Perimeter si part de tirs à 3 > {round(100 * haut, 1)} %, Rim si < {round(100 * bas, 1)} %, sinon Middle ; "
              f"moins de {RG['zone']['fga_min']} tirs = Middle — {(RG['zone'].get('seuils') or RG['zone'])['source']}")
     z = donnees.get("zones") or {}
-    L += [f"- {a['nom']} : tirs à 3 {v(rg.part3(z.get(a['nom'])))} % ({int(z[a['nom']][0]) if a['nom'] in z else 0} tirs) → {foc[a['nom']][1]}"
+    fga_min = float(RG["zone"]["fga_min"])
+
+    def pas_assez(a):  # 28/12 (utilisateur) : Middle par défaut faute de tirs = dit en toutes lettres
+        n = z.get(a["nom"])
+        return ", pas assez de tirs" if not n or n[0] is None or float(n[0]) < fga_min else ""
+    L += [f"- {a['nom']} : tirs à 3 {v(rg.part3(z.get(a['nom'])))} % ({int(z[a['nom']][0]) if a['nom'] in z else 0} tirs){pas_assez(a)} → {foc[a['nom']][1]}"
           for a in donnees["apercu"]]
     return L + [""]
 

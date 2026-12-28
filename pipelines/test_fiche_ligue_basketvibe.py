@@ -252,6 +252,26 @@ def cas_verif_et_jeunes():
     yield "sans zone hors Middle : Middle pour tous", "- [ ] Zones : Middle (3) pour tous" in v2, v2
 
 
+def cas_zone_pas_assez_de_tirs():
+    """28/12 (utilisateur) : « pas assez de tirs » écrit quand Middle est mis par défaut (moins de fga_min tirs), jamais sinon.
+    Données réelles figées : BC Gelrode, 09/12 11:13 ; un adversaire ramené à 5 tirs, un autre à 200 tirs dont 40 % à 3 points."""
+    d = charger("bc-gelrode-09-12-2026-12-09-1113")
+    fga_min = int(CFG["reglages"]["zone"]["fga_min"]) if "reglages" in CFG else 20
+    a, b = d["apercu"][0]["nom"], d["apercu"][1]["nom"]
+    t = copy.deepcopy(d)
+    t["zones"][a] = [5, 2]
+    t["zones"][b] = [200, 90]
+    texte = fl.generer(t, CFG)[1]
+    la = next(l for l in texte.splitlines() if l.startswith(f"- {a} : tirs à 3"))
+    lb = next(l for l in texte.splitlines() if l.startswith(f"- {b} : tirs à 3"))
+    yield "5 tirs (< fga_min) : « pas assez de tirs » → Middle", "pas assez de tirs" in la and la.endswith("→ Middle"), la
+    yield "200 tirs : pas de « pas assez de tirs »", "pas assez de tirs" not in lb, lb
+    t["zones"] = {}
+    texte0 = fl.generer(t, CFG)[1]
+    l0 = next(l for l in texte0.splitlines() if l.startswith(f"- {a} : tirs à 3"))
+    yield f"aucun tir connu (0 < {fga_min}) : « pas assez de tirs »", "pas assez de tirs" in l0, l0
+
+
 def cas_barre_adversaire():
     """18/12 (fiche NEC | Ascendant du 19/12 refusée) : barre « | » dans le nom de l'adversaire et d'un joueur adverse, en ligue
     et en coupe : échappée (\\|) dans les tableaux ; le validateur relit les noms entiers et accepte la fiche."""
@@ -271,7 +291,7 @@ def cas_barre_adversaire():
 
 def main():
     ok = ko = 0
-    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun, cas_verif_et_jeunes, cas_barre_adversaire):
+    for gen in (cas_fixtures, cas_contraintes, cas_jeunes, cas_tirs, cas_volume_commun, cas_verif_et_jeunes, cas_zone_pas_assez_de_tirs, cas_barre_adversaire):
         for nom, res, *detail in gen():
             ok, ko = ok + bool(res), ko + (not res)
             if not res:
