@@ -471,7 +471,7 @@ def rendre(donnees, cfg, cinq, ref=None, jeunes=None) -> str:
          f"Adversaire : {m['opponent']} (aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs) — "
          + (f"Intense sur {intense[0]} (plus gros volume de tirs), Normal ailleurs" if intense else "Normal pour tous (parts de tirs inconnues)"),
          f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} Paris ; effectif capturé {eff} ; aperçu adverse {_hm(adv[0]['export'])} -->",
-         *(pl.tete(donnees, changements, *pl.reglages_focus(donnees, cfg, cinq)[2:]) if base else []),
+         *(pl.tete(donnees, changements, *pl.reglages_focus(donnees, cfg, cinq)[2:], trop=pl.depassements(donnees, cfg, cinq)) if base else []),
          "## À saisir", "### Écran 1 — Composition", "| | " + " | ".join(POSTES) + " |", "|---" * 6 + "|"]
     L += [f"| {q} | " + " | ".join(fa.va.echapper(cinq[q][s]) for s in POSTES) + " |" for q in quarts + [prol]]
     L += ["### Écran 2 — Consignes",

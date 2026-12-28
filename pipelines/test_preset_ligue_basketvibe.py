@@ -4,6 +4,7 @@ pour un blessé ou un partant, un joueur fatigué (un quart de moins) et l'adver
 """
 import copy
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -63,6 +64,31 @@ def cas():
     yield "48 min gardées", minutes(c, "Bonnet") == 48 and "| Bonnet | SG | SG | SG | SG | SG | SG | 48 | 5 | 5 | 5 | 3 |" in texte
     yield "réglages du preset", all(v == REG.get(n, (3, 3, 3, 3)) for n, v in reglages(texte).items()) and len(reglages(texte)) == len(d["joueurs"])
     yield "« preset tel quel » dit en tête", "tel quel" in texte.split("## À saisir")[0]
+    # 28/12 (utilisateur) : le preset est gardé ; un joueur à plus de 36 min est dit en tête, avec le coût estimé et le meilleur remplaçant
+    tete36 = texte.split("## À saisir")[0]
+    l36 = next((l for l in tete36.splitlines() if "Plus de 36 min" in l), "")
+    yield "36 min : dit en tête, avant la ligne du preset", l36 != "" and tete36.index(l36) < tete36.index("Preset « League Tactic »"), tete36
+    yield "36 min : les deux joueurs à 48 min nommés, aucun autre", "Bonnet 48 min" in l36 and "Gimenez 48 min" in l36 and "Richard" not in l36, l36
+    yield "36 min : coût estimé = −2,62 par joueur (IC −3,63 ; −1,58) × 2 = −5,24 [−7,26 ; −3,16], version du moteur de l'étude citée", \
+        "−5,24" in l36 and "−7,26" in l36 and "−3,16" in l36 and "−2,62" in l36 and "v4 ligue" in l36 and "02/12" in l36, l36
+    fit_ = d["fit"]
+    l_rempl = next((l for l in tete36.splitlines() if l.startswith("Meilleur remplaçant")), "")
+    yield "36 min : meilleur remplaçant de chaque joueur, avec son fit, le quart et la perte", \
+        l_rempl.startswith("Meilleur remplaçant : Bonnet → ") and "Gimenez → " in l_rempl and "perte" in l_rempl and "fit" in l_rempl, l_rempl
+    m_ = re.search(r"Bonnet → (\S+) \(SG, (Q\d) : fit ([\d,]+) au lieu de ([\d,]+), (perte|gain) ([\d,]+)\)", l_rempl)
+    if m_:  # calcul indépendant : meilleur fit au SG parmi ceux qui ne sont pas dans le quart (grand assez, reposé, valide)
+        rep, q = m_.group(1), m_.group(2)
+        eligibles = [n for n in fit_ if n not in ref[q].values() and fit_[n]["SG"]["height_eff"] >= 95]
+        meilleur = max(fit_[n]["SG"]["fit_with_form"] for n in eligibles)
+        yield "36 min : remplaçant de Bonnet = meilleur fit au SG hors du quart (calcul indépendant)", \
+            rep in eligibles and abs(fit_[rep]["SG"]["fit_with_form"] - meilleur) < 1e-9, (rep, q, meilleur)
+        perte = round(fit_["Bonnet"]["SG"]["fit_with_form"] - meilleur, 1)
+        yield "36 min : perte de fit = fit de Bonnet − fit du remplaçant (« gain » si le remplaçant fait mieux)", \
+            (m_.group(5), m_.group(6)) == (("perte" if perte >= 0 else "gain"), str(abs(perte)).replace(".", ",")), (m_.group(5, 6), perte)
+    else:
+        yield "36 min : format « Bonnet → X (SG, Qn : fit a au lieu de b, perte c) »", False, l_rempl
+    yield "36 min : minutes jamais changées sans accord (cinq du preset, 48 min gardées)", c == ref and minutes(c, "Bonnet") == 48 and minutes(c, "Gimenez") == 48
+    yield "36 min : aucune ligne si personne ne dépasse 36 min", "Plus de 36 min" not in fl.generer(donnees({"Bonnet": 26.0, "Gimenez": 26.0}), CFG)[1], ""
     yield "l'écran 3 suit l'adversaire", "- [ ] Intense (4) : Desmet (SF) seul ; Normal (3) pour les autres" in bloc(texte, "## Après sauvegarde, vérifie")
     yield "forme de fiche", qfb.controle_forme_fiche(texte) == [], qfb.controle_forme_fiche(texte)
     ecarts = vf.verifier(texte, donnees_validateur(d), REGLES)

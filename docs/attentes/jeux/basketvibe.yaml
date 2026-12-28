@@ -324,7 +324,10 @@ tactique:
   prolongation: Prol.                            # ligne OT de l'écran 1 ; exclue des minutes (consigne de l'utilisateur 02/12)
   emplacements: [PG, SG, SF, PF, C]              # [M§6.2] ; ecrans.composition.colonnes ci-dessus
   minutes_par_quart: 12                          # [M§6.2] 4 × 12 = 48
-  minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min)" }
+  minutes_max:     { valeur: 36, source: "M§5.7 (−20 % au-delà de 36 min) ; docs/fiches/basketvibe/tactique.md règle 1 ; acquis ME 02/12 (−2,62 pts de marge par joueur > 36 min)",
+                     # 28/12 (utilisateur : « garde le preset ; si un joueur dépasse 36 min, dis-le en tête, avec le coût estimé et le meilleur remplaçant ;
+                     # ne change pas les minutes sans mon accord ») : chiffres de l'étude du 02/12, mesurés en v4 ligue (v6 non remesuré)
+                     effet: { estime: -2.62, ic: [-3.63, -1.58], version: "v4 ligue", etude: "02/12", source: "docs/etudes/2026-12-02-match-engine.md" } }
   minutes_total:   { valeur: 240, source: "20 emplacements × 12 min (Q1-Q4), [M§6.2]" }
   lignes_max_avant_separateur: { valeur: 20, compte: "hors lignes de tableau et titres « ### Écran »", source: "décision de l'utilisateur : R-10 (tableaux complets, docs/attentes/attentes.md) ; consigne du 02/12 (40 lignes tableaux compris = faux positifs) ; que_faire_blocs.TETE_MAX" }
   height_eff_min:  { valeur: 95, source: "docs/fiches/basketvibe/tactique.md règle 1 (sinon justifier en annexe)" }
