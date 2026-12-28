@@ -52,10 +52,17 @@ def note_future(j, n, R):
     return min(note, max(plafond, j["note"])) if plafond is not None else note
 
 
+def trop_faible(j, R):
+    """Joueur PRO en fin de contrat dont le potentiel max reste sous la note des remplaçants : on ne le prolonge pas (Carpentier, 28/12)."""
+    return bool(j["equipe"] == "PRO" and j.get("fin_de_contrat") and j.get("pot_max") is not None and j["pot_max"] < R["niveau_pro"]["fond"])
+
+
 def a_n(j, n, R):
     """Le joueur dans n saisons (copie), ou None s'il ne compte plus."""
     age = j["age"] + n
     if n and age >= R["age_depart"] and (n > 1 or j.get("fin_de_contrat")):
+        return None
+    if n and trop_faible(j, R):
         return None
     drafter = j["equipe"] == "U17" and age > AGE_MAX["U17"]
     return {**j, "age": age, "note": note_future(j, n, R), "a_drafter": drafter}
@@ -165,6 +172,13 @@ def effectif_complet(annees):
             f"Il manque {vide} joueur{'s' if vide > 1 else ''} en PRO aujourd'hui.")
 
 
+def phrase_en_trop(annees):
+    """Joueurs PRO sans place aujourd'hui, nommés (Stampfli et Dosymkhanov absents de la fiche du 28/12) ; vide sinon."""
+    v = sorted(annees[0]["en_plus"]["PRO"], key=lambda j: (-(j["note"] or 0), j["nom"]))
+    noms = ", ".join(f"{court(j)} ({j['poste']}, {fmt(j['note'])})" for j in v)
+    return f"En trop en PRO, sans place dans les 20 : {noms}." if v else ""
+
+
 def note_visee(R):
     return (f"Note visée en PRO : {R['niveau_pro']['titulaire']} pour les deux premiers de chaque poste (le premier gardien), "
             f"{R['niveau_pro']['fond']} pour les suivants.")
@@ -173,7 +187,23 @@ def note_visee(R):
 def a_prolonger(joueurs, R):
     """Joueurs PRO dont le contrat finit cette saison : (comptés après, donc à prolonger ; partants à l'âge de départ)."""
     fins = sorted((j for j in joueurs if j["equipe"] == "PRO" and j.get("fin_de_contrat")), key=lambda j: (-(j["note"] or 0), j["nom"]))
+    fins = [j for j in fins if not trop_faible(j, R)]
     return [j for j in fins if j["age"] + 1 < R["age_depart"]], [j for j in fins if j["age"] + 1 >= R["age_depart"]]
+
+
+def a_garder(annees, joueurs, R):
+    """[(partant, celui qui le remplacerait ou None)] : partants de 30 ans ou plus à garder un an, parce que leur remplaçant de la saison
+    suivante est sous la note des remplaçants (28/12, utilisateur : « si on a pas des jeunes qui font l'affaire, on les garde »)."""
+    out = []
+    for p, q in QUOTA.items():
+        places = list(annees[1]["PRO"][p]) + [None] * (q - len(annees[1]["PRO"][p]))
+        for v in [j for j in a_prolonger(joueurs, R)[1] if j["poste"] == p and j["note"] is not None]:
+            k = min(range(q), key=lambda i: -1 if places[i] is None else places[i]["note"])
+            x = places[k]
+            if x is None or (x["note"] < R["niveau_pro"]["fond"] and v["note"] > x["note"]):
+                out.append((v, x))
+                places[k] = v
+    return out
 
 
 def vides(annees, equipe):
@@ -207,7 +237,7 @@ def saisons(saison, R):
     return [f"S{saison + n}" for n in range(R["saisons"] + 1)]
 
 
-def phrase_contrats(joueurs, saison, R):
+def phrase_contrats(joueurs, saison, R, annees=None):
     reste, part = a_prolonger(joueurs, R)
     nom = lambda v: ", ".join(f"{court(j)} ({fmt(j['note'])})" for j in v)  # noqa: E731
     out = []
@@ -215,6 +245,13 @@ def phrase_contrats(joueurs, saison, R):
         out.append(f"La projection suppose que tu prolonges, avant la fin de S{saison} : {nom(reste)}.")
     if part:
         out.append(f"Elle les fait partir en fin de contrat, parce qu'ils auront {R['age_depart']} ans ou plus : {nom(part)}.")
+    garder = a_garder(annees, joueurs, R) if annees else []
+    if garder:
+        out.append("À garder un an de plus, faute de jeune prêt : " + ", ".join(
+            f"{court(v)} ({fmt(v['note'])}, sinon {court(x) + ' ' + fmt(x['note']) if x else 'personne'})" for v, x in garder) + ".")
+    faible = [j for j in joueurs if trop_faible(j, R)]
+    if faible:
+        out.append(f"À ne pas prolonger, potentiel max sous {R['niveau_pro']['fond']} : {nom(faible)}.")
     return " ".join(out)
 
 
@@ -241,7 +278,7 @@ def rendre_md(annees, saison, jour, R, joueurs=(), remarques=None):
     S = saisons(saison, R)
     md = [f"# Hockey Nation : fiche de saison S{saison} et projection jusqu'à {S[-1]} ({jour:%d/%m/%Y})", "",
           " · ".join(f"{EMOJI[c]} {t}" for c, t in LEGENDE), "",
-          *([c, ""] if (c := phrase_contrats(joueurs, saison, R)) else []),
+          *([c, ""] if (c := phrase_contrats(joueurs, saison, R, annees)) else []),
           f"{effectif_complet(annees)} {note_visee(R)} « −4 » = il manque 4 points au joueur.", "",
           "## Équipe PRO", "", "| Place | " + " | ".join(S) + " |", "|---|" + "---|" * len(S)]
     M = [manques(a["PRO"], R) for a in annees]
@@ -252,6 +289,7 @@ def rendre_md(annees, saison, jour, R, joueurs=(), remarques=None):
                 j = a["PRO"][p][r] if r < len(a["PRO"][p]) else None
                 cases.append("**TROU**" if j is None else f"{EMOJI[categorie(j)]} {court(j)} {fmt(j['note'])}" + (f" (−{m[p][r]})" if m[p][r] else ""))
             md.append(f"| {p}{r + 1} | " + " | ".join(cases) + " |")
+    md += ["", x] if (x := phrase_en_trop(annees)) else []
     md += ["", "Moyenne des 20 : " + " · ".join(f"{s} {moyenne(a['PRO']):.1f}".replace(".", ",") for s, a in zip(S, annees)) + ".", "",
            "## Postes PRO à renforcer", "", "Les joueurs sont là, mais leur note est sous la note visée ; entre parenthèses, les points qui manquent.", "", "| Poste | " + " | ".join(S) + " |", "|---|" + "---|" * len(S)]
     md += [f"| {p} | " + " | ".join(faibles(a["PRO"], p, R) for a in annees) + " |" for p, _ in besoins(annees, R)]
@@ -351,7 +389,7 @@ def rendre_html(annees, saison, jour, R, joueurs=(), remarques=None):
 <style>{CSS}</style></head><body>
 <header class="band top"><h1>Sans recrue, l'équipe PRO passe de {str(round(moyenne(annees[0]['PRO']), 1)).replace('.', ',')} à {str(round(moyenne(annees[-1]['PRO']), 1)).replace('.', ',')} de moyenne en {S[-1]}</h1>
 <p>Note moyenne des 20 joueurs PRO, saison par saison, avec les seuls joueurs que nous avons aujourd'hui.</p><div class="an">{an}</div></header>
-<section class="band"><h2>L'équipe PRO, place par place</h2><p>{e(phrase_contrats(joueurs, saison, R))}</p>{leg}<div class="scroll"><table class="pro"><tr><th></th>{tete}</tr>{''.join(lignes)}</table></div></section>
+<section class="band"><h2>L'équipe PRO, place par place</h2><p>{e(phrase_contrats(joueurs, saison, R, annees))}</p>{leg}<div class="scroll"><table class="pro"><tr><th></th>{tete}</tr>{''.join(lignes)}</table></div><p>{e(phrase_en_trop(annees))}</p></section>
 <section class="band"><h2>Postes à renforcer</h2><p>{e(effectif_complet(annees))} Ici, les joueurs dont la note est sous la note visée, et les points qui leur manquent. {e(note_visee(R))}</p>
 <div class="scroll"><table class="eq"><tr><th></th>{tete}</tr>{bes}</table></div></section>
 <section class="band">{faire}<h2 style="margin-top:28px">Qui acheter pour {S[-1]}</h2><p>Note minimale aujourd'hui, selon l'âge, pour être titulaire PRO en {S[-1]}. Il faut aussi un potentiel max au-dessus de {niv['titulaire']}.</p>
@@ -367,8 +405,24 @@ EN_BASE = "Effectif lu en base"  # ligne de la fiche écrite depuis la base ; sa
 
 
 def effectif_base():
-    """L'effectif des 4 équipes lu en base ; une note absente reste inconnue (jamais 0)."""
-    return [{**j, "note": j["note"] or None} for j in inter.lire()]
+    """L'effectif des 4 équipes lu en base ; une note absente reste inconnue (jamais 0) ; un joueur en route compte dans son équipe d'arrivée."""
+    vers = {n: e for n, e in _module("sql").executer(Q_EN_ROUTE)[1] if e in EQUIPES}
+    return arrivees([{**j, "note": j["note"] or None} for j in inter.lire()], vers)
+
+
+# dernier relevé de chaque joueur (sa page ou un de nos rosters) : l'équipe vers laquelle il est en route, s'il y en a une
+Q_EN_ROUTE = """select y.nom, q.niveau from (select distinct on (id) id, nom, vers from (
+ select body->>'id' as id, (body->>'firstname') || ' ' || (body->>'lastname') as nom, body->'onTheWayTo'->>'id' as vers, captured_at
+ from silver.hn_api where route = '/player/:id' and captured_at > now() - interval '4 days'
+ union all select e->>'id', (e->>'firstname') || ' ' || (e->>'lastname'), e->'onTheWayTo'->>'id', captured_at
+ from silver.hn_api, jsonb_array_elements(body->'players') e where route = '/team/:id/roster' and body->>'own' = 'true'
+ and captured_at > now() - interval '4 days') x order by id, captured_at desc) y
+ join (select distinct team_id::text as tid, team_level as niveau from silver.hn_players) q on q.tid = y.vers"""
+
+
+def arrivees(joueurs, vers):
+    """Les joueurs, chacun dans son équipe d'arrivée ; vers : {nom: équipe}."""
+    return [{**j, "equipe": vers.get(j["nom"], j["equipe"])} for j in joueurs]
 
 
 def ecrire(saison, jour, joueurs, remarques=None, base=True, dossier=HN):

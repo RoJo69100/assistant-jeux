@@ -47,7 +47,21 @@ def ecrits(base):
 
 tous = [x["nom"] for e in p.EQUIPES for v in annees[2][e].values() for x in v]
 
+plein = [j(f"D{k}", "PRO", "LD", 25, 70 - k) for k in range(3)] + [j("Surplus", "PRO", "LD", 19, 43)]
+trop = p.annee(plein, 0, R)
+vets = [j("Bon", "PRO", "G", 29, 73, 75, fin=True), j("Petit", "FRM", "G", 25, 55, 60), j("Solide", "PRO", "G", 27, 69, 69),
+        j("Ailier", "PRO", "LW", 31, 66, 66, fin=True)] + [j(f"L{k}", "PRO", "LW", 24, 66 + k) for k in range(4)]
+garde = p.a_garder([p.annee(vets, n, R) for n in range(2)], vets, R)
+nul = j("Nul", "PRO", "RD", 21, 47, 58, fin=True)
+
 CAS = [
+    ("en trop en PRO : nommé dans la fiche et dans la page", p.phrase_en_trop([trop]) == "En trop en PRO, sans place dans les 20 : Surplus (LD, 43)."
+     and "En trop en PRO" in md and "En trop en PRO" in page),
+    ("personne en trop : aucune phrase", p.phrase_en_trop([p.annee(plein[:3], 0, R)]) == ""),
+    ("en route : compté dans l'équipe d'arrivée", [x["equipe"] for x in p.arrivees([j("K", "PRO", "RW", 19, 56), j("A", "PRO", "RW", 21, 55)], {"X K": "U21"})] == ["U21", "PRO"]),
+    ("30 ans et plus : gardé un an si le remplaçant est trop faible, pas s'il fait l'affaire", [(p.court(v), p.court(x)) for v, x in garde] == [("Bon", "Petit")]),
+    ("potentiel max sous la note des remplaçants : jamais prolongé", p.a_prolonger([nul], R) == ([], []) and p.a_n(nul, 1, R) is None and p.a_n(nul, 0, R) is not None
+     and "À ne pas prolonger, potentiel max sous 65 : Nul (47)." in p.phrase_contrats([nul], 28, R)),
     ("progression : somme des saisons, tranche par âge", proche(p.note_future(j("A", "PRO", "C", 21, 60), 2, R), 64.5)),
     ("progression : jamais au-dessus du potentiel max", p.note_future(j("A", "PRO", "C", 21, 60, 61), 3, R) == 61),
     ("progression : une note déjà au-dessus du potentiel lu ne baisse pas", p.note_future(j("A", "PRO", "C", 21, 60, 58), 1, R) == 60),
