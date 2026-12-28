@@ -280,7 +280,7 @@ def test_regle_du_focus():
 def test_un_achat_nomme_avec_son_prix_jamais_sans_accord():   # A-4 et règle générale
     p = plan()
     achats = [a for a in actions(p, "Transferts") if "enchérir" in a]
-    assert len(achats) == 1 and "Max Recrue (LB, 22 ans, note 16 contre 11 pour Leo Releve)" in achats[0], achats
+    assert len(achats) == 1 and "Max Recrue (LB, 22 ans, note générale 16 contre 11 pour Leo Releve)" in achats[0], achats
     assert "3 000 €" in achats[0] and "avec ton accord" in achats[0]
     assert [l[0] for l in rangees(p, "Marché")] == ["Max Recrue"]           # trop vieux, trop cher, gain d'un point : écartés
 
@@ -295,6 +295,37 @@ def test_budget_garde_les_depenses_d_un_cycle():
 def test_achat_deja_traite_pas_redit():                       # R-7 ; le registre est lu en minuscules (auj.lire_fait)
     assert "enchérir" not in texte(plan(fait="- max recrue : je passe"))
     assert "enchérir" not in texte(plan(fait="- Max Recrue : je passe"))
+
+
+def test_achat_compare_la_meme_mesure():                      # u 28/12 « tout doit être codé »
+    d = donnees()
+    joueur(d, "Leo Releve")["overall"] = 10                    # la note au rôle reste 11
+    achat = next(a for a in actions(plan(d), "Transferts") if "enchérir" in a)
+    assert "note générale 16 contre 10 pour Leo Releve" in achat, achat
+
+
+def test_blesse_de_retour_avant_le_match_compte():            # u 28/12
+    d = donnees()
+    joueur(d, "Art Canon").update(overall=20, injured_until=essai.utc(MAINTENANT + dt.timedelta(minutes=30)))
+    p = plan(d)
+    assert "enchérir" not in texte(p, "Transferts"), texte(p, "Transferts")
+    assert "Art Canon blessé, de retour avant J7" in notes(p), notes(p)
+
+
+def test_meneur_de_l_enchere_dit():                           # u 28/12
+    d = donnees()
+    for a in d["marche"]:
+        a.update(current_bid=2500, next_bid=3000, highest_bidder="Echo HB")
+    assert "meneur Echo HB à 2 500 €" in texte(plan(d), "Transferts"), texte(plan(d), "Transferts")
+
+
+def test_tactique_finances_analyse_toujours_dites():          # u 28/12 : plus de ligne ajoutée à la main
+    d = donnees()
+    d["matchs"], d["feuilles"] = [], []
+    n = notes(plan(d))
+    assert "Tactique : rien à changer." in n, n
+    assert "Finances : solde 12 000 €, rien à faire." in n, n
+    assert "Analyse : J6 perdu 24-31, aucune feuille en base." in n, n
 
 
 def test_vente_du_surplus_avec_prix():

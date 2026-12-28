@@ -74,7 +74,7 @@ REQUETES = {
     "equipe": _sql("select team_id, name from silver.sz_my_team"),
     # Le dernier relevé seulement : silver.sz_players garde aussi les joueurs partis.
     "joueurs": _sql("select player_id, name, role, secondary_roles, age, overall, wage, injured, suspended, retiring, "
-                    "for_sale, role_overalls, as_of from silver.sz_players "
+                    "for_sale, role_overalls, injured_until, as_of from silver.sz_players "
                     "where as_of = (select max(as_of) from silver.sz_players)"),
     "tactique": _sql("select kind, slot, player_id from silver.sz_tactics"),
     "reglages": _sql("select ordre, reglage, valeur from gold.sz_saisie_reglages order by ordre"),
@@ -436,6 +436,11 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime):
     moi = (d["equipe"] or [{}])[0].get("name")
     a_nous = {j["player_id"] for j in d["joueurs"]}
     reste = budget(d)
+    s = prochain(d, maintenant)
+    retours = [j for j in d["joueurs"] if j.get("injured") and not j.get("suspended") and j.get("injured_until") and s
+               and instant(j["injured_until"]) < instant(s["scheduled_at"])]
+    for j in retours:
+        notes.append(f"{j['name']} blessé, de retour avant {etiquette(s)} ({local(j['injured_until']):%d/%m %H:%M}).")
     if marche_perime:
         notes.append("Marché : aucune proposition sur des annonces de plus de 12 h.")
     elif reste is None:
@@ -445,13 +450,15 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime):
         for a in d["marche"]:
             poste = a.get("role")
             titulaire = sept.get(poste)
+            au_poste = [j for j in (titulaire, *retours) if j and naturel(j, poste)]
+            reference = max(au_poste, key=lambda j: j.get("overall") or 0, default=None)
             prix = a.get("next_bid") if a.get("current_bid") else a.get("starting_price")
             if (poste not in SLOTS or prix is None or a.get("overall") is None or a.get("retiring")
                     or (a.get("age") or 99) > AGE_MAX_ACHAT or a.get("player_id") in a_nous or a.get("seller") == moi):
                 continue
-            gain = a["overall"] - (note(titulaire, poste) if titulaire and naturel(titulaire, poste) else 0)
+            gain = a["overall"] - ((reference.get("overall") or 0) if reference else 0)
             if gain >= GAIN_ACHAT and prix <= reste:
-                choix.append((gain, -prix, a["name"], a, titulaire, prix))
+                choix.append((gain, -prix, a["name"], a, reference, prix))
         choix.sort(key=lambda x: x[:3], reverse=True)
         if not choix:
             notes.append(f"Marché : aucune annonce nettement meilleure que tes titulaires pour {euros(max(reste, 0))}.")
@@ -461,12 +468,14 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime):
             tableau += [f"| {a['name']} | {a['role']} | {a.get('age')} | {a['overall']} | {euros(prix)} | {euros(a.get('wage'))} |"
                         for _, _, _, a, _, prix in choix[:3]]
             tableau = "\n".join(tableau)
-            _, _, _, a, titulaire, prix = choix[0]
-            contre = f"contre {note(titulaire, a['role'])} pour {titulaire['name']}" if titulaire else "poste sans titulaire"
+            _, _, _, a, reference, prix = choix[0]
+            contre = f"contre {reference.get('overall')} pour {reference['name']}" if reference else "poste sans titulaire"
+            meneur = (f", meneur {a['highest_bidder']} à {euros(a['current_bid'])}"
+                      if a.get("current_bid") and a.get("highest_bidder") else "")
             if a.get("highest_bidder") != moi and not deja(fait, a["name"]):
                 lignes.append((IMPORTANT, "Transferts",
-                               f"Propose d'enchérir sur {a['name']} ({a['role']}, {a.get('age')} ans, note {a['overall']} {contre}) : "
-                               f"{euros(prix)}, salaire {euros(a.get('wage'))} — seulement avec ton accord"))
+                               f"Propose d'enchérir sur {a['name']} ({a['role']}, {a.get('age')} ans, note générale {a['overall']} {contre}) : "
+                               f"{euros(prix)}, salaire {euros(a.get('wage'))}{meneur} — seulement avec ton accord"))
 
     alignes = {j["player_id"] for j in (*sept.values(), *bancs.values())}
     couvre = set()
@@ -538,6 +547,19 @@ def academie(d, fait):
     qui = f" : {' ou '.join(noms)}" if noms else ""
     return [(IMPORTANT, "Académie/Draft", f"Un choix U18 attend (Équipe → U18){qui} — signe-en un, le suivant ne vient "
                                           "qu'après")]
+
+
+def resume_analyse(d, maintenant):
+    """Le dernier match joué en une phrase, quand aucune ligne d'analyse ne sort."""
+    derniers = joues(d, maintenant)[-1:]
+    score = derniers and score_de(d, derniers[0])
+    if not score:
+        return "Analyse : aucun match joué à analyser."
+    s, (nous, eux) = derniers[0], score
+    issue = "gagné" if nous > eux else "perdu" if nous < eux else "nul"
+    feuille = any(m.get("match_id") == s.get("match_id") for m in d["matchs"])
+    suite = ", aucune feuille en base" if nous < eux and not feuille else ""
+    return f"Analyse : {etiquette(s)} {issue} {nous}-{eux}{suite}."
 
 
 def serie(d, maintenant):
@@ -621,6 +643,7 @@ def construire(d, maintenant, fait="", erreurs=None):
         tete, alertes, fiches, note_compo = composition(d, maintenant, fait)
         lignes += alertes
         sections += fiches
+        notes.append("Tactique : rien à changer.")
         notes.append(note_compo)
         l, tableau, n = entrainement(d, maintenant, sept, fait)
         lignes += l
@@ -631,10 +654,16 @@ def construire(d, maintenant, fait="", erreurs=None):
         lignes += l
         sections.append(tableau)
         notes += n
-    lignes += finances(d, fait)
+    argent = finances(d, fait)
+    lignes += argent
+    if not argent and d["finances"] and d["finances"][0].get("balance") is not None:
+        notes.append(f"Finances : solde {euros(d['finances'][0]['balance'])}, rien à faire.")
     lignes += academie(d, fait)
     if not perime:                              # règle du 02/11 : aucun match dit d'après un vieux calendrier
-        lignes += serie(d, maintenant) + analyse(d, maintenant)
+        bilan = serie(d, maintenant) + analyse(d, maintenant)
+        lignes += bilan
+        if not bilan:
+            notes.append(resume_analyse(d, maintenant))
     notes += encours(d)
     if "matchs" in erreurs:
         notes.append("Feuilles de match illisibles : pas d'analyse.")

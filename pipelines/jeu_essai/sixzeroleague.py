@@ -111,7 +111,7 @@ def vues(maintenant):
     recu = utc(m - dt.timedelta(hours=1))
     jour = journees(m)
     joueurs = [{"player_id": uid(n), "name": nom, "role": role, "secondary_roles": appris, "age": age, "overall": note,
-                "wage": salaire, "injured": blesse, "suspended": False, "retiring": False, "for_sale": False,
+                "wage": salaire, "injured": blesse, "injured_until": None, "suspended": False, "retiring": False, "for_sale": False,
                 "role_overalls": notes_par_role(n, role, note), "as_of": m.date().isoformat()}
                for n, nom, role, appris, age, note, salaire, blesse, _ in JOUEURS]
     calendrier = [{"step_index": j, "competition": "league", "round": j, "scheduled_at": utc(quand),
@@ -169,7 +169,7 @@ def captures(maintenant):
 
     joueurs = [{"id": uid(n), "name": nom, "role": role, "secondaryRoles": appris, "number": n, "age": age, "height": 190,
                 "preferredHand": "right", "country": "FR", "overall": note, "wage": salaire, "injured": blesse,
-                "suspended": False, "retiring": False, "forSale": False, "attributes": {"workEthic": 40, "shooting": 12},
+                "injuredUntil": None, "suspended": False, "retiring": False, "forSale": False, "attributes": {"workEthic": 40, "shooting": 12},
                 "trainingProgress": {}, "courtOveralls": {"attack": notes_par_role(n, role, note), "defense": {}}}
                for n, nom, role, appris, age, note, salaire, blesse, _ in JOUEURS]
     parti = {"id": uid(99), "name": "Old Parti", "role": "LB", "secondaryRoles": [], "age": 25, "overall": 30, "wage": 90,
