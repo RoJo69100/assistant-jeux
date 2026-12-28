@@ -253,6 +253,29 @@ def test_2026_12_25_finances_une_fois_par_semaine():
     assert "Finances" in exports(dt.datetime(2026, 12, 19, 23, 0)), exports(dt.datetime(2026, 12, 19, 23, 0))
 
 
+def _cas_28_12_ok(cas):
+    ko = [x[0] for x in cas if not x[1]]
+    assert not ko, ko
+
+
+@regle("2026-12-28", "« Corrige moteur-versions.yaml")
+def test_2026_12_28_v6_dans_tous_les_matchs():
+    import test_moteur_versions as t
+    _cas_28_12_ok(t.cas())
+
+
+@regle("2026-12-28", "« Zone : écris")
+def test_2026_12_28_zone_pas_assez_de_tirs():
+    import test_fiche_ligue_basketvibe as t
+    _cas_28_12_ok(t.cas_zone_pas_assez_de_tirs())
+
+
+@regle("2026-12-28", "« Garde le preset.")
+def test_2026_12_28_plus_de_36_min_dit_en_tete():
+    import test_preset_ligue_basketvibe as t
+    _cas_28_12_ok(n for n in t.cas() if "36 min" in n[0])
+
+
 @regle("2026-12-25", "« pk tu me redonnes tjrs les scouts »")
 def test_2026_12_25_hn_scout_place_pas_redonne():
     d = TH.charger_frais()
