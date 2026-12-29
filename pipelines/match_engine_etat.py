@@ -142,10 +142,10 @@ Q_DSC ="select distinct on (name) name, dsc from silver.hn_players where team_le
 NON_MESURABLE = [
     ("V1 lineup saisie 1 h avant (−30 %)", "l'heure de saisie par match"),
     ("V2 joueur hors poste (−20 %)", "un match joué avec un joueur hors poste et un témoin"),
-    ("V3 endurance par unité : effet sur les buts", "les joueurs sur la glace par but (temps de glace et fatigue par ligne : lecture à part, lineup × boxscore)"),
+    ("V3 endurance par unité : effet sur les buts", "les joueurs sur la glace par but (trios en 5 contre 5 reconstitués par lignes_hockeynation.py, endurance pas encore branchée)"),
     ("V6 power play : effet de la composition d'une unité", "les joueurs sur la glace par tir"),
     ("V7 infériorité : effet de la composition d'une unité", "les joueurs sur la glace par tir"),
-    ("V9 plan de jeu short : buts encaissés par L1", "les joueurs sur la glace par but (plus/moins net seulement)"),
+    ("V9 plan de jeu short : buts encaissés par L1", "le branchement des trios reconstitués (lignes_hockeynation.py) au plan de jeu"),
     ("V11 case vide ou joueur parti (−5 %)", "des matchs joués avec case vide"),
     ("V12 test en amical", "des amicaux avec un seul réglage changé (2 amicaux en base)"),
     ("V13 FRM/U21/U17 : poste principal", "les lignes réellement alignées FRM/U21/U17"),

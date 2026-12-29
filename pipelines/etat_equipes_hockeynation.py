@@ -277,8 +277,8 @@ def rendre(equipes, aujourdhui, debut=None, journal=()):
                        (f' <span class="d">({age} jours : à réexporter, âges et notes peuvent avoir changé)</span>' if age > VIEUX_J else "") +
                        ". Compétence en gras = au plafond.</p>")
             res.append(table_joueurs(e["joueurs"], False) + table_joueurs(e["joueurs"], True))
-        res.append(bloc_matchs(e["matchs"], debut) + "</section>")
-    res.append("<p>Qui était sur la glace à chaque but n'est pas dans le jeu : aucun verdict par ligne ou paire.</p></main></body></html>")
+        res.append(bloc_matchs(e["matchs"], debut) + _module("lignes_hockeynation").bloc(e.get("lignes")) + "</section>")
+    res.append("</main></body></html>")
     return "".join(res)
 
 
@@ -305,6 +305,10 @@ def main():
     aujourdhui = dt.date.today()
     debut = str(s.executer("select day1 from gold.hn_today")[1][0][0])[:10]
     suivi = json.loads(SUIVI.read_text(encoding="utf-8")) if SUIVI.exists() else {}
+    lg = _module("lignes_hockeynation")
+    for eq, a in lg.lire(s, me.EQUIPES_ID, me).items():
+        equipes[eq]["lignes"] = a
+        print(f"Trios et paires {eq} : {lg.resume(a)}")
     neuf = suivre(suivi, equipes, aujourdhui.isoformat())
     SUIVI.write_text(json.dumps(neuf, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
     SORTIE.write_text(rendre(equipes, aujourdhui, debut, neuf["journal"]), encoding="utf-8")

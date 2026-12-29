@@ -1934,6 +1934,14 @@ def test_2026_12_29_suivi_des_equipes():
     _cas_28_12_ok([(n, ok) for n, ok in t.CAS if n.startswith(("suivi", "effectif ancien"))])
 
 
+@regle("2026-12-29", "« Dominé aux tirs, c est très petit")
+def test_2026_12_29_analyse_par_trio():
+    import test_lignes_hockeynation as t
+    _cas_28_12_ok(t.CAS)
+    page = (RACINE / "pipelines" / "etat_equipes_hockeynation.py").read_text(encoding="utf-8")
+    assert "lignes_hockeynation" in page and "n'est pas dans le jeu" not in page
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
