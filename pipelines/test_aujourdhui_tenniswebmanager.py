@@ -89,8 +89,9 @@ def test_lecture_b_total_sous_200_et_coaching_apres_les_xp():
 def test_huit_premiers_entrainements_valables_pour_toutes_les_lectures():
     b = [x["detail"] for x in twm.saison1("Ragnheiður", ETAT["releves"][0], "B")[0]]
     assert b[:8] == [x["detail"] for x in PLAN["Ragnheiður"]][:8]
-    for lecture, coachings in (("A", 0), ("B", 7), ("C", 0)):       # le meilleur mélange garde toujours 8 entraînements
-        r = twm.coaching_ou_xp.comparer(lecture)
+    # tête de série, puis non (Coupeur de têtes compte) : le meilleur mélange garde toujours 8 entraînements
+    for lecture, tete, coachings in (("A", True, 0), ("B", True, 7), ("C", True, 0), ("A", False, 3), ("B", False, 7), ("C", False, 3)):
+        r = twm.coaching_ou_xp.comparer(lecture, tete)
         assert max(r, key=lambda x: x[2] + x[3])[0] == coachings, lecture
         assert r[15][2] < r[coachings][2] and r[15][3] < r[coachings][3], lecture
 

@@ -288,13 +288,15 @@ def suivi(etat: dict) -> list:
 def pourquoi_pas_de_coaching() -> list:
     """La question de l'utilisateur (29/12), chiffrée pour les trois lectures de la moulinette."""
     res = ["## Ragnheiður : coaching mental ou entraînement ?", "",
-           "Chance de titre à Roland-Garros / Wimbledon selon ce qu'elle fait de S32 à S46 (adversaires supposés : compare les colonnes).", "",
-           "| Si la moulinette… | Tout en entraînement | 8 entraînements puis 7 coachings | Tout en coaching |", "|---|---|---|---|"]
+           "Chance de titre à Roland-Garros / Wimbledon selon le nombre de coachings de S32 à S46, le reste en entraînement "
+           "(adversaires supposés : compare les colonnes).", "",
+           "| Si la moulinette… | Classement | 0 coaching | 3 | 7 | 9 (30 points de disposition) | 15 |", "|---|---|---|---|---|---|---|"]
     for lecture, sens in (("A", "coupe tout le monde"), ("B", "ne touche rien sous 200 points et coupe fort au-dessus"),
                           ("C", "ne coupe que ce qui dépasse 200 points")):
-        r = coaching_ou_xp.comparer(lecture)
-        res.append(f"| {sens} | " + " | ".join(f"{r[n][2]:.0%} / {r[n][3]:.0%}" for n in (0, 7, 15)) + " |")
-    return res + ["", "Les 8 premiers entraînements sont bons dans les trois cas : la réponse de l'administrateur est utile avant S40 (28/01)."]
+        for tete, rang in ((True, "tête de série"), (False, "pas tête de série")):
+            r = coaching_ou_xp.comparer(lecture, tete)
+            res.append(f"| {sens} | {rang} | " + " | ".join(f"{r[n][2]:.0%} / {r[n][3]:.0%}" for n in (0, 3, 7, 9, 15)) + " |")
+    return res + ["", "Jusqu'à 7 coachings peuvent servir, jamais 15. Les 8 premiers tours restent donc en entraînement ; la suite se décide avant S40 (28/01), avec la réponse de l'administrateur et son classement."]
 
 
 def fiche(etat: dict, plan: dict, tour: int, maintenant) -> str:

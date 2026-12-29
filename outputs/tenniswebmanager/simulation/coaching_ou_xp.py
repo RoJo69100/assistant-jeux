@@ -5,6 +5,7 @@ Usage : python -I coaching_ou_xp.py
 Une ligne par nombre de coachings (sur 15 tours), pour les trois lectures de la moulinette (A, B, C : programme.md).
 Les écarts de niveau face aux adversaires sont supposés : comparer les lignes entre elles, pas lire les pourcentages.
 Trois points de disposition d'intersaison compris ; chaque point va où il augmente le plus la chance de titre.
+Tête de série ou non : sans tête de série, Coupeur de têtes joue dès le 3e tour (corrigé le 29/12, il manquait).
 """
 import sys
 from pathlib import Path
@@ -71,26 +72,27 @@ def chance_set(match):
     return bas
 
 
-def titre(decalage, rangs):
+def titre(decalage, rangs, tete_de_serie=True):
     r = 1.0
     for i, ecart in enumerate(s2.ECARTS["GC"]):
         x = ecart + 55 + decalage + (BONUS[rangs["Premiers tours"]] if i < 3 else 0) + (BONUS[rangs["Dernier carré"]] if i >= 5 else 0)
+        x += BONUS[rangs["Coupeur de têtes"]] if not tete_de_serie and i >= 2 else 0
         p, decisif = chance_set(s2.chance_match(x)), chance_set(s2.chance_match(x + BONUS[rangs["Sang froid"]]))
         r *= p * p + 2 * p * (1 - p) * decisif
     return r
 
 
-def dispositions(points):
-    rangs = {"Premiers tours": 3, "Sang froid": 6, "Dernier carré": 6}
+def dispositions(points, tete_de_serie=True):
+    rangs = {"Premiers tours": 3, "Sang froid": 6, "Dernier carré": 6, "Coupeur de têtes": 3}
     for _ in range(points):
         libres = [k for k in rangs if rangs[k] < 10]
         if libres:
-            k = max(libres, key=lambda k: titre(CALAGE, {**rangs, k: rangs[k] + 1}))
+            k = max(libres, key=lambda k: titre(CALAGE, {**rangs, k: rangs[k] + 1}, tete_de_serie))
             rangs[k] += 1
     return rangs
 
 
-def comparer(lecture):
+def comparer(lecture, tete_de_serie=True):
     """[(coachings, total fin de saison 1, chance Roland-Garros, chance Wimbledon)]."""
     lignes, base = [], None
     for coachings in range(TOURS + 1):
@@ -99,14 +101,14 @@ def comparer(lecture):
             v = eroder(ajouter(v, 8, ORDRE_S1) if tour < TOURS - coachings else v)
         n = niveaux(moulinette(v, lecture))
         base = base or n
-        r = dispositions(coachings + 3)
-        lignes.append((coachings, sum(v), titre(CALAGE + n[0] - base[0], r), titre(CALAGE + n[1] - base[1], r)))
+        r = dispositions(coachings + 3, tete_de_serie)
+        lignes.append((coachings, sum(v), *(titre(CALAGE + n[i] - base[i], r, tete_de_serie) for i in (0, 1))))
     return lignes
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for lecture in "ABC":
-        print(f"\nLecture {lecture}\n| Coachings | Total fin S1 | Roland-Garros | Wimbledon |\n|---|---|---|---|")
-        for c, total, rg, w in comparer(lecture):
+    for lecture, tete in ((x, y) for x in "ABC" for y in (True, False)):
+        print(f"\nLecture {lecture}, {'tête de série' if tete else 'pas tête de série'}\n| Coachings | Total fin S1 | Roland-Garros | Wimbledon |\n|---|---|---|---|")
+        for c, total, rg, w in comparer(lecture, tete):
             print(f"| {c} | {total} | {rg:.0%} | {w:.0%} |")
