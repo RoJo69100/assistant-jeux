@@ -73,9 +73,18 @@ def test_rien_ne_manque():
     assert pc.lignes_pages_manquantes(d, MAINT) == ["Pages de match manquantes (n'empêchent aucune fiche) :", "- aucune"]
 
 
+def test_matchs_de_demain_soir_dans_le_plan():
+    """29/12 (utilisateur : « tu m'as pas donné l'amical de demain ») : à 11:30, le match de demain 20:00 est listé avec sa fiche."""
+    cols = ["fixture_id", "competition_kind", "opponent", "day", "coup_envoi_paris", "played"]
+    d = {"etat_match": (cols, [["w", "ligue", "Wrzos Zmigrod", "2026-12-30", "2026-12-30T20:00:00", False],
+                               ["x", "amical", "Apres", "2026-12-31", "2026-12-31T08:00:00", False]])}
+    t = "\n".join(pc.matchs_24h(d, dt.date(2026, 12, 29), dt.datetime(2026, 12, 29, 11, 30)))
+    assert "Wrzos Zmigrod" in t and "Apres" not in t, t
+
+
 def test_matchs_24h_une_ligne_chacun():
     L = pc.matchs_24h(donnees(), MAINT.date(), MAINT)
-    assert L[0] == "Matchs des 24 h :" and len(L) == 3, L  # BC Gelrode 09/12 20:00 et ZDANES BC 10/12 08:00
+    assert L[0] == "Matchs d’aujourd’hui et de demain :" and len(L) == 3, L  # BC Gelrode 09/12 20:00 et ZDANES BC 10/12 08:00
     assert "BC Gelrode" in L[1] and "ZDANES BC" in L[2]
     assert all(("fiche" in l) or ("bloquée" in l) for l in L[1:]), L
 

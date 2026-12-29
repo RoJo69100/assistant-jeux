@@ -68,8 +68,24 @@ def cas_match_joue():
     yield "sans données : aucune ligne inventée", not any("Barcelona" in x for x in portes + autres)
 
 
+def cas_adversaires_amical():
+    """29/12 (utilisateur : « l'amical tu fais plus les tests de la défense ?? »)."""
+    cols = ["fixture_id", "competition_kind", "opponent", "day", "coup_envoi_paris", "played"]
+    d = {"etat_match": (cols, [["a", "amical", "Bologna", "2026-12-30", "2026-12-30T08:00:00", False],
+                               ["b", "amical", "Connus", "2026-12-30", "2026-12-30T09:00:00", False],
+                               ["c", "amical", "Loin", "2027-01-01", "2027-01-01T08:00:00", False],
+                               ["d", "ligue", "Wrzos", "2026-12-30", "2026-12-30T20:00:00", False]]),
+         "adversaires_connus": (["fixture_id", "n"], [["b", 12]])}
+    m = dt.datetime(2026, 12, 29, 11, 30)
+    r = pc.exports_adversaires_amicaux(d, m)
+    yield "amical de demain sans liste adverse : sa page est demandée, avant de saisir", len(r) == 1 \
+        and "l'amical contre Bologna (30/12 08:00)" in r[0] and "défense" in r[0] and "avant de saisir" in r[0]
+    yield "la ligne entre dans la liste des exports", any("Bologna" in x for x in pc.liste_exports({}, d, m.date(), m)[0])
+    yield "liste adverse non lue : rien d'inventé", pc.exports_adversaires_amicaux({"etat_match": d["etat_match"]}, m) == []
+
+
 def main() -> int:
-    res = list(cas()) + list(cas_match_joue())
+    res = list(cas()) + list(cas_match_joue()) + list(cas_adversaires_amical())
     for nom, ok in res:
         print(("OK  " if ok else "KO  ") + nom)
     ko = sum(not ok for _, ok in res)

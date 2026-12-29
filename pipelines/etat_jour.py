@@ -292,6 +292,8 @@ def fiche_perimee(fiche, r, rows_match, donnees, S, maintenant, ev, base, cfg) -
         fiche["effectif"] = e["effectif_txt"] if e else None
         fiche["perimee"] = fp.perimee(texte, ev["genre"], maintenant, ev.get("verrou"), roster_capture=cap, matchs=matchs,
                                       apercu_base=ev.get("apercu_at"), test_attendu=attendu,
+                                      adversaires=any(str(x.get("fixture_id")) == str(r["fixture_id"])
+                                                      for x in _rows(donnees, "adversaires_connus")),
                                       duree=dt.timedelta(hours=cfg.get("duree_match_h", 2)))
     except Exception as x:  # noqa: BLE001 — le passage de 10:40 ne tombe jamais sur ce contrôle
         fiche["perimee"] = None

@@ -1,7 +1,7 @@
 Amical contre Bologna Ravens (30/12)
 Verrou : mer. 30/12 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 29/12
-Adversaire : Bologna Ravens (aucun aperçu en base) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon), le reste = nos réglages de ligue
-<!-- généré le 2026-12-29 10:50 Paris ; effectif capturé 29/12 10:27 ; aperçu adverse absent -->
+Adversaire : Bologna Ravens (aperçu du 29/12 11:25 : 12 joueurs) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon), le reste = nos réglages de ligue ; en plus, test E6 en défense : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim
+<!-- généré le 2026-12-29 11:29 Paris ; effectif capturé 29/12 10:27 ; aperçu adverse 29/12 11:25 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -28,13 +28,24 @@ Adversaire : Bologna Ravens (aucun aperçu en base) — test E2 niveau A : focus
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
-| Tous les joueurs de Bologna Ravens | tous | 3 | Middle (3) |
+| Merlo | PG | 3 | Perimeter (1) |
+| Palmieri | PG | 3 | Rim (5) |
+| Bruni | SG | 3 | Perimeter (1) |
+| Messina | SG | 3 | Rim (5) |
+| Baldini | SF | 3 | Perimeter (1) |
+| Bruno | SF | 3 | Rim (5) |
+| Costantini | SF | 3 | Perimeter (1) |
+| Cesari | PF | 3 | Rim (5) |
+| Esposito | PF | 3 | Perimeter (1) |
+| Guerra | PF | 3 | Rim (5) |
+| Cenci | C | 3 | Perimeter (1) |
+| Valentini | C | 3 | Rim (5) |
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Lefebvre, Bernard 36 ; Legrand, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)
 - [ ] Test : Tir 5 pour Baron et Bourdon
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
-- [ ] Adversaires : focus 3 et zone Middle (3) pour tous
+- [ ] Adversaires : focus 3 pour tous ; zones : Perimeter (1) : Merlo, Bruni, Baldini, Costantini, Esposito, Cenci ; Rim (5) : Palmieri, Messina, Bruno, Cesari, Guerra, Valentini
 ## À exporter ensuite
 La page du match amical Bologna Ravens (30/12) après le match (~08:55), pour lire le test.
 ---
@@ -47,6 +58,12 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 - Baron : points par tir à 3 moins points par tir à 2 = −0,01, entre −0,30 et +0,27 (245 tirs à 2, 119 à 3), Tir 2 en ligue aujourd'hui.
 - Bourdon : points par tir à 3 moins points par tir à 2 = +0,20, entre −0,11 et +0,51 (149 tirs à 2, 118 à 3), Tir 3 en ligue aujourd'hui.
 - Ce que ça change : son Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris ; s'il rapporte plus à 3 points, il monte à 4 ou 5 en ligue, sinon il descend.
+
+### Test E6 en défense, en même temps (utilisateur 28/12)
+- Question : la zone Rim fait-elle rater plus de tirs à 2 qu'elle n'en donne à 3, par rapport à Perimeter ? Relevé du 28/12 : Rim −3,4 points de % à 2 et +11,0 à 3 (14 matchs), Perimeter +2,1 et −2,8 (36 matchs).
+- Les deux tests ne se mélangent pas : celui-ci se lit sur les tirs de l'adversaire, l'autre sur les nôtres.
+- Même match, même poste, un adversaire sur deux : ≈ 10 amicaux suffisent pour les tirs à 3.
+- Ce que ça change : les zones de l'écran 3 en ligue sont recalculées sur ce relevé.
 
 ### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)
 - Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2.
@@ -61,7 +78,7 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 - Legrand : pts/36 inconnu → Off. focus 3 ; points par tir 1,13, Passe 38 → Rôle 4 ; à 2 1,19 (777 tirs), à 3 0,78 (150 tirs) → Tir 1
 - Bernard : pts/36 inconnu → Off. focus 3 ; points par tir 0,95, Passe 44 → Rôle 2 ; à 2 1,00 (695 tirs), à 3 0,64 (121 tirs) → Tir 1
 - Fournier : pts/36 inconnu → Off. focus 3 ; points par tir 1,03, Passe 46 → Rôle 3 ; à 2 0,99 (342 tirs), à 3 1,16 (101 tirs) → Tir 3
-- Zones : tirs connus pour 0 adversaires sur 0 ; inconnu = Middle (aucun décalage).
+- Zones : tirs connus pour 0 adversaires sur 12 ; inconnu = Middle (aucun décalage).
 
 ### Composition (règles `fiche_amical`)
 - Jeunes (21 ans ou moins) d'abord : Bourdon (17), Baron (18), Leclerc (18), Bernard (19), Boyer (21).
@@ -85,5 +102,5 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 - Fournier : forme 7, fatigue 4,2 (relevé 29/12 10:27)
 
 ### Adversaires
-Aucun aperçu en base avant la génération : ligne « Tous les joueurs de Bologna Ravens » ; focus 3, zone Middle (3).
+Aperçu exporté le 29/12 11:25 (`gold.bv_saisie_adversaires`) : 12 joueurs, dans l'ordre de l'écran ; focus 3 et zone Perimeter (1) ou Rim (5) pour tous.
 Aucun achat, vente ni enchère.

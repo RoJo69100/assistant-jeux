@@ -270,7 +270,7 @@ def cas_prochain_match():
     l = pc.ligne_prochain(em(NOBLES), M16.date(), M16)
     yield "« inconnu » seulement si le calendrier n'a aucun match à venir", l.startswith("Prochain match : inconnu") and "aucun match à venir" in l, l
     texte = pc.construire({"actions": [], "achats": {"inconnu": None, "decisions": {}}}, d, M16.date(), M16, police="", fiches=[])
-    m24 = texte.split("Matchs des 24 h :", 1)[1].split("\n\n", 1)[0]
+    m24 = texte.split("Matchs d’aujourd’hui et de demain :", 1)[1].split("\n\n", 1)[0]
     pm = next(x for x in texte.splitlines() if x.startswith("Prochain match"))
     yield "cohérence : le prochain match est celui que « Matchs des 24 h » liste (même source)", \
         "Águias do Guadiana" in m24 and "Águias do Guadiana" in pm and "inconnu" not in pm, texte

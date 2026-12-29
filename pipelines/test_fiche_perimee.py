@@ -62,6 +62,10 @@ def cas_regle():
     yield "(c) ligue : aperçu du 16/12 09:51 en base, fiche sur celui du 15/12 13:39 → périmée", r is not None and "aperçu" in r
     yield "(c) amical : l'aperçu n'est jamais comparé", \
         fp.perimee(frais(be, apercu="absent"), "amical", M, VERROU_BE, apercu_base=APERCU_AG) is None
+    yield "(c) amical : liste des adversaires arrivée après la fiche → périmée (test de défense absent)", \
+        "défense" in str(fp.perimee(frais(be, apercu="absent"), "amical", M, VERROU_BE, adversaires=True))
+    yield "(c) amical : la fiche a déjà les adversaires → pas périmée par eux", \
+        fp.perimee(frais(be), "amical", M, VERROU_BE, adversaires=True) is None
     r = fp.perimee(be, "amical", M, VERROU_BE, test_attendu=("E3", "A"))
     yield "(d) amical : test E1 A écrit, E3 A à jouer → périmée", r is not None and "E1 niveau A" in r and "E3 niveau A" in r
     yield "(d) amical : même test → pas périmée", fp.perimee(be, "amical", M, VERROU_BE, test_attendu=("E1", "A")) is None
