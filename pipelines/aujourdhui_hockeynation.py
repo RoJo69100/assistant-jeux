@@ -837,7 +837,11 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             t2 += [f"Ordre de choix {eq}", ""] + table(["Ordre", "Joueur", "Compétence", "Coach"], plan[eq]) + [""]
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
-    saisies = blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, absents, cases_jour)
+    pro_avenir = sorted(vers_dt(x["scheduled_at"]) for x in etat_equipe(jeux, "PRO", jour)[2])
+    affichees = dict(fiches_jour)
+    if affichees.get("PRO"):
+        affichees["PRO"] = ds.resume_lineup(affichees["PRO"], attend, pro_avenir[0].date() if pro_avenir else None, jour)
+    saisies = blocs_a_saisir(jour, jeux, porte, etape0, affichees, plan, saisi, scouts, occupes, absents, cases_jour)
     if attente:
         saisies = [x for x in saisies if x != "Rien à saisir."]
         for eq in attente:
@@ -912,6 +916,8 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     q += [f"🟥 Aujourd'hui : {evenements}", ""] if evenements else []
     q += [f"🟥 URGENT · {urgent[0][2]}", ""] if urgent else []
     q += [capture[0]["ligne"], ""] if capture and capture[0]["ligne"].startswith("⚠") else []
+    releves = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}  # 29/12 : les exports d'abord, en tableau
+    q += ds.tableau_exports(a_faire, releves, next(iter(divers(donnees, "today")), {}))
     q += ["## À saisir aujourd'hui", ""] + saisies + ["---", ""]
 
     bilan, sans, calmes = [], [], []
@@ -934,7 +940,6 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     scoutes = [qui for _, quoi, qui, _ in nouvelles if quoi == TYPES_NEWS["scoute"]]
     montees += ["scoutés : " + ", ".join(scoutes)] if scoutes else []
     q += ["News : " + (" ; ".join(montees) if montees else "rien depuis hier"), ""]
-    q += ["Exports à faire : " + (" ; ".join(a_faire) if a_faire else "aucun"), ""]
 
     cap = next(iter(divers(donnees, "cap")), None)
     negatif = bool(cap) and cap.get("cap_space", 0) < 0
@@ -942,7 +947,8 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     deci = (["repasser sous le plafond salarial"] if negatif else []) + (donnees.get("decisions") or dh.lignes(None, None, None, None))
     debut = donnees.get("debut_saison") or []  # 28/12 : routine de début de saison ; ses tableaux remplacent les lignes de négociation
     deci = ds.filtrer_decisions(deci, debut)
-    q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""]
+    coachs, deci = ds.tableau_coachs(deci)
+    q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""] + coachs
     q += debut
     q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
     if not cap or cap.get("cap_space") is None:
@@ -1014,7 +1020,7 @@ def main() -> int:
     a = ap.parse_args()
     jour = dt.date.fromisoformat(a.jour) if a.jour else maintenant_paris().date()
     debut = time.time()
-    donnees, erreurs, n = auj.lire_tout(sqlmod.executer, requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
+    donnees, erreurs, n = auj.lire_tout(ds.en_morceaux(sqlmod.executer, Q_DIVERS), requetes=REQUETES)  # 03/12 : lecteur unique (parallèle)
     try:  # 23/12 : priorité draft des scouts ; illisible = dite, le plan reste rendu
         donnees["priorite"] = lire_priorite()
     except (Exception, SystemExit) as e:  # sql.py sort par sys.exit quand la base est injoignable
@@ -1053,6 +1059,9 @@ def main() -> int:
             if ft.cases_changees(txt) and (donnees.get("pages") or {}).get(eq, {}).get("empreinte") != ft.empreinte(txt):
                 print(f"Page à publier : {ft.chemin(eq, jour).relative_to(RACINE)} (équipe {eq}, empreinte {ft.empreinte(txt)})", file=sys.stderr)
     sys.stdout.reconfigure(encoding="utf-8")
+    if panne := ds.non_fiable(donnees, jour):
+        print(panne)
+        raise SystemExit(1)
     print(res["temps1"] if a.temps == 1 else res["que_faire"])
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
         for f in rmh.ecrire(res["par_match"], date=jour.isoformat()):

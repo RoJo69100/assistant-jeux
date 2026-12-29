@@ -480,7 +480,7 @@ def que_faire():
         yield "que-faire : renvoie au plan complet aujourdhui-AAAA-MM-JJ.md (toujours écrit)", "aujourdhui-2026-11-06.md" in texte and "temps 2" in aujourdhui
     d = modifier(modifier(avec_match_pro(charger_frais()), "divers", vieillir("Roster", 30)), "divers", vieillir("Matchs (programme)", 30))
     q = hn.plan_du_jour(d, JOUR, [], LEARNINGS, DEPUIS)["que_faire"]
-    yield "que-faire : les exports du temps 1 y sont, Roster compris", any(l.startswith("Exports à faire : ") and "Roster" in l and "Matchs (programme)" in l for l in q.splitlines())
+    yield "que-faire : les exports du temps 1 y sont, Roster compris", "## Exports à faire" in q and "| Roster |" in q and "| Matchs (programme) |" in q
 
 
 PROGRAMMES = {"PRO": "50cf5f9e-4fb2-4469-9f57-e291fe5ce3cd", "FRM": "9c3df9ae-5e1b-4b3b-a9d3-3b593b5c18e9",
@@ -715,8 +715,8 @@ def forme_basketvibe():
     def base():
         return sans_cap(modifier(charger_frais(), "jeux", lambda l: l.append(match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks"))))
     q = court(ajoute_divers(base(), "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": 1740000}))
-    titres = ["## À saisir aujourd'hui", "### Huaraz Lamas contre Mud Sharks, 19:45 — avant 18:45", "### Scouts", "\n---\n",
-              "Matchs : ", "News : ", "Exports à faire : ", "Décisions : ", "Finances : ", "Prochain match : ",
+    titres = ["Exports à faire", "## À saisir aujourd'hui", "### Huaraz Lamas contre Mud Sharks, 19:45 — avant 18:45", "### Scouts", "\n---\n",
+              "Matchs : ", "News : ", "Décisions : ", "Finances : ", "Prochain match : ",
               "À exporter pour demain : ", "Détail : "]
     pos = [q.find(t) for t in titres]
     yield "forme : les blocs de la maquette, dans l'ordre", -1 not in pos and pos == sorted(pos)

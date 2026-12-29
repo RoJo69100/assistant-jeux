@@ -1,19 +1,19 @@
-<!-- généré le 2026-12-29 10:31 -->
+<!-- généré le 2026-12-29 11:05 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 3, 2026-12-29)
 
-Dernière capture il y a 11 h
+Dernière capture il y a 12 h
 
-⚠ Base à 87 % de la limite (433 Mo sur 500, plan gratuit), croissance 14,4 Mo/jour sur 7 jours
+⚠ Base à 81 % de la limite (405 Mo sur 500, plan gratuit), croissance 14,4 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Export | Exporte News du club (relevé du 2026-12-28 21:53, 13 h) |
-| 🟥 URGENT | Export | Exporte Free Agent Center (relevé du 28/12 22:54) — tes offres et les agents libres |
-| 🟥 URGENT | Export | Exporte Contract talks (relevé du 28/12 22:36) — prolongations à accepter ou relancer |
+| 🟥 URGENT | Export | Exporte Free Agent Center (relevé du 28/12 22:54) — tes offres et les places libres |
 | 🟥 URGENT | Export | Exporte Coach Center (relevé du 28/12 21:27) — réponses des coachs |
-| 🟥 URGENT | Export | Exporte Roster (relevé du 28/12 22:06) — les 4 équipes, mouvements et recrues |
+| 🟥 URGENT | Export | Exporte Contract talks (relevé du 28/12 22:36) — prolongations : accepter ou relancer |
+| 🟥 URGENT | Export | Exporte Roster (relevé du 28/12 22:06) — les 4 équipes |
 | 🟥 URGENT | Export | Exporte Salary cap (relevé du 28/12 22:23) — marge après signatures |
 | 🟧 IMPORTANT | Export | Exporte le programme de Huaraz Lamas (2 match(s) passé(s) sans résultat depuis le 27/12 19:15 ; programme relevé le 2026-12-24 19:05) — sans résultat : Huaraz Lamas 27/12 19:15 contre Wilhelmsburg Cormorettes ; Huaraz Lamas 28/12 17:45 contre Litija Turtles |
 
@@ -49,7 +49,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 300 sur 600 équipes-matchs ; D 87.9 % (IC95 87.3–88.5 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : News du club ; Free Agent Center ; Contract talks ; Coach Center ; Roster ; Salary cap ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : News du club ; Free Agent Center ; Coach Center ; Contract talks ; Roster ; Salary cap ; programme de Huaraz Lamas
 
 # Hockey Nation — temps 2 : Agir (2026-12-29)
 
@@ -75,4 +75,4 @@ Fiches tactiques de nos 7 équipes :
 
 Entraînement U17 : rien à changer (relevé du jeu le 28/12 10:09)
 
-Exports à faire aujourd'hui : News du club ; Free Agent Center ; Contract talks ; Coach Center ; Roster ; Salary cap ; programme de Huaraz Lamas
+Exports à faire aujourd'hui : News du club ; Free Agent Center ; Coach Center ; Contract talks ; Roster ; Salary cap ; programme de Huaraz Lamas
