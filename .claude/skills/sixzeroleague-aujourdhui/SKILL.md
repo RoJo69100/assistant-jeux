@@ -24,6 +24,8 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 - **Finances, académie, analyse** : sponsor à signer, solde qui passerait sous zéro, choix U18 ouvert, défaite récente chiffrée, série de 3 défaites signalée.
 - **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Players aussi quand un blessé est revenu depuis le dernier export, Transferts au-delà de 12 h, feuille de chaque match de ligue joué, victoires comprises, forfaits exclus).
 
+- **Calendrier des contrôles** : note et section de la fiche sur 7 jours (matchs, entraînement jeudi et dimanche 11:00, rapport financier dimanche 21:00, agents SZL le lundi) et date du prochain choix U18.
+
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
 +2 et 28 ans pour un achat ; réserve d'un cycle de dépenses ; 27 cycles de remboursement et +5 pour passer devant une installation ; compétence proposée par rôle (GK Réflexes, CB Passe, LB, RB, LW, RW Tir, P Force) ; pages redemandées après 24 h (Finances), 48 h (Training), 72 h (Players, Tactique, U18) ou 7 jours (Infrastructure).
 

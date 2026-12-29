@@ -273,6 +273,13 @@ def test_2026_12_29_sixzeroleague_feuilles_de_match():
     t.test_marche_dit_en_encheres_de_48_h()
 
 
+@regle("2026-12-29", "« Coder le calendrier »")
+def test_2026_12_29_sixzeroleague_calendrier_dans_le_que_faire():
+    import test_aujourdhui_sixzeroleague as t
+    t.test_calendrier_des_controles_dans_le_que_faire()
+    t.test_calendrier_hors_saison_sans_entrainement()
+
+
 @regle("2026-12-28", "lu comme Six Zero League")
 def test_2026_12_28_sixzeroleague_une_commande_testee():
     import test_aujourdhui_sixzeroleague as t

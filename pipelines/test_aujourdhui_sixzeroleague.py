@@ -565,6 +565,24 @@ def test_blesse_rentre_depuis_le_dernier_export_demande_players():  # u 29/12
     assert "blessé, de retour" not in notes(p), notes(p)
 
 
+def test_calendrier_des_controles_dans_le_que_faire():        # u 29/12 « Coder le calendrier »
+    p = plan()                                                # lundi 28/12 12:00
+    n = next((x for x in p["notes"] if x.startswith("Calendrier :")), "")
+    for attendu in ("lundi 28/12 agents SZL", "J7 contre Bravo HC", "jeudi 31/12 11:00 entraînement",
+                    "dimanche 03/01 11:00 entraînement", "dimanche 03/01 21:00 rapport financier",
+                    "samedi 02/01 12:00 choix U18"):
+        assert attendu in n, (attendu, n)
+    assert n.index("31/12 11:00") < n.index("03/01 21:00"), n
+    assert ["jeudi 31/12 11:00", "entraînement (focus à régler avant)"] in rangees(p, "Calendrier"), p["fiche"]
+
+
+def test_calendrier_hors_saison_sans_entrainement():          # u 29/12 : rien qui ne tourne pas
+    d = donnees()
+    d["calendrier"] = [s for s in d["calendrier"] if sz.instant(s["scheduled_at"]) < MAINTENANT]
+    n = " ".join(x for x in plan(d)["notes"] if x.startswith("Calendrier :"))
+    assert "entraînement" not in n and "rapport financier" not in n and "SZL" not in n, n
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_") and callable(f)]
