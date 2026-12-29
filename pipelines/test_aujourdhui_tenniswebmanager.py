@@ -77,6 +77,15 @@ def test_moulinette_inconnue_rami_indoor_4_puis_xp_ragnheidur_xp():
     assert {x["type"] for x in elle} == {"entrainement"} and elle[0]["detail"] == "8 XP : Effet 0 → 8"
 
 
+def test_coaching_choisi_par_l_utilisateur_pour_un_tour():
+    etat = twm.lire_etat()
+    for lecture in (None, "B"):
+        lignes = twm.saison1("Ragnheiður", etat["releves"][-1], lecture, choix={"32": {"Ragnheiður": "Dernier carré"}})[0]
+        assert lignes[0]["type"] == "coaching" and lignes[0]["detail"] == "+1 Dernier carré (6 → 7)", lignes[0]
+    wta = twm.programme(etat)["Ragnheiður"][0]
+    assert wta["tour"] == 32 and wta["type"] == "coaching", wta            # choix du 29/12, gardé dans etat.json
+
+
 def test_lecture_b_total_sous_200_et_coaching_apres_les_xp():
     assert sum(twm.saison1("Rami", ETAT["releves"][0], "B")[1].values()) < 200
     lignes, v, _ = twm.saison1("Ragnheiður", ETAT["releves"][0], "B")

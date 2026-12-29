@@ -388,6 +388,32 @@ def test_points_repartis_sur_les_cibles():
     assert not debut(p, "Recruiting : dépense") and "points gardés (9" in notes(p)
 
 
+def test_points_pas_redonnes_sur_une_capture_perimee():
+    """u 29/12 « corrige les points » : export Recruiting dit fait (ou refusé) mais aucune capture depuis la mise à jour."""
+    d = donnees()
+    vieillir(d, "recruiting_id", heures=20)  # avant le 9 h Pacifique d'hier
+    p = plan(d, fait="- export recruiting\n")
+    assert not debut(p, "Recruiting : dépense") and "attendent l'export Recruiting" in notes(p), texte(p)
+
+
+def test_points_places_un_jour_d_avant_pas_redonnes_avant_nouvelle_capture():
+    """u 29/12 : points placés après la capture = le solde en base est faux, même le lendemain."""
+    capture = hw.instant(next(x["captured_at"] for x in donnees()["pages"] if x["page_type"] == "recruiting_id"))
+    with tempfile.TemporaryDirectory() as tmp:
+        apres = (capture + dt.timedelta(hours=1)).astimezone(dt.timezone.utc)
+        jour = apres.astimezone(PARIS).date()
+        (Path(tmp) / f"fait-{jour}.md").write_text(
+            f"- [{apres:%H:%M} UTC] [clé=Recruiting] Points de recrutement placés — source : déclaré\n", encoding="utf-8")
+        place = hw.dernier_placement(Path(tmp), MAINTENANT)
+        assert place == apres.replace(second=0, microsecond=0), (place, apres)
+        p = hw.construire(donnees(), MAINTENANT, "", placement=place)
+        assert not [a for _, _, a in p["lignes"] if a.startswith("Recruiting : dépense")], p["lignes"]
+        assert any("après le dernier export Recruiting" in n for n in p["notes"]), p["notes"]
+    # une capture plus récente que le placement redonne les points
+    p = hw.construire(donnees(), MAINTENANT, "", placement=capture - dt.timedelta(hours=1))
+    assert [a for _, _, a in p["lignes"] if a.startswith("Recruiting : dépense")], p["lignes"]
+
+
 def test_offres_seulement_aux_cibles_non_offertes():
     (_, a), = debut(plan(), "Recruiting : offre de bourse")
     assert "Vic Norris" in a and "Lyle Tolliver" not in a and "Kay Simon" not in a

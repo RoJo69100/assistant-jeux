@@ -19,6 +19,7 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 - **Exhibition** : jeunes boursiers titulaires.
 - **Aucune bourse la saison prochaine** : les points sont quand même dits et vont aux HS JR et JC FR (autant de cibles que de places et que les points en payent à 7 contacts, grands d'au moins 2,02 m d'abord, 2 équipes au plus, 10 points gardés ; étalement des classes : `outputs/hardwood/plan-recrutement.md`) ; sans ces noms en base, Prospect Search est demandé, case « next year only » décochée, Class Jr puis JC Fr.
 - **Recrues** : 4 lignes `Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2`, départs d'abord, au moins un grand d'au moins 2,02 m, jamais de niveau « High », une recrue sortie de la liste disparaît. Points à dépenser et offres de bourse nommés ; pages de recrues à ouvrir quand la note manque.
+- **Points de recrutement** : redonnés seulement avec une capture Recruiting d'après la dernière mise à jour du jeu et d'après les points placés au registre.
 - **Coachs** : un assistant nommé seulement avant la conférence ou après la saison ; jamais le head coach.
 - **Exports** : seulement s'ils servent (Schedule et Roster après un match, Recruiting après la mise à jour du jour, réglages quand ils sont vieux) ; aucune page de walk-on.
 
