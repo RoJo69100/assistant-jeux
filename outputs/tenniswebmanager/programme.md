@@ -6,48 +6,44 @@ Mis à jour le 29/12/2026. Pour reprendre le suivi : [REPRISE.md](REPRISE.md).
 
 ## À faire avant jeudi 31/12 à 8 h
 
-1. **Aujourd'hui, poser ces questions à l'administrateur sur Discord** (la 1re décide de la fin de saison) :
-   > Moulinette : un joueur qui finit la saison avec 180 points de compétences démarre la saison 2 avec combien ? Et un joueur qui finit avec 300 ? Et à l'intersaison, la forme revient-elle à 100 ?
-2. **Rami** : coaching mental, **+1 Indoor**. Si le jeu propose encore un déplacement après ce point, déplacer 1 point de Coupeur de têtes vers Indoor.
-3. **Ragnheiður** : **coaching mental, +1 Dernier carré** (choix du 29/12). Ensuite entraînement : il compte parmi les 7 coachings au plus de la lecture B (0 à 3 sinon, 3 si elle n'est pas tête de série). La suite se décide avant la S40 (28/01).
+1. **Placer les points du coaching en cours**, avant jeudi 8 h : **Rami** +1 Indoor (si un déplacement est proposé, 1 point de Coupeur de têtes vers Indoor) ; **Ragnheiður** +1 Dernier carré.
+2. **Programmer le tour du 31/12** : Rami coaching mental, Ragnheiður entraînement général (8 XP en Effet).
+3. **Demander à l'administrateur sur Discord** :
+   > Moulinette : à partir de quel total s'applique-t-elle ? Un joueur à 195 points de compétences est-il réduit ? Et l'énergie est-elle gardée à l'intersaison (la page des règles dit les deux) ?
 4. Jeudi après 8 h : export (voir « Suivi »).
-
-**Changement par rapport au 28/12** : je disais « coaching pour les deux ». Je supposais qu'en finissant la saison à 199 points on ne perd rien. La formule des règles ne le dit pas.
 
 ## La moulinette
 
-Formule des règles : `((XP total de fin de saison − 200) / 2,5) + 100`. Les règles ajoutent : « en dessous d'un certain total, elle ne change rien ».
+Page des règles, lue le 29/12 : `((XP total de fin de saison − 200) / 2,5) + 120`, et « en dessous d'un certain total, elle ne change rien ». La version précédente disait + 100 : c'était faux.
 
-| Lecture possible | Fini à 180 | Fini à 300 | Il faut |
+| Lecture possible | Fini à 195 | Fini à 245 | Il faut |
 |---|---|---|---|
-| A. La formule s'applique à tout le monde | 92 | 140 | s'entraîner (chaque XP compte) |
-| B. Rien sous 200, la formule telle quelle au-dessus | 180 | 140 | rester sous 200, donc coaching |
-| C. Rien sous 200, et la formule contient une faute (+200 au lieu de +100) | 180 | 240 | s'entraîner |
+| A. La formule s'applique à tout le monde | 118 | 138 | s'entraîner (chaque XP compte) |
+| B. Rien sous 200, la formule au-dessus | 195 | 138 | finir sous 200, donc du coaching |
 
-B me paraît peu probable : passer de 199 à 201 ferait perdre 100 points, et aucun joueur sur Discord ne parle de s'arrêter à 199. « XP total » peut aussi vouloir dire tous les XP gagnés dans la saison : là encore, chaque XP compterait.
+Dispositions (mêmes règles) : 10 au plus par disposition et **30 au plus en tout** ; le gain d'intersaison (+3) est réduit à la marge sous 30. Ne pas dépasser 27 avant l'intersaison.
 
 ## Fin de la saison 1
 
 Du coaching était programmé jusqu'à la S34 pour les deux (au 23/12) : à changer là où le tableau dit « entraînement ». Si un tournoi est inscrit, il passe avant.
 
-### Si la réponse est A ou C (ou pas de réponse)
+### Si la formule s'applique à tout le monde (ou pas de réponse)
 
 | Joueur | Tours | Action |
 |---|---|---|
-| Rami | à partir de la S32, jusqu'à Indoor 4 | coaching, +1 Indoor (et le déplacement s'il est proposé) |
+| Rami | S32 à S34 | coaching, +1 Indoor (jusqu'à 4) |
 | Rami | ensuite jusqu'à la S46 | entraînement : Puissance 24, Résistance 24, Volée 24, puis Service et Retour vers 49 |
 | Ragnheiður | S32 à S46 | entraînement : Effet 24, Volée 24, Retour 24, Puissance 24, puis Effet vers 49 |
 | les deux | S47 | repos ; entraînement si la forme revient à 100 toute seule |
 | les deux | intersaison (3 points de disposition) | Rami : Indoor jusqu'à 6, le reste en Dernier carré. Ragnheiður : Dernier carré |
 
-### Si la réponse est B
+### Si rien n'est touché sous 200 points
 
-| Joueur | Tours | Action |
-|---|---|---|
-| Rami | coaching | Indoor jusqu'à 6, puis Dernier carré jusqu'à 10 |
-| Ragnheiður | coaching | Sang froid jusqu'à 10, puis Dernier carré jusqu'à 9 |
-| les deux | après le coaching | entraînement, en s'arrêtant à 199 points au total |
-| les deux | intersaison (3 points) | Rami : Premiers tours. Ragnheiður : 1 Dernier carré, 2 Premiers tours |
+| Joueur | Action |
+|---|---|
+| Rami | 8 coachings au plus (Indoor jusqu'à 6, Dernier carré jusqu'à 9), entraînement tant que le total reste sous 200, sinon repos |
+| Ragnheiður | entraînement tant que le total reste sous 200, puis 7 coachings (Sang froid 10, Dernier carré 9, Premiers tours 4) |
+| les deux | intersaison (3 points) : Rami en Premiers tours ; Ragnheiður 1 en Dernier carré, 2 en Premiers tours |
 
 ### Dans tous les cas
 

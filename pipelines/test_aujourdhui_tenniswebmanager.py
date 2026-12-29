@@ -77,13 +77,30 @@ def test_moulinette_inconnue_rami_indoor_4_puis_xp_ragnheidur_xp():
     assert {x["type"] for x in elle} == {"entrainement"} and elle[0]["detail"] == "8 XP : Effet 0 → 8"
 
 
-def test_coaching_choisi_par_l_utilisateur_pour_un_tour():
+def test_point_du_coaching_en_cours_a_placer_et_compte():
+    etat = twm.lire_etat()
+    plan = twm.programme(etat)
+    assert plan["Rami"][0]["detail"] == "+1 Indoor (1 → 2)", plan["Rami"][0]          # le point du 28/12 est compté
+    assert plan["Ragnheiður"][0]["type"] == "entrainement", plan["Ragnheiður"][0]    # pas de coaching décidé pour le 31/12
+    lignes = twm.construire(etat, dt.datetime(2026, 12, 29, 13, 0, tzinfo=dt.timezone.utc))["lignes"]
+    textes = " | ".join(x[2] for x in lignes)
+    assert "Ragnheiður : place le point de coaching sur Dernier carré" in textes, textes
+    assert "Rami : place le point de coaching sur Indoor" in textes, textes
+
+
+def test_regles_moulinette_120_et_30_points_de_disposition():
+    c = twm.coaching_ou_xp
+    assert sum(c.moulinette([30] * 8, "A")) == 136 and sum(c.moulinette([30] * 8, "B")) == 136     # (240 - 200) / 2,5 + 120
+    assert sum(c.moulinette([24] * 8, "B")) == 192 and round(sum(c.moulinette([24] * 8, "A")), 1) == 116.8
+    assert sum(c.dispositions(40).values()) == 30
     etat = twm.lire_etat()
     for lecture in (None, "B"):
-        lignes = twm.saison1("Ragnheiður", etat["releves"][-1], lecture, choix={"32": {"Ragnheiður": "Dernier carré"}})[0]
-        assert lignes[0]["type"] == "coaching" and lignes[0]["detail"] == "+1 Dernier carré (6 → 7)", lignes[0]
-    wta = twm.programme(etat)["Ragnheiður"][0]
-    assert wta["tour"] == 32 and wta["type"] == "coaching", wta            # choix du 29/12, gardé dans etat.json
+        for nom in twm.JOUEURS:
+            lignes = twm.saison1(nom, etat["releves"][-1], lecture, choix=etat["choix"])[0]
+            faits = sum(x["type"] == "coaching" for x in lignes)
+            assert 19 + faits <= 27, (nom, lecture, faits)          # 30, moins les 3 points d'intersaison
+            if lecture == "B":
+                assert sum(twm.saison1(nom, etat["releves"][-1], lecture, choix=etat["choix"])[1].values()) < 200, nom
 
 
 def test_lecture_b_total_sous_200_et_coaching_apres_les_xp():
@@ -95,14 +112,11 @@ def test_lecture_b_total_sous_200_et_coaching_apres_les_xp():
     assert n >= 5 and set(types[:n]) == {"entrainement"} and set(types[n:]) == {"coaching"}, types   # ne rien regretter avant la réponse
 
 
-def test_huit_premiers_entrainements_valables_pour_toutes_les_lectures():
-    b = [x["detail"] for x in twm.saison1("Ragnheiður", ETAT["releves"][0], "B")[0]]
-    assert b[:8] == [x["detail"] for x in PLAN["Ragnheiður"]][:8]
-    # tête de série, puis non (Coupeur de têtes compte) : le meilleur mélange garde toujours 8 entraînements
-    for lecture, tete, coachings in (("A", True, 0), ("B", True, 7), ("C", True, 0), ("A", False, 3), ("B", False, 7), ("C", False, 3)):
+def test_meilleur_nombre_de_coachings_selon_la_lecture():
+    for lecture, tete, coachings in (("A", True, 0), ("B", True, 7), ("A", False, 4), ("B", False, 7)):
         r = twm.coaching_ou_xp.comparer(lecture, tete)
-        assert max(r, key=lambda x: x[2] + x[3])[0] == coachings, lecture
-        assert r[15][2] < r[coachings][2] and r[15][3] < r[coachings][3], lecture
+        assert max(r, key=lambda x: x[2] + x[3])[0] == coachings, (lecture, tete)
+        assert r[15][2] < r[coachings][2] and r[15][3] < r[coachings][3], (lecture, tete)
 
 
 def test_inscription_cinq_semaines_avant_jamais_les_finales():
