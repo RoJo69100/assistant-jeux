@@ -559,6 +559,13 @@ CLES_RETIREES = ("score_momentum", "home_kit", "away_kit", "home_leaders", "away
                  "court_position", "action_group")
 
 
+def cas_pages_purgees():
+    """29/12 : l'heure de capture des anciennes pages de match se lit dans la copie permanente, pas dans silver.bv_api (bronze)."""
+    for nom in ("fiche_amical_basketvibe", "fiche_ligue_basketvibe"):
+        s = (RACINE / "pipelines" / f"{nom}.py").read_text(encoding="utf-8")
+        yield f"{nom} : pages de match lues dans silver.bv_fixture_api", "silver.bv_api" not in s and "silver.bv_fixture_api" in s
+
+
 def cas_allegement():
     """29/12 (051) : les pages de match copiées ne gardent que ce qui est lu (accord de l'utilisateur, « Captures seulement »)."""
     s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("051_*.sql"))), "")
@@ -586,7 +593,7 @@ def cas_allegement():
     yield f"051 : aucune clé retirée n'est lue par une vue ou un script {lues}", not lues
 
 
-JEUX = list(cas_allegement()) + list(cas_types()) + list(cas_pieces()) +list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
+JEUX = list(cas_pages_purgees()) + list(cas_allegement()) + list(cas_types()) + list(cas_pieces()) +list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
     + list(cas_critere_passage())
 
 if __name__ == "__main__":

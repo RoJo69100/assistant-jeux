@@ -754,7 +754,7 @@ def lire_donnees(jour: dt.date, cle: str, maintenant: dt.datetime, executer=None
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$') as apercu, "
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/(period-box|play-by-play)$') as page, "
         "max(captured_at at time zone 'Europe/Paris') filter (where endpoint ~ '/preview$' and body->>'kind' = 'finished') "
-        "as apercu_fini from silver.bv_api "
+        "as apercu_fini from silver.bv_fixture_api "
         f"where endpoint ~ '^/(fixtures|cup-fixtures)/' and substring(endpoint from '/([0-9a-f-]{{36}})/') in ({ids}) "
         f"and captured_at at time zone 'Europe/Paris' < {av} group by 1")}
     # 04/12 : la page Équipe du club est typée « club » depuis le 03/12 (« roster » jusqu'au 02/12) et les pages « club » comprennent
