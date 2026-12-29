@@ -173,7 +173,8 @@ def test_2026_12_26_fiche_part_du_preset():
 def test_2026_12_26_purge_autres_jeux():
     sql = (RACINE / "sql/bronze/009_purge_autres_jeux.sql").read_text(encoding="utf-8")
     assert "game not in ('hockeynation', 'basketvibe')" in sql and "if n <> 6083 then raise exception" in sql
-    n = {"n": 100000 - 6083}
+    assert ("2026-12-26", 6083) in sauvegarde_bronze.PURGES["raw_pages"]
+    n = {"n": 100000 - sum(x for _, x in sauvegarde_bronze.PURGES["raw_pages"])}
     with remplace(sauvegarde_bronze, config_rpc=lambda: None, executer=lambda q: (["n"], [(n["n"],)])):
         etat = {"raw_pages": {"count": 100000, "last_id": 100000}}
         assert sauvegarde_bronze.verifier("raw_pages", "bronze.raw_pages", etat)[0]
