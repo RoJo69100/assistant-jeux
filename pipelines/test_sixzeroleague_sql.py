@@ -83,6 +83,13 @@ def cas(connexion, executer):
     fautes = forme.fautes_tableaux(sz.rendre(p, maintenant, "lien"), "sixzeroleague") + forme.fautes_tableaux(p["fiche"], "sixzeroleague")
     yield "forme des tableaux", not fautes, fautes
 
+    # 3. après un achat, la page Finances déjà chargée garde l'ancien solde : la réponse la plus récente fait foi (u 29/12)
+    charger(connexion, essai.captures(maintenant) + [("app_overview", "https://sixzeroleague.com/app", "https://sixzeroleague.com/api/notifications/mine",
+                         {"status": 200, "method": "GET", "body": {"balance": 4321}}, essai.utc(maintenant))])
+    donnees, erreurs = sz.lire(executer)
+    soldes = [f["balance"] for f in donnees["finances"]]
+    yield "solde lu sur la réponse la plus récente, pas sur la page Finances", soldes == [4321], (soldes, erreurs)
+
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

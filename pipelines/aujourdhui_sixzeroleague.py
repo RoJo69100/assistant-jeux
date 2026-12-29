@@ -90,8 +90,10 @@ REQUETES = {
     "feuilles": _sql("select match_id from silver.sz_match_stats_raw"),
     "matchs": _sql("select match_id, opponent, result, goals, opp_goals, turnovers, opp_turnovers, shot_pct, opp_shot_pct, "
                    "save_pct, opp_save_pct, exclusions, opp_exclusions from silver.sz_matches"),
-    "finances": _sql("select balance, sponsor, sponsor_can_choose, sponsor_offers, fc_net, fc_expenses, forecast "
-                     "from silver.sz_finances order by day desc limit 1"),
+    # Solde de la réponse la plus récente (toute page) : la page Finances chargée avant un achat garde l'ancien.
+    "finances": _sql("select coalesce((select (a.body->>'balance')::int from silver.sz_api a where a.body->>'balance' is not null "
+                     "order by a.captured_at desc limit 1), f.balance) as balance, f.sponsor, f.sponsor_can_choose, "
+                     "f.sponsor_offers, f.fc_net, f.fc_expenses, f.forecast from silver.sz_finances f order by f.day desc limit 1"),
     "entrainement": _sql("select intensity, player_id, focus_group, focus_skill from silver.sz_training_plan"),
     "u18": _sql("select available, squad_full, rounds_until_next_pick, prospects from silver.sz_u18"),
     "marche": _sql("select player_id, name, role, age, overall, wage, retiring, starting_price, current_bid, next_bid, "
