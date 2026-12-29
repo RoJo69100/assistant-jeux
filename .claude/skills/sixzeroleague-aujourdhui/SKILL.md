@@ -22,7 +22,7 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 - **Infrastructure** (toujours dite) : Arena ou Fan Shop au remboursement le plus court, 27 cycles au plus, dans l'argent disponible ; son argent passe avant un achat, sauf joueur à +5 ou plus. La fiche liste le niveau suivant de chaque installation et pourquoi il n'est pas pris.
 - **Fiche et page** : toutes les actions, prochains matchs, tactique, composition, entraînement, installations, marché, vente ; publie `outputs/sixzeroleague/pages/fiche.html` quand la commande le demande, puis note l'adresse.
 - **Finances, académie, analyse** : sponsor à signer, solde qui passerait sous zéro, choix U18 ouvert, défaite récente chiffrée, série de 3 défaites signalée.
-- **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Players aussi quand un blessé est revenu depuis le dernier export, Transferts au-delà de 12 h, page du match seulement pour une défaite).
+- **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Players aussi quand un blessé est revenu depuis le dernier export, Transferts au-delà de 12 h, feuille de chaque match de ligue joué, victoires comprises, forfaits exclus).
 
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
 +2 et 28 ans pour un achat ; réserve d'un cycle de dépenses ; 27 cycles de remboursement et +5 pour passer devant une installation ; compétence proposée par rôle (GK Réflexes, CB Passe, LB, RB, LW, RW Tir, P Force) ; pages redemandées après 24 h (Finances), 48 h (Training), 72 h (Players, Tactique, U18) ou 7 jours (Infrastructure).

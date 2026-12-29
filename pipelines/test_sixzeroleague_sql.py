@@ -70,7 +70,9 @@ def cas(connexion, executer):
 
     p = sz.construire(donnees, maintenant)
     texte = tout(p, maintenant)
-    yield "aucun export quand tout est frais", not [a for _, c, a in p["lignes"] if c == "Export"], p["lignes"]
+    demandes = [a for _, c, a in p["lignes"] if c == "Export"]  # u 29/12 : J6 lue en base, J1 à J5 demandées
+    yield "tout est frais : seules les feuilles de match manquantes", demandes == [
+        "Exporte la page du match : feuilles de J1, J2, J3, J4, J5 pour étudier la tactique"], demandes
     premiere = p["lignes"][0][2]
     yield "première ligne : la composition de J7", premiere.startswith("J7 contre Bravo HC") and premiere.endswith(
         "Leo Releve en LB (Art Canon blessé) ; remplaçant LB : aucun"), premiere

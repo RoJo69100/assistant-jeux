@@ -136,7 +136,7 @@ def vues(maintenant):
         "calendrier": calendrier,
         "rencontres": rencontres,
         "classement": [{"played": 6, "wins": 5}],
-        "feuilles": [{"match_id": match_id(6)}],
+        "feuilles": [{"match_id": match_id(j)} for j in range(1, 7)],
         "matchs": [{"match_id": match_id(6), "opponent": jour[5][2][1], "result": "L", "goals": 24, "opp_goals": 31,
                     "turnovers": 18, "opp_turnovers": 11, "shot_pct": 53.3, "opp_shot_pct": 64.6, "save_pct": 20.0,
                     "opp_save_pct": 33.3, "exclusions": 6, "opp_exclusions": 3}],

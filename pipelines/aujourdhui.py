@@ -420,6 +420,9 @@ def ecrire_instantane(fichier, texte, erreurs, n) -> int:
     return 0
 
 
+INFO_SEULES = ("gold.base_taille", "gold.derniere_capture")  # 29/12 : lignes d'information, leur échec ne bloque pas le plan
+
+
 def lire_tout(executer, jour=None, requetes=None, parallele=None):
     """{nom: (colonnes, lignes) | None | 'rejeu'} ; None = lecture impossible, message dans erreurs.
     Les requêtes partent en parallèle (K1) ; donnees et erreurs sont remplis dans l'ordre de REQUETES.
@@ -451,7 +454,10 @@ def lire_tout(executer, jour=None, requetes=None, parallele=None):
             donnees[nom] = "rejeu"
             continue
         donnees[nom], err = futurs[nom].result()
-        if err is not None:
+        if err is not None and nom in INFO_SEULES:
+            donnees[nom] = ([], [])
+            print(f"{nom} illisible, ligne d'information omise : {err[:80]}", file=sys.stderr)
+        elif err is not None:
             erreurs[nom] = err
     return donnees, erreurs, len(futurs)
 
