@@ -259,6 +259,19 @@ def _cas_28_12_ok(cas):
     assert not ko, ko
 
 
+@regle("2026-12-29", "corrige les points")
+def test_2026_12_29_hardwood_points_depenses_jamais_redonnes():
+    import test_aujourdhui_hardwood as t
+    t.test_points_pas_redonnes_sur_une_capture_perimee()
+    t.test_points_places_un_jour_d_avant_pas_redonnes_avant_nouvelle_capture()
+
+
+@regle("2026-12-29", "lance l'étude")
+def test_2026_12_29_hardwood_ce_que_l_etude_trouve_passe_dans_le_plan():
+    import test_aujourdhui_hardwood as t
+    t.test_ajustement_de_mi_temps_qui_ne_peut_jamais_partir()
+
+
 @regle("2026-12-28", "pour hardwood, exactement pareil")
 def test_2026_12_28_hardwood_une_commande_testee():
     import test_aujourdhui_hardwood as t
