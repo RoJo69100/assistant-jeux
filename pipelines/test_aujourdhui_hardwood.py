@@ -414,6 +414,28 @@ def test_points_places_un_jour_d_avant_pas_redonnes_avant_nouvelle_capture():
     assert [a for _, _, a in p["lignes"] if a.startswith("Recruiting : dépense")], p["lignes"]
 
 
+AJUSTEMENTS = [  # écran réel du 28/12
+    {"block": 1, "trigger": "Point differential", "lower_threshold": ">=  -10", "upper_threshold": "none"},
+    {"block": 2, "trigger": "Point differential", "lower_threshold": ">=  20", "upper_threshold": "none"},
+    {"block": 3, "trigger": "Inactive", "lower_threshold": ">=  0", "upper_threshold": "<=  0"},
+]
+
+
+def test_ajustement_de_mi_temps_qui_ne_peut_jamais_partir():
+    """u 29/12, étude ME : seul le premier ajustement rempli s'applique, donc « ≥ 20 » après « ≥ -10 » ne part jamais."""
+    assert hw.ajustements_morts(AJUSTEMENTS) == [(AJUSTEMENTS[1], AJUSTEMENTS[0])]
+    assert hw.ajustements_morts([dict(AJUSTEMENTS[1], block=1), dict(AJUSTEMENTS[0], block=2)]) == []  # bon ordre
+    d = donnees()
+    d["ajustements"] = AJUSTEMENTS
+    (prio, a), = debut(plan(d), "Game Tactics, ajustements")
+    assert prio == hw.URGENT and "≥ 20" in a and "≥ -10" in a, a
+    assert not debut(plan(d, fait="- ajustements de mi-temps inversés\n"), "Game Tactics, ajustements")
+    vu = hw.instant(next(x["captured_at"] for x in d["pages"] if x["page_type"] == "game_tactics_id"))
+    p = hw.construire(d, MAINTENANT, "", ajustes=vu + dt.timedelta(hours=1))  # saisi un jour d'avant, pas réexporté
+    assert not [x for _, _, x in p["lignes"] if x.startswith("Game Tactics, ajustements")]
+    assert any("exporte Game Tactics" in n for n in p["notes"]), p["notes"]
+
+
 def test_offres_seulement_aux_cibles_non_offertes():
     (_, a), = debut(plan(), "Recruiting : offre de bourse")
     assert "Vic Norris" in a and "Lyle Tolliver" not in a and "Kay Simon" not in a

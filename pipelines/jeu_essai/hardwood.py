@@ -181,6 +181,7 @@ def vues(maintenant):
         "fiches": fiches,
         "classement": [{"team": "Wartburg", "rank": 2, "conf_w": 4, "conf_l": 1, "pf": 80.5, "pa": 72.0, "streak": "W2"}],
         "coachs": coachs,
+        "ajustements": [],
     }
 
 

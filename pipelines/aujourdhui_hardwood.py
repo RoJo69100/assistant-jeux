@@ -43,7 +43,7 @@ GROUPES = ("PG", "SG", "SF", "Grand")
 RANGS = {1: "titulaire", 2: "2e", 3: "3e"}
 ENGAGEABLES = ("HS SR", "JC SO")
 MOIS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
-OPTIONNELLES = ("saison", "fatigue", "fiches", "classement", "coachs")  # leur échec n'empêche pas de décider le reste
+OPTIONNELLES = ("saison", "fatigue", "fiches", "classement", "coachs", "ajustements")  # leur échec n'empêche pas de décider le reste
 MOTS_EXPORT = {"Team (la page de ton équipe)": ("team",), "la page du dernier match joué": ("page du match", "feuille", "match"),
                "Coaches puis Coach Search": ("coach",), "Prospect Search (USA Central, bouton Search)": ("prospect search",)}
 
@@ -62,6 +62,8 @@ REQUETES = {
     "tactique": _sql("select pace, emphasis, zone_pct, pressure_pct, man_pct, extend, sub_mode from silver.hw_tactics "
                      "where block = 0"),
     "gestion": _sql("select name, max_minutes, red_shirt from silver.hw_management"),
+    "ajustements": _sql("select block, trigger, lower_threshold, upper_threshold from silver.hw_tactics where block > 0 "
+                        "order by block"),
     "recrutement": _sql(
         r"select substring(p.text from 'Recruiting Point\(s\): (\d+)')::int as points, "
         r"substring(p.text from '(\d+) / \d+ Scholarships Available For Prospects Next Season')::int as bourses, "
@@ -239,9 +241,9 @@ def exports(d, maintenant, fait=""):
     return res
 
 
-def dernier_placement(base, maintenant):
-    """Instant des derniers points placés d'après les registres fait-AAAA-MM-JJ.md, ou None. 29/12 : « corrige les points »
-    — le solde d'une capture d'avant le placement était redonné à dépenser."""
+def dernier_placement(base, maintenant, mots=("points de recrutement", "contacts")):
+    """Instant de la dernière saisie (`mots`, par défaut les points placés) des registres fait-AAAA-MM-JJ.md, ou None.
+    29/12 : « corrige les points » — le solde d'une capture d'avant le placement était redonné à dépenser."""
     jour, res = local(maintenant).date(), None
     for f in Path(base).glob("fait-????-??-??.md"):
         d = dt.date.fromisoformat(f.stem[5:])
@@ -249,7 +251,7 @@ def dernier_placement(base, maintenant):
             continue
         for ligne in f.read_text(encoding="utf-8").splitlines():
             m = re.search(r"\[(\d{1,2}):(\d{2}) UTC\]", ligne)
-            if not m or not plan_commun.fait_pour(ligne, ("points de recrutement", "contacts")):
+            if not m or not plan_commun.fait_pour(ligne, mots):
                 continue
             # le registre est daté à Paris : 23:30 UTC appartient au registre du lendemain
             for utc in (d, d - dt.timedelta(days=1)):
@@ -422,6 +424,47 @@ def tactique(d, fait):
     else:
         lignes.append((URGENT, "Tactique", "Game Tactics : mets " + ", ".join(changements) + f" — {motif}"))
     return lignes, "\n".join(tableau), note
+
+
+def bornes(a) -> tuple:
+    """(bas, haut) d'un ajustement de mi-temps : « >=  -10 » / « none » -> (-10, inf)."""
+    bas, haut = (re.search(r"-?\d+", str(a.get(k) or "")) for k in ("lower_threshold", "upper_threshold"))
+    return (int(bas[0]) if bas else float("-inf"), int(haut[0]) if haut else float("inf"))
+
+
+def ajustements_morts(ajustements) -> list:
+    """[(ajustement qui ne part jamais, celui qui passe avant)] : « seul le premier qui remplit son critère s'applique »
+    (hardwood-tactique, 02) ; même déclencheur et intervalle contenu dans un précédent."""
+    res, vus = [], []
+    for a in sorted(ajustements, key=lambda x: x.get("block") or 0):
+        if a.get("trigger") == "Inactive":
+            continue
+        bas, haut = bornes(a)
+        avant = next((v for v in vus if v["trigger"] == a["trigger"] and bornes(v)[0] <= bas and haut <= bornes(v)[1]), None)
+        if avant:
+            res.append((a, avant))
+        vus.append(a)
+    return res
+
+
+def seuil(a) -> str:
+    bas, haut = bornes(a)
+    return " ".join(x for x in (f"≥ {bas}" if bas != float("-inf") else "", f"≤ {haut}" if haut != float("inf") else "") if x)
+
+
+def mi_temps(d, fait, ajustes=None):
+    """(lignes, note) : un ajustement de mi-temps mort se corrige en le plaçant avant celui qui le masque."""
+    morts = ajustements_morts(d["ajustements"])
+    if not morts:
+        return [], None
+    vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "game_tactics_id"), None)
+    if deja(fait, "ajustements") or (ajustes and vu and vu < ajustes):
+        return [], "Ajustements de mi-temps : saisis après le dernier export ; exporte Game Tactics pour le vérifier."
+    mort, avant = morts[0]
+    return [(URGENT, "Tactique", (
+        f"Game Tactics, ajustements de mi-temps : le n° {mort['block']} ({mort['trigger']} {seuil(mort)}) ne s'applique "
+        f"jamais, le n° {avant['block']} ({seuil(avant)}) passe avant. Mets celui « {seuil(mort)} » en {avant['block']} et "
+        f"celui « {seuil(avant)} » en {mort['block']}, sans changer leurs réglages"))], None
 
 
 # ---------------------------------------------------------------------------
@@ -675,7 +718,7 @@ def note_prochain(d, maintenant) -> str:
 # ---------------------------------------------------------------------------
 # Assemblage
 # ---------------------------------------------------------------------------
-def construire(d, maintenant, fait="", erreurs=None, placement=None):
+def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=None):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
     erreurs = erreurs or {}
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
@@ -705,6 +748,9 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None):
     l, tableau, note = tactique(d, fait)
     lignes += l
     sections.append(tableau)
+    notes.append(note)
+    l, note = mi_temps(d, fait, ajustes)
+    lignes += l
     notes.append(note)
     # export dit fait ou refusé mais aucune capture depuis la mise à jour du jeu : le solde en base est périmé
     vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
@@ -740,7 +786,8 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 def main(argv=None, executer=None, base=BASE) -> int:
     def avec_registres(d, maintenant, fait, erreurs):
-        return construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant))
+        return construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
+                          dernier_placement(base, maintenant, ("ajustements",)))
 
     return plan_commun.main(argv, jeu="hardwood", doc=__doc__, lire_jeu=lire, construire=avec_registres, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer)
