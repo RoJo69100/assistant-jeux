@@ -1015,8 +1015,8 @@ def test_2026_12_10_jeux_lite_calendrier_de_la_semaine():
     assert all(x in s for x in ("Caractéristiques qui comptent", "Conseils des joueurs", "À faire", "À ne pas faire", "À améliorer", "Tactiques"))
     avec_plan = {j["slug"]: j["niveau"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()}
     assert avec_plan == {"hardwood": "existant", "hockeynation": "complet", "sixzeroleague": "existant",
-                         "teamsoccer": "existant"}, avec_plan  # aucun jeu lite ;
-    # 28/12 : Team Soccer, Hardwood et Six Zero League en commande
+                         "teamsoccer": "existant", "tenniswebmanager": "existant"}, avec_plan  # aucun jeu lite ;
+    # 28/12 : Team Soccer, Hardwood et Six Zero League en commande ; 29/12 : Tennis Web Manager
 
 
 @regle("2026-12-10", "Ne propose plus « tester » par défaut")

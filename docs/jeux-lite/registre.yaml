@@ -203,7 +203,7 @@ jeux:
 - slug: tenniswebmanager
   nom: Tennis Web Manager
   famille: sport-individuel
-  niveau: lite
+  niveau: existant  # 29/12 : que faire demandé par l'utilisateur, le lundi et le jeudi
   domaines: [tenniswebmanager.com]
   domaine_preuve: {url: 'https://www.tenniswebmanager.com/', titre: Tennis Web Manager — jeu de gestion de tennis en ligne, lu_le: '2026-12-18'}
   rythme: []
