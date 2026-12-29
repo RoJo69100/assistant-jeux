@@ -1,6 +1,6 @@
 ## Fonctionnement [W:Training]
-- **Une semaine d'entraînement = 2 journées de ligue terminées** (même cycle que les finances et les transferts). Tourne seul ; ne tourne que pendant une saison de ligue.
-- **Intensité d'équipe** (tout l'effectif) : Light · Normal · High. Plus haut = progrès plus rapides, mais **plus de blessures à l'entraînement et blessures plus longues** (en High : ~3 matchs d'absence, parfois 6 [W:Injuries]). « Un club qui s'entraîne dur a besoin d'un effectif plus profond. »
+- **2 séances par semaine**, une après chaque tour de ligue (saison 5 : jeudi et dimanche 11:00 Paris) ; tourne seul sur l'horloge de saison. [DL 2026-11-08 ; API /seasons/current]
+- **Intensité d'équipe** (tout l'effectif) : Light · Normal · High. Plus haut = progrès plus rapides, mais **plus de blessures à l'entraînement et blessures plus longues**. « Un club qui s'entraîne dur a besoin d'un effectif plus profond. »
 - **Focus par joueur** : un groupe entier (Physique, Attaque, Défense ou Gardien) ou une seule compétence de ce groupe. Sans focus, l'effort est réparti sur les 20 compétences. Changement possible à tout moment, effet à la semaine suivante.
 - **« Le focus bat la dispersion »** : une compétence ciblée gagne son point bien plus vite que le même effort réparti sur 20.
 - Progression lente et continue : le progrès s'accumule d'une semaine à l'autre jusqu'à un point entier, puis la compétence gagne +1. Plafond 100.

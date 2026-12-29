@@ -246,6 +246,10 @@ def cas():
     p = pl.lire(lignes, "'2026-12-09T11:13'", "League Tactic", ids)
     yield "lecture : cinq et réglages traduits", (list(p["cinq"]["Q2"].values()) == B and tuple(p["reglages"]["Bonnet"]) == (5, 5, 5, 3)
                                                   and p["cinq"]["Prol."]["PG"] is None), p
+    vues = []
+    pl.lire(lambda q: vues.append(q) or lignes(q), "'2026-12-09T11:13'", "League Tactic", ids)
+    yield "lecture : copie permanente des matchs, pas le bronze (purgeable)", (
+        len(vues) == 2 and all("silver.bv_fixture_api" in q and "raw_pages" not in q for q in vues)), vues
     yield "lecture : preset ou réglages absents → None", pl.lire(lambda q: [], "''", "League Tactic", ids) is None
 
 

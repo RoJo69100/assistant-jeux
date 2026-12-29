@@ -517,8 +517,10 @@ def cas_types():
     s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("049_*.sql"))), "")
     yield "049 : migration présente, retour arrière en tête", bool(s) and "RETOUR EN ARRIÈRE" in s.split("\n\n", 1)[0]
     sig = "create or replace function core.rafraichir_extractions("
-    yield "049 : dernière définition de core.rafraichir_extractions", bool(s) and derniere_def(sig) == s
-    fn = corps_fonction(s, sig)
+    # 29/12 : 053 reprend la fonction sans son delete ; les règles de 049 se contrôlent sur la dernière définition
+    fn = corps_fonction(derniere_def(sig), sig)
+    yield "053 : même fonction que 049, moins la seule suppression des captures absentes du bronze", bool(fn) and "delete from silver" not in fn \
+        and fn.split() == re.sub(r"delete from silver\.bv_fixture_api_t [^;]*;", "", corps_fonction(s, sig)).split()
     lignes = re.findall(r"\('(bv_[a-z_]+)', (\d+), '([^']+)', (true|false)\)", s)
     motifs = {n: m for n, _, m, _ in lignes}
     yield "049 : les 9 extractions, dans l'ordre de 047", tuple(n for n, *_ in sorted(lignes, key=lambda x: int(x[1]))) == EXTRACTIONS

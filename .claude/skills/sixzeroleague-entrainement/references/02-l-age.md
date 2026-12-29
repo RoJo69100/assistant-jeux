@@ -9,4 +9,4 @@
 | début de la trentaine | Le déclin dépasse ce que l'entraînement apporte : **pic de carrière** |
 | ≥ 33 | Retraite possible (voir sixzeroleague-joueurs) |
 « Continuer à entraîner un joueur âgé lui fait garder l'essentiel ; arrêter, et il décline. » Le bonus jeune est le même pour tous : c'est ainsi qu'un petit club à l'effectif jeune rattrape un riche.
-
+**0.6.8 : vieillissement plus dur** (pas de chiffre publié). Le Medical Center ralentit la perte physique : 2 % au niveau 2, 14 % au 10, 30 % au 20. Âge : +1 an par saison, saison d'environ 10 semaines. [News 0.6.8 ; DL 2026-11-08 ; API /infrastructure/mine] Repère du développeur, tout au maximum et talent 5 étoiles : éthique 100 = plafond atteint entre 25 et 29 ans ; éthique 50 = début à milieu de trentaine. [Chat jeu 2026-12-09]

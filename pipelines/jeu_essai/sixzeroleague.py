@@ -144,7 +144,7 @@ def vues(maintenant):
                       "fc_net": 800, "fc_expenses": 3000, "forecast": {"weekNumber": 4}}],
         "entrainement": [{"intensity": "normal", "player_id": uid(n), "focus_group": focus[0], "focus_skill": focus[1]}
                          for n, *_, focus in JOUEURS],
-        "u18": [{"available": False, "squad_full": False, "rounds_until_next_pick": 5, "prospects": []}],
+        "u18": [{"available": False, "squad_full": False, "next_pick_at": utc(m + dt.timedelta(days=5)), "prospects": []}],
         "marche": [{"player_id": uid(n), "name": nom, "role": role, "age": age, "overall": note, "wage": salaire,
                     "retiring": retraite, "starting_price": prix, "current_bid": None, "next_bid": prix,
                     "highest_bidder": None, "seller": "Delta HB"}
@@ -222,7 +222,8 @@ def captures(maintenant):
         appel("/seasons/current/my-competition", competition),
         appel("/teams/mine/training", plan),
         appel("/finances/mine", finances),
-        appel("/teams/mine/u18", {"available": False, "squadFull": False, "roundsUntilNextPick": 5, "prospects": []}),
+        appel("/teams/mine/u18", {"available": False, "squadFull": False, "nextPickAt": utc(m + dt.timedelta(days=5)),
+                                  "prospects": []}),
         appel("/transfers", {"settleAfterRound": 8, "listings": annonces}),
         appel("/infrastructure/mine", {"facilities": [arena]}),
         appel(f"/matches/{match_id(6)}/stats", stats_j6()),

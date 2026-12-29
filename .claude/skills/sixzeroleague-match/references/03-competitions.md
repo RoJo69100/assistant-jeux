@@ -14,3 +14,5 @@
 | Forfait | Moins de 7 joueurs aptes → défaite 15–0 (0–0 et défaite pour les deux si les deux sont courts). En coupe : qualification de celui qui peut jouer, sinon du mieux classé au tirage |
 | Fin de saison | Après la dernière journée, un admin clôture puis lance la saison suivante (montées, descentes, nouvelles ligues) |
 
+## Amicaux (0.6.6) [V-20261229-14]
+- **Amicaux** : lundi, défi clos à 19:00 et match à 21:00 Paris ; moitié du risque de blessure, pas de suspension, les suspendus jouent ; recette partagée ; entraînement à demi-taux ; contre 1 ou 2 divisions plus bas « half as much again » (sens ambigu : +50 % ou encore moitié), rien à 3 ou plus ; hors statistiques. Ligues amicales (4 à 10 clubs, aller-retour) et coupes (4 à 64), chaque lundi. [DL 2026-11-22]

@@ -219,16 +219,17 @@ def lire(lignes, avant: str, nom: str, noms: dict):
     """Preset tel qu'en base avant `avant` (littéral SQL, heure de Paris) ; None si le cinq ou les réglages manquent. `noms` = {player_id: nom}.
     Cinq : dernier preset de ce nom. Réglages : dernière page de tactique d'un match officiel NON sauvegardé (une page sauvegardée porte
     les réglages de ce match, pas ceux du preset). Joueur hors de l'effectif : place None."""
-    src = ("from bronze.raw_pages r{} where r.game = 'basketvibe' and r.source_url ~ '/(fixtures|cup-fixtures)/[0-9a-f-]{{36}}/match-tactics$' "
+    # 29/12 : copie permanente des pages de match (sql/core/053), pas bronze.raw_pages, purgeable après 30 jours
+    src = ("from silver.bv_fixture_api r{} where r.part = 'match-tactics' and r.competition in ('league', 'cup') "
            f"and r.captured_at at time zone 'Europe/Paris' < {avant} and {{}} order by r.captured_at desc limit 1")
     litteral = "'" + nom.replace("'", "''") + "'"
     c = lignes("select p.v -> 'lineup_by_quarter' as cinq, r.captured_at at time zone 'Europe/Paris' as export "
-               + src.format(" cross join lateral jsonb_array_elements(r.payload -> 'body' -> 'presets') p(v)", f"p.v ->> 'name' = {litteral}"))
+               + src.format(" cross join lateral jsonb_array_elements(r.body -> 'presets') p(v)", f"p.v ->> 'name' = {litteral}"))
     if not c:
         return None
-    d = lignes("select r.payload -> 'body' -> 'player_directives' as reglages "
-               + src.format("", "r.payload -> 'body' ->> 'has_saved_match_tactics' = 'false' and r.payload -> 'body' ->> 'selected_preset_id' in "
-                                "(select x ->> 'id' from jsonb_array_elements(r.payload -> 'body' -> 'presets') x "
+    d = lignes("select r.body -> 'player_directives' as reglages "
+               + src.format("", "r.body ->> 'has_saved_match_tactics' = 'false' and r.body ->> 'selected_preset_id' in "
+                                "(select x ->> 'id' from jsonb_array_elements(r.body -> 'presets') x "
                                 f"where x ->> 'name' = {litteral})"))
     json_ = lambda x: json.loads(x) if isinstance(x, str) else x  # noqa: E731
     cinq, reg = json_(c[0]["cinq"]), json_(d[0]["reglages"]) if d else None
