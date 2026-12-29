@@ -684,6 +684,35 @@ def analyse(d, maintenant):
 # ---------------------------------------------------------------------------
 # Plan
 # ---------------------------------------------------------------------------
+# Semaine réelle de la saison 5 : sixzeroleague-match/references/04-le-rythme-du-jeu.md ; agents : club/03.
+ENTRAINEMENT = "entraînement (focus à régler avant)"
+RYTHMES = ((3, 11, ENTRAINEMENT), (6, 11, ENTRAINEMENT), (6, 21, "rapport financier"))
+
+
+def calendrier_controles(d, maintenant) -> list:
+    """[(quand, quoi)] des 7 prochains jours (matchs, séances, rapport, agents du lundi), puis le prochain choix U18."""
+    ici = local(maintenant)
+    fin = ici + dt.timedelta(days=7)
+    res = []
+    if not calendrier_perime(d, maintenant):
+        res += [(local(s["scheduled_at"]), f"{etiquette(s)} contre {s.get('opponent') or '?'}") for s in mes_matchs(d)
+                if ici < local(s["scheduled_at"]) <= fin]
+    if any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d)):
+        for i in range(8):
+            jour = ici.date() + dt.timedelta(days=i)
+            for semaine, heure, quoi in RYTHMES:
+                t = dt.datetime.combine(jour, dt.time(heure), ici.tzinfo)
+                if jour.weekday() == semaine and ici < t <= fin:
+                    res.append((t, quoi))
+            if jour.weekday() == 0 and i < 7:  # l'heure de mise en vente n'est pas publiée : le jour seul
+                res.append((dt.datetime.combine(jour, dt.time(0), ici.tzinfo), "agents SZL en vente (4 jours)"))
+    choix = (d["u18"] or [{}])[0].get("next_pick_at")
+    if choix and instant(choix) > maintenant:
+        res.append((local(choix), "choix U18"))
+    return [(f"{heure_paris.JOURS[t.weekday()]} {t:%d/%m}" + (f" {t:%H:%M}" if t.hour or t.minute else ""), quoi)
+            for t, quoi in sorted(res)]
+
+
 def construire(d, maintenant, fait="", erreurs=None, anciens=""):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
     erreurs = erreurs or {}
@@ -740,6 +769,9 @@ def construire(d, maintenant, fait="", erreurs=None, anciens=""):
     notes += encours(d)
     if "matchs" in erreurs:
         notes.append("Feuilles de match illisibles : pas d'analyse.")
+    controles = calendrier_controles(d, maintenant)
+    if controles:
+        notes.append("Calendrier : " + " ; ".join(f"{q} {quoi}" for q, quoi in controles) + ".")
     notes.append(capture)
     lignes.sort(key=lambda x: RANG[x[0]])
     if tete:                                    # règle du 31/10 : la composition du prochain match est la première ligne
@@ -758,7 +790,9 @@ def construire(d, maintenant, fait="", erreurs=None, anciens=""):
                                 "|---|---|---|---|"]
                                + [f"| {etiquette(s)} | {s.get('opponent') or '?'} | {s.get('venue') or '?'} | "
                                   f"{quand(s, maintenant)} |" for s in a_venir[:6]])
-        blocs = ["\n".join(a_faire), *([matchs] if matchs else []), *sections]
+        agenda = "\n".join(["## Calendrier des contrôles", "", "| Quand | Quoi |", "|---|---|"]
+                           + [f"| {q} | {quoi} |" for q, quoi in controles]) if controles else None
+        blocs = ["\n".join(a_faire), *([matchs] if matchs else []), *sections, *([agenda] if agenda else [])]
         fiche = "\n\n".join([f"# Six Zero League — fiche du {p:%d/%m %H:%M} ({nom})", *blocs]) + "\n"
     return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche}
 
