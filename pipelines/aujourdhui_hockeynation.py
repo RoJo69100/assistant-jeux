@@ -105,7 +105,8 @@ from silver.hn_games g left join silver.hn_game_detail d using (game_id)
 where (g.home_is_mine or g.away_is_mine or exists (select 1 from silver.hn_my_teams y where y.city || ' ' || y.nickname in (g.home, g.away))
  or g.teams->'home'->>'id' in (""" + ", ".join(f"'{i}'" for i in me.EQUIPES_ID) + """)
  or g.teams->'away'->>'id' in (""" + ", ".join(f"'{i}'" for i in me.EQUIPES_ID) + """))
- and g.scheduled_at >= (select day1 from gold.hn_today) order by g.scheduled_at"""
+ and (g.scheduled_at >= (select day1 from gold.hn_today) or (g.scheduled_at > now() - interval '7 days'
+ and '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' in (g.teams->'home'->>'id', g.teams->'away'->>'id'))) order by g.scheduled_at"""
 # 16/12 : les matchs d'Islande et d'Islande U21 (WC) n'ont ni nom d'équipe ni côté « à nous » : lus par l'id de l'équipe.
 # status et passe (coup d'envoi il y a plus de 3 h) : un match passé encore « à venir » = programme pas réexporté.
 # modifiable : lineup encore saisissable (verrouillage au coup d'envoi − 1 h, skill hockeynation-aujourdhui bloc 4).
@@ -334,6 +335,11 @@ def bloc_exports(donnees, fait, jour, jeux):
             if j and not j.get("detail") and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):
                 actions.append(("🟧 IMPORTANT", f"Exporte la page du match d'avant de {eq} ({vers_date(j['scheduled_at'])}, {adversaire(j)})"))
                 a_faire.append(f"page du match {NOMS[eq]}")
+    sans_page = [j for j in jeux if j.get("equipe") == "HUA" and j.get("my_result") and not j.get("detail")]
+    if sans_page:  # 29/12 : un export déclaré fait mais absent de la base ne compte pas ; chaque match de tournoi est analysé
+        dates = ", ".join(f"{vers_date(j['scheduled_at']):%d/%m}" for j in sans_page)
+        actions.append(("🟧 IMPORTANT", f"Exporte les pages des matchs de {NOMS['HUA']} du {dates}"))
+        a_faire[:] = [x for x in a_faire if x != f"page du match {NOMS['HUA']}"] + [f"page du match {NOMS['HUA']} ({dates})"]
     progs = programmes(donnees)  # 16/12 : Islande, Islande U21, Huaraz Lamas : programme par équipe, hors « Matchs (programme) »
     for eq in EQUIPES_HORS_CLUB:
         perimes = etat_equipe(jeux, eq, jour)[0]

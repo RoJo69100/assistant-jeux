@@ -132,7 +132,16 @@ CAS += [
 ]
 pleines = donnees(offres=[offre(f"x{i}", 20, 1, True) for i in range(5)])
 CAS += [
-    ("offres pleines : la relève est nommée", "| si une offre est refusée |" in "\n".join(ds.lignes_offres(pleines))),
+    ("offres pleines : aucune relève, résolution simultanée dite", "si une offre est refusée" not in "\n".join(ds.lignes_offres(pleines))
+     and "en même temps" in "\n".join(ds.lignes_offres(pleines))),
+    ("coach offert sur un autre poste : à déplacer", "**à déplacer** (faite sur Skaug)" in "\n".join(ds.tableau_coachs([
+        "Assistant FRM : Edward Rask (57 ans, note 70, 31 en match) à la place de Harley Blake (29) : gain +2 — offre déjà déclarée faite "
+        "(à déplacer, faite sur Skaug)"])[0])),
+    ("Huaraz : tirs lus côté nous, page absente dite", [x for x in ds.tournoi([
+        {"quand": "23/12 01:00", "dom": False, "home": "Brest", "away": "Huaraz", "home_score": 5, "away_score": 2, "my_result": "L", "tirs_dom": 41, "tirs_ext": 24},
+        {"quand": "28/12 17:45", "dom": False, "home": "Litija", "away": "Huaraz", "home_score": 0, "away_score": 2, "my_result": "W", "tirs_dom": None, "tirs_ext": None}])
+        if x.startswith("| 2")] == ["| 23/12 01:00 | Brest | Défaite 2-5 | 24 - 41 | dominés aux tirs |",
+                                    "| 28/12 17:45 | Litija | Victoire 2-0 | — | page du match absente : à exporter |"]),
     ("choix de draft : le rang de chaque tour", ds.ligne_choix([{"tour": 1, "rang": 2}, {"tour": 3, "rang": 42}])[0]
      == "Tes choix de draft : 1er tour = n° 2 · 3e tour = n° 42"),
 ]

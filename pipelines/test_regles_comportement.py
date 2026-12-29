@@ -564,6 +564,13 @@ def test_2026_12_29_que_faire_de_debut_de_saison():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
 
 
+@regle("2026-12-29", "« Wimmer n'est pas éligible")
+def test_2026_12_29_coachs_eligibles_frenzy_et_huaraz():
+    import decisions_hockeynation as dh
+    import test_debut_saison_hockeynation as tds  # noqa: F401  (Frenzy sans relève, tableau Huaraz)
+    assert not dh.eligible({"rating": 65, "xp": 10}, "U21")
+
+
 @regle("2026-12-29", "« Tu m'as rien dit pour les recrues")
 def test_2026_12_29_recrues_age_des_coachs_et_choix():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)

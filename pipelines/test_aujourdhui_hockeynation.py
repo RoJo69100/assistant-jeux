@@ -779,6 +779,15 @@ def decisions_28_12():
     yield "point 4 : agent libre au-dessus de la marge dit hors budget", "hors budget : Cher Star" in t and "6 000 000 $ de trop" in t
     t = "\n".join(dh.lignes(_entree_decisions(agents=[]), 3000000, quand, 13))
     yield "point 4 : aucun renfort = dit avec le nombre comparé", "aucun renfort sous la marge de 3 000 000 $, 0 joueurs comparés" in t
+    yield "coachs : droits U17 et U21 (note et expérience)", (not dh.eligible({"rating": 65, "xp": 10}, "U21")
+        and dh.eligible({"rating": 69, "xp": 7}, "U21") and not dh.eligible({"rating": 55, "xp": 1}, "U17") and dh.eligible({"rating": 49, "xp": 10}, "FRM"))
+    etat = [{"eq": e, "nom": n, "age": 50, "note": 60, "xp": 5, "retraite": r, "interim": i, "poste": n}
+            for e, n, r, i in (("PRO", "True", False, True), ("U21", "False", False, False), ("FRM", "True", True, False))]
+    staff = [{**_coach("Nous PRO True", 20), "team_level": "PRO", "head_coach": True}, {**_coach("Jeune False", 40), "team_level": "U21", "head_coach": False},
+             {**_coach("Vieux True", 45), "team_level": "FRM", "head_coach": True}]
+    promo = "\n".join(dh.lignes_coachs({"staff": staff, "etat": [{**etat[0]}, {**etat[1], "nom": "False"}, {**etat[2]}], "coachs": [_coach("Grand Chef", 30)],
+                                        "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "coachs : promotion vers un poste d'intérimaire, jamais un partant", "Jeune False, promu de U21" in promo and "Vieux True, promu" not in promo
     vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)
     yield "point 4 : relevé trop vieux ou absent = « non regardé », sans nom", \
         len(vieux) == 2 and all("non regardé" in x for x in vieux) and not any("Chef" in x or "Marché" in x for x in vieux)
