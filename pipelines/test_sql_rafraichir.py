@@ -517,8 +517,10 @@ def cas_types():
     s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("049_*.sql"))), "")
     yield "049 : migration présente, retour arrière en tête", bool(s) and "RETOUR EN ARRIÈRE" in s.split("\n\n", 1)[0]
     sig = "create or replace function core.rafraichir_extractions("
-    yield "049 : dernière définition de core.rafraichir_extractions", bool(s) and derniere_def(sig) == s
-    fn = corps_fonction(s, sig)
+    # 29/12 : 053 reprend la fonction sans son delete ; les règles de 049 se contrôlent sur la dernière définition
+    fn = corps_fonction(derniere_def(sig), sig)
+    yield "053 : même fonction que 049, moins la seule suppression des captures absentes du bronze", bool(fn) and "delete from silver" not in fn \
+        and fn.split() == re.sub(r"delete from silver\.bv_fixture_api_t [^;]*;", "", corps_fonction(s, sig)).split()
     lignes = re.findall(r"\('(bv_[a-z_]+)', (\d+), '([^']+)', (true|false)\)", s)
     motifs = {n: m for n, _, m, _ in lignes}
     yield "049 : les 9 extractions, dans l'ordre de 047", tuple(n for n, *_ in sorted(lignes, key=lambda x: int(x[1]))) == EXTRACTIONS
@@ -554,7 +556,7 @@ def cas_types():
 # 29/12 (051) : clés retirées des pages de match copiées. Aucune vue ni script ne doit les lire dans silver.bv_fixture_api.
 CLES_RETIREES = ("score_momentum", "home_kit", "away_kit", "home_leaders", "away_leaders", "home_recent_form", "away_recent_form",
                  "has_player_avatar", "injury_return_on", "nationality_code", "jersey_number", "height_cm", "weight_kg",
-                 "court_position", "fouls_drawn", "action_group")
+                 "court_position", "action_group")
 
 
 def cas_allegement():
@@ -578,6 +580,9 @@ def cas_allegement():
             blocs = ["\n".join(li[i:i + 7]) for i, l in enumerate(li) if "bv_fixture_api" in l]
         vu = "".join(blocs).replace(" ", "")
         lues += [f"{f.name}:{c}" for c in CLES_RETIREES if f"->'{c}'" in vu or f"->>'{c}'" in vu]
+    sig = "create or replace function core.bv_sans_fiche("
+    d = derniere_def(sig)
+    yield "054 : fouls_drawn gardé (lu par test_quarts_play_by_play)", bool(d) and "'fouls_drawn'" not in corps_fonction(d, sig)
     yield f"051 : aucune clé retirée n'est lue par une vue ou un script {lues}", not lues
 
 

@@ -21,7 +21,8 @@ SQL = ["sql/silver/010_sz_base.sql", "sql/silver/011_sz_matches.sql", "sql/silve
        "sql/silver/049_sz_fixtures_historiques.sql", "sql/gold/013_sz_gold.sql", "sql/gold/014_sz_cycles.sql",
        "sql/gold/015_sz_agenda.sql", "sql/gold/055_sz_saisie_reglages.sql",
        "sql/gold/099_sz_lineup_sans_partis.sql",
-       "sql/silver/061_sz_court_overalls.sql", "sql/silver/062_sz_injured_until.sql"]
+       "sql/silver/061_sz_court_overalls.sql", "sql/silver/062_sz_injured_until.sql",
+       "sql/silver/063_sz_u18_next_pick.sql"]
 
 
 def charger(connexion, lignes):

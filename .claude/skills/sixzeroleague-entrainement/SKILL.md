@@ -1,6 +1,6 @@
 ---
 name: sixzeroleague-entrainement
-description: Six Zero League, entraînement et relève : cycle de 2 journées, intensité, focus par joueur, effet de l'âge, formation à un 2e rôle, académie U18. Pour régler l'entraînement ou choisir un prospect.
+description: Six Zero League, entraînement et relève : 2 séances par semaine, personnel, intensité, focus par joueur, effet de l'âge, formation à un 2e rôle, académie U18. Pour régler l'entraînement ou choisir un prospect.
 ---
 # Six Zero League — entraînement et académie U18
 
@@ -16,3 +16,4 @@ Ce fichier est un index : le contenu est dans `references/`. Lis seulement la se
 | `references/05-nos-donnees.md` | [Obs] Nos données |
 | `references/06-mise-a-jour-v-20261026-4-8.md` | [Veille 2026-10-26] Mise à jour (V-20261026-4, -8) |
 | `references/07-mise-a-jour-v-20261029-5.md` | [Veille 2026-10-29] Mise à jour (V-20261029-5) |
+| `references/08-personnel.md` | Personnel (8 postes) (V-20261229-8) |

@@ -1829,6 +1829,19 @@ def test_2026_12_29_calendrier_produit_par_le_code():
     _cas_28_12_ok(t.cas())
 
 
+@regle("2026-12-29", "Coder ce contrôle")
+def test_2026_12_29_que_faire_plan_entier():
+    import test_controle as t
+    avant = t.controle.plan_du_jour
+    t.controle.plan_du_jour = lambda: t.PLAN_CODE
+    try:
+        for nom, texte, ents, attendu in t.CAS_PLAN_ENTIER:
+            fautes = [x for x in t.controle.fautes_de(texte, ents) if x.startswith("m :")]
+            assert (not fautes) == (attendu or nom.startswith("m autre")), (nom, fautes)
+    finally:
+        t.controle.plan_du_jour = avant
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

@@ -2,7 +2,7 @@
 | Élément | Valeur |
 |---|---|
 | Solde de départ | 25 000 € |
-| Semaine financière | 2 journées de ligue terminées (même cycle que l'entraînement, les blessures et les transferts) |
+| Semaine financière | Une semaine réelle (2 journées de ligue) ; rapport financier dimanche 21:00 Paris [DL 2026-11-08] |
 | Billetterie de base | 900 € par match à domicile (× multiplicateur de division ; l'Arena ajoute de l'argent [W:Infrastructure]) |
 - Le rapport hebdomadaire totalise recettes et dépenses ; il ne tourne que pendant une saison de ligue.
 - Revenus versés au rapport de fin de semaine ; un versement par match a été écarté pour l'instant (« harder to manage ») [Gazelle 2026-11-05].

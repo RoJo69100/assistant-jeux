@@ -56,6 +56,7 @@ PLAN_PRESQUE = plan_bv(("transferts",), "Transferts : aucune enchère en cours (
 PLAN_SANS_COMPO = plan_bv(("composition",), "Composition : aucun match aujourd'hui (gold.bv_agenda).")
 BV_SQL = outil("Bash", {"command": "python -I pipelines/sql.py \"select * from gold.bv_agenda\""})
 SQL = outil("mcp__supabase__execute_sql", {"query": "select 1"})
+LANCE = outil("Bash", {"command": "python -I pipelines/aujourdhui.py basketvibe"})
 SKILL = outil("Skill", {"skill": "deja-fait"})
 EDIT_SQL = outil("Edit", {"file_path": "/x/assistant-jeux/sql/gold/070_vue.sql"})
 EDIT_OUT = outil("Write", {"file_path": "/x/assistant-jeux/outputs/basketvibe/fait-2026-11-02.md"})
@@ -120,7 +121,7 @@ CAS = [
     ("a rappel déjà demandé dans la session", "Fait.",
      [demande("ajoute la vue"), {"type": "system", "message": {"content": "Contrôle de sortie : a : fichiers de conception modifiés sans rappel « /model opus »"}}, EDIT_SQL], True),
     # 17/11 : l ne s'applique que si la réponse contient un tableau de plan (Priorité | Catégorie | Action)
-    ("l tableau sans colonne Action : pas un plan", "| Priorité | Catégorie |\n|---|---|\n| 🟩 SUIVI | Export |\n", [demande("que faire"), BV_SQL], True),
+    ("l tableau sans colonne Action : pas un plan", "| Priorité | Catégorie |\n|---|---|\n| 🟩 SUIVI | Export |\n", [demande("que faire"), BV_SQL, LANCE], True),
     ("i heredoc de lecture", "Fait.", [demande("lis"), outil("Bash", {"command": "python - <<'EOF'\nprint(1)\nEOF"})], True),
     ("j absence sans requête", "La Preview n'est pas en base.", [demande("preview ?")], False),
     ("j absence après requête", "La Preview n'est pas en base.",
@@ -136,9 +137,9 @@ CAS = [
     ("k enchère déclarée sans registre (19/11)", "Noté.", [demande("l'enchère sur Fontana est faite")], False),
     # l : catégories du « que faire »
     ("l plan incomplet", PLAN, [demande("que faire"), SQL], False),
-    ("l plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL], True),
+    ("l plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL, LANCE], True),
     ("l catégorie vide nommée sans requête", PLAN_PRESQUE, [demande("que faire")], False),
-    ("l catégorie vide nommée après requête", PLAN_PRESQUE, [demande("que faire"), BV_SQL], True),
+    ("l catégorie vide nommée après requête", PLAN_PRESQUE, [demande("que faire"), BV_SQL, LANCE], True),
     ("l BasketVibe sans ligne Composition", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL], False),
     ("l autre jeu, Composition dans le commentaire", PLAN_SANS_COMPO.replace("BasketVibe", "Hardwood"),
      [demande("que faire"), outil("Bash", {"command": "python -I pipelines/sql.py \"select * from gold.hw_agenda\""})], True),
@@ -147,17 +148,61 @@ CAS = [
 # 18/12 (étape 2, G8) : amical_auto faux (défaut) : « Composition (amical du jour) » n'est plus obligatoire ; les autres catégories le restent.
 # Les cas de CAS affirment le comportement d'avant (amical_auto vrai), ceux-ci le mode faux.
 CAS_AMICAL_FAUX = [
-    ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL], True),
+    ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL, LANCE], True),
     ("l amical_auto faux : une autre catégorie absente reste une faute", plan_bv(("transferts",), "Composition : aucun amical."),
      [demande("que faire"), BV_SQL], False),
-    ("l amical_auto faux : plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL], True),
+    ("l amical_auto faux : plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL, LANCE], True),
+]
+
+# 29/12 (« Coder ce contrôle ») : la réponse du 29/12 ne reprenait que la ligne des exports.
+PLAN_CODE = """# BasketVibe — 29/12 14:03
+
+Matchs d’aujourd’hui et de demain :
+- amical 30/12 08:00 Bologna Ravens : fiche x
+- ligue 30/12 20:00 Wrzos Zmigrod : fiche y
+
+Exports à faire : la page Personnel
+
+"""
+ENTIER = """BasketVibe
+
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟥 URGENT | Composition | Saisir la fiche Bologna Ravens. |
+| 🟥 URGENT | Tactique | Saisir la fiche Wrzos Zmigrod. |
+| 🟧 IMPORTANT | Entraînement | Vérifier l'écran. |
+| 🟧 IMPORTANT | Transferts | Aucun achat : solde projeté négatif. |
+| 🟩 SUIVI | Finances | Solde projeté au 15/02 négatif. |
+| 🟩 SUIVI | Analyse | Barcelona gagné aux ballons perdus. |
+| 🟩 SUIVI | Export | Exporter la page Personnel. |
+"""
+EXPORTS_SEULS = """BasketVibe
+
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟥 URGENT | Export | Exporter la page Personnel. |
+"""
+CAS_PLAN_ENTIER = [
+    ("m la seule ligne des exports", EXPORTS_SEULS, [demande("que faire"), LANCE], False),
+    ("m plan entier", ENTIER, [demande("que faire"), LANCE, BV_SQL, LANCE], True),
+    ("m la demande telle que tapée (faute de frappe)", EXPORTS_SEULS,
+     [demande("je le referais; qu'est ce qu'i lfaut faire pour basketvibe la ?"), LANCE], False),
+    ("m « fait » après les exports", EXPORTS_SEULS, [demande("fait"), LANCE], False),
+    ("m un match de demain oublié", ENTIER.replace("Saisir la fiche Bologna Ravens.", "Saisir l'amical."),
+     [demande("que faire"), LANCE, BV_SQL], False),
+    ("m plan pas relancé dans le tour", ENTIER, [demande("que faire"), BV_SQL], False),
+    ("m export du plan sans ligne Export", ENTIER.replace("| 🟩 SUIVI | Export | Exporter la page Personnel. |\n", ""),
+     [demande("que faire"), LANCE, BV_SQL], False),
+    ("m autre demande : pas concernée", EXPORTS_SEULS, [demande("corrige la lenteur")], True),
+    ("m « fait une rétro » n'est pas « fait »", EXPORTS_SEULS, [demande("fait une retro et corrige")], True),
 ]
 
 if __name__ == "__main__":
     echecs = 0
-    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX]
+    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER]
     for nom, texte, ents, attendu, amical in CAS_TOUS:
         amical_auto.actif = lambda v=amical: v
+        controle.plan_du_jour = lambda p=PLAN_CODE if nom.startswith("m ") else "": p  # les cas des catégories n'ont pas de plan écrit
         fautes = controle.fautes_de(texte, ents)
         ok = (not fautes) == attendu
         echecs += not ok
