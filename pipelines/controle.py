@@ -234,6 +234,9 @@ def categories_manquantes(text: str, prouve: bool, jeu: str | None) -> list[str]
     return manque
 
 
+REDEMANDE = re.compile(r"\b(?:Tu (?:as|l['’]as|les as)|As-tu)\s+(?:bien\s+)?(?:déplacé|offert|fait|exporté|saisi|rechargé|envoyé|réglé|ajusté|signé|passé)\b[^?]*\?\s*$", re.I)
+
+
 def plan_du_jour() -> str:
     """Le plan court que le code a écrit aujourd'hui (heure de Paris) ; vide s'il n'y en a pas."""
     p = forme.RACINE / f"outputs/basketvibe/plan-court-{heure_paris.aujourdhui().isoformat()}.md"
@@ -307,6 +310,10 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
     if correction_poussee(ops_tour) and (manque := police.tableau_decisions(text)):
         f.append(f"n : correction envoyée sans le tableau des décisions ({manque}) — skill `retro-session` : règle générale, règle gênée, contrôle, "
                  f"vrai plan refait, puis {police.COLONNES_DECISIONS}")
+    # 29/12, « arrête de me dire tu as déplacé » : la réponse ne finit pas en demandant si une action a été faite
+    fin = text.strip().rsplit("\n\n", 1)[-1]
+    if REDEMANDE.search(fin):
+        f.append("o : la réponse finit en demandant si une action est faite — donne l'action et arrête-toi, la base ou la déclaration le dira")
     if conception:
         nb = lignes_hors_tableau(text)
         if nb > SEUIL_LIGNES:

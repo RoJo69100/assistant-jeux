@@ -1686,7 +1686,6 @@ def test_2026_12_29_tennis_chaque_semaine():
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {
-    ("2026-12-29", "« Arrête de me dire tu as déplacé"): ("sans code", "forme de la réponse de la session, aucun script ne l écrit"),
     ("2026-12-29", "« Les que-faire devaient être les mêmes"): ("sans code", "forme commune aux autres jeux : conception à approuver avant de coder"),
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
@@ -1895,6 +1894,14 @@ def test_2026_12_29_conseils_en_retard_juges_a_chaque_passage():
     t.test_un_vieux_match_absent_ne_bloque_pas_la_file()
     t.test_un_match_illisible_ne_bloque_pas_la_file()
     t.test_le_passage_le_dit_et_ne_tombe_jamais()
+
+
+@regle("2026-12-29", "« Arrête de me dire tu as déplacé")
+def test_2026_12_29_ne_pas_redemander_si_fait():
+    import test_controle as t
+    for nom, texte, ents, attendu in t.CAS_REDEMANDE:
+        fautes = [x for x in t.controle.fautes_de(texte, ents) if x.startswith("o :")]
+        assert (not fautes) == attendu, (nom, fautes)
 
 
 def test_couverture_de_toutes_les_regles():

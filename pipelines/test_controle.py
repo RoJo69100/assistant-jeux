@@ -147,6 +147,12 @@ CAS = [
 
 # 18/12 (étape 2, G8) : amical_auto faux (défaut) : « Composition (amical du jour) » n'est plus obligatoire ; les autres catégories le restent.
 # Les cas de CAS affirment le comportement d'avant (amical_auto vrai), ceux-ci le mode faux.
+CAS_REDEMANDE = [  # 29/12 : « arrête de me dire tu as déplacé »
+    ("o redemande si fait", "Offre à déplacer.\n\nTu as déplacé l'offre de Rask sur Blake ?", [demande("que faire")], False),
+    ("o redemande les exports", "Liste prête.\n\nTu as fait les exports ?", [demande("que faire")], False),
+    ("o question de décision", "Deux voies.\n\nTu valides cette conception ?", [demande("que faire")], True),
+    ("o action donnée sans question", "Exporte les rosters Islande.", [demande("que faire")], True),
+]
 CAS_AMICAL_FAUX = [
     ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL, LANCE], True),
     ("l amical_auto faux : une autre catégorie absente reste une faute", plan_bv(("transferts",), "Composition : aucun amical."),
@@ -220,7 +226,7 @@ CAS_DECISIONS = [  # 29/12, tous les jeux : une correction envoyée finit par le
 
 if __name__ == "__main__":
     echecs = 0
-    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER + CAS_DECISIONS]
+    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER + CAS_DECISIONS + CAS_REDEMANDE]
     for nom, texte, ents, attendu, amical in CAS_TOUS:
         amical_auto.actif = lambda v=amical: v
         controle.plan_du_jour = lambda p=PLAN_CODE if nom.startswith("m ") else "": p  # les cas des catégories n'ont pas de plan écrit

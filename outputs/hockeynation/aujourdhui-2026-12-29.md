@@ -1,9 +1,9 @@
-<!-- généré le 2026-12-29 13:32 -->
+<!-- généré le 2026-12-29 14:52 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 3, 2026-12-29)
 
-Dernière capture il y a moins d'1 h
+Dernière capture il y a 1 h
 
-⚠ Base à 81 % de la limite (405 Mo sur 500, plan gratuit), croissance 14,4 Mo/jour sur 7 jours
+Base : 292 Mo sur 500 (plan gratuit), croissance 14,4 Mo/jour sur 7 jours
 
 ## 1. Exports
 
@@ -11,7 +11,6 @@ Dernière capture il y a moins d'1 h
 |---|---|---|
 | 🟥 URGENT | Export | Exporte Free Agent Center (relevé du 28/12 22:54) — onglet de tes offres, et les places libres |
 | 🟥 URGENT | Export | Exporte Salary cap (relevé du 28/12 22:23) — marge après signatures |
-| 🟧 IMPORTANT | Export | Exporte les pages des matchs de Huaraz Lamas du 26/12, 26/12, 27/12, 28/12 |
 
 ## 2. Scouts
 
@@ -42,16 +41,16 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
-| HUA | match de tournoi n° 7 du 2026-12-28 contre Litija Turtles | Victoire | détail absent : exporte la page du match | aucune règle concernée |
+| HUA | match de tournoi n° 7 du 2026-12-28 contre Litija Turtles | Victoire | indéterminé, sur 6 matchs | aucune règle concernée |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 300 sur 600 équipes-matchs ; D : nous 8.3 %, eux 13.2 % ; V : nous 13.2 %, eux 8.3 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.9–50.9 % contre IC95 49.1–51.1 %) (n = 300 sur 600 équipes-matchs ; D 49.9 % ; V 50.1 %)
-- PK plus bas en défaite : confirmé (n = 284 sur 600 équipes-matchs ; PK D 76.0 % (1245 sup. adverses) ; PK V 87.3 % ; 32 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 300 sur 600 équipes-matchs ; D 87.9 % (IC95 87.3–88.5 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 304 sur 608 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 304 sur 608 équipes-matchs ; D 50.0 % ; V 50.0 %)
+- PK plus bas en défaite : confirmé (n = 287 sur 608 équipes-matchs ; PK D 76.0 % (1251 sup. adverses) ; PK V 87.4 % ; 34 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 304 sur 608 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Free Agent Center ; Salary cap ; page du match Huaraz Lamas (26/12, 26/12, 27/12, 28/12)
+Exports à faire aujourd'hui : Free Agent Center ; Salary cap
 
 # Hockey Nation — temps 2 : Agir (2026-12-29)
 
@@ -77,4 +76,4 @@ Fiches tactiques de nos 7 équipes :
 
 Entraînement U17 : rien à changer (relevé du jeu le 28/12 10:09)
 
-Exports à faire aujourd'hui : Free Agent Center ; Salary cap ; page du match Huaraz Lamas (26/12, 26/12, 27/12, 28/12)
+Exports à faire aujourd'hui : Free Agent Center ; Salary cap
