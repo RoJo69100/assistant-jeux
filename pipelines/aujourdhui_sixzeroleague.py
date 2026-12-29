@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import aujourdhui as auj  # noqa: E402
 import heure_paris  # noqa: E402
 import fiche_html_sixzeroleague  # noqa: E402
 import plan_commun  # noqa: E402
@@ -219,6 +220,11 @@ def exports(d, maintenant, fait=""):
         ajoute(URGENT, "Équipe → Players", "blessés et suspendus depuis le dernier match", True)
     elif vieux(r"^/teams/mine/players$", "effectif"):
         ajoute(IMPORTANT, "Équipe → Players", "blessés, suspendus et notes à jour", True)
+    else:
+        rentres = [j["name"] for j in d["joueurs"] if j.get("injured") and not j.get("suspended") and j.get("injured_until")
+                   and effectif < instant(j["injured_until"]) <= maintenant]
+        if rentres:
+            ajoute(IMPORTANT, "Équipe → Players", f"{', '.join(rentres)} revenu de blessure : pour pouvoir l'aligner")
     if not d["tactique"]:
         ajoute(URGENT, "Équipe → Tactique", "les sept et les remplaçants enregistrés", True)
     elif vieux(r"^/teams/mine/tactics/default$", "tactique"):
@@ -475,7 +481,7 @@ def installations(d, choisi, reste):
     return "\n".join(tableau)
 
 
-def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None):
+def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None, anciens=""):
     """(lignes, tableaux de la fiche, notes, installation gardée)."""
     lignes, notes, tableau, vente = [], [], None, None
     moi = (d["equipe"] or [{}])[0].get("name")
@@ -485,7 +491,8 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None):
     retours = [j for j in d["joueurs"] if j.get("injured") and not j.get("suspended") and j.get("injured_until") and s
                and instant(j["injured_until"]) < instant(s["scheduled_at"])]
     for j in retours:
-        notes.append(f"{j['name']} blessé, de retour avant {etiquette(s)} ({local(j['injured_until']):%d/%m %H:%M}).")
+        if instant(j["injured_until"]) > maintenant:
+            notes.append(f"{j['name']} blessé, de retour avant {etiquette(s)} ({local(j['injured_until']):%d/%m %H:%M}).")
     if marche_perime:
         notes.append("Marché : aucune proposition sur des annonces de plus de 12 h.")
     elif reste is None:
@@ -545,7 +552,8 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None):
                     if rang >= 3 and j["player_id"] not in alignes | couvre and not j.get("retiring") and not j.get("for_sale")]
     if surplus:
         salaire, nom, rang, j = max(surplus, key=lambda x: x[:2])
-        if not deja(fait, nom):
+        vendu = plan_commun.fait_pour(anciens, (nom,), ("vente", "vendu", "vends", "vendre"))
+        if not deja(fait, nom) and not vendu:
             vente = "\n".join(["## Vente proposée", "", "| Joueur | Rôle | Salaire | Mise à prix |", "|---|---|---|---|",
                                f"| {nom} | {j['role']} | {euros(salaire)} | {euros(MISE_A_PRIX_MIN)} ou plus |"])
             lignes.append((SUIVI, "Transferts",
@@ -670,7 +678,7 @@ def analyse(d, maintenant):
 # ---------------------------------------------------------------------------
 # Plan
 # ---------------------------------------------------------------------------
-def construire(d, maintenant, fait="", erreurs=None):
+def construire(d, maintenant, fait="", erreurs=None, anciens=""):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
     erreurs = erreurs or {}
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
@@ -707,7 +715,7 @@ def construire(d, maintenant, fait="", erreurs=None):
         notes.append(n)
     if "Équipe → Players" not in bloque:
         l, marche, n, projet_marche = transferts(d, maintenant, sept, bancs, fait,
-                                                 age_h(vu_le(d, r"^/transfers$"), maintenant) > 12, projet)
+                                                 age_h(vu_le(d, r"^/transfers$"), maintenant) > 12, projet, anciens)
         lignes += l
         notes += n
     sections += [installations(d, projet_marche, reste), *marche]
@@ -754,7 +762,12 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 
 def main(argv=None, executer=None, base=BASE) -> int:
-    return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire, construire=construire, exports=exports,
+    def avec_anciens(d, maintenant, fait="", erreurs=None):  # une vente déclarée ces 7 jours n'est pas reproposée
+        jour = local(maintenant).date()
+        anciens = "\n".join(auj.lire_fait(jour - dt.timedelta(days=i), base) for i in range(1, 8))
+        return construire(d, maintenant, fait, erreurs, anciens)
+
+    return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire, construire=avec_anciens, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,
                             page=fiche_html_sixzeroleague.ecrire)
 

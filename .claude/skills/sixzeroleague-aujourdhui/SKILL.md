@@ -18,11 +18,11 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 - **Calendrier** : de plus de 12 h, ou d'avant le dernier match, on le demande et aucun match ni composition n'est décidé avant.
 - **Tactique** : formations, places de défense, direction et agressivité enregistrées sont gardées.
 - **Entraînement** : un focus n'est changé que s'il ne sert pas le rôle joué (attaque hors compétences clés, gardien pour un joueur de champ, champ pour un gardien) ou s'il n'y en a pas.
-- **Marché** : un achat nommé si une annonce fait au moins +2 au poste, à 28 ans au plus, dans le solde moins les dépenses d'un cycle ; une vente nommée pour un troisième au rôle qui ne couvre aucun rôle mince. Rien sans accord.
+- **Marché** : un achat nommé si une annonce fait au moins +2 au poste, à 28 ans au plus, dans le solde moins les dépenses d'un cycle ; une vente nommée pour un troisième au rôle qui ne couvre aucun rôle mince. Rien sans accord ; une vente déclarée au registre n'est pas reproposée pendant 7 jours.
 - **Infrastructure** (toujours dite) : Arena ou Fan Shop au remboursement le plus court, 27 cycles au plus, dans l'argent disponible ; son argent passe avant un achat, sauf joueur à +5 ou plus. La fiche liste le niveau suivant de chaque installation et pourquoi il n'est pas pris.
 - **Fiche et page** : toutes les actions, prochains matchs, tactique, composition, entraînement, installations, marché, vente ; publie `outputs/sixzeroleague/pages/fiche.html` quand la commande le demande, puis note l'adresse.
 - **Finances, académie, analyse** : sponsor à signer, solde qui passerait sous zéro, choix U18 ouvert, défaite récente chiffrée, série de 3 défaites signalée.
-- **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Transferts au-delà de 12 h, page du match seulement pour une défaite).
+- **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Players aussi quand un blessé est revenu depuis le dernier export, Transferts au-delà de 12 h, page du match seulement pour une défaite).
 
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
 +2 et 28 ans pour un achat ; réserve d'un cycle de dépenses ; 27 cycles de remboursement et +5 pour passer devant une installation ; compétence proposée par rôle (GK Réflexes, CB Passe, LB, RB, LW, RW Tir, P Force) ; pages redemandées après 24 h (Finances), 48 h (Training), 72 h (Players, Tactique, U18) ou 7 jours (Infrastructure).

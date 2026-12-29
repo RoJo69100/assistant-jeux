@@ -517,6 +517,33 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         assert "exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
 
 
+def test_vente_declaree_la_veille_pas_reproposee():            # u 29/12 : ne jamais redemander (R-7)
+    d = donnees()
+
+    def executer(sql):
+        nom = next(n for n, q in sz.REQUETES.items() if q == sql)
+        return ["v"], [(x,) for x in d[nom]]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "fait-2026-12-27.md").write_text(
+            "- [11:02 UTC] [clé=Transferts] Vente de Lem Trois, mise à prix 1 000 € — source : déclaré par l'utilisateur\n",
+            encoding="utf-8")
+        sortie = io.StringIO()
+        sortie.reconfigure = lambda **k: None
+        with contextlib.redirect_stdout(sortie):
+            sz.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
+        assert "vendre Lem Trois" not in sortie.getvalue(), sortie.getvalue()
+
+
+def test_blesse_rentre_depuis_le_dernier_export_demande_players():  # u 29/12
+    d = donnees()
+    vieillir(d, "/teams/mine/players", hours=3)
+    joueur(d, "Art Canon").update(injured=True, injured_until=essai.utc(MAINTENANT - dt.timedelta(hours=1)))
+    p = plan(d)
+    assert "Players" in texte(p, "Export") and "Art Canon" in texte(p, "Export"), texte(p)
+    assert "blessé, de retour" not in notes(p), notes(p)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     tests = [(n, f) for n, f in list(globals().items()) if n.startswith("test_") and callable(f)]
