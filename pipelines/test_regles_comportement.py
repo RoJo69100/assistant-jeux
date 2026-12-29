@@ -539,6 +539,11 @@ def test_2026_12_28_negociations_chaque_jour():
     _tous_ok(TH.negociations_28_12())
 
 
+@regle("2026-12-29", "« Qu'est-ce qu'il s'est passé")
+def test_2026_12_29_que_faire_de_debut_de_saison():
+    import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
+
+
 @regle("2026-12-28", "« Tu dois coder tout ça")
 def test_2026_12_28_routine_debut_de_saison():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)

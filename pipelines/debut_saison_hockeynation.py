@@ -10,6 +10,7 @@ Seuils des prolongations (l'agent propose, on accepte ou on relance) :
   négociation pas commencée : la lancer seulement si la fiche de saison le garde faute de jeune prêt.
 Recrues : 21 ans au plus, ELC possible, d'abord les postes à renforcer, puis note + potentiel max ; 5 offres au plus.
 """
+import datetime as dt
 import re
 import sys
 from pathlib import Path
@@ -62,6 +63,49 @@ def lire():
             "negos": _lire(Q_NEGOS), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}, "scouts": _lire(Q_SCOUTS)}
 
 
+# relevés à refaire chaque jour jusqu'au jour 35 : ils changent à chaque échéance du jeu (réponses, Frenzy), quel que soit leur âge
+EXPORTS_JOUR = [("News du club", "/club/:id/news", "réponses et scouting, parus à 09:00"),
+                ("Free Agent Center", "/free-agent-center/free-agent-offers", "tes offres et les agents libres"),
+                ("Contract talks", "/club/:id/expiring-players", "prolongations à accepter ou relancer"),
+                ("Coach Center", "/coach-center/search", "réponses des coachs"),
+                ("Roster", "/team/:id/roster", "les 4 équipes, mouvements et recrues"),
+                ("Salary cap", "/office/salary-cap-overview", "marge après signatures")]
+
+
+def exports_du_jour(releves, jour_saison, maintenant):
+    """[(priorité, action, écran)] : écrans pas relevés aujourd'hui, jusqu'au jour 35. releves : {route: date-heure de Paris}."""
+    if not releves or not isinstance(jour_saison, int) or jour_saison > DERNIER_JOUR:
+        return []
+    out = []
+    for ecran, route, pourquoi in EXPORTS_JOUR:
+        r = releves.get(route)
+        if r is None or r.date() < maintenant.date():
+            vu = f"relevé du {r:%d/%m %H:%M}" if r else "jamais relevé"
+            out.append(("🟥 URGENT", f"Exporte {ecran} ({vu}) — {pourquoi}", ecran))
+    return out
+
+
+def mouvements_en_attente(offres):
+    """Des offres aux agents libres sont en cours : l'effectif va changer, l'entraînement attend (utilisateur, 28/12)."""
+    return any(o["nom"] for o in offres)
+
+
+def faits_recents(lire, jour, jours=3):
+    """Déclarations des derniers jours : une offre faite hier attend encore sa réponse aujourd'hui. lire(jour) rend le texte du registre."""
+    return [x for n in range(jours) for x in lire(jour - dt.timedelta(days=n)).splitlines()]
+
+
+def filtrer_decisions(lignes, debut):
+    """Les tableaux de début de saison tranchent déjà agents libres et négociations : pas de seconde version sous « Décisions »."""
+    return [x for x in lignes if not (debut and x.startswith(("Négociations", "Agent libre")))]
+
+
+def quand(releve):
+    """« 2026-12-28T22:54… » ou « 2026-12-28 22:54:00 » -> « 28/12 22:54 »."""
+    s = str(releve)
+    return f"{s[8:10]}/{s[5:7]} {s[11:16]}"
+
+
 def argent(n):
     return f"{int(n):,}".replace(",", " ") + " $"
 
@@ -100,7 +144,7 @@ def recrues(d):
 def lignes_offres(d):
     offres = [o for o in d["offres"] if o["nom"]]
     out = [f"### Agents libres : {len(offres)} offres sur {MAX_OFFRES} en cours"
-           + (f" (relevé du {str(d['offres'][0]['releve'])[:16]})" if d["offres"] else " (offres jamais relevées)"), "",
+           + (f" (relevé du {quand(d['offres'][0]['releve'])})" if d["offres"] else " (offres jamais relevées)"), "",
            "| État | Joueur | Montant |", "|---|---|---|"]
     out += [f"| faite | {o['nom']} | {'ELC ' if _vrai(o['elc']) else ''}{argent(o['salaire'])} |" for o in offres]
     out += [f"| à offrir | {j['nom']} ({'/'.join(j['postes'])}, {j['age']} ans, {j['note']}, max {j['pot_max']}) | "
@@ -143,7 +187,7 @@ def decision(n, d):
 def lignes_negos(d):
     if not d["negos"]:
         return ["### Prolongations", "", "Jamais relevées : exporte Contract talks."]
-    return [f"### Prolongations (relevé du {str(d['negos'][0]['releve'])[:16]})", "", "| Joueur | Décision |", "|---|---|"] + [
+    return [f"### Prolongations (relevé du {quand(d['negos'][0]['releve'])})", "", "| Joueur | Décision |", "|---|---|"] + [
         f"| {n['nom']} | {decision(n, d)} |" for n in d["negos"]]
 
 

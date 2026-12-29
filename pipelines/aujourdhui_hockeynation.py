@@ -77,6 +77,9 @@ union all select 'saisi_reglage', jsonb_build_object('team_level', t.level, 'rel
  from (select distinct on (endpoint) endpoint, captured_at, body from silver.hn_api where route = '/club/:id/training-settings'
  order by endpoint, captured_at desc) a join silver.hn_my_teams t on t.team_id::text = split_part(a.endpoint, '/', 3)
 union all select 'declare', to_jsonb(d) from silver.hn_declared d where d.detail ilike '%déjà scouté%'
+union all select 'releve', jsonb_build_object('route', route, 'dernier', max(captured_at) at time zone 'Europe/Paris') from silver.hn_api
+ where route in (""" + ", ".join(f"'{r}'" for _, r, _ in ds.EXPORTS_JOUR) + """) and (route <> '/team/:id/roster' or body->>'own' = 'true')
+ and captured_at > now() - interval '40 days' group by route
 union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.game = 'hockeynation'
 union all select 'base', to_jsonb(b) from gold.base_taille b
 union all select 'news', to_jsonb(n) from (select quand, type, joueur, competence, niveau, scout, coach, ligue from silver.hn_club_news
@@ -312,6 +315,11 @@ def bloc_exports(donnees, fait, jour, jeux):
         actions = [("🟥 URGENT", f"Exporte {e} (" + (f"relevé du {vers_dt(r):%d/%m %H:%M}, avant la nouvelle saison" if r else "jamais relevé") + f") — {p}")
                    for e, r, p in perimes] + [a for a, _ in gardes]
         a_faire = [e for e, _, _ in perimes] + [f for _, f in gardes]
+    releves = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}  # 29/12 : début de saison, relevés du jour
+    jour_saison = next(iter(divers(donnees, "today")), {}).get("season_day")
+    for prio, action, ecran in ds.exports_du_jour(releves, jour_saison, donnees.get("maintenant")):
+        if not any(ecran in f for f in a_faire):
+            actions, a_faire = [*actions, (prio, action)], [*a_faire, ecran]
     noms = " ; ".join(sans_resultat(eq, p) for eq in EQUIPES_CLUB if (p := etat_equipe(jeux, eq, jour)[0]))
     if noms:
         actions = [(prio, a + f" — sans résultat : {noms}" if f == "Matchs (programme)" else a)
@@ -800,6 +808,9 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     attente = [e.split()[1] for e, _, _ in avant_saison(donnees) if e.startswith("Roster ")]
     plan = {eq: v for eq, v in plan.items() if eq not in attente}  # 27/12 : jamais d'entraînement sur l'effectif d'avant
     saisi = ecarts_entrainement(donnees, plan)
+    attend = donnees.get("mouvements_en_attente")  # 28/12 (utilisateur) : entraînement après les changements d'équipe
+    if attend:
+        plan, saisi = {k: v for k, v in plan.items() if k == "U17"}, {k: v for k, v in saisi.items() if k == "U17"}
     for eq in EQUIPES_CLUB:
         if eq in saisi:
             if saisi[eq][1]:
@@ -831,6 +842,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
         saisies = [x for x in saisies if x != "Rien à saisir."]
         for eq in attente:
             saisies += [f"Entraînement {eq} : après l'export Roster {eq} (effectif relevé avant la nouvelle saison)", ""]
+    if attend:
+        saisies = [*saisies, "Entraînement PRO, FRM et U21 : on attend que les joueurs qui changent d'équipe aient bougé.", ""]
     qf = que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire, matchs, nouvelles, capture, inconnus)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "a_generer": a_generer, "par_match": par_match}
@@ -895,6 +908,8 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     26/12 (utilisateur : la forme de BasketVibe, maquette approuvée) : ce qu'il faut saisir, puis une ligne par sujet ; c'est
     aussi la sortie du temps 2. Le détail (temps 1 et 2) reste dans aujourdhui-AAAA-MM-JJ.md."""
     q = [f"# Que faire — Hockey Nation — {jour:%d/%m/%Y}", "", f"Jour de saison {jour_saison}.", ""]
+    evenements = next(iter(divers(donnees, "today")), {}).get("today_events")
+    q += [f"🟥 Aujourd'hui : {evenements}", ""] if evenements else []
     q += [f"🟥 URGENT · {urgent[0][2]}", ""] if urgent else []
     q += [capture[0]["ligne"], ""] if capture and capture[0]["ligne"].startswith("⚠") else []
     q += ["## À saisir aujourd'hui", ""] + saisies + ["---", ""]
@@ -926,7 +941,7 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     # 28/12 (utilisateur) : plus jamais « aucune » par défaut ; agents libres et coachs comparés à nos titulaires (decisions_hockeynation.py)
     deci = (["repasser sous le plafond salarial"] if negatif else []) + (donnees.get("decisions") or dh.lignes(None, None, None, None))
     debut = donnees.get("debut_saison") or []  # 28/12 : routine de début de saison ; ses tableaux remplacent les lignes de négociation
-    deci = [x for x in deci if not (debut and x.startswith("Négociations,"))]
+    deci = ds.filtrer_decisions(deci, debut)
     q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""]
     q += debut
     q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
@@ -977,7 +992,8 @@ def lire_decisions(donnees, jour, fait):
     r = sqlmod.executer(ft.Q_ROSTER.format(id=ft.ID["PRO"]))[1]
     en_route = [x[0] for x in sqlmod.executer(ft.Q_EN_ROUTE.format(id=ft.ID["PRO"]))[1]]
     d = dh.lire(ft._json(r[0][0]) if r else {"players": []}, en_route)
-    return dh.lignes(d, cap[0].get("cap_space") if cap else None, donnees["maintenant"], today[0].get("season_day") if today else None, fait)
+    return dh.lignes(d, cap[0].get("cap_space") if cap else None, donnees["maintenant"], today[0].get("season_day") if today else None,
+                     fait + ds.faits_recents(lambda j: auj.lire_fait(j, base=BASE), jour - dt.timedelta(days=1)))
 
 
 def maintenant_paris():
@@ -1010,7 +1026,7 @@ def main() -> int:
     if PAGES.exists():
         donnees["pages"] = json.loads(PAGES.read_text(encoding="utf-8"))
     res = plan_du_jour(donnees, jour, fait, learnings, depuis)
-    if a.temps == 2 and jour == donnees["maintenant"].date():  # 28/12 : fiches et décisions calculées par le plan, rien à finir à la main
+    if jour == donnees["maintenant"].date():  # 29/12 : décisions et début de saison aux deux temps, fiches au temps 2
         try:
             donnees["decisions"] = lire_decisions(donnees, jour, fait)
         except (Exception, SystemExit) as e:  # noqa: BLE001 - dit « non regardé » dans le plan
@@ -1018,19 +1034,22 @@ def main() -> int:
         try:  # 28/12 : routine de début de saison, jusqu'au jour 35
             jour_saison = next(iter(divers(donnees, "today")), {}).get("season_day")
             if isinstance(jour_saison, int) and jour_saison <= ds.DERNIER_JOUR:
-                donnees["debut_saison"] = ds.section(ds.lire())
+                saison = ds.lire()
+                donnees["debut_saison"] = ds.section(saison)
+                donnees["mouvements_en_attente"] = ds.mouvements_en_attente(saison["offres"])
         except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
             erreurs["début de saison"] = str(e)
-        try:
-            if saison := fiche_saison_due(donnees, jour, BASE / "briefs"):
-                _, page = projection.ecrire(saison, jour, projection.effectif_base())
-                print(f"Page à publier : {page.relative_to(RACINE)} (fiche de saison S{saison})", file=sys.stderr)
-        except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
-            erreurs["fiche de saison"] = str(e)
-        donnees["fiches"], ko = fiches_du_jour(donnees, jour, fait, res)
-        erreurs.update(ko)
+        if a.temps == 2:
+            try:
+                if saison := fiche_saison_due(donnees, jour, BASE / "briefs"):
+                    _, page = projection.ecrire(saison, jour, projection.effectif_base())
+                    print(f"Page à publier : {page.relative_to(RACINE)} (fiche de saison S{saison})", file=sys.stderr)
+            except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
+                erreurs["fiche de saison"] = str(e)
+            donnees["fiches"], ko = fiches_du_jour(donnees, jour, fait, res)
+            erreurs.update(ko)
         res = plan_du_jour(donnees, jour, fait, learnings, depuis)
-        for eq, txt in donnees["fiches"].items():
+        for eq, txt in donnees.get("fiches", {}).items():
             if ft.cases_changees(txt) and (donnees.get("pages") or {}).get(eq, {}).get("empreinte") != ft.empreinte(txt):
                 print(f"Page à publier : {ft.chemin(eq, jour).relative_to(RACINE)} (équipe {eq}, empreinte {ft.empreinte(txt)})", file=sys.stderr)
     sys.stdout.reconfigure(encoding="utf-8")

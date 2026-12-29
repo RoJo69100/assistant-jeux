@@ -60,6 +60,27 @@ CAS = [
     ("si tout signe : marge dite et ELC à descendre nommés", "Si tout signe : -2 578 000 $. Descends en U21 avant le prochain match PRO : Futselaar, Jo (marge 7 000 $)." in texte),
     ("scouts : chaque joueur avec son numéro de draft", "| Rob Gardner | n° 12 Roberto Eichmann |" in texte),
 ]
+import datetime as dt  # noqa: E402
+
+MAINTENANT = dt.datetime(2026, 12, 29, 0, 12)
+HIER = {r: dt.datetime(2026, 12, 28, 22, 0) for _, r, _ in ds.EXPORTS_JOUR}
+vue = max((Path(__file__).resolve().parents[1] / "sql" / "gold").glob("*.sql"),
+          key=lambda f: ("create or replace view gold.hn_training_plan" in f.read_text(encoding="utf-8"), f.name)).read_text(encoding="utf-8")
+CAS += [
+    ("29/12 : relevés d'hier soir redemandés (réponses et Frenzy du jour)", [e for _, _, e in ds.exports_du_jour(HIER, 3, MAINTENANT)] == [e for e, _, _ in ds.EXPORTS_JOUR]),
+    ("relevé du jour : pas redemandé", ds.exports_du_jour({r: MAINTENANT for r in HIER}, 3, MAINTENANT) == []),
+    ("après le jour 35 : rien", ds.exports_du_jour(HIER, 36, MAINTENANT) == []),
+    ("offres en cours : l'entraînement attend", ds.mouvements_en_attente([offre("X", 20, 1, True)]) and not ds.mouvements_en_attente([{"nom": None}])),
+    ("plan d'entraînement : nos rosters seulement, jamais celui d'un adversaire consulté", "(body->>'own')::boolean" in vue),
+]
+CAS += [
+    ("décisions : ni seconde version des négociations ni des agents libres", ds.filtrer_decisions(
+        ["Négociations : où en es-tu ?", "Agent libre à ta portée : X", "Head coach PRO : Y"], ["## Début de saison"]) == ["Head coach PRO : Y"]),
+    ("après le jour 35 : les lignes restent", ds.filtrer_decisions(["Négociations : où en es-tu ?"], []) == ["Négociations : où en es-tu ?"]),
+    ("offre déclarée hier : toujours connue aujourd'hui", "offre Mader" in ds.faits_recents(
+        lambda j: "offre Mader" if j == dt.date(2026, 12, 28) else "", dt.date(2026, 12, 28))),
+    ("relevé daté comme un humain l'écrit", ds.quand("2026-12-28T22:54:25.5") == "28/12 22:54"),
+]
 ko = [c for c, ok in CAS if not ok]
 for c in ko:
     print("KO", c)
