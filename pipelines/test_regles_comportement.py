@@ -266,6 +266,13 @@ def test_2026_12_28_hardwood_une_commande_testee():
         f()
 
 
+@regle("2026-12-29", "« Coder et lancer veille »")
+def test_2026_12_29_sixzeroleague_feuilles_de_match():
+    import test_aujourdhui_sixzeroleague as t
+    t.test_feuille_de_chaque_match_joue_demandee()
+    t.test_marche_dit_en_encheres_de_48_h()
+
+
 @regle("2026-12-28", "lu comme Six Zero League")
 def test_2026_12_28_sixzeroleague_une_commande_testee():
     import test_aujourdhui_sixzeroleague as t

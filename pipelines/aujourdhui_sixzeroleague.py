@@ -231,16 +231,23 @@ def exports(d, maintenant, fait=""):
         ajoute(IMPORTANT, "Équipe → Tactique", "pour ne te donner que les changements")
 
     if en_saison:
-        for s in joues(d, maintenant)[-1:]:
-            score = score_de(d, s) if s["competition"] == "league" else None
-            lu = s.get("match_id") in {f["match_id"] for f in d["feuilles"]}
-            if score and score[0] < score[1] and 0 not in score and not lu and age_h(s["scheduled_at"], maintenant) <= ANALYSE_H:
-                ajoute(IMPORTANT, "la page du match", f"{etiquette(s)} perdu {score[0]}-{score[1]} : voir ce qui a manqué")
+        lues = {f["match_id"] for f in d["feuilles"]}
+        manquantes = [(s, sc) for s in joues(d, maintenant) if s["competition"] == "league" and s.get("match_id") not in lues
+                      and (sc := score_de(d, s)) and 0 not in sc]
+        if manquantes:  # chaque match joué : l'étude de la tactique a besoin des feuilles, victoires comprises
+            s, (nous, eux) = manquantes[-1]
+            perdu = s == joues(d, maintenant)[-1] and nous < eux and age_h(s["scheduled_at"], maintenant) <= ANALYSE_H
+            autres = ", ".join(etiquette(x) for x, _ in (manquantes[:-1] if perdu else manquantes))
+            if perdu:
+                ajoute(IMPORTANT, "la page du match", f"{etiquette(s)} perdu {nous}-{eux} : voir ce qui a manqué"
+                       + (f" ; aussi {autres} pour étudier la tactique" if autres else ""))
+            else:
+                ajoute(SUIVI, "la page du match", f"feuilles de {autres} pour étudier la tactique")
         if not d["entrainement"] or vieux(r"^/teams/mine/training$", "entrainement"):
             ajoute(SUIVI, "Équipe → Training", "pour ne changer que les focus inutiles")
 
     if vieux(r"^/transfers$", "transferts"):
-        ajoute(IMPORTANT, "Transferts", "pour proposer un achat (annonces réglées toutes les 2 journées)")
+        ajoute(IMPORTANT, "Transferts", "pour proposer un achat (enchères de 48 h)")
     if not d["finances"] or vieux(r"^/finances/mine$", "finances"):
         ajoute(SUIVI, "Finances", "le solde pour les achats, le sponsor")
 

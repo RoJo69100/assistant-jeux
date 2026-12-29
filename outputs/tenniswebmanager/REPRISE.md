@@ -106,7 +106,7 @@ Un style joué à l'événement précédent (tournoi ou Coupe Davis) est interdi
 
 ### Dispositions
 
-Bonus par rang 0 à 10 : 0, 5, 10, 15, 20, 25, 29, 33, 36, 38, 40.
+Bonus par rang 0 à 10 : 0, 5, 10, 15, 20, 25, 29, 33, 36, 38, 40. 10 au plus par disposition, **30 au plus sur les 7** ; au-delà, points perdus.
 Adversité (3e match et plus contre le même adversaire dans la saison), Coupeur de têtes (non tête de série contre tête de série), Dernier carré (demie, finale), Premiers tours (2 premiers tours, 3 sur 2 semaines), Sang froid (set décisif), Indoor, Rivalité (12e match et plus en carrière).
 
 ### Forme, santé, mental, automatismes
@@ -132,8 +132,8 @@ Inscriptions 5 semaines avant, tableau figé 1 semaine avant. 18 meilleurs résu
 
 ### Intersaison
 
-- Usure et automatismes à 0, mental max à 100, **énergie gardée**, moulinette sur les compétences.
-- Moulinette : `((XP total − 200) / 2,5) + 100`, à redistribuer dans les compétences remplies, sans dépasser leur valeur de fin de saison.
+- Usure et automatismes à 0, mental max à 100, **énergie gardée** (la page des règles dit aussi, plus haut, « le compteur repart de zéro » : à confirmer), moulinette sur les compétences.
+- Moulinette : `((XP total − 200) / 2,5) + 120` (page des règles lue le 29/12), à redistribuer dans les compétences remplies, sans dépasser leur valeur de fin de saison.
 - Dispositions, selon l'année de carrière : +3 (années 1 à 3), +2 (4-5), −2 (6-7), −3 (8-9), 0 ensuite.
 
 ## 7. Formules mesurées
@@ -170,6 +170,8 @@ A a deux réglages calés (échelle 0,40 entre 0,35 et 0,45 ; service 0,07 entre
 | L'énergie repart à 0 à l'intersaison (règles fournies, rapport du 23/12) | elle est **gardée** (29/12) |
 | L'énergie de départ est 40 | 50 (les deux avaient aussi misé 10 à Roland-Garros) |
 | Finir la saison à 199 points évite de perdre | **incertain**, voir la moulinette |
+| Moulinette + 100 (jusqu'au 29/12) | **+ 120** (page des règles) |
+| Pas de total maximum de dispositions | **30** (page des règles) |
 | Coaching : point ou déplacement (23/12) | règle et journal : les deux ; voir § 5 |
 | Se reposer entre 71 et 92 de forme (12 repos) | vers 70 (7 repos pour Rami, 5 pour Ragnheiður) |
 | Dépenser l'énergie dans des tournois en fin de saison 1 | retiré |

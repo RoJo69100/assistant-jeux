@@ -2,9 +2,9 @@
 
 Usage : python -I coaching_ou_xp.py
 
-Une ligne par nombre de coachings (sur 15 tours), pour les trois lectures de la moulinette (A, B, C : programme.md).
+Une ligne par nombre de coachings (sur 15 tours), pour les deux lectures de la moulinette (A, B : programme.md).
 Les écarts de niveau face aux adversaires sont supposés : comparer les lignes entre elles, pas lire les pourcentages.
-Trois points de disposition d'intersaison compris ; chaque point va où il augmente le plus la chance de titre.
+Point du coaching du 28/12 et trois points d'intersaison compris, 30 points au plus (règles lues le 29/12) ; chaque point va où il augmente le plus la chance de titre.
 Tête de série ou non : sans tête de série, Coupeur de têtes joue dès le 3e tour (corrigé le 29/12, il manquait).
 """
 import sys
@@ -17,6 +17,7 @@ BONUS = (0, 5, 10, 15, 20, 25, 29, 33, 36, 38, 40)
 DEPART = (24, 10, 41, 0, 0, 52, 0, 54)      # fiche du 23/12, XP en attente posé, deux tours d'érosion (même ordre que s2)
 ORDRE_S1 = (3, 4, 1, 6, 0, 2, 5, 7)
 TOURS = 15
+PLAFOND = 30                                # points de disposition, toutes confondues
 CALAGE = -70                                # donne environ 3 chances sur 10 au plan tout entraînement, comme programme.md
 
 
@@ -37,7 +38,8 @@ def eroder(v):
 def moulinette(v, lecture):
     """Compétences de départ : le total de la lecture, réparti au mieux terre + herbe, sans dépasser la fin de saison."""
     t = sum(v)
-    apres = {"A": .4 * t + 20, "B": t if t < 200 else .4 * t + 20, "C": t if t < 200 else .4 * (t - 200) + 200}[lecture]
+    formule = (t - 200) / 2.5 + 120                                     # formule de la page des règles
+    apres = {"A": formule, "B": t if t < 200 else formule}[lecture]
     reste, sortie = min(t, apres), [0] * 8
     poids = [a + b for a, b in zip(s2.POIDS["terre"], s2.POIDS["herbe"])]
     for plafond in (24, 999):               # sous 25 d'abord : rien ne s'use
@@ -83,10 +85,10 @@ def titre(decalage, rangs, tete_de_serie=True):
 
 
 def dispositions(points, tete_de_serie=True):
-    rangs = {"Premiers tours": 3, "Sang froid": 6, "Dernier carré": 6, "Coupeur de têtes": 3}
+    rangs = {"Premiers tours": 3, "Sang froid": 6, "Dernier carré": 7, "Coupeur de têtes": 3}
     for _ in range(points):
         libres = [k for k in rangs if rangs[k] < 10]
-        if libres:
+        if libres and sum(rangs.values()) < PLAFOND:
             k = max(libres, key=lambda k: titre(CALAGE, {**rangs, k: rangs[k] + 1}, tete_de_serie))
             rangs[k] += 1
     return rangs
@@ -108,7 +110,7 @@ def comparer(lecture, tete_de_serie=True):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    for lecture, tete in ((x, y) for x in "ABC" for y in (True, False)):
+    for lecture, tete in ((x, y) for x in "AB" for y in (True, False)):
         print(f"\nLecture {lecture}, {'tête de série' if tete else 'pas tête de série'}\n| Coachings | Total fin S1 | Roland-Garros | Wimbledon |\n|---|---|---|---|")
         for c, total, rg, w in comparer(lecture, tete):
             print(f"| {c} | {total} | {rg:.0%} | {w:.0%} |")

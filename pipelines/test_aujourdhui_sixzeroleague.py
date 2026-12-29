@@ -128,13 +128,24 @@ def test_export_declare_au_registre_pas_redemande():          # R-7
     assert "Exporte Transferts" not in texte(plan(d, fait="- [11:30] Export Transferts fait"))
 
 
-def test_page_du_match_seulement_si_perdu_et_absent():        # u 28/12 : pas de page de match pour une victoire
+def test_feuille_de_chaque_match_joue_demandee():              # u 29/12 : étudier la tactique, victoires comprises
     d = donnees()
     d["feuilles"], d["matchs"] = [], []
-    assert "la page du match : J6 perdu 24-31" in texte(plan(d), "Export")
+    a = texte(plan(d), "Export")
+    assert "la page du match : J6 perdu 24-31" in a and "aussi J1, J2, J3, J4, J5" in a, a
     r = d["rencontres"][5]
     r["home_score"], r["away_score"] = r["away_score"], r["home_score"]       # victoire
+    a = texte(plan(d), "Export")
+    assert "feuilles de J1, J2, J3, J4, J5, J6" in a and "perdu" not in a, a
+    d["feuilles"] = [{"match_id": s["match_id"]} for s in d["calendrier"] if s.get("match_id")]
     assert "page du match" not in texte(plan(d))
+
+
+def test_marche_dit_en_encheres_de_48_h():                    # u 29/12 (endsAt des annonces)
+    d = donnees()
+    vieillir(d, "/transfers", hours=13)
+    a = texte(plan(d), "Export")
+    assert "48 h" in a and "2 journées" not in a, a
 
 
 def test_forfait_aucune_page_de_match():                      # u 02/11 : victoire ou défaite sur tapis vert
@@ -142,7 +153,8 @@ def test_forfait_aucune_page_de_match():                      # u 02/11 : victoi
     d["feuilles"] = []
     r = d["rencontres"][5]
     r["home_score"], r["away_score"] = 15, 0
-    assert "page du match" not in texte(plan(d))
+    a = texte(plan(d), "Export")
+    assert "J6" not in a and "feuilles de J1, J2, J3, J4, J5 " in a, a
 
 
 # ---- Composition ----------------------------------------------------------------------------------------------------

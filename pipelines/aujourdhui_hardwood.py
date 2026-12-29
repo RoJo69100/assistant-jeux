@@ -239,6 +239,27 @@ def exports(d, maintenant, fait=""):
     return res
 
 
+def dernier_placement(base, maintenant):
+    """Instant des derniers points placés d'après les registres fait-AAAA-MM-JJ.md, ou None. 29/12 : « corrige les points »
+    — le solde d'une capture d'avant le placement était redonné à dépenser."""
+    jour, res = local(maintenant).date(), None
+    for f in Path(base).glob("fait-????-??-??.md"):
+        d = dt.date.fromisoformat(f.stem[5:])
+        if d > jour:
+            continue
+        for ligne in f.read_text(encoding="utf-8").splitlines():
+            m = re.search(r"\[(\d{1,2}):(\d{2}) UTC\]", ligne)
+            if not m or not plan_commun.fait_pour(ligne, ("points de recrutement", "contacts")):
+                continue
+            # le registre est daté à Paris : 23:30 UTC appartient au registre du lendemain
+            for utc in (d, d - dt.timedelta(days=1)):
+                t = dt.datetime(utc.year, utc.month, utc.day, int(m[1]), int(m[2]), tzinfo=dt.timezone.utc)
+                if local(t).date() == d:
+                    res = max(res or t, t)
+                    break
+    return res
+
+
 def dernier_sim(maintenant) -> dt.datetime:
     """Dernier 9 h (Pacifique) passé : le recrutement est mis à jour après chaque journée."""
     p = instant(maintenant).astimezone(PACIFIQUE)
@@ -509,12 +530,14 @@ def places_saison_suivante(d):
     return max(BOURSES_MAX - len(restent), 0)
 
 
-def points_sans_bourse(d, fait, points, suivante, fiche):
+def points_sans_bourse(d, fait, points, suivante, fiche, places_depuis=False):
     """Aucune bourse la saison prochaine (28/12 : « j'ai beaucoup de recrutements, il faut que je les utilise ») : les points
     vont aux HS JR et JC FR, qui arrivent la saison d'après."""
     note = "Recrutement : aucune bourse la saison prochaine ; les HS SR et JC SO de la fiche ne peuvent pas signer."
     if points is None or points <= RESERVE_POINTS:
         return [], fiche, [note + ("" if points is None else f" Points gardés ({points}).")]
+    if places_depuis:
+        return [], fiche, [note + " Points déjà placés après le dernier export Recruiting : nouveau solde au prochain."]
     if deja(fait, "points", "contacts", "recrutement"):
         return [], fiche, [note + " Points déjà dépensés aujourd'hui (registre)."]
     grand_poste = lambda b: b.get("pos") in ("PF", "C")
@@ -539,7 +562,7 @@ def points_sans_bourse(d, fait, points, suivante, fiche):
     return [(URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"{debut} : {suite}")], fiche, [note]
 
 
-def recrutement(d, fait, bloque: bool):
+def recrutement(d, fait, bloque: bool, placement=None):
     """(lignes, tableau de la fiche, notes)."""
     if not d["notes"] or not d["board"]:
         return [], None, ["Recrutement : il me manque la liste des recrues (Recruiting, Prospect Search)."]
@@ -550,15 +573,19 @@ def recrutement(d, fait, bloque: bool):
     if bloque:
         dernier = "" if points is None else f" ({points} points au dernier export)"
         return [], fiche, [f"Recrutement : points et offres attendent l'export Recruiting du jour{dernier}."]
+    vu = next((p["captured_at"] for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
+    places_depuis = bool(placement and vu and instant(vu) < placement)
     if bourses == 0:
-        return points_sans_bourse(d, fait, points, etat.get("suivante"), fiche)
+        return points_sans_bourse(d, fait, points, etat.get("suivante"), fiche, places_depuis)
     cibles = [ligne["choix"][0] for ligne in tableau if ligne["choix"]]
     lignes, notes = [], []
     if not cibles:
         return ([(IMPORTANT, "Académie/Draft", "Recruiting : aucune cible engageable en base — lance Prospect Search "
                                               "(USA Central) puis dis « fait »")], fiche, notes)
     if points is not None and points >= POINTS_UTILES:
-        if deja(fait, "points", "contacts", "recrutement"):
+        if places_depuis:
+            notes.append("Recrutement : points déjà placés après le dernier export Recruiting : nouveau solde au prochain.")
+        elif deja(fait, "points", "contacts", "recrutement"):
             notes.append("Recrutement : points déjà dépensés aujourd'hui (registre).")
         else:
             part, reste = divmod(points, len(cibles))
@@ -648,7 +675,7 @@ def note_prochain(d, maintenant) -> str:
 # ---------------------------------------------------------------------------
 # Assemblage
 # ---------------------------------------------------------------------------
-def construire(d, maintenant, fait="", erreurs=None):
+def construire(d, maintenant, fait="", erreurs=None, placement=None):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
     erreurs = erreurs or {}
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
@@ -679,7 +706,10 @@ def construire(d, maintenant, fait="", erreurs=None):
     lignes += l
     sections.append(tableau)
     notes.append(note)
-    l, tableau, n = recrutement(d, fait, "Recruiting" in bloque)
+    # export dit fait ou refusé mais aucune capture depuis la mise à jour du jeu : le solde en base est périmé
+    vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
+    perime = vu is None or (age_h(vu, maintenant) > 24 * 7 if saison_finie(d) else vu < dernier_sim(maintenant))
+    l, tableau, n = recrutement(d, fait, "Recruiting" in bloque or perime, placement)
     lignes += l
     sections.append(tableau)
     notes += n
@@ -709,7 +739,10 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 
 def main(argv=None, executer=None, base=BASE) -> int:
-    return plan_commun.main(argv, jeu="hardwood", doc=__doc__, lire_jeu=lire, construire=construire, exports=exports,
+    def avec_registres(d, maintenant, fait, erreurs):
+        return construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant))
+
+    return plan_commun.main(argv, jeu="hardwood", doc=__doc__, lire_jeu=lire, construire=avec_registres, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer)
 
 
