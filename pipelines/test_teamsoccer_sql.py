@@ -22,7 +22,7 @@ import teamsoccer as essai  # noqa: E402
 # Fichiers du dépôt qui définissent ce que la commande lit (les migrations suivantes d'une vue viennent après).
 SQL = ["sql/silver/012_ts_base.sql", "sql/silver/013_ts_match_detail.sql", "sql/silver/014_ts_listings_market.sql",
        "sql/silver/051_ts_matches_admin_fantomes.sql", "sql/gold/016_ts_gold.sql", "sql/gold/017_ts_match_report.sql",
-       "sql/gold/019_ts_decision_views.sql"]
+       "sql/gold/019_ts_decision_views.sql", "sql/gold/101_ts_vues_rapides.sql"]
 
 
 def charger(connexion, lignes):
