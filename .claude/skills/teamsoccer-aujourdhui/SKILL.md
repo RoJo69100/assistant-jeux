@@ -10,6 +10,7 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 2. Commit et pousse ces fichiers et `outputs/teamsoccer/pages/fiche.html` : sans cela le lien de la fiche ne s'ouvre pas.
 - **Page à cases rouges** (u 28/12) : si la commande imprime « Page à publier », publie `pages/fiche.html` (même adresse quand elle est donnée), puis `python -I pipelines/fiche_html_teamsoccer.py --publiee <url>` et relance la commande : elle cite la page.
 - La fiche porte **tout** : les actions, la composition de chaque match des 7 prochains jours et de l'amical, le gymnase ; rouge (🔁) = différent de l'enregistré dans le jeu.
+- Elle porte aussi (u 29/12) argent, recrutement, jeunes, règle des consignes ; gymnase dans l'ordre de l'écran ; ligue en vert, coupe en bleu, amical en jaune.
 - « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
 - « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre (skill `deja-fait`), puis relance.
 - Base injoignable ou lecture en échec : la sortie le dit et ne décide rien ; relance une fois.
@@ -24,7 +25,7 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 - **Argent** : réserve d'une semaine de charges ; aucun achat, vente ou enchère sans accord écrit.
 
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
-Un achat du marché par semaine au plus 1,28 fois le prix demandé ; places de stade si remboursées en 14 matchs ou moins ; vente proposée à partir de 24 ans en surnombre ; deux défaites de suite = un milieu de plus ; Forme 65 et 78 comme paliers de l'intensité d'entraînement.
+Un achat du marché par semaine au plus 1,28 fois le prix demandé ; places de stade si remboursées en 14 matchs ou moins ; entraîneur monté tant que l'argent libre paie le niveau suivant ; vente proposée à partir de 24 ans en surnombre ; deux défaites de suite = un milieu de plus ; Forme 65 et 78 comme paliers de l'intensité d'entraînement.
 
 ## Pas encore fait
 Météo et talents non lus ; cartons : seul le marquage « 2 jaunes ».

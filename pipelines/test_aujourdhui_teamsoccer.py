@@ -323,7 +323,9 @@ def test_toutes_les_compos_des_prochains_jours():
                    match_date=essai.utc(MAINTENANT + dt.timedelta(days=3)), competition="coupe")
     d["matchs"].append(suivant)
     p = plan(d)
-    assert "Mêmes cases pour : " in p["fiche"] and "(coupe)" in p["fiche"] and p["fiche"].count("## Cows – Rival FC") == 1, p["fiche"]
+    assert "(coupe, " in p["fiche"] and p["fiche"].count("## Cows – Rival FC") == 2, p["fiche"]  # une couleur par compétition
+    d["matchs"].append(dict(suivant, match_id=8005, match_date=essai.utc(MAINTENANT + dt.timedelta(days=4))))
+    assert "Mêmes cases pour : " in plan(d)["fiche"]
 
 
 def test_composition_de_l_amical_avec_les_remplacants():
@@ -643,7 +645,9 @@ def test_haute_performance_seulement_avec_des_tsc_et_avec_accord():
     d["hpc"] = [ligne]
     t = texte(plan(d), "Finances", "Cows")
     assert "il manque 30 TSC pour 50 ; tu peux en verser 30 (compte : 100), seulement avec ton accord" in t, t
-    for change in ({"account_tsc": 0}, {"tsc_needed": 0}, {"as_of": "2026-11-01"}):
+    d["hpc"] = [dict(ligne, total_tsc=60, tsc_needed=0)]
+    assert "rien d'obligatoire — 60 TSC versés (50 requis)" in texte(plan(d), "Finances", "Cows")
+    for change in ({"account_tsc": 0}, {"as_of": "2026-11-01"}):
         d["hpc"] = [dict(ligne, **change)]
         assert "Haute Performance" not in texte(plan(d)), change
 
@@ -668,6 +672,74 @@ def test_amical_de_la_semaine_sauf_en_coupe():
     d = donnees()
     next(m for m in d["matchs"] if m["match_id"] == 8003)["competition"] = "coupe"
     assert "amical de la semaine" not in texte(plan(d), "Composition", "Cows")
+
+
+def test_gymnase_dans_l_ordre_de_l_ecran():
+    """u 29/12 : « donne-moi dans le même ordre que l'export » : poste (DEF, FWD, GK, MID) puis nom de famille."""
+    d = donnees()
+    d["gymnase"] = [{"player_id": j["player_id"], "training_type": "pace", "intensity": 100} for j in d["joueurs"]]
+    bloc = section(plan(d)["fiche"], "Gymnase Cows")
+    lus = re.findall(r"(?m)^\| (Cow\w+ \d+) \|", bloc)
+    attendu = [j["name"] for j in sorted((j for j in d["joueurs"] if j["team_id"] == COWS), key=ts.ordre_ecran)]
+    assert lus == attendu and lus[0].startswith("CowDef") and lus[-1].startswith("CowMil"), lus
+
+
+def test_une_section_de_couleur_par_competition():
+    """u 29/12 : ligue en vert, coupe en bleu, amical en jaune, chacune avec ses cases."""
+    import fiche_html_teamsoccer as page
+    d = donnees()
+    d["matchs"].append(dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=8004,
+                            match_date=essai.utc(MAINTENANT + dt.timedelta(days=3)), competition="coupe"))
+    h = page.page(plan(d)["fiche"])[0]
+    for classe in ("ligue", "coupe", "amical"):
+        assert f'<h2 class="{classe}">' in h and f'<div class="tw {classe}">' in h, classe
+
+
+def test_entraineur_monte_avec_l_argent_libre():
+    """u 29/12 « comment dépenser mon argent » : le niveau suivant si l'argent libre le paie, jamais sans accord."""
+    d = donnees()
+    d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1"}]
+    for c in d["finances"]:
+        c["balance"] = 9_000_000
+    t = texte(plan(d), "Finances", "Cows")
+    assert "monte l'entraîneur du niveau 1 au niveau 3 (4 000 000 $)" in t and "c'est toi qui achètes" in t, t
+    d["entraineur"] = []
+    assert "entraîneur" not in texte(plan(d), "Finances", "Cows")
+
+
+def test_amical_a_venir_la_ligne_et_la_fiche_disent_le_meme_onze():
+    """29/12 : l'amical du 30/12 annonçait « sort X » alors que la fiche alignait X."""
+    d = donnees()
+    next(m for m in d["matchs"] if m["match_id"] == 8003)["competition"] = "amical"
+    p = plan(d)
+    ligne = texte(p, "Composition", "Cows")
+    alignes = section(p["fiche"], "Cows – Rival FC")
+    assert "(amical)" in ligne, ligne
+    sortent = re.search(r"sortent : ([^;]+)", ligne)
+    for nom in (sortent.group(1).strip().split(", ") if sortent else []):
+        assert f"| {nom}" not in alignes.split("| Banc |")[0], (nom, ligne)
+
+
+def test_un_joueur_en_vente_ne_s_entraine_plus():
+    d = donnees()
+    j = next(j for j in d["joueurs"] if j["team_id"] == COWS)
+    next(b for b in d["bilan"] if b["player_id"] == j["player_id"])["on_sale"] = True
+    d["gymnase"] = [{"player_id": x["player_id"], "training_type": "pace", "intensity": 100} for x in d["joueurs"]]
+    assert f"| {j['name']} |" not in section(plan(d)["fiche"], "Gymnase Cows")
+
+
+def test_argent_jeunes_et_recrutement_dans_la_fiche():
+    """u 29/12 : où dépenser, quels jeunes regarder, qui recruter, comment les consignes sont choisies."""
+    d = donnees()
+    d["marche"] = [{"listing_id": 1, "market": "masculin", "name": "Recrue Une", "age": 17, "position": "MID", "forme": 96,
+                    "asking_price": 800000, "fin": "2026-12-31T05:12:00", "cle": 98}]
+    d["academie"] = [dict(y, weakest_starter_key=87) for y in d["academie"]]
+    p = plan(d)
+    assert "| basique |" in section(p["fiche"], "Argent – Cows")
+    assert "Recrue Une" in section(p["fiche"], "Recrutement (marché) – Cows")
+    assert "Espoir 18" in section(p["fiche"], "Jeunes les plus prometteurs – Cows")
+    assert "aucun jeune à monter ; les plus proches : Espoir 18 (80 contre 87)" in texte(p, "Académie/Draft", "Cows")
+    assert section(p["fiche"], "Comment les consignes")
 
 
 # ---- Commande et documentation ----------------------------------------------------------------------------------------------
