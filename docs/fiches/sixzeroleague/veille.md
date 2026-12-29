@@ -1,6 +1,6 @@
 # Six Zero League — fiche Veille
 
-Lue par l'agent `veille` après `commun.md`. Sources : chat global (base + `data/chat/sixzeroleague/`), Discord (`data/discord/SixZeroLeague/`, y compris le devlog des mises à jour 0.5.7 à 0.6.0), wiki.
+Lue par l'agent `veille` après `commun.md`. Sources : **News du jeu** (`silver.sz_api` `/news/…`, source officielle depuis la 0.6.7, le #dev-log Discord est arrêté), chat du jeu (base + `data/chat/sixzeroleague/`), Discord (`data/discord/SixZeroLeague/`), wiki.
 
 ## Skills à lire
 - tous les `.claude/skills/sixzeroleague-*/SKILL.md` concernés par les messages lus

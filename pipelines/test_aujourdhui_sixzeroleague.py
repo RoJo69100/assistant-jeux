@@ -381,6 +381,15 @@ def test_agrandissement_seulement_s_il_se_rembourse_a_temps():
     assert "agrandir" not in texte(plan(d))
 
 
+def test_u18_export_seulement_apres_la_date_du_prochain_choix():  # V-20261229-11
+    d = donnees()
+    vieillir(d, "/teams/mine/u18", hours=100)
+    d["u18"][0]["next_pick_at"] = essai.utc(MAINTENANT + dt.timedelta(days=5))
+    assert "U18" not in texte(plan(d), "Export"), texte(plan(d), "Export")
+    d["u18"][0]["next_pick_at"] = essai.utc(MAINTENANT - dt.timedelta(hours=1))
+    assert "U18" in texte(plan(d), "Export"), texte(plan(d), "Export")
+
+
 def test_choix_u18_ouvert():
     assert not actions(plan(), "Académie/Draft")
     d = donnees()
