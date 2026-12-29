@@ -863,6 +863,21 @@ def cas_offres():
         x["nom"] for x in ej.offres_du_jour(marche(annonces=[petite]), dict(O, case_min_ventes=2), 300000)["offres"]]
 
 
+def cas_solde_projete():
+    """29/12 (utilisateur : « Coder la règle du solde ») : solde projeté négatif = aucune enchère proposée."""
+    am = ["a1", "Tom Gain", "SF", 23, 52, 55000, "2026-11-18T09:00:00"]
+    avec = lambda v: dict(marche(annonces=[am]), **{"gold.bv_finance_projection": (["season_end", "balance_end_projected"], [["2027-02-15", v]])})  # noqa: E731
+    r = ej.offres_du_jour(avec(-216643), O, 300000)
+    d = r["decisions"]["a1"]
+    yield "solde projeté négatif : aucune enchère", r["offres"] == [] and d["decision"] == "ignorer" and d["plafond"] is not None
+    yield "solde projeté négatif : la raison le dit, avec la date et le montant après l'enchère", \
+        d["raison"].startswith("solde projeté au 15/02 négatif avec cette enchère (-")
+    yield "solde positif mais inférieur à l'enchère : aucune enchère", ej.offres_du_jour(avec(30000), O, 300000)["offres"] == []
+    yield "solde qui couvre l'enchère : proposée", [x["nom"] for x in ej.offres_du_jour(avec(500000), O, 300000)["offres"]] == ["Tom Gain"]
+    p = ej.offres_du_jour(dict(marche(annonces=[am]), **{"gold.bv_finance_projection": None}), O, 300000)
+    yield "solde illisible : inconnu, jamais une enchère en silence", p["offres"] == [] and "solde projeté illisible" in p["inconnu"]
+
+
 def cas_regle_jeunes():
     """Règle de l'utilisateur du 18/11 : titulaires de tout âge, remplaçants de 16 à 18 ans à fort potentiel (4 cas)."""
     cols = ANN + ["height_cm", "player_id"]
@@ -1405,7 +1420,7 @@ def cas_commande_fiche():
         and "date '2027-01-15'" in ej.sql_revente_stock(dt.date(2027, 1, 15))
 
 
-CAS = [cas_prix_cinq, cas_renfort_majeur, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
+CAS = [cas_prix_cinq, cas_renfort_majeur, cas_revente_03_12, cas_fenetre_note, cas_commande_fiche, cas_sans_revente, cas_battre_le_meilleur,cas_passage_30_11,cas_motif_achat, cas_academie_deja_fait_cite_le_fichier, cas_config, cas_academie_declencheur, cas_equipe_encheres, cas_priorite_export_match, cas_plan_19_11, cas_regle_jeunes, cas_niveau_e1, cas_agents, cas_personnel, cas_lien_fiche, cas_preset_adversaire, cas_rotation_illisible, cas_prix_inconnu, cas_priorite_capacite, cas_achats_refuses_police, cas_offres, cas_solde_projete, cas_ventes, cas_affichage_transferts, cas_enchere_max, cas_etats_ligue, cas_etats_amical, cas_ligne, cas_hors_match, cas_horizon_et_completude, cas_exports, cas_controles,
        cas_construire, cas_deux_amicaux_meme_jour, cas_exports_periodiques, cas_exports_ligue_19, cas_matchs_adversaire_28, cas_academie_decision, cas_rejeu, cas_branchement]
 
 if __name__ == "__main__":

@@ -1084,6 +1084,12 @@ def main() -> int:
     a_publier = fiche_html_basketvibe.pages_du_passage(etats, maintenant)  # 28/12 : page à cases rouges de chaque fiche à saisir
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
     f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)), encoding="utf-8")
+    if executer is not None:  # 29/12 : le calendrier des 8 jours suit chaque passage, produit par le code
+        try:
+            import calendrier_basketvibe
+            calendrier_basketvibe.ecrire(executer, auj0.heure_paris_naive(), BASE / "calendrier.md")
+        except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur le calendrier
+            print(f"🟥 Calendrier non écrit ({type(e).__name__} : {str(e)[:120]})")
     code = 2 if alerte else 0
     git_txt = "non demandé (--sans-git)"
     if not a.sans_git:

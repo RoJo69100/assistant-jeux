@@ -1143,6 +1143,12 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         return {"inconnu": "inconnu : rotation illisible (minutes de ligue), offres non classées", "offres": [], "tests": [], "decisions": {}}
     if "annonces_actives" in donnees and donnees["annonces_actives"] is None:  # 09/12 : requête lue en échec = inconnu, aucun montant
         return {"inconnu": "inconnu : annonces_actives illisible, aucun plafond d'achat", "offres": [], "tests": [], "decisions": {}}
+    projection = None  # 29/12 (utilisateur) : solde projeté de fin de saison, lu avant toute enchère
+    if "gold.bv_finance_projection" in donnees:
+        if donnees["gold.bv_finance_projection"] is None:
+            return {"inconnu": "inconnu : solde projeté illisible (gold.bv_finance_projection), aucun plafond d'achat", "offres": [],
+                    "tests": [], "decisions": {}}
+        projection = next((x for x in _rows(donnees, "gold.bv_finance_projection") if _f(x.get("balance_end_projected")) is not None), None)
     exclus ={str(x).lower() for x in exclus}
     age_export = auj.age_export_h(donnees, MARCHE, maintenant)
     cases = cases_poste(donnees)
@@ -1329,6 +1335,18 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
     # 09/12 : max_offres appliqué ici (avant : par chaque lecteur), pour que toutes les sorties lisent la même liste
     offres = jd.trier_offres(sorted(res, key=lambda x: -x["gain"]) + rv["offres"], o, capacite)[:int(o.get("max_offres", 99))]
     ignores = ignores + hors
+    refus_solde = {}  # 29/12 (utilisateur) : solde projeté négatif, enchères cumulées comprises = aucune enchère proposée
+    if projection is not None:
+        reste, gardees, fin = _f(projection["balance_end_projected"]), [], str(projection.get("season_end") or "")
+        quand = f" au {fin[8:10]}/{fin[5:7]}" if len(fin) >= 10 else ""
+        for x in offres:
+            apres = reste - float(x.get("max") or 0)
+            if apres < 0:
+                refus_solde[x["aid"]] = f"solde projeté{quand} négatif avec cette enchère ({auj.montant(apres)}) : aucune enchère"
+                continue
+            reste = apres
+            gardees.append(x)
+        offres = gardees
     jd.ETAT.update(offres=offres, tests=tests, ignores=ignores)
     gardes = {x.get("aid") for x in offres}
     a = o.get("amelioration", {})
@@ -1341,7 +1359,7 @@ def offres_du_jour(donnees, o, capacite, maintenant=None, exclus=(), refus="") -
         r_ = rangee(x)
         pourquoi = (f"amélioration : {a.get('par_jour', 1)} par jour au plus, ou plafond > {float(a.get('part_capacite', 0.25)):.0%} de la capacité"
                     if x["type"] == "amélioration" else f"au-delà de {o.get('max_offres')} offres par jour")
-        note(r_, "ignorer", pourquoi, x.get("max"), x["type"], x.get("gain_fit"))
+        note(r_, "ignorer", refus_solde.get(x.get("aid"), pourquoi), x.get("max"), x["type"], x.get("gain_fit"))
     for x in reventes:
         if x.get("aid") not in gardes and rv.get("bloque"):
             dec[x["aid"]]["raison"] = rv["bloque"]

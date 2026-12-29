@@ -1792,6 +1792,13 @@ def main() -> int:
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
         print(plan_court.construire(res, donnees, jour, maintenant, detail, S=S), end="")  # 10/12 : jeunes lus dans res["jeunes"]
+        if not a.jour and not a.maintenant:  # 29/12 : calendrier des 8 jours, produit par le code avec le plan
+            try:
+                import calendrier_basketvibe
+                calendrier_basketvibe.ecrire(sqlmod.executer, ref, BASE / "calendrier.md")
+                print(f"\nCalendrier : {liens.md((BASE / 'calendrier.md').relative_to(RACINE).as_posix())}")
+            except (Exception, SystemExit) as x:  # noqa: BLE001 — le plan ne tombe jamais sur le calendrier
+                print(f"\n🟥 Calendrier non écrit ({type(x).__name__} : {str(x)[:120]})")
     code = 2 if echec_massif(erreurs, n) else 0
     if not a.jour and not a.maintenant:  # instantané quotidien (écrasé si relancé le même jour) : ni rejeu ni simulation d'heure
         code = ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md",

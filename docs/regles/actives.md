@@ -16,7 +16,7 @@ N51. Quand je corrige un moteur de décision (achat, export) → je cherche tous
 ## K, S, E — gardées en prose
 E15. Quand l'utilisateur demande le que faire ou dit « fait » → je relance le plan et je rends toutes les catégories et toutes les fiches d'aujourd'hui et de demain, jamais la seule ligne « Exports ». (hook à écrire)
 E16. Quand un test, une ligne ou un bloc ne peut pas être produit faute de donnée → le code le dit et demande l'export, jamais de retrait silencieux. Contrôle : `pipelines/test_exports_adversaire.py`, `test_fiche_perimee.py`.
-E13. Quand je rends un calendrier → une colonne par famille (matchs, analyse, Marché, académie, entraînement, finances et personnel, veille), chaque export vérifié sur `bronze.raw_pages` le même tour. (hook à écrire)
+E13. Quand je rends un calendrier → `python -I pipelines/calendrier_basketvibe.py`, jamais écrit à la main. Contrôle : `pipelines/test_calendrier_basketvibe.py`.
 E14. Quand je dis qu'une règle ne s'applique pas → je cite qui l'a retirée et quand (`docs/regles-utilisateur.md` lu). (hook à écrire)
 E9. Quand je crée ou modifie une tâche planifiée → dépôt rattaché vérifié (`sources` d'un passage) avant de la dire faite. (hook à écrire)
 E10. Quand je fusionne deux tâches → chaque tableau rendu par l'ancienne figure dans la réponse de la nouvelle. (hook à écrire)

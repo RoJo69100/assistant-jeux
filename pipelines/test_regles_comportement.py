@@ -1801,6 +1801,19 @@ def test_2026_12_29_les_matchs_de_demain_sont_dans_le_plan():
     t.test_matchs_de_demain_soir_dans_le_plan()
 
 
+@regle("2026-12-29", "Coder la règle du solde")
+def test_2026_12_29_solde_projete_negatif_aucune_enchere():
+    import test_etat_jour as t
+    with remplace(ej, _rows=ROWS_TE):
+        _cas_28_12_ok(t.cas_solde_projete())
+
+
+@regle("2026-12-29", "en sorte que ça soit reproductible")
+def test_2026_12_29_calendrier_produit_par_le_code():
+    import test_calendrier_basketvibe as t
+    _cas_28_12_ok(t.cas())
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
