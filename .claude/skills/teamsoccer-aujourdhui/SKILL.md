@@ -11,6 +11,7 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 - **Page à cases rouges** (u 28/12) : si la commande imprime « Page à publier », publie `pages/fiche.html` (même adresse quand elle est donnée), puis `python -I pipelines/fiche_html_teamsoccer.py --publiee <url>` et relance la commande : elle cite la page.
 - La fiche porte **tout** : les actions, la composition de chaque match des 2 prochains jours (u 29/12) et de l'amical, le gymnase ; rouge (🔁) = différent de l'enregistré dans le jeu.
 - Elle porte aussi (u 29/12) argent, recrutement, jeunes, règle des consignes ; gymnase dans l'ordre de l'écran ; ligue en vert, coupe en bleu, consolation en violet, amical en jaune.
+- Sous le tableau : « Demain » (matchs, routines). Transferts demandés chaque jour, gymnase le jeudi, finances après le lundi.
 - « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
 - « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre (skill `deja-fait`), puis relance.
 - Base injoignable ou lecture en échec : la sortie le dit et ne décide rien ; relance une fois.

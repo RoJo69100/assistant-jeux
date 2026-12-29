@@ -13,6 +13,8 @@ Usage :
 Les seuils marqués « choisi » ne viennent ni du jeu ni de l'utilisateur.
 """
 import datetime as dt
+import json
+import json
 import math
 import sys
 import unicodedata
@@ -20,12 +22,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import fiche_html_teamsoccer  # noqa: E402
+import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
 from plan_commun import (IMPORTANT, RANG, SUIVI, URGENT, age_h, dernier, instant, jour_heure, lignes_exports,  # noqa: E402,F401
                          local)
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "outputs/teamsoccer"
+INTROUVABLES = BASE / "pages-introuvables.txt"  # « jj/mm Adversaire » : page de match absente du jeu (u 29/12)
 
 # 18 = équipe première (marché masculin), 15858 = équipe féminine (marché féminin) — docs/fiches/teamsoccer/resume.md
 CLUBS = ((18, "Chomelix Cows", "Cows", "masculin"), (15858, "Ben Ahmed Donkey", "Donkey", "feminin"))
@@ -86,6 +90,11 @@ REQUETES = {
     "controle": _sql("select team_id, wage_bill, maintenance_gap, attendance_rate from gold.ts_finance_status"),
     "depenses": _sql("select team_id, decided_on, label, amount from silver.ts_depenses_decidees where not settled"),
     "hpc": _sql("select team_id, total_tsc, account_tsc, tsc_needed, as_of from gold.ts_hpc_status"),
+    "hpc_paiements": _sql("select distinct (s.value->>'team_id')::int as team_id, (p.value->>'week')::int as semaine, "
+                          "(p.value->>'amount')::int as tsc, p.value->>'skills' as competences from silver.ts_api a "
+                          "cross join lateral jsonb_array_elements(a.body) p join silver.ts_api b on b.endpoint='high_performance_scouts' "
+                          "cross join lateral jsonb_array_elements(b.body) s where a.endpoint='high_performance_payments' "
+                          "and s.value->>'id' = substring(a.query from 'scout_id=eq[.]([0-9]+)')"),
     "stade": _sql("select team_id, seat_type, seats, room_left, price, home_matches_to_repay, rank() over (partition by team_id "
                   "order by home_matches_to_repay nulls last) as rank_payback from gold.ts_stadium_payback where room_left > 0"),
     "cibles": _sql("select team_id, zone, listing_id, name, age, key_skill, forme, weakest_starter, weakest_starter_key, gain_key, "
@@ -125,6 +134,13 @@ def fait_pour(fait: str, team_id: int, mots: tuple, verbes: tuple = ()) -> bool:
 # ---------------------------------------------------------------------------
 # Exports
 # ---------------------------------------------------------------------------
+def releve_finances(d, team_id):
+    """Date du dernier relevé de finances en base (l'export Finances), pas du dernier appel à team_finances."""
+    f = next((x for x in d["finances"] or [] if x["team_id"] == team_id), None)
+    dates = [x for x in (capture(d, "team_finances", team_id), instant(f["captured_at"]) if f and f.get("captured_at") else None) if x]
+    return min(dates) if dates else None
+
+
 def capture(d, endpoint, team_id=None, marche=None):
     """Dernière capture d'une page (None = jamais)."""
     vus = [instant(c["quand"]) for c in d["captures"] or []
@@ -160,7 +176,8 @@ def score(m) -> tuple:
 def matchs_sans_page(d, team_id, maintenant):
     """Défaites récentes sans feuille de match : seules elles demandent une analyse, donc un export."""
     detailles = {x["match_id"] for x in d["detailles"] or []}
-    return [m for m in d["matchs"] or []
+    perdues = INTROUVABLES.read_text(encoding="utf-8") if INTROUVABLES.exists() else ""
+    return [m for m in d["matchs"] or [] if f"{local(m['match_date']):%d/%m} {adversaire_de(m)}" not in perdues
             if m["my_team_id"] == team_id and joue(m) and m["competition"] not in ("amical", "autre")
             and score(m)[0] < score(m)[1]
             and instant(maintenant) - instant(m["match_date"]) <= dt.timedelta(days=8) and m["match_id"] not in detailles]
@@ -195,7 +212,7 @@ def exports(d, maintenant, fait=""):
                    f"{adversaire_de(m)} du {local(m['match_date']):%d/%m} : sans elle, pas d'analyse")
         if not any(c["team_id"] == team_id for c in d["compos"] or []):
             ajoute(IMPORTANT, team_id, "Composition", "pour ne te donner que les changements")
-        finances = capture(d, "team_finances", team_id)
+        finances = releve_finances(d, team_id)
         if finances is None or finances < lundi:
             ajoute(IMPORTANT, team_id, "Finances", "une fois par semaine, après la clôture du lundi")
         if capture(d, "stadiums", team_id) is None:
@@ -203,11 +220,14 @@ def exports(d, maintenant, fait=""):
         if age_h(capture(d, "youth_academies", team_id), maintenant) > ACADEMIE_MAX_H \
                 and not fait_pour(fait, team_id, ("révél",)):
             ajoute(IMPORTANT, team_id, "Scout jeunes", "la révélation du jour")
-        if age_h(capture(d, "transfer_listings", marche=marche), maintenant) > MARCHE_MAX_H:
-            ajoute(IMPORTANT, team_id, "Transferts", "le marché de plus de 24 h ne sert pas")
+        vu = capture(d, "transfer_listings", marche=marche)
+        if vu is None or local(vu).date() < local(maintenant).date():
+            ajoute(IMPORTANT, team_id, "Transferts", "le marché se regarde chaque jour")
     gym = capture(d, "player_training_assignments")
-    if gym is None or gym < vendredi:
-        ajoute(IMPORTANT, None, "Gymnase (entraînement)", "réglages actuels, les deux clubs")
+    jeudi = local(maintenant).weekday() == 3
+    if gym is None or gym < vendredi or (jeudi and local(gym).date() < local(maintenant).date()):
+        ajoute(IMPORTANT, None, "Gymnase (entraînement)",
+               "dernier jour avant la mise à jour du vendredi vers 01:00" if jeudi else "réglages actuels, les deux clubs")
     classement = capture(d, "series")
     ligue = [instant(m["match_date"]) for m in d["matchs"] or [] if m["competition"] == "ligue" and joue(m)]
     if classement is None or (ligue and classement < max(ligue)):
@@ -678,7 +698,7 @@ def transferts(d, team_id, court, marche, maintenant, fait, joueurs):
         return [(SUIVI, "Transferts", f"{court} : rien — aucun achat possible (solde {argent(solde)}, disponible {argent(libre)})")], libre
     f = next(x for x in d["finances"] if x["team_id"] == team_id)
     if (f.get("new_signings") or 0) > 0 and local(f.get("captured_at") or maintenant) >= dernier(maintenant, 0, 1, 5) \
-            or fait_pour(fait, team_id, ("acheté", "enchéri")):
+            or fait_pour("\n".join(l for l in fait.splitlines() if "place" not in l), team_id, ("acheté", "enchéri")):
         return [(SUIVI, "Transferts", f"{court} : rien — l'achat de la semaine est fait (1 par semaine)")], libre
     if len(joueurs) >= EFFECTIF_PLEIN:
         return [(SUIVI, "Transferts", f"{court} : rien — effectif plein ({len(joueurs)}), vendre avant d'acheter")], libre
@@ -716,11 +736,13 @@ def vente(d, team_id, court, joueurs):
                                   f"{argent(j.get('value') or 0)} — seulement avec ton accord")]
 
 
-def finances(d, team_id, court, maintenant, libre):
+def finances(d, team_id, court, maintenant, libre, fait=""):
     cap = capacite(d, team_id)
-    vu = capture(d, "team_finances", team_id)
+    vu = releve_finances(d, team_id)
     if cap is None or vu is None or vu < dernier(maintenant, 0, 1, 5):
         return [(SUIVI, "Finances", f"{court} : en attente de l'export Finances")], 0
+    if fait_pour(fait, team_id, ("place", "entraîneur"), ("achet", "mont")) and local(vu).date() < local(maintenant).date():
+        return [(IMPORTANT, "Export", f"Exporte Finances — {court} : achat déclaré, le solde en base est d'avant")], 0
     solde, disponible, charges, releve = cap
     etat = f"solde {argent(solde)}, disponible {argent(disponible)} après une semaine de charges, relevé du {releve:%d/%m}"
     lignes = []
@@ -750,12 +772,12 @@ PRIX_ENTRAINEUR = {2: 1_000_000, 3: 4_000_000, 4: 10_000_000, 5: 25_000_000}  # 
 BONUS_ENTRAINEUR = {1: 8, 2: 15, 3: 22, 4: 33, 5: 40}  # % de progression en plus, barème du 29/04
 
 
-def entraineur(d, team_id, court, maintenant, libre):
+def entraineur(d, team_id, court, maintenant, libre, fait=""):
     """Argent libre : monter l'entraîneur autant que possible (descendre rembourse la différence)."""
     nom = "Chomelix Cows" if court == "Cows" else "Ben Ahmed Donkey"
     n = next((int(x["niveau"]) for x in d["entraineur"] or [] if x.get("niveau") and nom in str(x["titre"])), None)
     cap = capacite(d, team_id)
-    if n is None or cap is None or cap[0] < 0:
+    if n is None or cap is None or cap[0] < 0 or fait_pour(fait, team_id, ("entraîneur",), ("mont",)):
         return []
     reste = max(0.0, cap[1] if libre is None else libre)
     vise = n
@@ -776,13 +798,34 @@ def haute_performance(d, team_id, court, maintenant):
         return []
     if h.get("tsc_needed") == 0:
         return [(SUIVI, "Finances", f"{court} : Centre de Haute Performance, rien d'obligatoire — {h['total_tsc']} TSC versés "
-                                    f"(50 requis) ; en verser plus le lundi monte ses compétences (compte : {h.get('account_tsc') or 0} TSC "
-                                    "pour les deux clubs), à toi de voir")]
+                                    f"(seuil de 50 atteint) ; détail dans la fiche (compte : {h.get('account_tsc') or 0} TSC pour les deux clubs)")]
     if not h.get("account_tsc"):
         return []
     verser = min(int(h["account_tsc"]), int(h["tsc_needed"]))
     return [(SUIVI, "Finances", f"{court} : Centre de Haute Performance, il manque {h['tsc_needed']} TSC pour 50 ; tu peux en verser "
                                 f"{verser} (compte : {h['account_tsc']}), seulement avec ton accord")]
+
+
+def section_hpc(d, team_id, court, joueurs):
+    h = next((x for x in d["hpc"] or [] if x["team_id"] == team_id), None)
+    if not h:
+        return None
+    paiements = sorted((p for p in d["hpc_paiements"] or [] if p["team_id"] == team_id), key=lambda p: p["semaine"])
+    f = [f"## Centre de Haute Performance – {court}", "",
+         "Un jeune spécial par saison et par club, payé en TSC (monnaie Premium du compte, pas des $). Sous 50 TSC dans la saison, "
+         "ils sont rendus et il n'y a pas de joueur ; plus on verse, plus ses 3 compétences choisies sont hautes (70 à 100) "
+         "et plus il a de chances d'avoir un talent. Un paiement de 10, 25 ou 50 par semaine (lundi).", "",
+         f"Versé : {h['total_tsc']} TSC ; compte : {h.get('account_tsc') or 0} TSC (les deux clubs).", "",
+         "| Semaine | TSC | Compétences |", "|---|---|---|"]
+    for p in paiements:
+        noms = p["competences"] if isinstance(p["competences"], list) else json.loads(p["competences"] or "[]")
+        f.append(f"| {p['semaine']} | {p['tsc']} | {', '.join(COMPETENCES.get(n, n) for n in noms)} |")
+    milieux = [int(cle(j, "MIL")) for j in joueurs if j.get("zone") == "MIL"]
+    if milieux:
+        milieux.sort(reverse=True)
+        f += ["", f"Nos milieux : {', '.join(map(str, milieux[:5]))} en Conduite. Un joueur à 80 n'est titulaire que s'il dépasse "
+                  "le moins bon des titulaires ; les TSC exacts pour atteindre 90 ou 100 ne sont pas connus (manuel HPC pas exporté)."]
+    return "\n".join(f)
 
 
 MARGE_REMPLACANT = 10  # choisi (29/12) : un jeune à +10 sur le meilleur remplaçant de sa zone sert tout de suite
@@ -1003,9 +1046,9 @@ def construire(d, maintenant, fait="", erreurs=None):
             lignes.append((SUIVI, "Académie/Draft", f"{court} : aucun jeune à monter ; les plus proches : " + ", ".join(
                 f"{y['name']} ({int(y['key_skill'])} contre {int(y['weakest_starter_key'])})" for y in suivis[:3])))
         fiches += [section_argent(d, team_id, court, maintenant), section_recrutement(d, team_id, court, marche, joueurs),
-                   section_jeunes(d, team_id, court)]
-        l, libre = finances(d, team_id, court, maintenant, libre)
-        lignes += l + entraineur(d, team_id, court, maintenant, libre)
+                   section_jeunes(d, team_id, court), section_hpc(d, team_id, court, joueurs)]
+        l, libre = finances(d, team_id, court, maintenant, libre, fait)
+        lignes += l + entraineur(d, team_id, court, maintenant, libre, fait)
         lignes += haute_performance(d, team_id, court, maintenant)
         lignes += amical(d, team_id, court, maintenant)
         vu = capture(d, "players", team_id)
@@ -1021,12 +1064,36 @@ def construire(d, maintenant, fait="", erreurs=None):
                                        + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in lignes]),
                              *fiches,
                              section_consignes()]) + "\n"
-    return {"lignes": lignes, "notes": notes, "fiche": fiche}
+    return {"lignes": lignes, "notes": notes, "fiche": fiche, "demain": agenda_demain(d, maintenant)}
+
+
+def agenda_demain(d, maintenant) -> list:
+    """[(heure, rendez-vous)] du lendemain : matchs des deux clubs et routines (transferts, jeunes, finances, gymnase, HPC)."""
+    jour = local(maintenant).date() + dt.timedelta(days=1)
+    res = []
+    for m in sorted((m for m in d.get("matchs") or [] if m["status"] == "scheduled" and local(m["match_date"]).date() == jour),
+                    key=lambda m: instant(m["match_date"])):
+        court = next((c for t, _, c, _ in CLUBS if t == m["my_team_id"]), None)
+        if court:
+            coup = local(m["match_date"])
+            res.append((f"{coup:%H:%M}", f"{court} : {adversaire_de(m)} ({m['competition']}), composition avant "
+                                         f"{coup - dt.timedelta(hours=VERROU_H):%H:%M}"))
+    res.append(("à toute heure", "Export Transferts des deux clubs, et révèle un jeune par club puis export Scout jeunes"))
+    if jour.weekday() == 0:
+        res.append(("après 00:05", "Export Finances des deux clubs ; paiement du Centre de Haute Performance possible"))
+    if jour.weekday() == 3:
+        res.append(("avant minuit", "Export Gymnase : la mise à jour de l'entraînement a lieu vendredi vers 01:00"))
+    return res
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
-    return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls,
-                              "Tout est à jour pour les deux clubs : dis « fait » pour le que-faire")
+    texte = plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls,
+                               "Tout est à jour pour les deux clubs : dis « fait » pour le que-faire")
+    if exports_seuls or not plan.get("demain"):
+        return texte
+    jour = local(maintenant).date() + dt.timedelta(days=1)
+    return texte + "\n".join(["", f"**Demain, {heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}**", "", "| Heure | Rendez-vous |",
+                              "|---|---|"] + [f"| {h} | {t} |" for h, t in plan["demain"]]) + "\n"
 
 
 def main(argv=None, executer=None, base=BASE) -> int:

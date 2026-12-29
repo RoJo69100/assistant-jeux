@@ -125,7 +125,7 @@ def test_reponse_sans_composition_ni_consignes():
 def test_aujourdhui_seulement_sans_si_sans_jargon():
     """R-1, R-5 : ni « demain » comme étape, ni « si », ni nom de table, de fichier, de conseil ou d'agent."""
     for p in (plan(), plan(ts_vide())):
-        t = p["rendu"] + (p["fiche"] or "")
+        t = p["rendu"].split("**Demain,")[0] + (p["fiche"] or "")  # u 29/12 : le bloc « Demain » est demandé
         for interdit in (r"\bsi\b", r"(?i)demain", r"après le prochain", r"\bplus tard\b", r"gold\.", r"silver\.", r"\bts_",
                          r"\bC-0\d\d", r"(?i)\bagent\b", r"\.py\b", r"\bNone\b", r"\bnan\b"):
             assert not re.search(interdit, t), (interdit, re.search(interdit, t).group(0), t[:200])
@@ -391,7 +391,7 @@ def test_marche_chaque_jour_par_club():
     d["cibles"] = [cible()]
     p = plan(d)
     assert [a for a in actions(p, "Export") if a.startswith("Exporte Transferts")] == \
-        ["Exporte Transferts — Chomelix Cows : le marché de plus de 24 h ne sert pas"]
+        ["Exporte Transferts — Chomelix Cows : le marché se regarde chaque jour"]
     assert "en attente" in texte(p, "Transferts", "Cows") and "Cible Une" not in p["rendu"]
 
 
@@ -648,7 +648,7 @@ def test_haute_performance_seulement_avec_des_tsc_et_avec_accord():
     t = texte(plan(d), "Finances", "Cows")
     assert "il manque 30 TSC pour 50 ; tu peux en verser 30 (compte : 100), seulement avec ton accord" in t, t
     d["hpc"] = [dict(ligne, total_tsc=60, tsc_needed=0)]
-    assert "rien d'obligatoire — 60 TSC versés (50 requis)" in texte(plan(d), "Finances", "Cows")
+    assert "rien d'obligatoire — 60 TSC versés (seuil de 50 atteint)" in texte(plan(d), "Finances", "Cows")
     for change in ({"account_tsc": 0}, {"as_of": "2026-11-01"}):
         d["hpc"] = [dict(ligne, **change)]
         assert "Haute Performance" not in texte(plan(d)), change
@@ -784,6 +784,78 @@ def test_argent_jeunes_et_recrutement_dans_la_fiche():
     assert "Espoir 18" in section(p["fiche"], "Jeunes les plus prometteurs – Cows")
     assert "aucun jeune à monter ; les plus proches : Espoir 18 (80 contre 87)" in texte(p, "Académie/Draft", "Cows")
     assert section(p["fiche"], "Comment les consignes")
+
+
+def test_demain_annonce_les_matchs_et_les_routines():
+    """u 29/12 : « demain je dois faire quoi ? important dans le que faire »."""
+    p = plan()
+    t = ts.rendre(p, MAINTENANT)
+    assert "**Demain, mardi 29/12**" in t and "| Heure | Rendez-vous |" in t and "Export Transferts" in t, t
+    assert any("composition avant" in q for _, q in p["demain"]), p["demain"]
+
+
+def test_transferts_chaque_jour_et_gymnase_le_jeudi():
+    """u 29/12 : le marché chaque jour, l'entraînement chaque semaine avant la mise à jour du vendredi."""
+    d = donnees()
+    hier = essai.utc(MAINTENANT - dt.timedelta(hours=16))
+    for c in d["captures"]:
+        if c["endpoint"] in ("transfer_listings", "player_training_assignments"):
+            c["quand"] = hier
+    assert any("chaque jour" in x for x in (e[3] for e in ts.exports(d, MAINTENANT)))
+    jeudi = MAINTENANT + dt.timedelta(days=3)
+    assert jeudi.weekday() == 3
+    assert any("mise à jour du vendredi" in e[3] for e in ts.exports(essai.vues(jeudi - dt.timedelta(days=1)), jeudi))
+
+
+def test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee():
+    """u 29/12 : « j'ai acheté les 7509 basiques » ; « je ne trouve pas Ladies' Angels »."""
+    mardi = MAINTENANT + dt.timedelta(days=1)
+    d = essai.vues(mardi)
+    for c in d["captures"]:
+        if c["endpoint"] == "team_finances":
+            c["quand"] = essai.utc(MAINTENANT)
+    p = plan(d, mardi, fait="- [29/12] Chomelix Cows : places basiques achetées\n")
+    assert "achat déclaré" in texte(p, "Export", "Cows") and "achète" not in texte(p, "Finances", "Cows")
+    passe = dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=9101, status="finished", competition="coupe",
+                 venue="domicile", home_score=0, away_score=1, match_date=essai.utc(mardi - dt.timedelta(days=2)))
+    d["matchs"].append(passe)
+    ancien = ts.INTROUVABLES
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.INTROUVABLES = Path(tmp) / "x.txt"
+            assert ts.matchs_sans_page(d, COWS, mardi)
+            ts.INTROUVABLES.write_text(f"{ts.local(passe['match_date']):%d/%m} {ts.adversaire_de(passe)}\n", encoding="utf-8")
+            assert not [m for m in ts.matchs_sans_page(d, COWS, mardi) if m["match_id"] == 9101]
+    finally:
+        ts.INTROUVABLES = ancien
+
+
+def test_declarations_de_stade_et_d_entraineur():
+    """29/12 : « 7509 basiques achetées » prise pour l'achat de joueur ; entraîneur monté reproposé."""
+    d = donnees()
+    d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1"}]
+    for c in d["finances"]:
+        c["balance"] = 9_000_000
+    fait = "- [28/12] Chomelix Cows : 7509 places basiques achetées ; entraîneur monté au niveau 3\n"
+    p = plan(d, fait=fait)
+    assert "monte l'entraîneur" not in texte(p, "Finances", "Cows")
+    assert "l'achat de la semaine est fait" not in texte(p, "Transferts", "Cows"), texte(p, "Transferts", "Cows")
+
+
+def test_un_appel_team_finances_ne_vaut_pas_releve():
+    """29/12 : la page du club recharge team_finances ; seul le relevé en base dit que l'export Finances est fait."""
+    d = donnees()
+    for f in d["finances"]:
+        f["captured_at"] = essai.utc(MAINTENANT - dt.timedelta(days=5))
+    assert any(e[2] == "Finances" for e in ts.exports(d, MAINTENANT))
+
+
+def test_centre_de_haute_performance_detaille_dans_la_fiche():
+    d = donnees()
+    d["hpc"] = [{"team_id": COWS, "total_tsc": 60, "account_tsc": 78, "tsc_needed": 0, "as_of": MAINTENANT.date().isoformat()}]
+    d["hpc_paiements"] = [{"team_id": COWS, "semaine": 4, "tsc": 10, "competences": '["passing"]'}]
+    bloc = section(plan(d)["fiche"], "Centre de Haute Performance – Cows")
+    assert "| 4 | 10 | Passe |" in bloc and "compte : 78 TSC" in bloc, bloc
 
 
 # ---- Commande et documentation ----------------------------------------------------------------------------------------------

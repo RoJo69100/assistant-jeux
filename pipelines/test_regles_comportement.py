@@ -308,6 +308,16 @@ def test_2026_12_28_teamsoccer_fiche_complete():
         f()
 
 
+@regle("2026-12-29", "demain je dois faire quoi")
+def test_2026_12_29_teamsoccer_demain_et_routines():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_demain_annonce_les_matchs_et_les_routines, t.test_transferts_chaque_jour_et_gymnase_le_jeudi,
+              t.test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee,
+              t.test_centre_de_haute_performance_detaille_dans_la_fiche,
+              t.test_declarations_de_stade_et_d_entraineur, t.test_un_appel_team_finances_ne_vaut_pas_releve):
+        f()
+
+
 @regle("2026-12-29", "les compos à 1 ou 2 jours maximum")
 def test_2026_12_29_teamsoccer_deux_jours_consolation_formation_places():
     import test_aujourdhui_teamsoccer as t
