@@ -29,9 +29,9 @@ def sql_json(requete: str) -> str:
     return f"select to_jsonb(x) as v from ({requete}) x"
 
 
-def lire(executer, requetes: dict):
+def lire(executer, requetes: dict, parallele=None):
     """(données, erreurs) : {nom: [dict]} ; une requête en échec donne None et son message."""
-    brut, erreurs, _ = auj.lire_tout(executer, requetes=requetes)
+    brut, erreurs, _ = auj.lire_tout(executer, requetes=requetes, parallele=parallele)
     donnees = {}
     for nom in requetes:
         if brut.get(nom) is None:
