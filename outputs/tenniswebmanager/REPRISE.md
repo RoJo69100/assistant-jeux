@@ -156,7 +156,7 @@ A a deux réglages calés (échelle 0,40 entre 0,35 et 0,45 ; service 0,07 entre
 
 ## 8. Choix retenus et raisons
 
-- **Rami, indoor** : peu de joueurs le viseront, et la disposition Indoor ajoute jusqu'à +29 au rang 6. 7 ou 8 jugé inutile.
+- **Rami, indoor** : peu de joueurs le viseront, et Indoor 8 après l'intersaison (+36) : 2 coachings après le 28/12, avec déplacement depuis Coupeur de têtes (simulation du 29/12).
 - **Casablanca** : 250 sur terre en S15, mise 5 (le maximum).
 - **Ragnheiður, Roland-Garros puis Wimbledon** : XP en Effet d'abord (poids 2 sur terre et herbe). Plusieurs joueurs doutent que le doublé reste possible.
 - **Repos vers 70** et pas avant : chaque repos évité fait un entraînement ou un tournoi de plus.

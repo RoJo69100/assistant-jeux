@@ -41,10 +41,11 @@ PLAFOND_AVANT_INTERSAISON = 27      # 30 au plus (règles), moins les 3 points d
 CIBLES_XP = {"Rami": (("Puissance", 24), ("Résistance", 24), ("Volée", 24), ("Service", 49), ("Retour", 49)),
              "Ragnheiður": (("Effet", 24), ("Volée", 24), ("Retour", 24), ("Puissance", 24), ("Effet", 49))}
 # Coaching : (disposition, rang visé). « B » = la moulinette ne touche rien sous 200 points.
-CIBLES_COACHING = {"Rami": {"defaut": (("Indoor", 4),), "B": (("Indoor", 6), ("Dernier carré", 10), ("Premiers tours", 10))},
-                   "Ragnheiður": {"defaut": (), "B": (("Sang froid", 10), ("Dernier carré", 9), ("Premiers tours", 10))}}
-INTERSAISON = {"Rami": {"defaut": "Indoor jusqu'à 6, le reste en Dernier carré", "B": "Premiers tours"},
-               "Ragnheiður": {"defaut": "Dernier carré", "B": "1 en Dernier carré, 2 en Premiers tours"}}
+CIBLES_COACHING = {"Rami": {"defaut": (("Indoor", 3),), "B": (("Indoor", 6), ("Dernier carré", 10), ("Premiers tours", 10))},
+                   "Ragnheiður": {"defaut": (("Coupeur de têtes", 7),), "B": (("Sang froid", 10), ("Dernier carré", 9), ("Premiers tours", 10))}}
+DEBUT_COACHING = {"Ragnheiður": 43}     # non tête de série : 4 coachings en fin de saison 1, après les XP (simulation/coaching_ou_xp.py)
+INTERSAISON = {"Rami": {"defaut": "les 3 en Indoor (jusqu'à 8)", "B": "Premiers tours"},
+               "Ragnheiður": {"defaut": "les 3 en Coupeur de têtes (jusqu'à 10)", "B": "1 en Dernier carré, 2 en Premiers tours"}}
 QUESTION = ("Demande à l'administrateur sur Discord : « Moulinette : à partir de quel total s'applique-t-elle ? Un joueur à 195 points "
             "de compétences est-il réduit ? Et l'énergie est-elle gardée à l'intersaison (la page des règles dit les deux) ? »")
 
@@ -130,6 +131,8 @@ def _derouler(nom, releve, lecture, entrainements, fin, choix):
     lignes, faits = [], 0
     for tour in range(max(releve["tour"] + 1, 32), fin + 1):
         cible = a_coacher(dispo, CIBLES_COACHING[nom][lecture])
+        if lecture == "defaut" and tour < DEBUT_COACHING.get(nom, 0):
+            cible = None
         ligne = {"tour": tour, "forme": forme, "mental": mental, "energie": energie, "style": "", "mise": "0", "total": sum(v.values())}
         if tour == 47:
             ligne |= {"type": "repos", "action": "Repos", "detail": "forme et mental au maximum"}
