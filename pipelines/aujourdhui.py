@@ -420,7 +420,7 @@ def ecrire_instantane(fichier, texte, erreurs, n) -> int:
     return 0
 
 
-def lire_tout(executer, jour=None, requetes=None):
+def lire_tout(executer, jour=None, requetes=None, parallele=None):
     """{nom: (colonnes, lignes) | None | 'rejeu'} ; None = lecture impossible, message dans erreurs.
     Les requêtes partent en parallèle (K1) ; donnees et erreurs sont remplis dans l'ordre de REQUETES.
     03/12 (moteur unique, étape 2) : lecteur unique de tous les jeux ; `requetes` = requêtes du jeu (Hockey Nation :
@@ -443,7 +443,7 @@ def lire_tout(executer, jour=None, requetes=None):
                 continue
             sql = REJEU[nom].format(jour=jour)
         a_lire[nom] = sql
-    with ThreadPoolExecutor(max_workers=PARALLELE) as pool:
+    with ThreadPoolExecutor(max_workers=parallele or PARALLELE) as pool:
         futurs = {nom: pool.submit(une, sql) for nom, sql in a_lire.items()}
     donnees, erreurs = {}, {}
     for nom in REQUETES:

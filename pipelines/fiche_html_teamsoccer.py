@@ -18,7 +18,18 @@ from fiche_html_hockeynation import CSS, inline  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent / "outputs" / "teamsoccer"
 REGISTRE = "page.json"  # {url, empreinte}
-CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}"
+CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}" + "".join(
+    # u 29/12 : « bleu pour la coupe, jaune pour les amicaux et vert pour la ligue » (titre et en-tête du tableau)
+    f".{c} h2,h2.{c}{{border-left:10px solid {trait};padding-left:8px;background:{fond};color:#101418;border-radius:4px}}"
+    f".{c} th{{background:{fond};color:#101418;border-color:{trait}}}"
+    for c, trait, fond in (("ligue", "#2e7d32", "#c8e6c9"), ("coupe", "#1565c0", "#bbdefb"), ("amical", "#f9a825", "#fff3b0")))
+
+
+def competition(titre: str) -> str | None:
+    """Classe de couleur d'une section de match, d'après son titre."""
+    if "– Amical" in titre or "(amical" in titre:
+        return "amical"
+    return next((c for c in ("coupe", "ligue") if f"({c}," in titre), None)
 
 
 DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de football : compositions, consignes, banc et entraînement en "
@@ -27,7 +38,7 @@ DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de football : composition
 
 def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRIPTION) -> tuple:
     """(page HTML, nombre de cases en rouge)."""
-    lignes, out, i, n = texte.splitlines(), [], 0, 0
+    lignes, out, i, n, comp = texte.splitlines(), [], 0, 0, None
     while i < len(lignes):
         l = lignes[i]
         if l.startswith("|"):
@@ -35,7 +46,7 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
             while i < len(lignes) and lignes[i].startswith("|"):
                 bloc.append([c.strip() for c in lignes[i].strip("|").split("|")])
                 i += 1
-            out.append('<div class="tw"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in bloc[0]) + "</tr></thead><tbody>")
+            out.append(f'<div class="tw {comp or ""}"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in bloc[0]) + "</tr></thead><tbody>")
             for cases in bloc[2:]:
                 tds = ""
                 for c in cases:
@@ -49,7 +60,8 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
         if l.startswith("# "):
             out.append(f"<h1>{inline(l[2:])}</h1>")
         elif l.startswith("## "):
-            out.append(f"<h2>{inline(l[3:])}</h2>")
+            comp = competition(l)
+            out.append(f'<h2 class="{comp}">{inline(l[3:])}</h2>' if comp else f"<h2>{inline(l[3:])}</h2>")
         elif l.strip():
             out.append(f"<p>{inline(l.replace('(🔁 ici)', ''))}</p>")
         i += 1

@@ -293,6 +293,16 @@ def test_2026_12_28_teamsoccer_fiche_complete():
         f()
 
 
+@regle("2026-12-29", "donne-moi dans le même ordre que l'export")
+def test_2026_12_29_teamsoccer_ordre_couleurs_argent():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_gymnase_dans_l_ordre_de_l_ecran, t.test_une_section_de_couleur_par_competition,
+              t.test_argent_jeunes_et_recrutement_dans_la_fiche, t.test_entraineur_monte_avec_l_argent_libre,
+              t.test_amical_a_venir_la_ligne_et_la_fiche_disent_le_meme_onze, t.test_un_joueur_en_vente_ne_s_entraine_plus,
+              t.test_haute_performance_seulement_avec_des_tsc_et_avec_accord):
+        f()
+
+
 @regle("2026-12-28", "« Corrige moteur-versions.yaml")
 def test_2026_12_28_v6_dans_tous_les_matchs():
     import test_moteur_versions as t
