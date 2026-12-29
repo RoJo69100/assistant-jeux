@@ -11,7 +11,9 @@ Coller ceci, avec le CSV de l'export en pièce jointe :
 | Fichier | Contenu |
 |---|---|
 | `REPRISE.md` (ici) | contexte, demandes, état, règles, formules, erreurs corrigées |
-| [programme.md](programme.md) | **à suivre** : action de la semaine, fin de saison 1, calendrier de la saison 2 |
+| `fiche-AAAA-MM-JJ.md` | **à suivre** : programme de chaque semaine, écrit par `pipelines/aujourdhui_tenniswebmanager.py` |
+| `etat.json` | état des joueurs, un relevé par passage, et réponse sur la moulinette |
+| [programme.md](programme.md) | raisons du programme, lectures de la moulinette, requête d'export |
 | [discord-2026-12-29.md](discord-2026-12-29.md) | ce que disent l'administrateur et les joueurs |
 | [echanges-2026-12-28-29.md](echanges-2026-12-28-29.md) | toute la conversation, pour l'historique (contient des erreurs corrigées ensuite) |
 | [retour-premier-passage-2026-12-23.md](retour-premier-passage-2026-12-23.md) | premier rapport ; voir § 9 pour ce qui n'est plus vrai |

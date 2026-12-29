@@ -1,0 +1,24 @@
+{
+  "moulinette": null,
+  "releves": [
+    {
+      "date": "2026-12-23",
+      "tour": 29,
+      "source": "fiches de l'export du 23/12 (REPRISE.md, § 4)",
+      "joueurs": {
+        "Rami": {
+          "forme": 89.6, "usure": 14, "mental_max": 109.6, "energie": 70,
+          "competences": {"Service": 24, "Retour": 24, "Coup droit-revers": 61, "Effet": 61, "Volée": 0, "Déplacement": 24, "Puissance": 0, "Résistance": 0},
+          "xp_en_attente": {"Puissance": 10},
+          "dispositions": {"Sang froid": 7, "Dernier carré": 6, "Premiers tours": 3, "Coupeur de têtes": 2, "Indoor": 0}
+        },
+        "Ragnheiður": {
+          "forme": 89.9, "usure": 18, "mental_max": 111.7, "energie": 67,
+          "competences": {"Service": 24, "Retour": 0, "Coup droit-revers": 43, "Effet": 0, "Volée": 0, "Déplacement": 56, "Puissance": 0, "Résistance": 58},
+          "xp_en_attente": {"Retour": 10},
+          "dispositions": {"Sang froid": 6, "Dernier carré": 6, "Premiers tours": 3, "Coupeur de têtes": 3, "Indoor": 0}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+"""Que faire Tennis Web Manager : un cas par règle, sans base ni réseau.
+
+  python -I pipelines/test_aujourdhui_tenniswebmanager.py   (code 1 si un cas se trompe)
+"""
+import contextlib
+import copy
+import datetime as dt
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import aujourdhui_tenniswebmanager as twm  # noqa: E402
+import fiche_html_tenniswebmanager as page  # noqa: E402
+
+ETAT = {"moulinette": None, "releves": [{"date": "2026-12-23", "tour": 29, "joueurs": {
+    "Rami": {"forme": 89.6, "usure": 14, "mental_max": 109.6, "energie": 70, "xp_en_attente": {"Puissance": 10},
+             "competences": dict(zip(twm.NOMS, (24, 24, 61, 61, 0, 24, 0, 0))), "dispositions": {"Indoor": 0, "Dernier carré": 6}},
+    "Ragnheiður": {"forme": 89.9, "usure": 18, "mental_max": 111.7, "energie": 67, "xp_en_attente": {"Retour": 10},
+                   "competences": dict(zip(twm.NOMS, (24, 0, 43, 0, 0, 56, 0, 58))), "dispositions": {"Sang froid": 6, "Dernier carré": 6}}}}]}
+
+
+def paris(jour, heure="10:00"):
+    return dt.datetime.combine(dt.date.fromisoformat(jour), dt.time.fromisoformat(heure), ZoneInfo("Europe/Paris"))
+
+
+def etat(**k):
+    e = copy.deepcopy(ETAT)
+    e.update(k)
+    return e
+
+
+PLAN = twm.programme(ETAT)
+
+
+def test_tour_a_preparer_change_a_8_h_de_paris():
+    assert twm.tour_a_preparer(paris("2026-12-29")) == 32
+    assert twm.tour_a_preparer(paris("2026-12-31", "07:59")) == 32
+    assert twm.tour_a_preparer(paris("2026-12-31", "08:23")) == 33      # la tâche du jeudi prépare lundi
+    assert twm.echeance(33) == "lundi 04/01 8 h"
+
+
+def test_dates_des_deux_saisons():
+    assert twm.date_tour(47) == dt.date(2027, 2, 22) and twm.nom_tour(51) == "S1" and twm.nom_tour(50) == "S0"
+    for s in range(1, 49):
+        assert f"{twm.date_tour(s + twm.DEBUT_S2 - 1):%d/%m}" == twm.saison2.date_de(s), s
+
+
+def test_chaque_semaine_jusqu_a_la_fin_de_la_saison_2():
+    for nom, lignes in PLAN.items():
+        assert [x["tour"] for x in lignes] == list(range(32, twm.DEBUT_S2 + 48)), nom
+        for x in lignes:
+            assert x["action"] and x["detail"], (nom, x["tour"])
+            if x["type"] == "tournoi":
+                assert x["style"] and x["mise"] != "" and x["forme"] and x["energie"], (nom, x["tour"])
+
+
+def test_energie_gardee_et_rien_mise_en_saison_1():
+    for nom, attendu in (("Rami", 90), ("Ragnheiður", 87)):
+        lignes = {x["tour"]: x for x in PLAN[nom]}
+        assert all(lignes[t]["mise"] == "0" for t in range(32, 49))
+        assert lignes[48]["energie"] == attendu and round(lignes[51]["energie"]) == attendu
+
+
+def test_un_style_jamais_deux_tournois_de_suite():
+    for nom, lignes in PLAN.items():
+        joues = [set(x["style"].split(" puis ")) for x in lignes if x["type"] == "tournoi"]
+        assert all(not a & b for a, b in zip(joues, joues[1:])), nom
+
+
+def test_moulinette_inconnue_rami_indoor_4_puis_xp_ragnheidur_xp():
+    rami, elle = ([x for x in PLAN[n] if x["tour"] <= 46] for n in ("Rami", "Ragnheiður"))
+    assert [x["type"] for x in rami] == ["coaching"] * 4 + ["entrainement"] * 11 and "3 → 4" in rami[3]["detail"]
+    assert {x["type"] for x in elle} == {"entrainement"} and elle[0]["detail"] == "8 XP : Effet 0 → 8"
+
+
+def test_lecture_b_total_sous_200_et_coaching_apres_les_xp():
+    assert sum(twm.saison1("Rami", ETAT["releves"][0], "B")[1].values()) < 200
+    lignes, v, _ = twm.saison1("Ragnheiður", ETAT["releves"][0], "B")
+    types = [x["type"] for x in lignes if x["type"] != "repos"]
+    assert sum(v.values()) < 200 and "coaching" in types
+    n = types.index("coaching")
+    assert n >= 5 and set(types[:n]) == {"entrainement"} and set(types[n:]) == {"coaching"}, types   # ne rien regretter avant la réponse
+
+
+def test_huit_premiers_entrainements_valables_pour_toutes_les_lectures():
+    b = [x["detail"] for x in twm.saison1("Ragnheiður", ETAT["releves"][0], "B")[0]]
+    assert b[:8] == [x["detail"] for x in PLAN["Ragnheiður"]][:8]
+    for lecture, coachings in (("A", 0), ("B", 7), ("C", 0)):       # le meilleur mélange garde toujours 8 entraînements
+        r = twm.coaching_ou_xp.comparer(lecture)
+        assert max(r, key=lambda x: x[2] + x[3])[0] == coachings, lecture
+        assert r[15][2] < r[coachings][2] and r[15][3] < r[coachings][3], lecture
+
+
+def test_inscription_cinq_semaines_avant_jamais_les_finales():
+    rami = {x["tour"]: x for x in PLAN["Rami"]}
+    assert rami[twm.DEBUT_S2]["inscription"] == "Rotterdam 500"
+    assert not any("Finals" in x["inscription"] for l in PLAN.values() for x in l)
+
+
+def test_que_faire_question_actions_et_export():
+    plan = twm.construire(ETAT, paris("2026-12-29"))
+    texte = "\n".join(" | ".join(l) for l in plan["lignes"])
+    assert "Moulinette" in texte and "Rami : Coaching mental, +1 Indoor (0 → 1)" in texte and "avant jeudi 31/12 8 h" in texte
+    assert "Exporte les deux fiches" in texte and "23/12" in texte
+    assert "Moulinette" not in "\n".join(l[2] for l in twm.construire(etat(moulinette="A"), paris("2026-12-29"))["lignes"])
+
+
+def test_deja_fait_jamais_redemande():
+    fait = "- [09:00 utc] [cle=entrainement] rami coaching indoor saisi — source : déclaré par l'utilisateur\n- [09:01 utc] question moulinette posée"
+    texte = "\n".join(l[2] for l in twm.construire(ETAT, paris("2026-12-29"), fait)["lignes"])
+    assert "Rami" not in texte and "Moulinette" not in texte and "Ragnheiður" in texte
+
+
+def test_export_absent_si_le_releve_est_du_tour_en_cours():
+    e = etat()
+    e["releves"][0]["tour"] = 31
+    assert twm.exports(e, 32) == [] and twm.exports(ETAT, 32)
+
+
+def test_forme_sous_70_repos_a_la_place():
+    e = etat()
+    e["releves"][0]["joueurs"]["Rami"]["forme"] = 66
+    lignes = [l[2] for l in twm.construire(e, paris("2026-12-29"))["lignes"]]
+    assert any("Rami : forme 66, sous 70 : repos" in l for l in lignes) and not any("Rami : Coaching" in l for l in lignes)
+
+
+def test_point_prevu_contre_reel():
+    e = etat()
+    suivant = copy.deepcopy(e["releves"][0]) | {"date": "2027-01-04", "tour": 33}
+    suivant["joueurs"]["Rami"]["energie"] = 70
+    e["releves"].append(suivant)
+    assert "70 (prévu 75)" in "\n".join(twm.suivi(e))
+
+
+def test_fiche_rouge_seulement_au_tour_a_saisir_et_page():
+    fiche = twm.construire(ETAT, paris("2026-12-29"))["fiche"]
+    html, n = page.page(fiche)
+    assert n == 6 and "<title>Programme Tennis Web Manager</title>" in html and "football" not in html   # 3 cases par joueur
+    assert all(x in fiche for x in ("## Rami : fin de la saison 1", "## Intersaison", "## Ragnheiður : saison 2", "Roland-Garros ★", "| S48 |"))
+
+
+def test_commande_ecrit_que_faire_fiche_et_page():
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        (base / "etat.json").write_text(json.dumps(ETAT), encoding="utf-8")
+        sortie = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(io.StringIO()) as err:
+            assert twm.main(["--jour", "2026-12-29", "--heure", "10:00"], base) == 0
+        assert (base / "que-faire-2026-12-29.md").exists() and (base / "fiche-2026-12-29.md").exists()
+        assert (base / "pages" / "fiche.html").exists() and "Page à publier" in err.getvalue()
+
+
+def test_etat_du_depot_lisible():
+    e = twm.lire_etat()
+    assert e["moulinette"] in (None, "A", "B", "C")
+    for r in e["releves"]:
+        assert set(r["joueurs"]) == set(twm.JOUEURS) and all(set(j["competences"]) == set(twm.NOMS) for j in r["joueurs"].values())
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    ko = 0
+    for nom, f in list(globals().items()):
+        if nom.startswith("test_"):
+            try:
+                f()
+                print("OK   ", nom)
+            except Exception as x:  # noqa: BLE001
+                ko += 1
+                print("ECHEC", nom, ":", type(x).__name__, str(x)[:500])
+    sys.exit(1 if ko else 0)

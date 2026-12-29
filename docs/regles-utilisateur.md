@@ -7,6 +7,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-29 | Tennis Web Manager, fiche | « je veux une fiche avec chaque semaine et le programme jusqu'à la fin de l'année », « avec les entraînements, la forme envisagée, l'énergie envisagée, les styles pour les tournois » : fiche de toutes les semaines des deux joueurs jusqu'à la fin de la saison 2, écrite par le code à chaque passage. | `pipelines/aujourdhui_tenniswebmanager.py` (`pipelines/test_aujourdhui_tenniswebmanager.py`) |
 | 2026-12-29 | Exports, match joué | « Pk tu m'as pas demandé le match de Barcelona ? » : la page d'un match joué est demandée, amical compris, en tête de la liste des exports (48 h). | `pipelines/plan_court.py` (`pipelines/test_exports_adversaire.py`) |
 | 2026-12-29 | Exports, classements | « Le classement de la Tier 2 - League 4, c'est quoi ça ? » : Plus de classement des autres ligues (Tier 2 - League 4, European Premier League) ; ma ligue seulement (remplace les trois ligues du 19/11). | `etat_jour.exports_periodiques` |
 | 2026-12-29 | Exports, adversaire | « Oui corrige, et tu devrais pas demander l'historique des matchs de Wrzos pour que tu me fasses une superbe fiche tactique ? » : les matchs récents de l'adversaire officiel absents de la base (10 derniers) sont demandés avec leurs liens ; l'aperçu d'un match n'est demandé qu'une fois. | `etat_jour.matchs_adversaire` (`pipelines/plan_court.py`, `pipelines/test_exports_adversaire.py`) |

@@ -1598,6 +1598,16 @@ def test_2026_12_28_page_cases_rouges():
     assert fh.page(tfh.FICHE, tfh.saisie())[1] == 0
 
 
+@regle("2026-12-29", "« je veux une fiche avec chaque semaine")
+def test_2026_12_29_tennis_chaque_semaine():
+    import test_aujourdhui_tenniswebmanager as ttw
+    ttw.test_chaque_semaine_jusqu_a_la_fin_de_la_saison_2()
+    fiche = ttw.twm.construire(ttw.ETAT, ttw.paris("2026-12-29"))["fiche"]
+    for nom in ttw.twm.JOUEURS:
+        assert f"## {nom} : fin de la saison 1" in fiche and f"## {nom} : saison 2" in fiche
+    assert "| Sem. | Date | Action | XP ou disposition | Style | Mise | Forme | Mental max | Énergie |" in fiche
+
+
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {

@@ -2,12 +2,14 @@
 
 Mis à jour le 29/12/2026. Pour reprendre le suivi : [REPRISE.md](REPRISE.md).
 
+**Depuis le 29/12, le programme à suivre est la fiche du jour** (`fiche-AAAA-MM-JJ.md`, toutes les semaines), écrite par `python -I pipelines/aujourdhui_tenniswebmanager.py`. Ce fichier garde les raisons et la requête d'export.
+
 ## À faire avant jeudi 31/12 à 8 h
 
 1. **Aujourd'hui, poser ces questions à l'administrateur sur Discord** (la 1re décide de la fin de saison) :
    > Moulinette : un joueur qui finit la saison avec 180 points de compétences démarre la saison 2 avec combien ? Et un joueur qui finit avec 300 ? Et à l'intersaison, la forme revient-elle à 100 ?
 2. **Rami** : coaching mental, **+1 Indoor**. Si le jeu propose encore un déplacement après ce point, déplacer 1 point de Coupeur de têtes vers Indoor.
-3. **Ragnheiður** : **entraînement général**, les 8 XP en Effet. Seulement si l'administrateur répond « sous 200 on garde tout, au-dessus on perd » : coaching, +1 Sang froid.
+3. **Ragnheiður** : **entraînement général**, les 8 XP en Effet. Quelle que soit la réponse : les 8 premiers entraînements sont dans le meilleur plan des trois lectures (`simulation/coaching_ou_xp.py`). Le coaching ne vient qu'ensuite, et seulement dans la lecture B.
 4. Jeudi après 8 h : export (voir « Suivi »).
 
 **Changement par rapport au 28/12** : je disais « coaching pour les deux ». Je supposais qu'en finissant la saison à 199 points on ne perd rien. La formule des règles ne le dit pas.
