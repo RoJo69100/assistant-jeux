@@ -167,9 +167,10 @@ def lignes_coachs(d, maintenant, max_h, declare):
     offres = {o["nom"]: o["poste"] for o in d.get("offres_coachs") or []}
     titulaire = {e["poste"]: e["nom"] for e in etat.values()}
     jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3 and sum((x.get(k) or 0) >= 7 for k in MATCH) >= 2  # noqa: E731
+    complet = lambda x: jeune(x) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — 29/12 : Wilton (60 ans, aucune compétence de match à 7) proposé en U21
     postes = [("Head coach PRO", "PRO", True, somme, "en match", lambda x: True), ("Assistant PRO", "PRO", False, somme, "en match", lambda x: True),
-              ("Assistant FRM", "FRM", False, somme, "en match", lambda x: True),
-              ("Assistant U21", "U21", False, entrain, "à l'entraînement", lambda x: (x["rating"] or 0) <= 69),
+              ("Assistant FRM", "FRM", False, somme, "en match", jeune),
+              ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),
               ("Assistant U17", "U17", False, somme, "en match", jeune)]
     res, pris, rien = [], set(), []
     for titre, eq, head, mesure, mot, filtre in postes:
@@ -183,6 +184,19 @@ def lignes_coachs(d, maintenant, max_h, declare):
                     p = {**s, "name": f"{s['name']}, promu de {s['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"]}
                     if p["name"] not in pris and eligible(p, eq):
                         cand.append(p)
+        # une offre faite ne se remplace pas (29/12, utilisateur) : le poste garde le coach offert, sur le titulaire visé
+        deja = next(((n, s) for n, p in offres.items() for s in nos if titulaire.get(p) == famille(s["name"])), None)
+        if deja:
+            x = next((k for k in d["coachs"] if famille(k["name"]) == deja[0]), None)
+            if x is None:
+                rien.append(f"{titre.lower()} (offre faite à {deja[0]})")
+                continue
+            sortant = deja[1]
+            pris.add(x["name"])
+            res.append(f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {sortant['name']} ({mesure(sortant)}) : "
+                       f"gain {signe(mesure(x) - mesure(sortant))}" + (", compte double" if head else "") + f", hors plafond, salaire non affiché ({quand})"
+                       + _etat_offre(x["name"], sortant["name"], offres, titulaire, declare))
+            continue
         if not nos or not cand:
             rien.append(titre.lower() + (" (staff non lu)" if not nos else " (aucun coach libre du profil)"))
             continue
@@ -201,12 +215,8 @@ def lignes_coachs(d, maintenant, max_h, declare):
 
 
 def _etat_offre(nom, sortant, offres, titulaire, declare):
-    """Offre lue en base (/coach-center/offers), sinon déclarée ; faite sur un autre poste : à déplacer."""
-    poste = offres.get(nom.split()[-1])
-    if not poste:
-        return declare(nom)
-    sur = titulaire.get(poste)
-    return " — offre déjà déclarée faite" + (f" (à déplacer, faite sur {sur})" if sur and sur != sortant.split()[-1] else "")
+    """Offre lue en base (/coach-center/offers), sinon déclarée. Une offre faite ne se déplace pas (29/12, utilisateur)."""
+    return " — offre déjà déclarée faite" if offres.get(nom.split()[-1]) else declare(nom)
 
 
 def lignes_negos(d, maintenant):

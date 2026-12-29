@@ -134,8 +134,6 @@ def tableau_exports(a_faire, releves, today):
 
 
 def _etat(reste):
-    if (m := re.search(r"à déplacer, faite sur ([^)]+)\)", reste)):
-        return f"**à déplacer** (faite sur {m.group(1)})"
     return "offre faite" if "déclarée faite" in reste else "**à offrir**"
 
 
@@ -333,7 +331,7 @@ def lignes_offres(d):
     montant = lambda j: "ELC " + argent(j["salaire"]) if j["salaire"] else "ELC à lire à l’écran"  # noqa: E731
     out += [f"| à offrir | {_fiche_recrue(j)} | {montant(j)} |" for j in libres]
     # 29/12 (utilisateur : « c'est tout en même temps ») : jamais de relève « si une offre est refusée »
-    out += ["", "Frenzy : toutes les offres se résolvent en même temps à la fin ; une offre se change avant, aucun remplaçant après."]
+    out += ["", "Frenzy : toutes les offres se résolvent en même temps à la fin ; une offre faite n'est pas remplacée."]
     if d["marge"] is None:
         return out + ["", "Marge : absente de la base."]
     reste = d["marge"] - sum(o["salaire"] for o in offres)

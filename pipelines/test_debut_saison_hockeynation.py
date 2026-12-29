@@ -134,9 +134,8 @@ pleines = donnees(offres=[offre(f"x{i}", 20, 1, True) for i in range(5)])
 CAS += [
     ("offres pleines : aucune relève, résolution simultanée dite", "si une offre est refusée" not in "\n".join(ds.lignes_offres(pleines))
      and "en même temps" in "\n".join(ds.lignes_offres(pleines))),
-    ("coach offert sur un autre poste : à déplacer", "**à déplacer** (faite sur Skaug)" in "\n".join(ds.tableau_coachs([
-        "Assistant FRM : Edward Rask (57 ans, note 70, 31 en match) à la place de Harley Blake (29) : gain +2 — offre déjà déclarée faite "
-        "(à déplacer, faite sur Skaug)"])[0])),
+    ("coach offert : « offre faite », jamais « à déplacer »", "offre faite" in "\n".join(ds.tableau_coachs([
+        "Assistant FRM : Edward Rask (57 ans, note 70, 31 en match) à la place de Anders Skaug (29) : gain +2 — offre déjà déclarée faite"])[0])),
     ("Huaraz : tirs lus côté nous, page absente dite", [x for x in ds.tournoi([
         {"quand": "23/12 01:00", "dom": False, "home": "Brest", "away": "Huaraz", "home_score": 5, "away_score": 2, "my_result": "L", "tirs_dom": 41, "tirs_ext": 24},
         {"quand": "28/12 17:45", "dom": False, "home": "Litija", "away": "Huaraz", "home_score": 0, "away_score": 2, "my_result": "W", "tirs_dom": None, "tirs_ext": None}])
