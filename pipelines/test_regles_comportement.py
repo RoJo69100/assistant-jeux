@@ -1611,6 +1611,7 @@ NON_TESTEES = {
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
+    ("2026-12-29", "« rajouter une tache planifie pour voir"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
     ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),
     ("2026-12-21", "« il n'y a certainement pas besoin d'export"): ("sans code", "la porte tactique_amical exige un Roster de moins de 72 h et la page du dernier amical est « obligatoire »"),
@@ -1624,6 +1625,8 @@ NON_TESTEES = {
     ("2026-12-22", "« Programmer le plan HN »"): ("sans code", "tâche planifiée hors du dépôt"),
     ("2026-12-22", "Exception acceptée"): ("sans code", "exception pour un seul achat"),
     ("2026-12-23", "« On devrait pas utiliser ces infos »"): ("sans code", "le script capte encore les styles et mises des autres joueurs"),
+    ("2026-12-29", "« programmer un que faire le lundi matin"): ("sans code", "tâche planifiée hors du dépôt ; mise en forme : consigne de réponse"),
+    ("2026-12-29", "« Oublie pas tout doit être programmé"): ("sans code", "tâche planifiée hors du dépôt"),
     # remplacées : la règle nouvelle porte le test nommé
     ("2026-12-21", "Jeunes en ligue"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
     ("2026-12-03", "Fiche de ligue et de coupe générée par le code"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
