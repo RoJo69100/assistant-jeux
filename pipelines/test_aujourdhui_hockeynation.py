@@ -800,6 +800,8 @@ def decisions_28_12():
     t = "\n".join(dh.lignes_coachs(offert, quand, 30, lambda n: ""))
     yield "29/12 : une offre faite ne se remplace ni ne se déplace", \
         "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune" not in t
+    ailleurs = {**jeune_ok, "offres_coachs": [{"nom": "Complet", "poste": "autre"}]}
+    yield "29/12 : un coach déjà offert sur un poste n est pas reproposé sur un autre (Boatwright)", "Jeune Complet" not in "\n".join(dh.lignes_coachs(ailleurs, quand, 30, lambda n: ""))
     vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)
     yield "point 4 : relevé trop vieux ou absent = « non regardé », sans nom", \
         len(vieux) == 2 and all("non regardé" in x for x in vieux) and not any("Chef" in x or "Marché" in x for x in vieux)

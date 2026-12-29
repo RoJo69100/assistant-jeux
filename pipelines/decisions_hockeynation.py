@@ -175,7 +175,7 @@ def lignes_coachs(d, maintenant, max_h, declare):
     res, pris, rien = [], set(), []
     for titre, eq, head, mesure, mot, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
-        cand = [x for x in libres if x["name"] not in pris and filtre(x) and eligible(x, eq)]
+        cand = [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and filtre(x) and eligible(x, eq)]
         sortant = min(nos, key=lambda s: (mesure(s), not info(s).get("retraite"), s["name"])) if nos else None
         if sortant and info(sortant).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
             for s in d["staff"]:
