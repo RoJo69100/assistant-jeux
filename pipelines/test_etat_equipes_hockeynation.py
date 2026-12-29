@@ -44,6 +44,22 @@ CAS = [
     ("page : matchs de la saison passée dits", "dont 2 de la saison passée" in page),
 ]
 
+def _eq(**joueurs):
+    return {eq: {"jour": "2026-12-30", "joueurs": v} for eq, v in joueurs.items()}
+
+
+depart = E.suivre({}, _eq(U21=[j("Monte", 40, pot=80), j("Part", 30, pot=40)], FRM=[j("Fixe", 50, pot=60)]), "2026-12-29")
+suite = E.suivre(depart, _eq(U21=[], FRM=[j("Fixe", 53, pot=60), j("Monte", 40, pot=80)]), "2026-12-30")
+change = E.suivre(depart, _eq(U21=[j("Monte", 40, pot=80)], FRM=[j("Fixe", 50, pot=60)]), "2026-12-30")
+CAS += [
+    ("suivi : premier relevé sans changement", depart["journal"] == []),
+    ("suivi : montée d équipe et note", ["2026-12-30", "FRM", "A Monte : passé de U21 à FRM"] in suite["journal"]
+     and ["2026-12-30", "FRM", "A Fixe : note 50 → 53"] in suite["journal"]),
+    ("suivi : équipe non lue, personne de parti", not any("parti" in t for _, _, t in suite["journal"])),
+    ("suivi : départ dit", change["journal"] == [["2026-12-30", "U21", "A Part : parti"]]),
+    ("effectif ancien : redemandé", E.a_reexporter({"ISL": {"jour": "2026-11-30"}}, dt.date(2026, 12, 29)) == ["Roster Islande (relevé du 30/11)"]),
+]
+
 if __name__ == "__main__":
     for nom, ok in CAS:
         print(("OK  " if ok else "KO  ") + nom)

@@ -15,6 +15,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "outputs" / "hockeynation" / "etat-equipes.html"
+SUIVI = SORTIE.with_suffix(".json")  # 29/12 : « garder cette liste au cours de la saison, avec les changements »
 MATCHS_MAX = 10          # matchs analysés par équipe, les plus récents
 VIEUX_J = 8              # au-delà, l'effectif lu est signalé « à réexporter »
 
@@ -32,7 +33,7 @@ NOMS = {"PRO": "PRO · Chomelix Cows", "FRM": "FRM · Ben Ahmed Donkey", "U21": 
         "ISL": "Islande", "ISL21": "Islande U21", "HUA": "Huaraz Lamas"}
 TEINTES = {"PRO": 215, "FRM": 170, "U21": 275, "U17": 30, "ISL": 350, "ISL21": 195, "HUA": 100}
 PATINEUR = ("SKA", "END", "PWR", "SHO", "PAS", "DEF", "CHK", "DSC", "FOF")
-ECHANGER, GARDER, BLOQUE = "À ÉCHANGER", "en trop, potentiel : à déplacer chez nous", "en trop, non échangeable"
+ECHANGER, GARDER, BLOQUE = "À ÉCHANGER", "en trop, à garder en réserve (potentiel)", "en trop, non échangeable"
 
 # une requête par équipe : la vue hn_api coupe à 20 s si les 7 effectifs sont lus d un coup
 Q_JOUEURS = """select to_char(x.captured_at at time zone 'Europe/Paris', 'YYYY-MM-DD') as jour, p, pot.pot_min, pot.pot_max
@@ -65,7 +66,7 @@ def joueur(corps, pot_min, pot_max):
     p = _json(corps)
     t = p.get("talents") or {}
     postes = p.get("positions") or ["G"]
-    return {"nom": f"{p.get('firstname', '')} {p.get('lastname', '')}".strip(), "age": p.get("age"), "note": p.get("rating"), "postes": postes,
+    return {"id": p.get("id") or p.get("lastname"), "nom": f"{p.get('firstname', '')} {p.get('lastname', '')}".strip(), "age": p.get("age"), "note": p.get("rating"), "postes": postes,
             "poste": postes[0], "comp": {s["id"]: (s.get("lvl"), bool(s.get("max"))) for s in p.get("skills") or []},
             "forts": t.get("strongest") or [], "faible": t.get("weakest"), "pot_min": pot_min, "pot_max": pot_max,
             "echangeable": bool(p.get("tradable")), "liste": bool(p.get("onTradeBlock")), "en_cours": bool(p.get("tradePending")),
@@ -91,6 +92,33 @@ def statuer(eq, joueurs, repartir, titulaire):
             s = ECHANGER
         j["statut"] = s + (" · déjà sur la liste" if j["liste"] else "") + (" · échange en cours" if j["en_cours"] else "")
     return joueurs
+
+
+def suivre(suivi, equipes, jour):
+    """Compare au dernier état gardé et ajoute les changements au journal de la saison. Une équipe non lue ne perd personne."""
+    avant, journal = dict(suivi.get("equipes") or {}), list(suivi.get("journal") or [])
+    maint = {eq: {j["id"]: [j["nom"], j["note"], j["pot_max"]] for j in e["joueurs"]} for eq, e in equipes.items() if e["joueurs"]}
+    for eq in ORDRE:
+        if eq not in avant or eq not in maint:
+            continue
+        for i, (nom, note, pot) in maint[eq].items():
+            if i not in avant[eq]:
+                venu = next((a for a in CLUB if eq in CLUB and a != eq and i in avant.get(a, {})), None)
+                journal.append([jour, eq, f"{nom} : passé de {venu} à {eq}" if venu else f"{nom} : arrivé"])
+                continue
+            _, n0, p0 = avant[eq][i]
+            for quoi, a, b in (("note", n0, note), ("potentiel max", p0, pot)):
+                if a is not None and b is not None and a != b:
+                    journal.append([jour, eq, f"{nom} : {quoi} {a} → {b}"])
+        for i, (nom, _, _) in avant[eq].items():
+            if i not in maint[eq] and not (eq in CLUB and any(i in maint.get(a, {}) and i not in avant.get(a, {}) for a in CLUB if a != eq)):
+                journal.append([jour, eq, f"{nom} : parti"])
+    return {"equipes": {**avant, **maint}, "journal": journal}
+
+
+def a_reexporter(equipes, aujourdhui):
+    return [f"Roster {NOMS[eq]} (" + (f"relevé du {e['jour'][8:10]}/{e['jour'][5:7]}" if e["jour"] else "jamais relevé") + ")"
+            for eq, e in equipes.items() if not e["jour"] or (aujourdhui - dt.date.fromisoformat(e["jour"])).days > VIEUX_J]
 
 
 def match(ligne):
@@ -218,7 +246,7 @@ def bloc_matchs(matchs, debut=None):
     return "".join(res)
 
 
-def rendre(equipes, aujourdhui, debut=None):
+def rendre(equipes, aujourdhui, debut=None, journal=()):
     """equipes : {eq: {"jour": AAAA-MM-JJ ou None, "joueurs": [...], "matchs": [...]}}."""
     vente = [(eq, j) for eq in ORDRE for j in equipes.get(eq, {}).get("joueurs", []) if j["statut"].startswith(("À ÉCHANGER", "en trop"))]
     res = [f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>État des équipes Hockey Nation</title>'
@@ -226,7 +254,7 @@ def rendre(equipes, aujourdhui, debut=None):
            f'<h1>État des équipes au {aujourdhui:%d/%m}</h1><nav>' +
            "".join(f'<a href="#{eq}" class="puce" style="--h:{TEINTES[eq]}">{html.escape(NOMS[eq])}</a>' for eq in ORDRE) + "</nav>",
            "<section><h3>Joueurs en trop dans nos équipes</h3><p>En trop = au-delà des 20 places (4 C, 4 LW, 4 RW, 3 LD, 3 RD, 2 G), meilleures notes "
-           "gardées. Rouge : à échanger (potentiel max sous le niveau d'un titulaire PRO). Jaune : à déplacer chez nous ou non échangeable. "
+           "gardées. Rouge : à échanger (potentiel max sous le niveau d'un titulaire PRO). Jaune : rien à faire, ils restent en réserve (aucun maximum de 20 n est documenté, 30 en FRM). "
            "Rien n'est mis en vente sans ton accord.</p>"]
     res.append(_table(["Équipe", "Joueur", "Poste", "Âge", "Note", "Potentiel", "Décision"], [
         f'<tr class="{"sell" if j["statut"].startswith(ECHANGER) else "keep"}">'
@@ -235,6 +263,9 @@ def rendre(equipes, aujourdhui, debut=None):
         for eq, j in sorted(vente, key=lambda x: (not x[1]["statut"].startswith(ECHANGER), ORDRE.index(x[0]), x[1]["note"] or 0))]) if vente
         else "<p>Personne en trop.</p>")
     res.append("</section>")
+    res.append("<section><h3>Changements de la saison</h3>" + (_table(["Jour", "Équipe", "Changement"], [
+        "<tr>" + _td(f"{q[8:10]}/{q[5:7]}") + f'<td><span class="puce" style="--h:{TEINTES[eq]}">{eq}</span></td>' + _td(t, "txt") + "</tr>"
+        for q, eq, t in sorted(journal, reverse=True)]) if journal else "<p>Aucun changement depuis le début du suivi (29/12).</p>") + "</section>")
     for eq in ORDRE:
         e = equipes.get(eq) or {"jour": None, "joueurs": [], "matchs": []}
         res.append(f'<section class="t" id="{eq}" style="--h:{TEINTES[eq]}"><h2>{html.escape(NOMS[eq])} · {len(e["joueurs"])} joueurs</h2>')
@@ -273,7 +304,10 @@ def main():
     equipes = lire(s, proj, me.EQUIPES_ID, proj.reglages()["niveau_pro"]["titulaire"])
     aujourdhui = dt.date.today()
     debut = str(s.executer("select day1 from gold.hn_today")[1][0][0])[:10]
-    SORTIE.write_text(rendre(equipes, aujourdhui, debut), encoding="utf-8")
+    suivi = json.loads(SUIVI.read_text(encoding="utf-8")) if SUIVI.exists() else {}
+    neuf = suivre(suivi, equipes, aujourdhui.isoformat())
+    SUIVI.write_text(json.dumps(neuf, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
+    SORTIE.write_text(rendre(equipes, aujourdhui, debut, neuf["journal"]), encoding="utf-8")
     for eq in ORDRE:
         e = equipes[eq]
         b = bilan(e["matchs"])
@@ -281,6 +315,9 @@ def main():
               (", ".join(f"{j['nom']} [{j['statut']}]" for j in e["joueurs"] if j["statut"].startswith(("À ÉCH", "en trop"))) or "personne"))
         for nom, x in b["lignes"].items():
             print(f"   {nom} {x['n']} : tirs {_n(x['tp'], 1)}-{_n(x['tc'], 1)}, attendus {_n(x['xp'], 1)}-{_n(x['xc'], 1)}, PP {_n(x['pp'])}, PK {_n(x['pk'])}, arrêts {_n(x['arret'])}")
+    changes = [f"{eq} {t}" for q, eq, t in neuf["journal"] if q == aujourdhui.isoformat()]
+    print("Changements du jour : " + (" ; ".join(changes) or "aucun"))
+    print("À exporter : " + (", ".join(a_reexporter(equipes, aujourdhui)) or "aucun roster ancien"))
     print(f"Page à publier : {SORTIE.relative_to(RACINE)}")
 
 

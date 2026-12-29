@@ -1,0 +1,854 @@
+{
+"equipes": {
+"FRM": {
+"1b000e5a-8981-4b04-8e19-42fcade72b9a": [
+"Jindřich Matouš",
+54,
+60
+],
+"2b386a91-10d2-4400-80db-4fa70e231d8d": [
+"Roman Daněk",
+42,
+74
+],
+"2c2c7d44-5ee9-49dc-ad81-46a09aa783cc": [
+"Rafael von Arx",
+58,
+60
+],
+"32207905-fd24-47c5-ae20-d403525d8124": [
+"Tino Juras",
+67,
+67
+],
+"53326cb3-c1d3-487e-b514-351857d88574": [
+"John van den Berg",
+54,
+59
+],
+"5430747e-0cb3-4766-aaf5-e63330ebcf0f": [
+"Levi Bach",
+55,
+69
+],
+"543c73b1-29ec-47f8-b6b0-c317fa2fb70c": [
+"Kaste Arhosuo",
+46,
+47
+],
+"5b11be0f-1f2b-4340-9778-39580e2b2a25": [
+"Michel Kerr",
+59,
+59
+],
+"5fe874f0-b160-450f-944e-b7443dbf2a79": [
+"Fyodor Zhitnik",
+51,
+65
+],
+"62cea3b4-e7ed-4365-91da-6c5f1e86acd5": [
+"Heinrich Fink",
+59,
+61
+],
+"630973e2-2b59-4ef4-b13d-5a9adb15d8ef": [
+"Jani Ahtola",
+63,
+83
+],
+"879e19ec-eca8-4166-b9d5-cdad755682e2": [
+"Matias Roponen",
+51,
+88
+],
+"b396b08b-d802-41c2-b91b-d80544ee4a46": [
+"Ricky Hateboer",
+61,
+69
+],
+"e152c7d2-c2b5-48c0-9477-27ac4a7944dd": [
+"Szymon Jaworski",
+65,
+65
+],
+"e7a445e1-6eac-48ec-ac79-2bb4b5dd20df": [
+"Kimmo Ahmala",
+53,
+53
+],
+"ea28ebd6-db6e-4ca6-851a-86c4db6ec77c": [
+"Alfréd Višňovský",
+55,
+55
+],
+"ee023eec-4d05-48f8-8420-3f11edcbaf0e": [
+"Kamil Chromý",
+57,
+57
+],
+"f44bf84a-921b-4c8b-843f-643908a2a340": [
+"Robin Busch",
+61,
+61
+],
+"fd2e59c3-909f-4974-abed-9e9748f2fbd3": [
+"Daniel Suomela",
+65,
+65
+]
+},
+"HUA": {
+"0da1bbea-06f0-473c-9f8f-ca8e5bff0315": [
+"Lucia Peralta",
+62,
+62
+],
+"1ec5db9d-8e09-4eb5-bb44-b3c9641dcce6": [
+"Nina Stepanova",
+61,
+68
+],
+"1feb95d5-7555-4f09-bac5-5bae755f77f9": [
+"Sarmīte Jansone",
+55,
+55
+],
+"24d42edb-0e9b-4000-be05-3fd01663c78d": [
+"Emilia Arvidsson",
+57,
+57
+],
+"3123d48f-c746-47ec-a057-5b22c1c3d905": [
+"Franziska Hammer",
+62,
+62
+],
+"565946d3-65e1-4555-aa51-25279e4bf462": [
+"Elisa Gruber",
+63,
+63
+],
+"5b18aa15-5c94-4038-820c-d472cc96ef1c": [
+"Lorena Buchs",
+71,
+71
+],
+"6209c94f-6dcc-44df-885c-3e38edb5a3b1": [
+"Ramina Bazarbaev",
+68,
+68
+],
+"64ca2a61-8ed2-4e96-84b8-4c8af3affdb5": [
+"Elise Piron",
+60,
+74
+],
+"664990c2-7ab8-4005-b07f-de5822f961db": [
+"Lisa Huisman",
+82,
+82
+],
+"69408708-ad85-4dcb-bf85-1c863c081df0": [
+"Anna Tarasenko",
+67,
+74
+],
+"69484f1c-ccdf-46af-9108-f9fdd69392d7": [
+"Patricija Venckutė",
+59,
+59
+],
+"75243553-8bba-4cfd-b02f-321039126121": [
+"Maria van Parys",
+73,
+73
+],
+"7ceecb02-f59d-4923-9fdf-8afbf7f16bea": [
+"Larisa Eliseeva",
+68,
+68
+],
+"8670f478-9450-474a-8b70-4aa7f02ac3d5": [
+"Jadranka Lovrenčić",
+77,
+77
+],
+"8bde1e11-8c3e-4e8d-a19c-3fe2add1e6a3": [
+"Juana Rosales",
+75,
+75
+],
+"8e69aa53-fda7-411a-8347-12f73cebf897": [
+"Emilia Linke",
+66,
+73
+],
+"8ff67565-ea13-4c64-9465-6c2661991159": [
+"Mirjam Žižek",
+76,
+76
+],
+"9407d6e2-1e11-4318-b8d0-de23d6136e51": [
+"Nikolina Marijanović",
+79,
+79
+],
+"9f501c9e-c884-4c73-a308-00c424149b96": [
+"Renske Coolen",
+61,
+61
+],
+"a108ec0e-7eb4-481d-9293-53ab1d62df0e": [
+"Hye-won Nam",
+70,
+70
+],
+"a3055e41-42c7-48bd-8d85-6675d703f985": [
+"Kristi Kütt",
+59,
+59
+],
+"c291064c-80af-4770-ab2b-820afabb2a53": [
+"Olivia Aitolahti",
+83,
+83
+],
+"cbbb338e-642b-4632-9549-75c500058d2c": [
+"Paulina Tillmann",
+71,
+71
+],
+"edd19de0-0960-4097-99a0-18d23ec5119c": [
+"Malia Ram",
+56,
+63
+],
+"efc6a8a3-c2c2-4231-9a96-93c9a11c31bb": [
+"Mariana Huerta",
+68,
+68
+],
+"f24e489c-7b55-48e7-a78b-9c0cec96991a": [
+"Vasilisa Knyazeva",
+63,
+63
+],
+"f68cd941-06f0-4849-a378-e02a4d87beca": [
+"Kamila Krawczyk",
+84,
+84
+]
+},
+"ISL": {
+"07f7e842-f3f0-4f0e-bcda-395db861c510": [
+"Grétar Thorsteinsson",
+61,
+63
+],
+"215dfb53-4c92-4be8-a27b-267404947bb5": [
+"Ómar Þorvaldsson",
+56,
+56
+],
+"267a22a3-2b73-47e4-a992-d3ba5e14fc89": [
+"Davíð Þórðarson",
+39,
+39
+],
+"3336c0e8-fc6e-44b9-b704-9020244cbe84": [
+"Björgvin Jóhannsson",
+62,
+72
+],
+"460f7d8e-1d52-4843-8703-7a7e340824dc": [
+"Ásgeir Skarphéðinsson",
+64,
+64
+],
+"58b0714f-345f-4bd7-9e7c-d57bc870df54": [
+"Róbert Harðarson",
+61,
+61
+],
+"61098c1a-4b04-42e7-bd3f-30b10bba7923": [
+"Jóhannes Grímsson",
+43,
+55
+],
+"61f18344-a6d4-4b37-ac2e-8c15fe3745d8": [
+"Halldór Rafnsson",
+73,
+73
+],
+"7605eb49-b3f0-4987-bfae-205c13963f3a": [
+"Jónas Skarphéðinsson",
+41,
+56
+],
+"795f15e3-5c81-40f8-89a2-b84647d9d746": [
+"Davíð Tómasson",
+63,
+63
+],
+"8318803e-6ece-47cc-87d0-0e320f323f14": [
+"Ingi Jensson",
+35,
+40
+],
+"8654f72d-b270-41fe-ad10-db4418dd3275": [
+"Sigurður Sigþórsson",
+64,
+64
+],
+"8df6d773-38b8-4517-a912-1aabf8e0f065": [
+"Jón Hilmarsson",
+52,
+52
+],
+"9bc2418e-5c5c-4b4a-8798-dc69b798c7b3": [
+"Davíð Gústafsson",
+66,
+66
+],
+"9c91299e-74ef-49f2-a054-d703d34c4ccc": [
+"Björgvin Guðbjörnsson",
+61,
+61
+],
+"a1fb1ee7-ced5-4c78-b36b-b16b8f5790c1": [
+"Ingólfur Traustason",
+64,
+64
+],
+"a4dc7dff-ecad-4656-8a95-f1690a2aa1bc": [
+"Pétur Björgvinsson",
+77,
+77
+],
+"a6d5e11b-c8df-4358-9382-db4333e7f746": [
+"Ingvar Oddsson",
+66,
+66
+],
+"aea1efdc-4875-4031-85d6-ee337ab34fa0": [
+"Sigurður Johannsson",
+66,
+66
+],
+"b36f2eb4-a01d-4a3b-9e07-b0cfca237c14": [
+"Haukur Matthíasson",
+60,
+77
+],
+"bf38893a-270d-4fb5-bff2-2234a0049698": [
+"Sindri Sigvaldason",
+73,
+73
+],
+"c2342d30-92cf-4072-b0ec-13e090f7b2fc": [
+"Sindri Vignisson",
+74,
+74
+],
+"c8e2aa08-113f-40ac-82bb-c79235f9758c": [
+"Róbert Konráðsson",
+47,
+62
+],
+"c9e298b4-d695-4f3c-a4c9-f385ee8c51c9": [
+"Guðmundur Sæmundsson",
+64,
+64
+],
+"e449624f-031d-4e6d-baa8-8aa53ba753cf": [
+"Óskar Birgisson",
+66,
+66
+],
+"fa0d5fec-2ec2-4b9b-9a83-1dc5b30ed0ec": [
+"Kristinn Jóhannesson",
+59,
+80
+]
+},
+"ISL21": {
+"051b5db5-c179-4fd4-9450-95b5f6f04fc5": [
+"Kristinn Skúlason",
+36,
+82
+],
+"0720dd31-67cd-4a29-a42e-5aae2d86da81": [
+"Sindri Gislason",
+null,
+null
+],
+"22bc4442-4aee-4acf-9d6b-a0db1cb95077": [
+"Haukur Garðarsson",
+null,
+null
+],
+"23ae14c8-a3cb-441e-b6e1-0f50826819b8": [
+"Guðmundur Kristjansson",
+37,
+60
+],
+"36c2483c-971e-444b-9598-0221a7e94654": [
+"Benedikt Samúelsson",
+41,
+43
+],
+"36e1496f-1810-4023-a31b-0ff667e98b7d": [
+"Hörður Björgvinsson",
+47,
+90
+],
+"4fd77081-48cb-40c9-bba6-bb8397f574b6": [
+"Kristinn Þórhallsson",
+null,
+null
+],
+"6abe525d-c397-4091-a3b8-1c0a3c33d890": [
+"Ólafur Sveinbjörnsson",
+40,
+81
+],
+"6ed54aae-c895-49a2-ab13-79d800538966": [
+"Ásgeir Agnarsson",
+36,
+38
+],
+"76fd7f74-5aba-4d37-ab48-f0b32263611a": [
+"Atli Sigurbjörnsson",
+45,
+49
+],
+"7aad3787-6234-415d-844b-25bbf5bf0061": [
+"Jón Sigvaldason",
+51,
+54
+],
+"87e1b5e2-828c-43ec-b586-e64232979fd9": [
+"Davíð Eggertsson",
+42,
+51
+],
+"9e666f2f-7884-4891-bacf-04cd87ddda7e": [
+"Hilmar Viktorsson",
+45,
+88
+],
+"9f7c463b-e277-4eb9-af77-9e3db2b1cea0": [
+"Hilmar Ingimundarson",
+39,
+81
+],
+"a2f69ebf-5eb6-479a-8750-9c5c52a5e301": [
+"Sigurjón Tómasson",
+43,
+83
+],
+"abc1fa09-1d82-414b-b2bb-7927f8a42a26": [
+"Eiríkur Guðmundsson",
+30,
+37
+],
+"abef3e8c-a9eb-4f9e-9037-a2fdba6a2464": [
+"Þorsteinn Svavarsson",
+40,
+46
+],
+"b342f250-2d00-428a-bfcf-407a83aabe83": [
+"Jakob Skarphéðinsson",
+35,
+37
+],
+"b7546dc3-0269-4b08-87b9-c8fa6bb6ac81": [
+"Haukur Sigurdsson",
+37,
+38
+],
+"b965ebe8-1ee7-4942-9d1d-01ee45c7435c": [
+"Jónas Heimisson",
+39,
+41
+],
+"d8027b75-926a-453d-9bd1-ce3b21bf0af8": [
+"Árni Sveinbjörnsson",
+43,
+82
+],
+"da068539-8233-4ef0-a2b8-729aa67c259f": [
+"Andri Ásgrímsson",
+46,
+79
+],
+"e4b726c6-90a8-4872-b6f2-905705304b11": [
+"Ragnar Ágústsson",
+41,
+77
+],
+"f395cb74-5d6f-495c-9370-f29987ba42d6": [
+"Halldór Bragason",
+null,
+null
+],
+"f5125604-404f-4460-8752-990b51efb206": [
+"Kristinn Róbertsson",
+44,
+78
+],
+"fdecf9a0-f8da-413b-8bb7-236c8b38f58d": [
+"Sigurður Þorsteinsson",
+51,
+62
+]
+},
+"PRO": {
+"015c41ab-e0e1-48dc-8a19-95c629ea94eb": [
+"Soma Yokoyama",
+69,
+69
+],
+"166fcc67-18a2-4f10-b9a0-4c122b514a1e": [
+"Mason Flink",
+70,
+70
+],
+"1d2f813e-0fc8-49d3-bdb8-d1834ac8541d": [
+"Vladislav Papež",
+70,
+70
+],
+"267be1eb-c2a5-4d14-bef4-47a74aeb9dc5": [
+"Gabriel Jasiński",
+54,
+95
+],
+"378b0b85-e4a5-4e84-8214-0db7987dbba3": [
+"Terrence Stone",
+66,
+76
+],
+"466e5c75-e4b3-44fc-86ac-36b8087f9bf9": [
+"Poul Munk",
+66,
+66
+],
+"52aacaa4-fac4-4bc7-87f7-6c687b658bc2": [
+"Jean-Marc Lauper",
+69,
+69
+],
+"6195e77b-203c-4030-a67d-5fa80549f554": [
+"Perry Spinka",
+74,
+83
+],
+"69e07e47-be64-4033-81a6-379177abc8c5": [
+"Paul Lubowitz",
+66,
+66
+],
+"796e80f7-4f54-4f66-81c5-d48617441be8": [
+"Jimi Hakkarainen",
+70,
+83
+],
+"7ad8b3fb-da68-4450-9966-dfc397e34b8b": [
+"Aaron Carpentier",
+47,
+58
+],
+"857d534e-7e9f-47b8-a7b4-222587f34f02": [
+"Alexander de Bruin",
+72,
+72
+],
+"8d74a9f3-a2f4-4fda-8047-25b6fa8a5d9f": [
+"Gerard Burns",
+66,
+66
+],
+"9f3ee7c9-c716-4856-9043-6128125f99d3": [
+"Lukas Arnold",
+57,
+89
+],
+"a1f01d2c-bd42-4ca4-b67f-5d2398ca55d2": [
+"Jean-Pierre Stampfli",
+52,
+52
+],
+"ab7348f6-5032-4bec-9c9b-5de20ab2d009": [
+"Vít Kabát",
+69,
+89
+],
+"b20fa022-bad4-4204-92ee-c2983abdace4": [
+"Vasiliy Kovalev",
+73,
+75
+],
+"d8621e42-d603-4ef4-b839-687cc5d8e4ad": [
+"Antonio Conte",
+73,
+73
+],
+"db2a8c6c-0990-46d7-8f88-391523560342": [
+"Jukka Nokelainen",
+73,
+76
+],
+"e5bbe8fa-ff8c-4674-944c-0447e2d00629": [
+"Rudolf Koukal",
+63,
+79
+],
+"e7c45209-6fa3-4949-ae8e-38c598a22c61": [
+"Thomas Marquardt",
+71,
+71
+],
+"e8b51ba0-2f97-4af2-890d-f4ebd0946bf2": [
+"Darryl Bélanger",
+63,
+67
+]
+},
+"U17": {
+"0f6b23ca-b1a7-4b32-8ce0-53f756158423": [
+"Bob Lamb",
+37,
+91
+],
+"14f0bffb-d1a6-4c79-b810-dba3f57997f4": [
+"Abel Caron",
+33,
+84
+],
+"1af67093-c57c-4979-baee-33ea3760354a": [
+"Sampo Koivu",
+34,
+96
+],
+"210853e9-5367-4ef9-ab92-34223a6bee2f": [
+"Phillip Leipheimer",
+31,
+96
+],
+"26ed3430-b34b-4b7a-9333-9cf55c02839f": [
+"Frank Antonsen",
+40,
+80
+],
+"3263d5b8-6ad8-4027-a9ca-49ee5816548d": [
+"Bernard Davison",
+35,
+51
+],
+"3f627261-e5c3-4d66-ad73-29ce10a7fea8": [
+"Joakim Matomäki",
+41,
+91
+],
+"41cd39ac-cd74-416c-ba01-b415b988ce62": [
+"Jens Peter",
+40,
+90
+],
+"457df62b-1112-4b2c-8353-a1996d11898a": [
+"Robert Sluka",
+57,
+84
+],
+"6e0a74f1-87e8-4f2f-9d94-504e21f22f97": [
+"Dave Stewart",
+49,
+85
+],
+"7a77aade-76bc-408e-81eb-c1696eea03ab": [
+"Dwayne Blais",
+38,
+99
+],
+"7cc91653-10d1-47ff-81af-3198f4a21a5f": [
+"Luděk Lebeda",
+33,
+80
+],
+"7d4b6b45-5f41-4410-8c56-d9c19607259c": [
+"Josh Johnston",
+41,
+72
+],
+"7efb7d5c-4d7c-4f43-b9b0-a3e7df738469": [
+"Louie Moss",
+55,
+102
+],
+"890c71c2-735a-47da-b892-f023aaac6c6b": [
+"Sven van Gerwen",
+38,
+85
+],
+"a63c6db8-1218-4ced-93b9-41f97086775c": [
+"Taito Varjus",
+48,
+58
+],
+"b18d6db5-c118-4cf1-b8a0-e52ef6b17a68": [
+"Darren Palmer",
+34,
+81
+],
+"c446f269-ab70-4b89-b723-d836cb77604e": [
+"Robert Vandervort",
+44,
+61
+],
+"ceae1517-1905-40b0-8a23-abf3648aa46b": [
+"Aldiyar Sauytbay",
+49,
+60
+],
+"e41f621a-6ed2-4c0a-a087-9acbe2ca50e5": [
+"Emil Lauridsen",
+44,
+95
+],
+"ef40ce57-e9ab-4e5f-a95d-4dfdbcfa1b5c": [
+"Alexandre Roy",
+38,
+90
+]
+},
+"U21": {
+"0246de71-e30a-4b93-a491-30af7a52c519": [
+"Oliver Signer",
+39,
+75
+],
+"0328d52a-0655-49f9-84cf-ad8105b8ddb0": [
+"Drew Berge",
+51,
+80
+],
+"06e5d71b-ca70-48cb-983e-55d2545b4674": [
+"Stephan Bischoff",
+43,
+68
+],
+"1ba20c73-3aa4-4c6b-83ee-0c98fb6f6b5e": [
+"Patrick Beaudin",
+41,
+90
+],
+"3226b197-a0bb-40a6-8896-c0a3fb2ab892": [
+"Radek Přikryl",
+48,
+83
+],
+"33787d96-ac71-4a18-8d67-a94cf011267c": [
+"Dennis Collins",
+47,
+86
+],
+"3fca1bc6-60ce-4548-997f-34f59fdf2f32": [
+"Petr Hrdlička",
+59,
+77
+],
+"44a197db-2812-4cc5-a281-abd905f38522": [
+"Mefodyi Marchenko",
+42,
+86
+],
+"4571eefe-4343-41c5-b613-2ed08aad5775": [
+"Phil Garcia",
+42,
+93
+],
+"478e76d7-c6ee-417f-9f48-cba362c39e86": [
+"Stanley Francis",
+48,
+79
+],
+"55a461eb-60b4-48e5-92bc-c6cf0908a266": [
+"Barry Dellandrea",
+46,
+90
+],
+"6024bc6e-e021-4bc7-908d-f10246f06b17": [
+"Milan Koudela",
+39,
+73
+],
+"65b3af2d-e7b7-43fd-a486-5b62eaffbdc4": [
+"Seth Pagac",
+51,
+62
+],
+"7660ca0a-44fc-495d-aaa3-9dbd6d8177bf": [
+"Ezra Barrett",
+42,
+68
+],
+"769ac4df-4dbe-4bca-b2dc-1b9b0405baf3": [
+"Kosuke Kaneda",
+56,
+65
+],
+"7e29f8ce-53c0-42f4-97fd-c50fb90005f3": [
+"Jorge Rosenbaum",
+45,
+99
+],
+"95b2c13c-730f-4cc9-9abf-623e512ffd44": [
+"Aoto Hirano",
+47,
+56
+],
+"a2381348-393c-41c7-9e15-1ebfed7f2344": [
+"Tejay Bashirian",
+41,
+61
+],
+"ac83e684-f59e-4e79-af5b-90afbf05ad79": [
+"Dylan Hawkins",
+43,
+60
+],
+"aec9fec4-47b1-4692-b3dc-e02f117c76eb": [
+"Aiden van Hoorn",
+50,
+56
+],
+"c0411083-5b55-4e03-9fa5-ed21195e7766": [
+"Luca Carbone",
+44,
+88
+],
+"c7fbce0f-44d6-44bf-8e7e-d405ce21586b": [
+"Clinton Huel",
+43,
+100
+],
+"d3d9eef0-69fc-47be-a60d-1a06d40b9d8d": [
+"Fabio Krenn",
+47,
+53
+],
+"d9d0b308-8368-4cf8-8d64-f62d93735039": [
+"Ilnur Nakipov",
+42,
+57
+],
+"f3a2852f-e460-479f-b004-e83f187d2288": [
+"Amir Dosymkhanov",
+43,
+79
+]
+}
+},
+"journal": []
+}

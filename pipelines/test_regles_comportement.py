@@ -1928,6 +1928,12 @@ def test_2026_12_29_code_veut_dire_code():
         assert "« code », « corrige », « go », « fais-le » = " in (RACINE / f).read_text(encoding="utf-8"), f
 
 
+@regle("2026-12-29", "« Garde cette liste au cours de la saison")
+def test_2026_12_29_suivi_des_equipes():
+    import test_etat_equipes_hockeynation as t
+    _cas_28_12_ok([(n, ok) for n, ok in t.CAS if n.startswith(("suivi", "effectif ancien"))])
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
