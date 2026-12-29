@@ -728,6 +728,25 @@ def ligne_match_engine(res, fiches, jour) -> str:
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
+def exports_matchs_joues(donnees, maintenant, portes=(), heures: int = 48) -> list:
+    """29/12 (utilisateur : « pk tu m'as pas demander le match de barcelona ??? ») : un match fini depuis moins de `heures` sans page
+    d'après-match est demandé dans la liste des exports, amical compris, même si la base ne le sait pas encore joué."""
+    import fraicheur as fr
+    res = []
+    for r in _rows(donnees, "etat_match"):
+        ce, page, adv = fr._dt(r.get("coup_envoi_paris")), fr._dt(r.get("page_paris")), str(r.get("opponent"))
+        genre = r.get("competition_kind")
+        if ce is None or not maintenant - dt.timedelta(hours=heures) <= ce + fr.DUREE_MATCH <= maintenant:
+            continue
+        if page is not None and page >= ce:
+            continue
+        if any(adv in p and "page du match" in p for p in portes):  # déjà demandée par une porte de fraîcheur
+            continue
+        nom = "l'amical" if genre == "amical" else f"le match de {genre}"
+        res.append(f"la page du match : {nom} contre {adv} ({ce:%d/%m %H:%M}), tous les onglets, tactique comprise — résultat et analyse")
+    return res
+
+
 def fusionner_apercus(portes: list, autres: list) -> tuple:
     """29/12 (utilisateur : « oui corrige ») : trois moteurs demandaient le même aperçu sous trois phrases. Une seule ligne par match (date
     JJ/MM) : celle qui ferme une porte d'abord, complétée par le preset à faire et l'échéance quand une autre ligne les donne."""
@@ -764,7 +783,8 @@ def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
                         if not any(cle(e) in x for x in exports)]
         except Exception as x:  # noqa: BLE001
             exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
-    return fusionner_apercus(portes, exports[len(portes):])
+    joues = exports_matchs_joues(donnees, maintenant, portes) if donnees else []
+    return fusionner_apercus(joues + portes, exports[len(portes):])
 
 
 def tableau_transferts(res, jour, maintenant, avec_police=True) -> tuple:

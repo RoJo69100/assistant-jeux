@@ -52,8 +52,24 @@ def cas():
     yield "sans porte fermée : une seule ligne aussi", p == [] and len(au) == 1
 
 
+def cas_match_joue():
+    """29/12 (utilisateur : « pk tu m'as pas demander le match de barcelona ??? »)."""
+    cols = ["competition_kind", "opponent", "coup_envoi_paris", "page_paris", "played"]
+    d = {"etat_match": (cols, [["amical", "Barcelona Jaguars", "2026-12-29T08:00:00", None, False],
+                               ["amical", "Vu", "2026-12-28T08:00:00", "2026-12-28T09:00:00", True],
+                               ["amical", "Demain", "2026-12-30T08:00:00", None, False],
+                               ["ligue", "Vieux", "2026-12-20T20:00:00", None, True]])}
+    fini = dt.datetime(2026, 12, 29, 10, 30)
+    r = pc.exports_matchs_joues(d, fini)
+    yield "amical fini sans page : demandé, même si la base ne le sait pas joué", len(r) == 1 and "l'amical contre Barcelona Jaguars (29/12 08:00)" in r[0]
+    yield "avant la fin du match : rien", pc.exports_matchs_joues(d, dt.datetime(2026, 12, 29, 8, 30)) == []
+    yield "déjà demandé par une porte : pas deux fois", pc.exports_matchs_joues(d, fini, ["exporte la page du match de ligue contre Barcelona Jaguars"]) == []
+    portes, autres = pc.liste_exports({}, None, MAINT.date(), MAINT)
+    yield "sans données : aucune ligne inventée", not any("Barcelona" in x for x in portes + autres)
+
+
 def main() -> int:
-    res = list(cas())
+    res = list(cas()) + list(cas_match_joue())
     for nom, ok in res:
         print(("OK  " if ok else "KO  ") + nom)
     ko = sum(not ok for _, ok in res)

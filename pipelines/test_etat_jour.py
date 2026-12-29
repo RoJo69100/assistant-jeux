@@ -495,8 +495,8 @@ def cas_exports_ligue_19():
     yield "classement : capture après la dernière journée = aucune ligne", a == []
     em2 = (COLS_EM, [("f1", "ligue", "2026-11-17", "Adv A", True, True, "W", "2026-11-17T09:45:00") + (None,) * 6])
     b = ej.exports_periodiques(donnees(etat_match=em2, **frais, **FRAIS_19), CFG, MAINT)
-    yield "classement : capture antérieure au dernier coup d'envoi de ligue = une ligne par ligue, âge inclus", \
-        [l["ecran"] for l in b] == ["Classement Tier 3 - League 13", "Classement Tier 2 - League 4", "Classement Premier League"] \
+    yield "classement : capture antérieure au dernier coup d'envoi de ligue = ma ligue seulement, âge inclus", \
+        [l["ecran"] for l in b] == ["Classement Tier 3 - League 13"] \
         and all("export de 0 h" in l["consigne"] and l["priorite"] == 2 for l in b)
     vieux = dict(FRAIS_19, pages_periodiques=(["page_type", "derniere_paris"], [("standings_teams", "2026-11-09T09:00:00")]))
     c = ej.exports_periodiques(donnees(etat_match=em, **frais, **vieux), CFG, MAINT)

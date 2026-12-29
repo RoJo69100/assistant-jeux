@@ -5562,7 +5562,9 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-29'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: fiche_amical

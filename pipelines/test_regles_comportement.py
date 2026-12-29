@@ -1516,7 +1516,7 @@ def test_2026_11_19_refus_de_la_police_14_jours():
 @regle("2026-11-19", "Classement des trois ligues")
 def test_2026_11_19_classements_et_matchs_de_la_ligue():
     em = (TE.COLS_EM, [("f1", "ligue", "2026-11-17", "Adv A", True, True, "W", "2026-11-17T09:45:00") + (None,) * 6])
-    assert _periodiques(etat_match=em) == ["Classement Tier 3 - League 13", "Classement Tier 2 - League 4", "Classement Premier League"]
+    assert _periodiques(etat_match=em) == ["Classement Tier 3 - League 13"]  # 29/12 : plus les deux autres ligues
     cm = ["fixture_id", "match_day", "kickoff", "home_team", "away_team", "is_mine", "en_base"]
     rows = [(f"m{i:02d}", "2026-11-16", None, f"H{i}", f"A{i}", False, False) for i in range(10)] + [("ok", "2026-11-16", None, "B", "C", False, True)]
     with tempfile.TemporaryDirectory() as t:
@@ -1656,6 +1656,18 @@ def trous(texte):
 def test_2026_12_29_historique_adversaire_demande_et_apercu_une_fois():
     import test_exports_adversaire as t
     _cas_28_12_ok(t.cas())
+
+
+@regle("2026-12-29", "la page d'un match joué est demandée, amical compris")
+def test_2026_12_29_page_du_match_joue_demandee():
+    import test_exports_adversaire as t
+    _cas_28_12_ok(t.cas_match_joue())
+
+
+@regle("2026-12-29", "Plus de classement des autres ligues")
+def test_2026_12_29_classement_de_ma_ligue_seulement():
+    ecrans = [p["ecran"] for p in CFG["exports_periodiques"] if p.get("source") == "classement"]
+    assert ecrans == ["Classement Tier 3 - League 13"], ecrans
 
 
 @regle("2026-12-28", "l'analyse (facteur clé, point faible, joueurs, conseils vérifiés)")
