@@ -50,6 +50,8 @@ ECHANTILLONS = {
                    "Dupont : forme 2 (attaque −8 %)", "Semaine type déficitaire : -1200 par semaine",
                    "Match de ligue joué non exporté : J5 du 06/11"],
 }
+# 29/12 : Python 3.12 et 3.13 n'écrivent pas les guillemets d'une f-string pareil ; les clés passent par la même écriture que le code lu.
+ECHANTILLONS = {ast.unparse(ast.parse(k, mode="eval")): v for k, v in ECHANTILLONS.items()}
 
 
 def _manque_exemple(nom, export):

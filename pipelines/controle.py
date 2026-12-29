@@ -26,6 +26,9 @@ Contrôles sur la réponse finale de la session principale :
                 demain du plan écrit par le code (plan-court-<jour>.md) est nommé, et une ligne Export s'il y a des exports.
   n  décisions  code, règle ou consigne changé et poussé dans le tour, tous les jeux (29/12, « mets ce texte directement dans le repo pour
                 tous les jeux ») : la réponse finit par le tableau des décisions du skill retro-session, avec contrôle et preuve.
+  o  redemande  la réponse finit en demandant si une action est faite (29/12).
+  p  « code »   il a dit « code » ou « corrige » et le tour n'a changé aucun code (29/12, « je lui dis tjrs code mais il fait rien ») : une
+                proposition, une question ou un document à approuver ne suffit pas ; sinon « Déjà codé : … » ou « Bloqué : <cause> ».
 Le texte entre « », "", `` ou ``` est ignoré. Une seule relance (stop_hook_active), qui ne demande jamais
 de relancer dossier ni police. Tests : test_controle.py.
 """
@@ -33,6 +36,7 @@ de relancer dossier ni police. Tests : test_controle.py.
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -95,11 +99,51 @@ def modele(ents: list[dict]) -> str:
 
 
 VOIE_COURTE = re.compile(r"tient lieu de conception")
+# 29/12 : « code » ou « corrige » donné comme un ordre. Lu avec les accents : « corrigé », « codé » dans un rapport collé ne sont pas des ordres.
+# « le code » est un nom, « le coder » un ordre ; « corrige pas » et « si … corrige » n'en sont pas.
+AVANT_ORDRE = (r"(?:^|[,:(]|\b(?:ok|oki|oui|go|allez|vas[- ]y|va[- ]y|bon|donc|alors|puis|et|maintenant|tu dois|tu peux(?: pas)?|peux[- ]tu|il faut|faut|"
+               r"je veux que tu|je te dis de))")
+ORDRE_CODE = re.compile(AVANT_ORDRE + r"[\s\-–•*]*(?:(?:moi|tout|ça|ca)\s+)*(?:(?P<verbe>code|corrige)|(?:(?:le|la|les|l'|me|nous)\s*)*"
+                        r"(?P<inf>code[rs]|codez|corrige[rs]|corrigez))\b(?!\s+(?:pas|rien|plus|couleurs?|promo|barres?)\b)")
+COLLE = re.compile(r"<pasted_content.*?</pasted_content[^>]*>|```.*?```", re.S)
+CHEMINS_CODE = re.compile(r"(^|/)(sql|pipelines|userscripts|\.claude|\.github|docs/attentes)/")
+SANS_EFFET = re.compile(r"(^|/)docs/(superpowers/|regles|journal|ligne)")  # une règle notée ou un document de conception ne corrige rien
+CODE_AUTREMENT = re.compile(r"\bsed\s+-i|\bgit\b[^\n;&|]*\s(?:apply|revert|cherry-pick)\b")
+EMPECHE = re.compile(r"^\W*(?:bloque|deja code|deja corrige|rien a (?:coder|corriger))\s*:\s*(\S.{14,})$", re.M)
+ATTEND_ACCORD = re.compile(r"\baccord|\bapprouv|\bapprobation|\bvalid(?:e|es|er|ation)\b|\bton choix\b|\bchoisis|\breponds\b|\bconception\b")
+ACCORD_DU = re.compile(r"\bachat|\bachet|\bvente|\bvend|\bencher|\bsupprim|\bsuppression|\beffac")  # règle 2 et données : son accord reste dû
+
+
+def ordre_code(demande: str) -> str:
+    """« code », « corrige » ou vide : l'ordre donné dans ce message (texte collé exclu)."""
+    texte = unicodedata.normalize("NFC", COLLE.sub(" ", demande)).lower().replace("’", "'")
+    for phrase in re.split(r"[.!?;\n]+", texte):
+        for m in ORDRE_CODE.finditer(phrase.strip()):
+            if not re.search(r"\b(?:si|s'il|s'ils)\b", phrase.strip()[:m.start() + 1]):
+                return "corrige" if (m.group("verbe") or m.group("inf")).startswith("corr") else "code"
+    return ""
+
+
+def code_change(ordre: str, ops: list[tuple[str, dict]]) -> bool:
+    """Le tour a changé du code (« code ») ou au moins le fichier fautif (« corrige »), lui-même, par un agent ou par une migration."""
+    for nom, inp in ops:
+        chemin = str(inp.get("file_path", "") or inp.get("notebook_path", "")).replace("\\", "/")
+        if nom in ("Edit", "Write", "MultiEdit", "NotebookEdit") and not SANS_EFFET.search(chemin) and (ordre == "corrige" or CHEMINS_CODE.search(chemin)):
+            return True
+        if nom in ("Agent", "Task", "Workflow") or "apply_migration" in nom or CODE_AUTREMENT.search(str(inp.get("command", ""))):
+            return True
+    return False
+
+
+def empechement(text: str) -> bool:
+    """« Déjà codé : … » ou « Bloqué : <cause> ». Attendre son accord n'est pas une cause : « code » est cet accord, sauf achat, vente ou données effacées."""
+    m = EMPECHE.search(police.norm(text).replace("*", ""))
+    return bool(m) and (not ATTEND_ACCORD.search(m.group(1)) or bool(ACCORD_DU.search(m.group(1))))
 
 
 def voie_courte(ents: list[dict]) -> bool:
-    """Voie courte (CLAUDE.md règle 13) : l'utilisateur a écrit que son plan approuvé tient lieu de conception."""
-    return any(VOIE_COURTE.search(police.norm(d)) for d in police.demandes(ents))
+    """Voie courte (CLAUDE.md règle 13) : l'utilisateur a dit « code » ou écrit que son plan approuvé tient lieu de conception."""
+    return any(VOIE_COURTE.search(police.norm(d)) or ordre_code(d) for d in police.demandes(ents))
 
 
 def conception_modifiee(ops: list[tuple[str, dict]]) -> bool:
@@ -314,6 +358,9 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
     fin = text.strip().rsplit("\n\n", 1)[-1]
     if REDEMANDE.search(fin):
         f.append("o : la réponse finit en demandant si une action est faite — donne l'action et arrête-toi, la base ou la déclaration le dira")
+    if dem and (ordre := ordre_code(dem[-1])) and not code_change(ordre, ops_tour) and not empechement(text):
+        f.append(f"p : il a dit « {ordre} » et rien n'est codé — c'est son accord : prends la solution la plus simple, code, teste, pousse maintenant, sans "
+                 "question ni document à approuver ; sinon une ligne « Déjà codé : <preuve> » ou « Bloqué : <cause> »")
     if conception:
         nb = lignes_hors_tableau(text)
         if nb > SEUIL_LIGNES:

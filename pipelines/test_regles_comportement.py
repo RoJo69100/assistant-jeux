@@ -1904,6 +1904,16 @@ def test_2026_12_29_ne_pas_redemander_si_fait():
         assert (not fautes) == attendu, (nom, fautes)
 
 
+@regle("2026-12-29", "« dans mes sessions je lui dis toujours code mais il fait rien »")
+def test_2026_12_29_code_veut_dire_code():
+    import test_controle as t
+    for nom, texte, ents, attendu in t.CAS_ORDRE:
+        assert (not [x for x in controle.fautes_de(texte, ents) if x.startswith("p :")]) == attendu, nom
+    assert {p: controle.ordre_code(p) for p in t.ORDRES} == t.ORDRES
+    for f in ("CLAUDE.md", ".claude/skills/brainstorming/SKILL.md"):
+        assert "« code », « corrige », « go », « fais-le » = " in (RACINE / f).read_text(encoding="utf-8"), f
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

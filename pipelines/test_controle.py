@@ -199,8 +199,8 @@ CAS_PLAN_ENTIER = [
     ("m plan pas relancé dans le tour", ENTIER, [demande("que faire"), BV_SQL], False),
     ("m export du plan sans ligne Export", ENTIER.replace("| 🟩 SUIVI | Export | Exporter la page Personnel. |\n", ""),
      [demande("que faire"), LANCE, BV_SQL], False),
-    ("m autre demande : pas concernée", EXPORTS_SEULS, [demande("corrige la lenteur")], True),
-    ("m « fait une rétro » n'est pas « fait »", EXPORTS_SEULS, [demande("fait une retro et corrige")], True),
+    ("m autre demande : pas concernée", EXPORTS_SEULS, [demande("explique la lenteur")], True),
+    ("m « fait une rétro » n'est pas « fait »", EXPORTS_SEULS, [demande("fait une retro et corrige"), EDIT_OUT], True),
 ]
 
 TABLEAU = """Corrigé. /model opus avant, /model sonnet après le commit.
@@ -224,9 +224,37 @@ CAS_DECISIONS = [  # 29/12, tous les jeux : une correction envoyée finit par le
     ("n correction d'un tour précédent", "Rien d'autre à dire.", [demande("corrige"), CODE, FUSION, dit(TABLEAU), demande("merci")], True),
 ]
 
+DOC = outil("Write", {"file_path": "/home/user/assistant-jeux/docs/superpowers/specs/2026-12-29-forme-design.md"})
+PROPOSE = "Deux voies possibles, je prends la première.\n\nTu valides cette conception ?"
+CAS_ORDRE = [  # 29/12, « dans mes sessions je lui dis tjrs code mais il fait rien » : (nom, réponse, tour, correct)
+    ("p « code » : une proposition à valider", PROPOSE, [demande("code")], False),
+    ("p « Coder la fiche » : un document de conception", PROPOSE, [demande("Coder la fiche"), DOC], False),
+    ("p « code tout ça » : seule la règle est notée", "Noté.", [demande("Tu m'as rien dit pour les recrues, code tout ça"), REGLE], False),
+    ("p « oui corrige » : une question", "Quelle page ?", [demande("Oui corrige, et demande l'historique")], False),
+    ("p bloqué par l'attente de son accord", "Bloqué : j'attends ton accord sur la conception.", [demande("code")], False),
+    ("p « code » suivi de code", SANS_TABLEAU, [demande("code"), CODE], True),
+    ("p « corrige » suivi de la fiche corrigée", "Fiche corrigée.", [demande("corrige moi ce passage"), PLAN_ECRIT], True),
+    ("p vraie cause dite", "**Bloqué** : la base ne répond pas depuis 14:10, erreur de connexion.", [demande("code")], True),
+    ("p déjà codé, avec la preuve", "Déjà codé : poussé à 13:52, le plan du jour le montre.", [demande("ok code")], True),
+    ("p une enchère garde son accord", "Bloqué : l'enchère sur Fontana demande ton accord écrit.", [demande("go, code")], True),
+    ("p « corrige pas »", "Rien touché.", [demande("corrige pas ça travaille là-bas")], True),
+    ("p rapport collé « Corrigé et poussé »", "Lu.", [demande("Corrigé et poussé : la fiche\nCodé : le plan")], True),
+    ("p le code comme nom", "Il est poussé.", [demande("et le code il est où ?")], True),
+    ("p condition", "Aucune erreur.", [demande("regarde le plan, s'il y a une erreur, corrige-la")], True),
+    ("p ordre d'un tour précédent", "De rien.", [demande("code"), CODE, dit(TABLEAU), demande("merci")], True),
+]
+ORDRES = {"code": "code", "Coder ce contrôle": "code", "vas-y code": "code", "tu dois le coder, c'est la première chose à faire": "code",
+          "tu peux corriger ça ?": "corrige", "Corriger ta grossière erreur": "corrige", "donne leur âge, code tout ça": "code",
+          "- corrige la fiche": "corrige", "tu as codé quoi ?": "", "c'est codé ?": "", "code couleur bleu pour la coupe": "",
+          "pourquoi tu corriges pas": "", "que faire basketvibe": "", "tout le code est nul": "", "ne corrige rien": ""}
+
 if __name__ == "__main__":
     echecs = 0
-    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER + CAS_DECISIONS + CAS_REDEMANDE]
+    for phrase, attendu in ORDRES.items():
+        if controle.ordre_code(phrase) != attendu:
+            echecs += 1
+            print("❌ ordre lu", repr(controle.ordre_code(phrase)), "dans", phrase)
+    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER + CAS_DECISIONS + CAS_REDEMANDE + CAS_ORDRE]
     for nom, texte, ents, attendu, amical in CAS_TOUS:
         amical_auto.actif = lambda v=amical: v
         controle.plan_du_jour = lambda p=PLAN_CODE if nom.startswith("m ") else "": p  # les cas des catégories n'ont pas de plan écrit
