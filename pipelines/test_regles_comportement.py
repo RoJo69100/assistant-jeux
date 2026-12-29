@@ -1618,6 +1618,7 @@ NON_TESTEES = {
     ("2026-12-22", "« Programmer le plan HN »"): ("sans code", "tâche planifiée hors du dépôt"),
     ("2026-12-22", "Exception acceptée"): ("sans code", "exception pour un seul achat"),
     ("2026-12-23", "« On devrait pas utiliser ces infos »"): ("sans code", "le script capte encore les styles et mises des autres joueurs"),
+    ("2026-12-29", "« Oublie pas tout doit être programmé"): ("sans code", "tâche planifiée hors du dépôt"),
     # remplacées : la règle nouvelle porte le test nommé
     ("2026-12-21", "Jeunes en ligue"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
     ("2026-12-03", "Fiche de ligue et de coupe générée par le code"): ("remplacée", "test_2026_12_26_fiche_part_du_preset"),
