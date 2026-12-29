@@ -321,6 +321,12 @@ def test_2026_12_28_teamsoccer_fiche_complete():
         f()
 
 
+@regle("2026-12-29", "rajoute dans le calendrier, le match engine")
+def test_2026_12_29_teamsoccer_moteur_au_calendrier():
+    import test_aujourdhui_teamsoccer as t
+    t.test_moteur_de_match_au_calendrier()
+
+
 @regle("2026-12-29", "demain je dois faire quoi")
 def test_2026_12_29_teamsoccer_demain_et_routines():
     import test_aujourdhui_teamsoccer as t

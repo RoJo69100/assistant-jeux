@@ -850,6 +850,24 @@ def test_un_appel_team_finances_ne_vaut_pas_releve():
     assert any(e[2] == "Finances" for e in ts.exports(d, MAINTENANT))
 
 
+def test_moteur_de_match_au_calendrier():
+    """u 29/12 : « rajoute dans le calendrier le match engine »."""
+    ancien = ts.AGENDA
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.AGENDA = Path(tmp) / "a.txt"
+            ts.AGENDA.write_text("2026-12-29 Moteur de match : choisir quoi mesurer\n", encoding="utf-8")
+            assert "choisir quoi mesurer" in plan()["rendu"].split("**Demain,")[1]
+            mardi = MAINTENANT + dt.timedelta(days=1)
+            assert "choisir quoi mesurer" in texte(plan(essai.vues(mardi), mardi), "Analyse")
+            samedi = MAINTENANT + dt.timedelta(days=5)
+            assert "bilan de la semaine" in plan(essai.vues(samedi), samedi)["rendu"].split("**Demain,")[1]
+            dimanche = MAINTENANT + dt.timedelta(days=6)
+            assert "bilan de la semaine" in texte(plan(essai.vues(dimanche), dimanche), "Analyse")
+    finally:
+        ts.AGENDA = ancien
+
+
 def test_centre_de_haute_performance_detaille_dans_la_fiche():
     d = donnees()
     d["hpc"] = [{"team_id": COWS, "total_tsc": 60, "account_tsc": 78, "tsc_needed": 0, "as_of": MAINTENANT.date().isoformat()}]

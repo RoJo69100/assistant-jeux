@@ -1025,6 +1025,7 @@ def construire(d, maintenant, fait="", erreurs=None):
     a_exporter = exports(d, maintenant, fait)
     lignes, fiches, notes = lignes_exports(a_exporter), [], []
     bloque_matchs = any(page == "Matchs" and bloquant for _, _, page, _, bloquant in a_exporter)
+    lignes += [(SUIVI, "Analyse", t) for t in rendez_vous(local(maintenant).date())]
     for team_id, nom, court, marche in CLUBS:
         joueurs = joueurs_de(d, team_id)
         perime = effectif_perime(d, team_id, maintenant)
@@ -1067,6 +1068,20 @@ def construire(d, maintenant, fait="", erreurs=None):
     return {"lignes": lignes, "notes": notes, "fiche": fiche, "demain": agenda_demain(d, maintenant)}
 
 
+# Calendrier du moteur de match (u 29/12) : bilan le dimanche (jour choisi : lendemain du match du samedi), dates fixées à part.
+AGENDA = BASE / "agenda.txt"
+JOUR_BILAN_MOTEUR = 6
+
+
+def rendez_vous(jour) -> list:
+    """Textes du calendrier pour ce jour : lignes « AAAA-MM-JJ texte » d'agenda.txt, puis le bilan hebdomadaire."""
+    lignes = AGENDA.read_text(encoding="utf-8").splitlines() if AGENDA.exists() else []
+    res = [l[11:].strip() for l in lignes if l[:10] == jour.isoformat()]
+    if jour.weekday() == JOUR_BILAN_MOTEUR:
+        res.append("Moteur de match : bilan de la semaine")
+    return res
+
+
 def agenda_demain(d, maintenant) -> list:
     """[(heure, rendez-vous)] du lendemain : matchs des deux clubs et routines (transferts, jeunes, finances, gymnase, HPC)."""
     jour = local(maintenant).date() + dt.timedelta(days=1)
@@ -1083,6 +1098,7 @@ def agenda_demain(d, maintenant) -> list:
         res.append(("après 00:05", "Export Finances des deux clubs ; paiement du Centre de Haute Performance possible"))
     if jour.weekday() == 3:
         res.append(("avant minuit", "Export Gymnase : la mise à jour de l'entraînement a lieu vendredi vers 01:00"))
+    res += [("dans la journée", t) for t in rendez_vous(jour)]
     return res
 
 

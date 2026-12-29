@@ -25,6 +25,8 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 - **Haute Performance** : signalée seulement quand le compte a des TSC.
 - **Argent** : réserve d'une semaine de charges ; aucun achat, vente ou enchère sans accord écrit.
 
+- **Moteur de match** (u 29/12) : au calendrier le dimanche (« bilan de la semaine », jour choisi par Claude) et aux dates de `outputs/teamsoccer/agenda.txt` ; aucune mesure n'est encore codée.
+
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
 Un achat du marché par semaine au plus 1,28 fois le prix demandé ; places de stade si remboursées en 21 matchs à domicile ou moins (l'entraîneur avec ce qui reste) ; entraîneur monté tant que l'argent libre paie le niveau suivant ; vente proposée à partir de 24 ans en surnombre ; deux défaites de suite = un milieu de plus, une seule fois par série ; Forme 65 et 78 comme paliers de l'intensité d'entraînement.
 
