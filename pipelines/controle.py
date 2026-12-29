@@ -22,6 +22,8 @@ Contrôles sur la réponse finale de la session principale :
                 Transferts, Finances, Analyse) : ni ligne du plan, ni nommée dans le commentaire après une
                 requête sur la base ; BasketVibe : Composition toujours en ligne (amical du jour, S1)
                 sauf amical_auto faux (18/12, défaut) : Composition n'est alors plus obligatoire en ligne.
+  m  plan entier « que faire » ou « fait » sur BasketVibe (29/12) : plan relancé dans le tour, chaque match d'aujourd'hui et de
+                demain du plan écrit par le code (plan-court-<jour>.md) est nommé, et une ligne Export s'il y a des exports.
 Le texte entre « », "", `` ou ``` est ignoré. Une seule relance (stop_hook_active), qui ne demande jamais
 de relancer dossier ni police. Tests : test_controle.py.
 """
@@ -34,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical, lu sans PyYAML garanti)
 import forme  # noqa: E402
+import heure_paris  # noqa: E402
 import police  # noqa: E402
 
 CHEMINS_CONCEPTION = re.compile(r"(^|[/\\])(sql|pipelines|\.claude[/\\]agents|docs[/\\]fiches)[/\\]|\.claude[/\\]settings\.json$")
@@ -192,7 +195,9 @@ def fait_declare(nd: str) -> bool:
     (PHRASE_CODE : « si », « sur main », commit, test…)."""
     return any(FAIT_DECLARE.search(p) and not PHRASE_CODE.search(p) for p in re.split(r"[.!?;\n]+", nd))
 REGISTRE = re.compile(r"outputs[/\\]\w+[/\\]fait-\d{4}-\d{2}-\d{2}\.md$")
-QUE_FAIRE = re.compile(r"\bque faire\b|\bqu'est-ce que je fais\b|\breprenons\b|\bplan du jour\b|\bon fait quoi\b")
+QUE_FAIRE = re.compile(r"\bque faire\b|faut\W*faire\b|\bqu'est[- ]ce que je fais\b|\breprenons\b|\bplan du jour\b|"
+                       r"\bon fait quoi\b|^\W*(?:ok\W+|c'est\s+)?fait\W*$|\bexports? (?:sont )?faits?\b")
+PLAN_LANCE = re.compile(r"aujourdhui\.py\s+basketvibe|passage_quotidien\.py")
 CATEGORIES_S1 = ["composition", "tactique", "entrainement", "transferts", "finances", "analyse"]
 
 
@@ -215,6 +220,28 @@ def categories_manquantes(text: str, prouve: bool, jeu: str | None) -> list[str]
                 manque.append("Composition (amical du jour, toujours une ligne en BasketVibe)")
         elif c not in hors_tableau or not prouve:
             manque.append(c.capitalize())
+    return manque
+
+
+def plan_du_jour() -> str:
+    """Le plan court que le code a écrit aujourd'hui (heure de Paris) ; vide s'il n'y en a pas."""
+    p = forme.RACINE / f"outputs/basketvibe/plan-court-{heure_paris.aujourdhui().isoformat()}.md"
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def plan_incomplet(text: str, ops_tour: list[tuple[str, dict]], plan: str) -> list[str]:
+    """29/12 (règle E15) : ce que la réponse a laissé du plan du code."""
+    if not any(PLAN_LANCE.search(str(inp.get("command", ""))) for _, inp in ops_tour):
+        return ["plan non relancé dans ce tour : python -I pipelines/aujourdhui.py basketvibe"]
+    manque, n = [], police.norm(text)
+    bloc = re.search(r"Matchs d’aujourd’hui et de demain :\n((?:- .*\n?)+)", plan)
+    for adv in re.findall(r"^- \w+ \d{2}/\d{2}(?: \d{2}:\d{2})? (.+?) : ", bloc.group(1) if bloc else "", re.M):
+        if police.norm(adv) not in n:
+            manque.append(f"match contre {adv} absent")
+    m = re.search(r"^Exports à faire : (.+)$", plan, re.M)
+    lignes = [forme.norm(l[1]) for cols, ls in forme.tableaux(text) if cols[:2] == ["priorite", "categorie"] for l in ls if len(l) > 1]
+    if m and m.group(1).strip() != "aucun" and "export" not in lignes:
+        manque.append("le plan demande des exports, aucune ligne Export")
     return manque
 
 
@@ -262,6 +289,10 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
         if manque:
             f.append("l : catégories absentes du plan (" + ", ".join(manque) + ") — une ligne chacune, ou nommée "
                      "dans le commentaire avec la requête qui prouve qu'elle est vide")
+    if (QUE_FAIRE.search(nd) and not police.CONCEPTION.search(nd) and tableau_plan(text)
+            and forme.jeu_de(text, forme.commandes(ents)) == "basketvibe"):
+        if manque := plan_incomplet(text, ops_tour, plan_du_jour()):
+            f.append("m : « que faire » BasketVibe incomplet (" + " ; ".join(manque) + ") — rends le plan entier")
     if conception:
         nb = lignes_hors_tableau(text)
         if nb > SEUIL_LIGNES:
