@@ -1676,6 +1676,7 @@ def test_2026_12_29_tennis_chaque_semaine():
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {
+    ("2026-12-29", "« Arrête de me dire tu as déplacé"): ("sans code", "forme de la réponse de la session, aucun script ne l écrit"),
     ("2026-12-29", "« Les que-faire devaient être les mêmes"): ("sans code", "forme commune aux autres jeux : conception à approuver avant de coder"),
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
@@ -1847,6 +1848,18 @@ def test_2026_12_29_que_faire_plan_entier():
             assert (not fautes) == (attendu or nom.startswith("m autre")), (nom, fautes)
     finally:
         t.controle.plan_du_jour = avant
+
+
+@regle("2026-12-29", "« Wilton est un peu nul")
+def test_2026_12_29_coachs_jeunes_avec_competences_de_match():
+    import test_aujourdhui_hockeynation as t
+    _cas_28_12_ok([(n, ok) for n, ok in t.decisions_28_12() if n.startswith("29/12")])
+
+
+@regle("2026-12-29", "« Quels joueurs dans chaque équipe")
+def test_2026_12_29_etat_des_equipes():
+    import test_etat_equipes_hockeynation as t
+    _cas_28_12_ok(t.CAS)
 
 
 def test_couverture_de_toutes_les_regles():

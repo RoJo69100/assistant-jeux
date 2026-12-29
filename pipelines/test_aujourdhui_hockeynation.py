@@ -788,6 +788,18 @@ def decisions_28_12():
     promo = "\n".join(dh.lignes_coachs({"staff": staff, "etat": [{**etat[0]}, {**etat[1], "nom": "False"}, {**etat[2]}], "coachs": [_coach("Grand Chef", 30)],
                                         "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
     yield "coachs : promotion vers un poste d'intérimaire, jamais un partant", "Jeune False, promu de U21" in promo and "Vieux True, promu" not in promo
+    u21 = {"staff": [{**_coach("Nous U21 False", 17, entrain=37), "team_level": "U21", "head_coach": False}], "etat": [], "releve_coachs": "2026-11-06T10:06:00",
+           "coachs": [_coach("Bernie Vieux", 25, age=60, xp=6, entrain=66)]}
+    yield "29/12 : ni coach âgé ni sans compétences de match en U21 (Wilton)", "Bernie Vieux" not in "\n".join(dh.lignes_coachs(u21, quand, 30, lambda n: ""))
+    jeune_ok = {**u21, "coachs": [_coach("Jeune Complet", 32, age=40, xp=2, entrain=55)]}
+    yield "29/12 : jeune coach complet proposé en U21", "Jeune Complet" in "\n".join(dh.lignes_coachs(jeune_ok, quand, 30, lambda n: ""))
+    skaug = [{"eq": "FRM", "nom": n, "age": 50, "note": 60, "xp": 5, "retraite": n == "Blake", "interim": False, "poste": n} for n in ("Skaug", "Blake")]
+    offert = {"staff": [{**_coach(f"Nous {n}", 29), "team_level": "FRM", "head_coach": False} for n in ("Skaug", "Blake")], "etat": skaug,
+              "offres_coachs": [{"nom": "Rask", "poste": "Skaug"}], "releve_coachs": "2026-11-06T10:06:00",
+              "coachs": [_coach("Edward Rask", 31, age=57), _coach("Autre Jeune", 45, age=40, xp=2)]}
+    t = "\n".join(dh.lignes_coachs(offert, quand, 30, lambda n: ""))
+    yield "29/12 : une offre faite ne se remplace ni ne se déplace", \
+        "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune" not in t
     vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)
     yield "point 4 : relevé trop vieux ou absent = « non regardé », sans nom", \
         len(vieux) == 2 and all("non regardé" in x for x in vieux) and not any("Chef" in x or "Marché" in x for x in vieux)
