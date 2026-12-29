@@ -1,13 +1,14 @@
 """Réponse finale du passage quotidien BasketVibe (28/12/2026, consigne de l'utilisateur).
 
 « Réponse finale du plan : le tableau des actions et les liens des fiches. Jamais les compos ni les consignes, et un seul tableau, pas
-deux. » Un seul tableau Priorité | Catégorie | Action ; les fiches sont des liens (jamais leurs Écrans 1 à 3) ; le tableau Transferts à
+deux. » 29/12 : la forme commune à tous les jeux (sept parties, exports et actions en tableaux) ; les fiches sont des liens (jamais leurs Écrans 1 à 3) ; le tableau Transferts à
 10 colonnes reste dans le que-faire (lien « Détail »), ses lignes retenues entrent ici comme actions. Sous le tableau : « Agents : … »,
 les agents non lancés, la ligne « git : … ». Fonctions pures. Test : python -I pipelines/test_reponse_finale.py
 """
 import re
 
 import forme
+import forme_commune
 import liens
 from table_transferts import RENFORTS
 
@@ -71,29 +72,27 @@ def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
-               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None) -> str:
-    """Réponse finale complète : titre, UN tableau, puis les lignes Agents, agents non lancés, Détail et git. `exports_avant` : exports
+               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None, etude=(), question=None) -> str:
+    """Réponse finale complète, dans la forme commune à tous les jeux (forme_commune.py, 29/12), puis les lignes Agents, agents non lancés, Détail et git. `exports_avant` : exports
     qui ferment une porte du plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf."""
-    lignes = [("🟥 URGENT", "Export", _court(e)) for e in exports_avant] + [("🟩 SUIVI", "Export", _court(e)) for e in exports_apres]
-    lignes += rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page)
+    lignes = rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page)
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
-    ordre = {"🟥": 0, "🟧": 1, "🟩": 2}
-    lignes.sort(key=lambda r: ordre.get(r[0][:1], 3))  # tri stable : 🟥 puis 🟧 puis 🟩, l'ordre d'origine gardé dans chaque classe
-    t = [f"# BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
-    t += [f"| {p} | {c} | {a} |" for p, c, a in lignes] or ["| 🟩 SUIVI | Question | aucune action ouverte aujourd'hui |"]
-    t += [""] + ([f"Appris : {' ; '.join(appris)}".replace("Off. focus", "focus offensif")] if appris else []) + [agents.strip()] + [l for l in non_lances] + ([f"Détail : {lien_plan}"] if lien_plan else []) + [f"git : {git}"]
-    return "\n".join(t) + "\n"
+    p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", _court(e)) for e in exports_avant] + [("🟩", _court(e)) for e in exports_apres])
+    p["etude"] += [f"Appris : {' ; '.join(appris)}".replace("Off. focus", "focus offensif")] if appris else []
+    p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
+    p["decider"] += [("Question", question)] if question else []
+    p["notes"] = [agents.strip(), *non_lances] + ([f"Détail : {lien_plan}"] if lien_plan else []) + [f"git : {git}"]
+    return forme_commune.rendre(p)
 
 
 def fautes(texte: str) -> list:
     """Contrôle de la réponse finale : un seul tableau (Priorité | Catégorie | Action), aucun écran de fiche, aucune consigne de joueur."""
     f = []
     tabs = forme.tableaux(texte)
-    if len(tabs) != 1:
-        f.append(f"réponse finale : {len(tabs)} tableaux au lieu d'un seul")
-    if tabs and tabs[0][0][:3] != ["priorite", "categorie", "action"]:
-        f.append("réponse finale : colonnes attendues Priorité | Catégorie | Action")
+    if any(x[0][:3] not in (["priorite", "categorie", "action"], ["ecran", "pourquoi", "avant"]) for x in tabs) or len(tabs) > 2:
+        f.append(f"réponse finale : {len(tabs)} tableaux, attendus au plus deux (exports, actions)")
+    f += [f"réponse finale : manque {x}" for x in forme_commune.fautes(texte)]  # 29/12 : même forme que les autres jeux
     if re.search(r"Écran [123]|^\| *Joueur *\|.*Min|Off\. focus|Focus défensif", texte, re.M):
         f.append("réponse finale : composition ou consigne dans la réponse (liens seulement)")
     f += forme.fautes_de(texte, "basketvibe")

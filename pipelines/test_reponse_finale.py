@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forme  # noqa: E402
+import forme_commune  # noqa: E402
 import horizon_saisie  # noqa: E402
 import reponse_finale as rf  # noqa: E402
 import table_transferts as tt  # noqa: E402
@@ -43,7 +44,8 @@ def rendu(**k):
 def cas():
     t = rendu()
     tabs = forme.tableaux(t)
-    yield "un seul tableau, colonnes Priorité | Catégorie | Action", len(tabs) == 1 and tabs[0][0] == ["priorite", "categorie", "action"], t
+    yield "deux tableaux au plus : les exports, puis les actions", [x[0] for x in tabs] == [["ecran", "pourquoi", "avant"], ["priorite", "categorie", "action"]], t
+    yield "la même forme que les autres jeux", forme_commune.fautes(t) == [], forme_commune.fautes(t)
     yield "aucune faute de forme (forme.py, un seul tableau, pas d'écran)", rf.fautes(t) == [], rf.fautes(t)
     yield "jamais les compositions ni les consignes", not any(m in t for m in ("Écran 1", "Écran 2", "Écran 3", "Off. focus", "Agress.", "| Q1 |", "Focus défensif")), t
     yield "le lien de la fiche de ligue est dans le tableau, l'échéance 19:45 aussi", \
@@ -52,14 +54,16 @@ def cas():
     yield "un amical hors de l'horizon de saisie n'y est pas", "amical lointain" not in t
     yield "ligue : 🟥 URGENT et l'export de la page du match sauvegardé", any(l.startswith("| 🟥 URGENT | Composition |") and "exporte la page du match sauvegardé" in l
                                                                           for l in t.splitlines())
-    yield "transferts : les retenus et le refus de la police sont des actions, pas les écartés", \
-        "Jin-woo Tan : police d'abord" in t and "Stefan Đurić : Police : ne pas acheter en l'état" in t and "Écarté 1" not in t, t
+    yield "transferts : ce qui attend un accord est à décider, le refus de la police est dit, pas les écartés", \
+        "Jin-woo Tan : police d'abord" in t.split(forme_commune.DECIDER)[1] and "Stefan Đurić : Police : ne pas acheter en l'état" in t and "Écarté 1" not in t, t
     r = rendu(rangs_marche=RANGS + [("🟩 SUIVI", tt.RENFORTS, "Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix trop haut ; " + "x" * 200)])
     yield "renforts : la ligne est dans la réponse finale, entière", "Meilleurs renforts du Marché : Norkus C 60,3, +7,1" in r and "x" * 200 in r and rf.fautes(r) == [], r
     yield "police « ne pas acheter » : aucune enchère proposée, la page à exporter", \
-        "aucune enchère" in t and "exporte sa page aujourd'hui" in t and "954" not in t
-    yield "exports d'abord : 🟥 pour la porte, 🟩 pour le reste", "| 🟥 URGENT | Export | le Marché" in t and "| 🟩 SUIVI | Export | Match de ligue : box du match contre X" in t
-    yield "entraînement et finances : une ligne 🟩 chacune", "| 🟩 SUIVI | Entraînement |" in t and "| 🟩 SUIVI | Finances |" in t
+        "ne pas acheter en l'état" in t and "exporte sa page aujourd'hui" in t and "954" not in t
+    yield "exports en tête : la porte avant le reste", 0 < t.index("| Marché (toutes les pages) | export de 23 h | **avant de décider** |") \
+        < t.index("| Match de ligue | box du match contre X (21/12) | quand tu peux |") < t.index("| Priorité |"), t
+    yield "entraînement et finances sans action : dits une fois, dans « Rien à changer »", \
+        t.count("**Entraînement** :") == 1 and t.count("**Finances** :") == 1 and "| Finances |" not in t, t
     pastilles = [l.split("|")[1].strip()[:1] for l in t.splitlines() if l.startswith("| 🟥") or l.startswith("| 🟧") or l.startswith("| 🟩")]
     yield "tri : 🟥 puis 🟧 puis 🟩", pastilles == sorted(pastilles, key=lambda p: "🟥🟧🟩".index(p)), pastilles
     fin = t.rstrip().splitlines()
@@ -68,10 +72,10 @@ def cas():
     yield "fiche périmée : jamais saisie (🟥, « ne la saisis pas »)", \
         "fiche périmée, ne la saisis pas" in rendu(etats=[dict(ETATS[0], perimee="effectif du 25/12, périmé")]), ""
     vide = rendu(etats=[], rangs_marche=[], court="", exports_avant=[], exports_apres=[])
-    yield "rien d'ouvert : une ligne « Question » dans le tableau (jamais un tableau vide)", "| 🟩 SUIVI | Question |" in vide and len(forme.tableaux(vide)) == 1, vide
+    yield "rien d'ouvert : les sept parties quand même, jamais un tableau vide", forme_commune.fautes(vide) == [] and "Rien à saisir aujourd'hui." in vide and not forme.tableaux(vide), vide
     # le contrôle refuse une réponse avec deux tableaux ou une composition
-    deux = t + "\n| Joueur | Poste | Q1 |\n|---|---|---|\n| Bonnet | SG | SG |\n"
-    yield "contrôle : deux tableaux refusés", any("tableaux au lieu d'un seul" in f for f in rf.fautes(deux)), rf.fautes(deux)
+    deux = t + "\n\n| Joueur | Poste | Q1 |\n|---|---|---|\n| Bonnet | SG | SG |\n"
+    yield "contrôle : un tableau étranger refusé", any("attendus au plus deux" in f for f in rf.fautes(deux)), rf.fautes(deux)
     compo = t + "\n### Écran 1 — Composition\n"
     yield "contrôle : un écran de fiche refusé", any("composition ou consigne" in f for f in rf.fautes(compo)), rf.fautes(compo)
 

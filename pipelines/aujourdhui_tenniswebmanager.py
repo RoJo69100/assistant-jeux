@@ -267,7 +267,9 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
         notes.append("Aucune énergie misée d'ici la fin de la saison 1.")
     if releve_perime(etat, tour):
         notes.append("Forme, énergie et compétences sont calculées depuis un vieil état : à corriger avec ton export.")
-    return {"lignes": lignes, "notes": notes, "fiche": fiche(etat, plan, tour, maintenant), "tour": tour, "programme": plan}
+    return {"lignes": lignes, "notes": notes, "fiche": fiche(etat, plan, tour, maintenant), "tour": tour, "programme": plan,
+            "demain": [(f"avant {echeance(t)}", " ; ".join(f"{nom} : {x['action']}, {x['detail']}" for nom, p in plan.items()
+                                                          for x in p if x["tour"] == t)) for t in (tour + 1, tour + 2)]}
 
 
 def nombre(v) -> str:
@@ -358,7 +360,9 @@ def main(argv=None, base=BASE) -> int:
     base, etat = Path(base), lire_etat(base)
     rendre = lambda plan, **k: plan_commun.rendre(plan, maintenant, "Tennis Web Manager", "(Rami et Ragnheiður)", **k)  # noqa: E731
     if a.exports:
-        print(rendre({"lignes": exports(etat, tour_a_preparer(maintenant)), "notes": []}, exports_seuls=True), end="")
+        texte = rendre({"lignes": exports(etat, tour_a_preparer(maintenant)), "notes": []}, exports_seuls=True)
+        (base / f"exports-{maintenant.date().isoformat()}.md").write_text(texte, encoding="utf-8")
+        print(texte, end="")
         return 0
     jour = plan_commun.local(maintenant).date()
     plan = construire(etat, maintenant, auj.lire_fait(jour, base))
@@ -367,7 +371,7 @@ def main(argv=None, base=BASE) -> int:
     if consigne:
         print(consigne, file=sys.stderr)
     texte = rendre(plan, lien_fiche=lien or f"{plan_commun.DEPOT}outputs/tenniswebmanager/fiche-{jour.isoformat()}.md")
-    texte = texte.replace("Compositions et réglages à saisir :", "Programme de chaque semaine :")
+    texte = texte.replace("Fiche à recopier, cases à changer en rouge :", "Programme de chaque semaine :")
     (base / f"que-faire-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")
     print(texte, end="")
     return 0

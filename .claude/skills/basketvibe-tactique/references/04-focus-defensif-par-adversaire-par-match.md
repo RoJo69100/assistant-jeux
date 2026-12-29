@@ -17,6 +17,12 @@
 - Écart d'effet typique sur le joueur visé : un cran plus facile sur le scoreur clé ≈ +2 à +7 points de FG% ; Intense contre Normal et Lock contre Intense ≈ 2 à 4 points chacun [M§6.6.4].
 - **En amical, un grand écart de compétence au même poste ajoute à l'effet du focus** ; en ligue et en coupe l'effet de compétence reste plus petit [M§6.6.3].
 
+### Depuis le moteur v5 (ligue le 27/11, gardé en v6 et v7) (V-20261218-1 et -2)
+- Le focus se calcule d'après **les joueurs présents sur le terrain** ; poids inchangés, à réduire plus tard s'il est trop fort [Dev 2026-11-20, vachacz, engine]. Donc : l'Intense vaut surtout dans les quarts où la cible joue.
+- **Lock libère les autres** ; un joueur mis en Give up peut avoir un meilleur % au tir [Dev 2026-11-30, vachacz]. Un Give up se choisit joueur par joueur, jamais tout le banc : cas de coupe, deux scoreurs limités à 17 points chacun mais les autres libres [Com 2026-11-13, elemke. (GM)] (avis).
+- **Ce que perd la cible** : en v4 surtout du volume de tirs ; depuis la v5 le volume baisse moins et c'est le **% au tir** qui baisse [Dev 2026-11-30, vachacz]. Un relevé de focus d'avant le 27/11 ne vaut donc pas pour la ligue d'aujourd'hui.
+- Vérifié dans nos matchs à chaque plan : `pipelines/nouveautes_basketvibe.py` (part des tirs et % de nos cibles contre leurs autres matchs, par moteur).
+
 ### Defensive area (tous les matchs depuis le moteur v4, confirmé par l'utilisateur le 2026-10-30) [M§6.6.2]
 - Second curseur par joueur adverse, à côté du focus : **Perimeter – Middle – Rim**. Middle = aucun décalage (défaut). Elle existe aussi en ligue et en coupe (confirmation de l'utilisateur le 2026-10-30 ; le champ `area_step` est dans l'export de coupe) : toujours la régler et l'afficher pour chaque adversaire.
 - ✅ V-20261027-3 CONFIRMÉE par l'utilisateur le 2026-10-30 (la zone existe en coupe et en ligue) ; texte d'origine : (un seul texte, non testé à l'époque) : le recap du 27/10 liste la zone parmi les changements du v4 « actif dans chaque match » sans la mention « amicaux seulement » [News 2026-10-27]. Elle est peut-être ouverte en ligue et en coupe : à constater sur l'écran tactique de la coupe du 28/10 ou de la ligue du 02/11 ; d'ici là, ne pas la régler en ligue. Valeurs : Rim −3 % de 2P% adverse mais jusqu'à +5 % de 3P% ; Perimeter −3 % de 3P% mais jusqu'à +5 % de 2P% ; Neutral = 0.

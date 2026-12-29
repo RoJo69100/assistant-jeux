@@ -1103,13 +1103,10 @@ def agenda_demain(d, maintenant) -> list:
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
-    texte = plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls,
-                               "Tout est à jour pour les deux clubs : dis « fait » pour le que-faire")
-    if exports_seuls or not plan.get("demain"):
-        return texte
     jour = local(maintenant).date() + dt.timedelta(days=1)
-    return texte + "\n".join(["", f"**Demain, {heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}**", "", "| Heure | Rendez-vous |",
-                              "|---|---|"] + [f"| {h} | {t} |" for h, t in plan["demain"]]) + "\n"
+    plan = {**plan, "demain": [(f"{heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}, {h}", t) for h, t in plan.get("demain") or ()]}
+    return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls,
+                              "Tout est à jour pour les deux clubs : dis « fait » pour le que-faire")
 
 
 def main(argv=None, executer=None, base=BASE) -> int:

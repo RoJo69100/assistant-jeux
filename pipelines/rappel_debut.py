@@ -56,12 +56,30 @@ def alerte_branches_cloud():
     return None
 
 
+def alerte_jeux(maintenant=None, racine=RACINE):
+    """29/12 (« toutes les sessions doivent check leur jeu ») : les jeux dont le passage du jour a un problème, une ligne ; None si tout va bien."""
+    sys.path.insert(0, str(RACINE / "pipelines"))
+    try:
+        import heure_paris
+        import verifier_jeux as v
+        m = maintenant or heure_paris.paris()
+        ko = [f"{t['nom']} : {texte}" for jeu, t in v.taches().items() for etat, texte in [v.verifier(jeu, t, m, racine)] if etat == "probleme"]
+    except Exception:  # noqa: BLE001 - un rappel ne bloque jamais une session
+        return None
+    if ko:
+        return ("PASSAGES DU JOUR EN PROBLÈME (`python -I pipelines/verifier_jeux.py <jeu>`) : " + " | ".join(ko)
+                + ". Si c'est le jeu de ta session, relance son « que faire » et dis-le en premier.")
+    return None
+
+
 def main():
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     if (a := alerte_sauvegarde()):
         print(a)
     if (b := alerte_branches_cloud()):
         print(b)
+    if (c := alerte_jeux()):
+        print(c)
     print("RAPPEL DE DÉBUT DE SESSION")
     print("Gros achat, vente ou enchère (au-dessus du seuil de gros montant) : "
           "`python pipelines/dossier.py <jeu> <type>` d'abord, puis l'agent police.")

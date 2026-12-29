@@ -24,6 +24,7 @@ Contrôles sur la réponse finale de la session principale :
                 sauf amical_auto faux (18/12, défaut) : Composition n'est alors plus obligatoire en ligne.
   m  plan entier « que faire » ou « fait » sur BasketVibe (29/12) : plan relancé dans le tour, chaque match d'aujourd'hui et de
                 demain du plan écrit par le code (plan-court-<jour>.md) est nommé, et une ligne Export s'il y a des exports.
+  q  forme      la commande « que faire » d'un jeu a tourné et la réponse n'en a pas la forme commune (forme_commune.py, 29/12).
   n  décisions  code, règle ou consigne changé et poussé dans le tour, tous les jeux (29/12, « mets ce texte directement dans le repo pour
                 tous les jeux ») : la réponse finit par le tableau des décisions du skill retro-session, avec contrôle et preuve.
   o  redemande  la réponse finit en demandant si une action est faite (29/12).
@@ -42,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical, lu sans PyYAML garanti)
 import forme  # noqa: E402
+import forme_commune  # noqa: E402
 import heure_paris  # noqa: E402
 import police  # noqa: E402
 
@@ -298,9 +300,20 @@ def plan_incomplet(text: str, ops_tour: list[tuple[str, dict]], plan: str) -> li
             manque.append(f"match contre {adv} absent")
     m = re.search(r"^Exports à faire : (.+)$", plan, re.M)
     lignes = [forme.norm(l[1]) for cols, ls in forme.tableaux(text) if cols[:2] == ["priorite", "categorie"] for l in ls if len(l) > 1]
-    if m and m.group(1).strip() != "aucun" and "export" not in lignes:
+    if m and m.group(1).strip() != "aucun" and "export" not in lignes and f"## {forme_commune.EXPORTS}" not in text:
         manque.append("le plan demande des exports, aucune ligne Export")
     return manque
+
+
+COMMANDE_JEU = re.compile(r"aujourdhui(?:_\w+)?\.py|passage_quotidien\.py")
+
+
+def hors_forme(text: str, ops_tour: list[tuple[str, dict]]) -> list[str]:
+    """29/12 (« TOUS les que faire doivent être sous la même forme ») : la commande du jeu a tourné et la réponse n'en a pas la forme.
+    La liste d'exports seule (première étape d'un passage) a son propre titre."""
+    if not any(COMMANDE_JEU.search(str(inp.get("command", ""))) for _, inp in ops_tour) or "# Exports d'abord" in text:
+        return []
+    return forme_commune.fautes(text)
 
 
 def agent_general(ops: list[tuple[str, dict]]) -> bool:
@@ -322,7 +335,8 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
         if attendu not in dit and not (voie_courte(ents) and ("/model opus" in dit or "/model sonnet" in dit)):
             f.append(f"a : fichiers de conception modifiés sans rappel « {attendu} » — dis-le en une ligne "
                      "(« /model opus avant, /model sonnet après le commit »)")
-    if chiffre(text) and not source(ops_tour):
+    lance = any(COMMANDE_JEU.search(str(inp.get("command", ""))) for _, inp in ops_tour)  # 29/12 : la commande du jeu lit la base, c'est la source
+    if chiffre(text) and not lance and not source(ops_tour):
         f.append("c : tableau chiffré sans requête SQL, fichier lu ou `synthese` dans ce tour")
     f += [f"d : phrase fermée « {p} » — tranche (« fais X »), doute en une demi-ligne après" for p in FERMEES if p in n]
     if forme.a_plan(text) and reports(text):
@@ -342,7 +356,9 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
     if fait_declare(nd) and not police.CONCEPTION.search(nd) and not registre_ecrit(ops_tour):
         f.append("k : l'utilisateur dit avoir fait quelque chose — inscris-le dans `outputs/<jeu>/fait-<jour>.md` "
                  "(heure, quoi, « déclaré par l'utilisateur ») avant tout résumé")
-    if QUE_FAIRE.search(nd) and tableau_plan(text):
+    if QUE_FAIRE.search(nd) and not police.CONCEPTION.search(nd) and tableau_plan(text) and (manque := hors_forme(text, ops_tour)):
+        f.append("q : « que faire » hors de la forme commune à tous les jeux (" + " ; ".join(manque) + ") — recopie la sortie de la commande telle quelle")
+    if QUE_FAIRE.search(nd) and tableau_plan(text) and not forme_commune.conforme(text):  # la forme commune nomme déjà chaque catégorie
         manque = categories_manquantes(text, requete_base(ops_tour), forme.jeu_de(text, forme.commandes(ents)))
         if manque:
             f.append("l : catégories absentes du plan (" + ", ".join(manque) + ") — une ligne chacune, ou nommée "

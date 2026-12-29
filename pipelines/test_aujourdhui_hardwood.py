@@ -547,10 +547,13 @@ def test_derniere_capture_dite():
 
 # ---- Format et robustesse ---------------------------------------------------------------------------------------------------
 
-def test_un_seul_tableau_et_le_lien():
-    """u 28/12 : la réponse = un tableau d'actions et le lien de la fiche, jamais les compositions."""
+def test_forme_commune_et_le_lien():
+    """u 29/12 : la même forme que les autres jeux, avec le lien de la fiche, jamais les compositions."""
+    import forme_commune
     r = plan()["rendu"]
-    assert len(re.findall(r"(?m)^\|---", r)) == 1 and "| Priorité | Catégorie | Action |" in r and "lien" in r
+    assert forme_commune.fautes(r) == [] and "| Priorité | Catégorie | Action |" in r and "lien" in r, forme_commune.fautes(r)
+    suite = r.split(forme_commune.DEMAIN)[1].split("## ")[0]
+    assert suite.count("- **") >= 1 and "18:00" in suite, suite
     assert "Depth Chart (boursiers" not in r
 
 
@@ -593,14 +596,14 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             code = hw.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
         r = sortie.getvalue()
-        assert code == 0 and r.startswith("**Hardwood — que faire, lundi 28/12 12:00**"), r[:200]
+        assert code == 0 and r.startswith("# Que faire — Hardwood — lundi 28/12/2026, 12:00"), r[:200]
         assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8") == r
         assert "## Recrues" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
         assert "outputs/hardwood/fiche-2026-12-28.md" in r
         sortie.seek(0), sortie.truncate()
         with contextlib.redirect_stdout(sortie):
             hw.main(["--exports", "--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
-        assert "exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
+        assert "Exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
 
 
 if __name__ == "__main__":

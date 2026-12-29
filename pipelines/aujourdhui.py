@@ -58,6 +58,25 @@ MOTS_FAIT = {
 # Phase 0 : jour de Paris dans les requêtes ; le serveur tourne en UTC, current_date se trompe de jour après minuit à Paris
 JOUR_PARIS_SQL = "(now() at time zone 'Europe/Paris')::date"
 
+# 29/12 : la vue divisait les billets du dernier export Finances par des matchs à domicile finis APRÈS cet export : billet à 0,
+# solde projeté faux (-216 643 au lieu d'environ +2,6 M) et toutes les enchères bloquées. Billet = billets / matchs finis avant
+# l'export ; aucun : moyenne mesurée de nos matchs de ligue à domicile. Même calcul que sql/gold/102, juste avec ou sans elle.
+SOLDE_PROJETE = """with p as (select * from gold.bv_finance_projection limit 1),
+moi as (select team_id from silver.bv_my_team limit 1),
+vu as (select max(r.captured_at) as quand from bronze.raw_pages r, moi
+       where r.game = 'basketvibe' and r.source = 'api' and r.path = '/api/v1/teams/' || moi.team_id || '/finance'),
+dom as (select count(*) as total, count(*) filter (where f.status = 'finished'
+               and (f.match_day + time '22:00') at time zone 'Europe/Paris' <= vu.quand) as n
+        from silver.bv_fixtures f, moi, vu
+        where f.is_mine and f.home_team_id = moi.team_id
+          and f.season_id = (select season_id from silver.bv_fixtures where is_mine order by match_day desc limit 1)),
+s as (select max(league_tickets) as billets from silver.bv_finance_seasons, moi where is_current and bv_finance_seasons.team_id = moi.team_id::text),
+moyenne as (select round(avg(ticket_revenue)) as billet from silver.bv_matches where competition = 'league' and my_side = 'home'),
+t as (select case when n > 0 and billets > 0 then round(billets / n) else moyenne.billet end as billet,
+             total - case when n > 0 and billets > 0 then n else 0 end as a_venir from dom, s, moyenne)
+select p.season_end, round(p.balance_now + t.billet * t.a_venir + p.sponsor_left - p.costs_left) as balance_end_projected,
+       t.billet * t.a_venir as tickets_left, p.sponsor_left, p.costs_left from p, t"""
+
 REQUETES = {
     "gold.derniere_capture": "select ligne from gold.derniere_capture where game = 'basketvibe'",
     "gold.base_taille": "select ligne from gold.base_taille",  # brique base (migration gold 078)
@@ -229,8 +248,7 @@ REQUETES = {
     "a_evaluer": "select count(*) as n from gold.decisions_a_evaluer where game = 'basketvibe'",
     "decisions_proposees": "select id, status, game from learn.decision where game = 'basketvibe' and status = 'proposed'",
     # A4 : solde projeté en fin de saison
-    "gold.bv_finance_projection": "select season_end, balance_end_projected, tickets_left, sponsor_left, costs_left "
-                                  "from gold.bv_finance_projection limit 1",
+    "gold.bv_finance_projection": SOLDE_PROJETE,
 }
 import etat_jour  # noqa: E402  (P2 : état par événement ; aucune dépendance vers ce module)
 REQUETES.update(etat_jour.REQUETES)
@@ -396,6 +414,10 @@ def relire_echecs(executer, donnees, erreurs, requetes) -> None:
             erreurs[nom] = str(e)
         except Exception as e:  # noqa: BLE001 - l'échec reste listé
             erreurs[nom] = f"{type(e).__name__}: {e}"
+    for nom in SANS_ELLE_AUCUN_ACHAT:  # etat_jour.offres_du_jour rend « solde projeté illisible, aucun plafond d'achat »
+        if nom in erreurs:
+            donnees[nom] = None
+            print(f"{nom} illisible, aucune enchère proposée : {erreurs.pop(nom)[:80]}", file=sys.stderr)
 
 
 def sortie_plan(affichage, erreurs, n):
@@ -420,6 +442,7 @@ def ecrire_instantane(fichier, texte, erreurs, n) -> int:
     return 0
 
 
+SANS_ELLE_AUCUN_ACHAT = ("gold.bv_finance_projection",)  # 29/12 : illisible deux fois, le plan sort sans enchère au lieu d'être caché
 INFO_SEULES = ("gold.base_taille", "gold.derniere_capture")  # 29/12 : lignes d'information, leur échec ne bloque pas le plan
 
 
@@ -1798,7 +1821,22 @@ def main() -> int:
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
         court = plan_court.construire(res, donnees, jour, maintenant, detail, S=S)  # 10/12 : jeunes lus dans res["jeunes"]
-        print(court, end="")
+        import forme_commune
+        try:  # 29/12 : la forme commune à tous les jeux ; en échec, le plan court tel quel plutôt que rien
+            import fiche_html_basketvibe
+            p = forme_commune.basketvibe(court, maintenant, lien_page=fiche_html_basketvibe.lien_page,
+                                         cases=lambda f: fiche_html_basketvibe.cases_a_changer(f, jour, sqlmod.executer))
+            if not a.jour and not a.maintenant:  # 29/12 : les 9 nouveautés du jeu, mesurées sur nos données
+                import nouveautes_basketvibe
+                apprises, question = nouveautes_basketvibe.phrases(sqlmod.executer, ref)
+                p["etude"] += apprises
+                p["decider"] += [("Question", question)] if question else []
+            affiche = liens.lier(forme_commune.rendre(p))
+        except Exception as x:  # noqa: BLE001
+            affiche = f"🟥 Forme commune non construite ({type(x).__name__} : {str(x)[:120]})\n\n{court}"
+        print(affiche, end="")
+        if not a.jour and not a.maintenant:  # lu par verifier_jeux.py ; le détail écrit par le passage est gardé dessous
+            forme_commune.ecrire(BASE / f"que-faire-{jour.isoformat()}.md", affiche)
         if not a.jour and not a.maintenant:  # 29/12 : le hook de sortie compare la réponse à ce plan (controle.py, m)
             (BASE / f"plan-court-{jour.isoformat()}.md").write_text(court, encoding="utf-8")
         if not a.jour and not a.maintenant:  # 29/12 : calendrier des 8 jours, produit par le code avec le plan

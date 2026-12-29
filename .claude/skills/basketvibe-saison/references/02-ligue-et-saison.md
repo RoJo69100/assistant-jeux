@@ -7,6 +7,6 @@
 - Fin de saison : 4 promus (vainqueur de chacune des 4 ligues filles), 4 relégués (places 9 à 12), répartis par tirage au sort entre les ligues filles [M§2.1].
 - Primes de classement en fin de saison : voir basketvibe-economie [M§10.1.4].
 - Vue League : onglet « Best fives » avec un meilleur cinq U21 ; la vue principale n'affiche que le meilleur cinq de la journée [News 2026-10-20].
-- Inactivité 45 jours → compte fermé au changement de saison [M§2.1].
+- Inactivité 45 jours → étiquette « inactif », puis compte fermé au changement de saison [M§2.1] ; ses joueurs ne vont **pas** sur le marché [Dev 2026-12-12, vachacz, pl] (V-20261218-9) : n'attends aucune bonne affaire de ce côté.
 - Nouvelle saison : forme remise à 6, fatigue à 0, popularité à 70 %, salaires recalculés, +1 an d'âge, retraite à la fin de la saison des 38 ans [M§5.5, §5.6, §10.1.1, §10.2, §4].
 

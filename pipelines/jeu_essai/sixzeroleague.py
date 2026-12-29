@@ -139,7 +139,7 @@ def vues(maintenant):
         "feuilles": [{"match_id": match_id(j)} for j in range(1, 7)],
         "matchs": [{"match_id": match_id(6), "opponent": jour[5][2][1], "result": "L", "goals": 24, "opp_goals": 31,
                     "turnovers": 18, "opp_turnovers": 11, "shot_pct": 53.3, "opp_shot_pct": 64.6, "save_pct": 20.0,
-                    "opp_save_pct": 33.3, "exclusions": 6, "opp_exclusions": 3}],
+                    "opp_save_pct": 33.3, "exclusions": 6, "opp_exclusions": 3, "captured_at": recu}],
         "finances": [{"balance": 12000, "sponsor": "Trident", "sponsor_can_choose": False, "sponsor_offers": [],
                       "fc_net": 800, "fc_expenses": 3000, "forecast": {"weekNumber": 4}}],
         "entrainement": [{"intensity": "normal", "player_id": uid(n), "focus_group": focus[0], "focus_skill": focus[1]}
@@ -228,3 +228,172 @@ def captures(maintenant):
         appel("/infrastructure/mine", {"facilities": [arena]}),
         appel(f"/matches/{match_id(6)}/stats", stats_j6()),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Une saison entière pour l'étude du moteur : J1 le mercredi 18/11/2026, puis samedi 19:00 et mercredi 21:00 ; dix clubs,
+# tous contre tous. J1 à J6 avant la 0.6.8 du 08/12, J7 à J18 après. Défense 5-1 jusqu'à J12, 3-2-1 ensuite.
+# ---------------------------------------------------------------------------
+CLUBS = [(TEAM_ID, CLUB)] + [(uid(910 + i), f"Club {x}") for i, x in enumerate("ABCDEFGHI")]
+# journée: (nos buts, leurs buts, nos tirs, leurs tirs, nos arrêts, leurs arrêts, nos pertes, nos exclusions, notre avance à la pause)
+NOS_MATCHS = {1: (26, 24, 45, 46, 11, 9, 14, 4, 2), 2: (20, 27, 44, 47, 8, 13, 15, 5, -4), 3: (27, 25, 46, 47, 11, 9, 13, 4, 1),
+              4: (23, 26, 47, 46, 8, 12, 14, 4, -3), 5: (28, 24, 47, 46, 12, 9, 15, 5, 3), 6: (21, 29, 45, 48, 7, 13, 14, 4, -5),
+              7: (30, 27, 48, 47, 11, 8, 13, 4, 2), 8: (22, 29, 47, 49, 8, 13, 14, 5, -5), 9: (29, 28, 47, 47, 11, 9, 15, 4, 1),
+              10: (21, 28, 46, 48, 7, 13, 13, 5, -4), 11: (28, 27, 46, 46, 11, 9, 14, 4, 2), 12: (24, 28, 49, 48, 8, 14, 15, 4, -3),
+              13: (30, 20, 48, 47, 14, 8, 14, 5, 5), 14: (21, 22, 46, 49, 12, 13, 13, 4, -1), 15: (29, 21, 47, 48, 14, 9, 15, 5, 4),
+              16: (22, 23, 47, 50, 12, 13, 14, 4, -2), 17: (28, 20, 46, 46, 14, 9, 13, 5, 3), 18: (20, 21, 44, 47, 12, 12, 15, 4, -1)}
+
+
+def reglages_saison(j) -> dict:
+    return {"attackFormation": "5-1", "defenseFormation": "5-1" if j <= 12 else "3-2-1", "attackDirection": "left-center",
+            "aggression": "normal"}
+
+
+def coup_d_envoi(j) -> dt.datetime:
+    jour = dt.date(2026, 11, 18) + dt.timedelta(days=(j - 1) // 2 * 7 + (3 if j % 2 == 0 else 0))
+    return dt.datetime.combine(jour, dt.time(19 if j % 2 == 0 else 21), PARIS)
+
+
+def saison(j) -> list:
+    """Les cinq matchs d'une journée : [(domicile, extérieur, buts, buts)], numéros de CLUBS ; le nôtre en premier."""
+    tour = (j - 1) % 9
+    ronde = [0] + [(tour + i) % 9 + 1 for i in range(9)]
+    res = []
+    for a, b in ((ronde[i], ronde[9 - i]) for i in range(5)):
+        if 0 in (a, b):
+            adv = a + b
+            nous, eux = NOS_MATCHS[j][:2]
+            res.insert(0, (0, adv, nous, eux) if j % 2 else (adv, 0, eux, nous))
+        else:                                       # le petit numéro est le plus fort ; avant la 0.6.8 il perd une fois sur deux
+            x = (28, 22) if (a < b) == (j >= 7 or (a + b + j) % 2 == 0) else (22, 28)
+            res.append((a, b, *x))
+    return res
+
+
+def id_saison(j, rang=0) -> str:
+    return uid(5000 + 10 * j + rang)
+
+
+def feuille_saison(j) -> dict:
+    """Réponse de /matches/<id>/stats, à la structure lue par les vues : teams, players (playerId = '<équipe>-<joueur>'), incidents."""
+    dom, ext, *_ = saison(j)[0]
+    adv = CLUBS[dom + ext][0]
+    nous, eux, tirs, leurs_tirs, arrets, leurs, pertes, exclusions, avance = NOS_MATCHS[j]
+
+    def equipe(t, buts, tentes, stops, contre, perdues, exclus, tactique):
+        return {"teamId": t, "goals": buts, "shots": tentes, "shotsOnTarget": buts + contre, "saves": stops, "turnovers": perdues,
+                "steals": 5, "blocks": 2, "exclusions": exclus, "yellowCards": 2, "redCards": 0, "sevenMeterGoals": 2,
+                "sevenMeterShots": 3, "possessionSeconds": 1800, "tactics": tactique}
+
+    def joueurs(t, buts, tentes, stops, encaisses, notres):
+        """Le pivot marque 7 fois sur 8, l'ailier droit tire les trois 7 m, les autres se partagent le reste."""
+        res = []
+        reste_b, reste_t = buts - 7 - 2, tentes - 8 - 3
+        for i, r in enumerate(ROLES):
+            b = t_ = 0
+            if r == "P":
+                b, t_ = 7, 8
+            elif r != "GK":
+                b, t_ = reste_b // 5 + (i <= reste_b % 5), reste_t // 5 + (i <= reste_t % 5)
+            sept = r == "RW"
+            res.append({"teamId": t, "playerId": f"{t}-{uid(SEPT[r]) if notres else uid(700 + i)}",
+                        "name": joueur(SEPT[r])[1] if notres else f"Adverse {r}", "role": r, "number": i + 1,
+                        "goals": b + 2 * sept, "shots": t_ + 3 * sept, "sevenMeterGoals": 2 * sept, "sevenMeterShots": 3 * sept,
+                        "saves": stops if r == "GK" else 0, "goalsConceded": encaisses if r == "GK" else 0, "steals": 0, "blocks": 0,
+                        "technicalFouls": int(r == "CB"), "exclusions": int(r == "LB"), "yellowCards": 0, "redCards": 0})
+        return res
+
+    notre_pause = nous // 2 + 1
+    leur_pause = notre_pause - avance
+    a, b = (notre_pause, leur_pause) if dom == 0 else (leur_pause, notre_pause)
+    fin = (nous, eux) if dom == 0 else (eux, nous)
+    but = {"kind": "goal", "detail": None, "teamId": TEAM_ID, "playerId": f"{TEAM_ID}-{uid(1)}", "playerName": "Gil Portier"}
+    return {"teams": [equipe(adv, eux, leurs_tirs, leurs, arrets, 13, 4, dict(reglages_saison(1), defenseFormation="6-0")),
+                      equipe(TEAM_ID, nous, tirs, arrets, leurs, pertes, exclusions, {} if j == 11 else reglages_saison(j))],
+            "players": joueurs(TEAM_ID, nous, tirs, arrets, eux, True) + joueurs(adv, eux, leurs_tirs, leurs, nous, False),
+            "incidents": [dict(but, clockSeconds=1700, homeScore=a, awayScore=b),
+                          dict(but, clockSeconds=3500, homeScore=fin[0], awayScore=fin[1])]}
+
+
+def reglages_enregistres(maintenant) -> list:
+    """[(capturé le, réglages)] : avant J11 (la feuille de J11 est vide), puis le changement de défense avant J13."""
+    return [(q, reglages_saison(j)) for q, j in ((dt.datetime(2026, 12, 21, 20, tzinfo=PARIS), 11),
+                                                 (dt.datetime(2026, 12, 29, 10, tzinfo=PARIS), 12),
+                                                 (dt.datetime(2026, 12, 30, 12, tzinfo=PARIS), 13)) if q <= maintenant]
+
+
+def saison_vues(maintenant, joues, feuilles) -> dict:
+    """vues(maintenant) avec cette saison : `joues` journées jouées, `feuilles` = journées dont la page est en base."""
+    d = vues(maintenant)
+    recu = d["captures"][0]["captured_at"]
+    d["calendrier"], d["rencontres"] = [], []
+    for j in range(1, 19):
+        dom, ext, bd, be = saison(j)[0]
+        fini = j <= joues
+        d["calendrier"].append({"step_index": j, "competition": "league", "round": j, "scheduled_at": utc(coup_d_envoi(j)),
+                                "status": "complete" if fini else "pending", "opponent": CLUBS[dom + ext][1],
+                                "venue": "domicile" if dom == 0 else "extérieur", "opponent_is_bot": False, "i_play": True,
+                                "match_id": id_saison(j), "captured_at": recu})
+        d["rencontres"].append({"round": j, "match_id": id_saison(j), "home_team_id": CLUBS[dom][0], "away_team_id": CLUBS[ext][0],
+                                "home_score": bd if fini else None, "away_score": be if fini else None})
+    d["feuilles"] = [{"match_id": id_saison(j)} for j in feuilles]
+    d["matchs"] = [{k: x[k] for k in ("match_id", "opponent", "result", "goals", "opp_goals", "turnovers", "shot_pct", "opp_shot_pct",
+                                      "save_pct", "exclusions", "captured_at")} | {"opp_turnovers": 13, "opp_save_pct": 30.0, "opp_exclusions": 4}
+                   for x in saison_etude(maintenant, joues, feuilles)["feuilles"]]
+    return d
+
+
+def saison_etude(maintenant, joues, feuilles) -> dict:
+    """Les lectures de etude_me_sixzeroleague telles que les vues les rendent (vérifié par test_sixzeroleague_sql.py)."""
+    d = {"feuilles": [], "joueurs": [], "tactiques": [], "pauses": []}
+    for j in feuilles:
+        corps, mid = feuille_saison(j), id_saison(j)
+        eux, nous = corps["teams"]
+        dom, ext, *_ = saison(j)[0]
+        d["feuilles"].append({
+            "match_id": mid, "round": j, "competition": "league", "opponent": CLUBS[dom + ext][1], "venue": "home" if dom == 0 else "away",
+            "result": "W" if nous["goals"] > eux["goals"] else "L", "goals": nous["goals"], "opp_goals": eux["goals"],
+            "shots": nous["shots"], "opp_shots": eux["shots"], "shot_pct": round(100 * nous["goals"] / nous["shots"], 1),
+            "opp_shot_pct": round(100 * eux["goals"] / eux["shots"], 1),
+            "save_pct": round(100 * nous["saves"] / eux["shotsOnTarget"], 1), "turnovers": nous["turnovers"],
+            "exclusions": nous["exclusions"], "seven_m_shots": 3, "played_at": None,
+            "captured_at": utc(maintenant - dt.timedelta(hours=1))})
+        d["joueurs"] += [{"match_id": mid, "is_mine": p["teamId"] == TEAM_ID, "player_id": p["playerId"][-36:], "name": p["name"],
+                          "role": p["role"], "goals": p["goals"], "shots": p["shots"], "seven_m_goals": p["sevenMeterGoals"],
+                          "seven_m_shots": p["sevenMeterShots"], "saves": p["saves"], "goals_conceded": p["goalsConceded"],
+                          "technical_fouls": p["technicalFouls"], "exclusions": p["exclusions"]} for p in corps["players"]]
+        d["tactiques"].append({"match_id": mid, "tactique": nous["tactics"]})
+        d["pauses"].append({"match_id": mid, "home_score": corps["incidents"][0]["homeScore"],
+                            "away_score": corps["incidents"][0]["awayScore"]})
+    d["horaires"] = [{"round": j, "scheduled_at": utc(coup_d_envoi(j))} for j in range(1, 19)]
+    d["enregistres"] = [{"captured_at": utc(q), **r} for q, r in reglages_enregistres(maintenant)]
+    jours = [(maintenant.astimezone(PARIS) - x).date() for x in (dt.timedelta(days=4), dt.timedelta(hours=1))]
+    d["notes"] = [{"player_id": uid(n), "day": x.isoformat(), "overall": note} for n, _, _, _, _, note, *_ in JOUEURS for x in jours]
+    d["ligue"] = [{"round": j, "match_id": id_saison(j, rang), "home_team_id": CLUBS[a][0], "away_team_id": CLUBS[b][0],
+                   "home_score": x, "away_score": y} for j in range(1, joues + 1) for rang, (a, b, x, y) in enumerate(saison(j))]
+    return d
+
+
+def saison_captures(maintenant, joues, feuilles) -> list:
+    """Les mêmes faits en appels d'API : captures(maintenant) avec le calendrier, la compétition et les feuilles de la saison."""
+    recu = utc(maintenant - dt.timedelta(hours=1))
+    base = [c for c in captures(maintenant) if not c[2].endswith(("/seasons/current", "/my-competition", "/stats", "/tactics/default"))]
+
+    def appel(endpoint, body, quand=recu):
+        return ("app_overview", "https://sixzeroleague.com/app", f"https://sixzeroleague.com/api{endpoint}",
+                {"status": 200, "method": "GET", "body": body}, quand)
+
+    etapes = [{"stepIndex": j, "label": f"Round {j}", "competitionType": "league", "roundNumber": j,
+               "scheduledAt": utc(coup_d_envoi(j)), "status": "complete" if j <= joues else "pending"} for j in range(1, 19)]
+    rondes = [{"round": j, "fixtures": [
+        {"round": j, "matchId": id_saison(j, rang), "status": "complete" if j <= joues else "pending", "homeTeamName": CLUBS[a][1],
+         "awayTeamName": CLUBS[b][1], "homeTeamId": CLUBS[a][0], "awayTeamId": CLUBS[b][0], "homeScore": x if j <= joues else None,
+         "awayScore": y if j <= joues else None, "homeTeamIsBot": False, "awayTeamIsBot": False}
+        for rang, (a, b, x, y) in enumerate(saison(j))]} for j in range(1, 19)]
+    tactique = next(c[3]["body"] for c in captures(maintenant) if c[2].endswith("/tactics/default"))
+    return base + [
+        appel("/seasons/current", {"steps": etapes}),
+        appel("/seasons/current/my-competition", {"name": "Bireme", "division": 4, "currentRound": joues + 1, "totalRounds": 18,
+                                                  "teams": [], "standings": [], "rounds": rondes}),
+        *[appel("/teams/mine/tactics/default", dict(tactique, **r), utc(q)) for q, r in reglages_enregistres(maintenant)],
+        *[appel(f"/matches/{id_saison(j)}/stats", feuille_saison(j)) for j in feuilles]]

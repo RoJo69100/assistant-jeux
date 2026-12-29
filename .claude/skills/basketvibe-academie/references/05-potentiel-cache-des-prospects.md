@@ -16,3 +16,6 @@ Probabilités (%) selon la force au moment du rapport :
 | 100 % (bonus) | 0 | 0 | 0 | 3,9 | 10,9 | 18,0 | 23,4 | 19,4 | 13,8 | 10,7 |
 (Le bonus à 100 % ne joue que sur le potentiel, pas sur les fourchettes de compétences.)
 
+### Annoncé, pas en vigueur (V-20261218-7)
+- Les nouveaux joueurs ont un potentiel **décimal** [GM 2026-11-15, elemke.] ; seules les étoiles le montrent [GM 2026-12-13, elemke.] : deux joueurs de mêmes étoiles ne se valent pas forcément, ne pas arrondir une estimation.
+- Âge des juniors au hasard (16-17 ans, 0 à 60 jours) : proposition en revue, **non décidée** [Dev 2026-11-12, vachacz, academy], refusée par un GM [Com 2026-11-14, elemke.]. Aucune décision ne s'appuie dessus.

@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute p
 import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
 import debut_saison_hockeynation as ds  # noqa: E402  (28/12)
 import decisions_hockeynation as dh  # noqa: E402  (28/12)
+import forme_hockeynation  # noqa: E402
 import fiche_tactique_hockeynation as ft  # noqa: E402  (28/12)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
 import match_engine_etat as me  # noqa: E402
@@ -1071,7 +1072,11 @@ def main() -> int:
     if panne := ds.non_fiable(donnees, jour):
         print(panne)
         raise SystemExit(1)
-    print(res["temps1"] if a.temps == 1 else res["que_faire"])
+    # 29/12 : la forme commune à tous les jeux (forme_hockeynation) ; au temps 1, la liste des exports d'abord, le détail dessous
+    if a.temps == 1:
+        print(forme_hockeynation.exports_seuls(res["que_faire"], donnees["maintenant"]) + "\n<!-- détail du temps 1, à garder pour toi -->\n" + res["temps1"])
+    else:
+        print(forme_hockeynation.rendre(res["que_faire"], donnees["maintenant"]), end="")
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
         for f in rmh.ecrire(res["par_match"], date=jour.isoformat()):
             print(f"Rapport de match écrit : {f.relative_to(RACINE)}")
@@ -1083,7 +1088,7 @@ def main() -> int:
     fichier.parent.mkdir(parents=True, exist_ok=True)
     fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
     # 16/12 : que-faire du jour, celui que compte la porte P (avancement.porte_plan)
-    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(res["que_faire"] + "\n", encoding="utf-8")
+    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(forme_hockeynation.rendre(res["que_faire"], donnees["maintenant"]), encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:

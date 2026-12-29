@@ -887,13 +887,11 @@ def avec_marche(avant: list) -> list:
 
 
 def page_exports(jour, maintenant, avant, facultatifs) -> str:
-    cel = lambda e: e.replace("|", "/")  # noqa: E731
-    t = [f"# {MARQUE_EXPORTS} — BasketVibe — {jour:%d/%m} {maintenant:%H:%M}", "",
-         f"{len(avant)} export{'s' if len(avant) > 1 else ''} à faire avant le plan. Réponds « fait » : le plan sort ensuite.", "",
-         "| Priorité | Catégorie | Action |", "|---|---|---|"]
-    t += [f"| 🟥 URGENT | Export | {cel(e)} |" for e in avant]
-    t += [f"| 🟩 SUIVI | Export | {cel(e)} |" for e in facultatifs]
-    return "\n".join(t) + "\n"
+    """Première étape : la partie « Exports » de la forme commune, seule. MARQUE_EXPORTS est lue par la tâche planifiée."""
+    import forme_commune as fc
+    p = {"jeu": "BasketVibe", "maintenant": maintenant, "exports": [fc.export("🟥", e) for e in avant] + [fc.export("🟩", e) for e in facultatifs]}
+    n = len(avant)
+    return fc.rendre_exports(p, marque=f"{MARQUE_EXPORTS} : {n} export{'s' if n > 1 else ''} à faire avant le plan.")
 
 
 def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None) -> int:
@@ -1099,7 +1097,17 @@ def main() -> int:
     import fiche_html_basketvibe
     a_publier = fiche_html_basketvibe.pages_du_passage(etats, maintenant)  # 28/12 : page à cases rouges de chaque fiche à saisir
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
-    f.write_text(liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)), encoding="utf-8")
+    import forme_commune
+    import nouveautes_basketvibe
+    try:  # 29/12 : les 9 nouveautés du jeu, mesurées sur nos données ; jamais un plan en moins
+        etude, question = nouveautes_basketvibe.phrases(executer, auj0.heure_paris_naive(), BASE) if executer is not None else ((), None)
+    except (Exception, SystemExit) as e:  # noqa: BLE001
+        etude, question = [f"Nouveautés du jeu : non mesurées aujourd'hui ({type(e).__name__})."], None
+    finale = lambda g: reponse_finale_du_passage(  # noqa: E731
+        ctx, jour, maintenant, S, court, etats, res, polices, g, capture.get("res"), BASE,
+        appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")], etude=etude, question=question)
+    forme_commune.ecrire(f, finale("poussé avec ce fichier").replace(MARQUE_FINALE, "", 1).lstrip(),
+                         liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)))
     if executer is not None:  # 29/12 : le calendrier des 8 jours suit chaque passage, produit par le code
         try:
             import calendrier_basketvibe
@@ -1113,15 +1121,14 @@ def main() -> int:
         code = code or (0 if ok else 1)
     if a_publier:
         print("AVANT LA RÉPONSE FINALE, pour chaque page (à exécuter, ne pas afficher) :\n" + "\n".join(a_publier))
-    print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE,
-                                    appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")]))
+    print(finale(git_txt))
     return code
 
 
 MARQUE_FINALE = "RÉPONSE FINALE (à recopier telle quelle, rien d'autre)"
 
 
-def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=()) -> str:
+def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=(), etude=(), question=None) -> str:
     """28/12 (utilisateur) : la réponse finale = UN tableau d'actions (reponse_finale.py) et les liens des fiches, jamais les compositions ni
     les consignes. Le tableau Transferts à 10 colonnes est dans le que-faire (lien « Détail »). Erreur de construction : ligne 🟥, jamais
     de silence. Remplace les anciennes lignes (agents, lignes Composition, polices non lancées, git) imprimées une à une."""
@@ -1135,7 +1142,7 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
         avant, apres = exports_a_faire(ctx, jour, maintenant, {}, plan=lambda *a: res_plan) if res_plan is not None else ([], [])
         texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
                                 horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
-                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris,
+                                lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris, etude=etude, question=question,
                                 lien_page=fiche_html_basketvibe.lien_page)
         faute = rfin.fautes(texte)
     except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes

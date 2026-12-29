@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
+import forme_commune  # noqa: E402  (29/12 : une seule forme pour tous les jeux)
 import aujourdhui as auj  # noqa: E402  (lecteur unique et registre « fait » uniques à tous les jeux)
 import heure_paris  # noqa: E402
 
@@ -131,19 +132,12 @@ def lignes_exports(liste) -> list:
 
 def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_seuls=False,
            tout_a_jour="Tout est à jour : dis « fait » pour le que-faire") -> str:
-    """Le titre, un seul tableau d'actions, le lien de la fiche (réponse validée le 28/12 : jamais les compositions)."""
-    p = local(maintenant)
-    titre = "exports à faire" if exports_seuls else "que faire"
-    res = [f"**{jeu} — {titre}, {heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}** {qui}", "",
-           "| Priorité | Catégorie | Action |", "|---|---|---|"]
-    res += [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in plan["lignes"]]
-    if not plan["lignes"]:
-        res.append(f"| {SUIVI} | Export | {tout_a_jour} |")
-    if lien_fiche:
-        res += ["", f"Compositions et réglages à saisir : {lien_fiche}"]
-    if plan.get("notes"):
-        res += ["", " ".join(plan["notes"])]
-    return "\n".join(res) + "\n"
+    """La forme commune à tous les jeux (forme_commune, 29/12) : jamais les compositions ici, le lien de la fiche seulement.
+    plan : lignes [(priorité, catégorie, action)] ; notes, demain [(heure, rendez-vous)], etude [phrases] si le jeu en a."""
+    p = {"jeu": jeu, "qui": qui, "maintenant": local(maintenant), "lien": lien_fiche, "notes": plan.get("notes"),
+         "demain": plan.get("demain"), "etude": plan.get("etude"), **forme_commune.trier(plan["lignes"])}
+    return forme_commune.rendre_exports(p, tout_a_jour if not p["exports"] else "Réponds « fait » : le plan sort ensuite.") if exports_seuls \
+        else forme_commune.rendre(p)
 
 
 def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None, page=None) -> int:
@@ -168,7 +162,10 @@ def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu,
     fait = auj.lire_fait(jour, base)
     if a.exports and not erreurs:
         d = {k: (v or []) for k, v in donnees.items()}
-        print(rendre_jeu({"lignes": lignes_exports(exports(d, maintenant, fait)), "notes": []}, maintenant, exports_seuls=True), end="")
+        texte = rendre_jeu({"lignes": lignes_exports(exports(d, maintenant, fait)), "notes": []}, maintenant, exports_seuls=True)
+        base.mkdir(parents=True, exist_ok=True)
+        (base / f"exports-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")  # 29/12 : lu par verifier_jeux.py
+        print(texte, end="")
         return 0
     plan = construire(donnees, maintenant, fait, erreurs)
     base.mkdir(parents=True, exist_ok=True)

@@ -715,6 +715,29 @@ def note_prochain(d, maintenant) -> str:
     return texte + "."
 
 
+def a_venir(d, maintenant, n=3) -> list:
+    """[(quand, match)] des n prochains matchs, pour la partie « Demain et après » de la forme commune (29/12)."""
+    res = []
+    for g in calendrier(d):
+        s = simulation(g)
+        if g.get("not_played") and s and s > instant(maintenant):
+            p = local(s)
+            res.append((f"{heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}", f"{lieu(g)} ({g['game_type']})"))
+    return res[:n]
+
+
+def etude(base=BASE) -> list:
+    """Les conclusions de la dernière étude du moteur (etude_me_hardwood.py, section « Ce que ça change ») ; vide sans étude."""
+    f = Path(base) / "etude-me.md"
+    if not f.exists():
+        return []
+    t = f.read_text(encoding="utf-8")
+    jour = re.search(r"(\d{2}/\d{2})/\d{4}", t.split("\n", 1)[0])
+    bloc = t.partition("## Ce que ça change")[2].partition("\n## ")[0]
+    puces = [l[2:].strip() for l in bloc.splitlines() if l.startswith("- ")]
+    return puces and [f"Étude du {jour.group(1) if jour else 'dernier passage'} : {plan_commun.DEPOT}outputs/hardwood/etude-me.md", *puces]
+
+
 # ---------------------------------------------------------------------------
 # Assemblage
 # ---------------------------------------------------------------------------
@@ -777,7 +800,7 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     if sections:
         p = local(maintenant)
         fiche = "\n\n".join([f"# Hardwood — fiche du {p:%d/%m %H:%M} ({CLUB})", *sections]) + "\n"
-    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche}
+    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude()}
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:

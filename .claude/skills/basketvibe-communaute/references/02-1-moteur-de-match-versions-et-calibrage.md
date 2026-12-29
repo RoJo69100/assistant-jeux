@@ -8,6 +8,7 @@
 
 ### Moteur v6 : tous les matchs (annoncé le 22/12) [News 2026-12-22, 2026-12-26]
 - Hasard réduit ; fautes recalibrées ; blessures limitées en match.
+- Le hasard réduit date du 28/11 : les compétences et la tactique décalent le taux de victoire attendu ; le dev préfère régler finement qu'ajouter des fonctions [Dev 2026-11-29, vachacz, pl, traduit] (V-20261218-5).
 - Maximum 2 blessures par équipe et par match, 1 par possession [Dev 2026-12-15, general].
 - Coupes nationales : ni blessures, ni expérience, ni fatigue. Coupe BV : pas de blessures, 25 % de l'expérience et de la fatigue d'un match de ligue [News 2026-12-21, 2026-12-22].
 
@@ -26,7 +27,7 @@
 - [News 2026-10-28] Plus de 20 s d'inaction en fin de quart-temps ; tirs au buzzer et tirs de demi-terrain ou de tout le terrain en fin de quart, à pourcentage plus bas ; plus de possession de plus de 24 s dans le play-by-play.
 - **Dans le money-time, les dernières actions du match vont aux joueurs au focus offensif le plus élevé.**
 - Étend à chaque quart-temps le travail v4 sur le 4e ; déploiement dans tous les matchs « vers le milieu de la saison », sans date.
-- Impact : amical = v5, ligue = v4 jusqu'au déploiement. Ne pas mélanger leurs tendances.
+- Déployé en ligue et en coupe le 27/11 [News 2026-11-27]. Le focus défensif y change : voir basketvibe-tactique, « Depuis le moteur v5 » (V-20261218-1, -2).
 
 ### Autres annonces (toutes versions)
 - **Changement de poste d'un senior** sur sa fiche, dans la plage permise par sa taille [News 2026-10-14]. Complète le manuel (libellé modifiable dès 22 ans [M§4]).

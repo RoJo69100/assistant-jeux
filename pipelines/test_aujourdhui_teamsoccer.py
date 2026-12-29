@@ -125,7 +125,7 @@ def test_reponse_sans_composition_ni_consignes():
 def test_aujourdhui_seulement_sans_si_sans_jargon():
     """R-1, R-5 : ni « demain » comme étape, ni « si », ni nom de table, de fichier, de conseil ou d'agent."""
     for p in (plan(), plan(ts_vide())):
-        t = p["rendu"].split("**Demain,")[0] + (p["fiche"] or "")  # u 29/12 : le bloc « Demain » est demandé
+        t = p["rendu"].split("## 🗓️ Demain et après")[0] + (p["fiche"] or "")  # u 29/12 : la partie « Demain » est demandée
         for interdit in (r"\bsi\b", r"(?i)demain", r"après le prochain", r"\bplus tard\b", r"gold\.", r"silver\.", r"\bts_",
                          r"\bC-0\d\d", r"(?i)\bagent\b", r"\.py\b", r"\bNone\b", r"\bnan\b"):
             assert not re.search(interdit, t), (interdit, re.search(interdit, t).group(0), t[:200])
@@ -790,7 +790,8 @@ def test_demain_annonce_les_matchs_et_les_routines():
     """u 29/12 : « demain je dois faire quoi ? important dans le que faire »."""
     p = plan()
     t = ts.rendre(p, MAINTENANT)
-    assert "**Demain, mardi 29/12**" in t and "| Heure | Rendez-vous |" in t and "Export Transferts" in t, t
+    t = t.split("## 🗓️ Demain et après")[1].split("## ")[0]
+    assert "- **mardi 29/12, " in t and "Export Transferts" in t, t
     assert any("composition avant" in q for _, q in p["demain"]), p["demain"]
 
 
@@ -857,11 +858,11 @@ def test_moteur_de_match_au_calendrier():
         with tempfile.TemporaryDirectory() as tmp:
             ts.AGENDA = Path(tmp) / "a.txt"
             ts.AGENDA.write_text("2026-12-29 Moteur de match : choisir quoi mesurer\n", encoding="utf-8")
-            assert "choisir quoi mesurer" in plan()["rendu"].split("**Demain,")[1]
+            assert "choisir quoi mesurer" in plan()["rendu"].split("## 🗓️ Demain et après")[1]
             mardi = MAINTENANT + dt.timedelta(days=1)
             assert "choisir quoi mesurer" in texte(plan(essai.vues(mardi), mardi), "Analyse")
             samedi = MAINTENANT + dt.timedelta(days=5)
-            assert "bilan de la semaine" in plan(essai.vues(samedi), samedi)["rendu"].split("**Demain,")[1]
+            assert "bilan de la semaine" in plan(essai.vues(samedi), samedi)["rendu"].split("## 🗓️ Demain et après")[1]
             dimanche = MAINTENANT + dt.timedelta(days=6)
             assert "bilan de la semaine" in texte(plan(essai.vues(dimanche), dimanche), "Analyse")
     finally:
@@ -895,7 +896,7 @@ def test_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             ts.main(["--exports", "--jour", "2026-12-28", "--heure", "15:00"],
                     executer=lambda sql: (["v"], []), base=Path(tmp))
-        assert "exports à faire" in sortie.getvalue() and "Exporte Effectif" in sortie.getvalue()
+        assert "Exports à faire" in sortie.getvalue() and "| Effectif" in sortie.getvalue(), sortie.getvalue()
 
 
 def test_la_documentation_dit_la_meme_chose_que_le_code():

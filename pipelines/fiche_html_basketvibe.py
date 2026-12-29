@@ -200,6 +200,16 @@ def _rel(p) -> str:
     return p.relative_to(RACINE).as_posix() if p.is_relative_to(RACINE) else str(p)
 
 
+def cases_a_changer(fiche, jour: dt.date, executer=None, base=BASE):
+    """29/12 : nombre de cases de la fiche qui diffèrent de la dernière page exportée du match ; None sans export, fiche ou réponse de la base."""
+    try:
+        texte = (Path(base) / fiche).read_text(encoding="utf-8")
+        s = lire_saisie(texte, jour, executer)
+        return page(texte, s)[1] if s and s["sauvegarde"] else None
+    except (Exception, SystemExit):  # noqa: BLE001 - une information en plus, jamais un plan en moins
+        return None
+
+
 def lien_page(fiche, base=BASE):
     """Lien markdown de la page publiée si elle montre la fiche actuelle, sinon None. `fiche` relative à outputs/basketvibe."""
     try:

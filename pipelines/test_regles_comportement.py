@@ -276,7 +276,7 @@ def test_2026_12_29_hardwood_ce_que_l_etude_trouve_passe_dans_le_plan():
 def test_2026_12_28_hardwood_une_commande_testee():
     import test_aujourdhui_hardwood as t
     for f in (t.test_tout_est_frais_aucun_export, t.test_base_vide_demande_le_minimum_et_ne_decide_rien,
-              t.test_un_seul_tableau_et_le_lien, t.test_quatre_lignes_departs_d_abord, t.test_la_commande_ecrit_le_plan_et_la_fiche):
+              t.test_forme_commune_et_le_lien, t.test_quatre_lignes_departs_d_abord, t.test_la_commande_ecrit_le_plan_et_la_fiche):
         f()
 
 
@@ -298,7 +298,7 @@ def test_2026_12_29_sixzeroleague_calendrier_dans_le_que_faire():
 def test_2026_12_28_sixzeroleague_une_commande_testee():
     import test_aujourdhui_sixzeroleague as t
     for f in (t.test_tout_est_frais_aucun_export, t.test_base_vide_demande_le_minimum_et_ne_decide_rien,
-              t.test_la_composition_du_prochain_match_est_la_premiere_ligne, t.test_un_seul_tableau_et_le_lien,
+              t.test_la_composition_du_prochain_match_est_la_premiere_ligne, t.test_forme_commune_et_le_lien,
               t.test_la_documentation_dit_la_meme_chose_que_le_code, t.test_la_commande_ecrit_le_plan_et_la_fiche):
         f()
 
@@ -979,8 +979,8 @@ def test_2026_12_21_page_du_dernier_match_de_ligue():
 @regle("2026-12-21", "« J'veux avoir l'export à faire, c'est la première chose à faire")
 def test_2026_12_21_exports_d_abord():
     t = pq.page_exports(dt.date(2026, 12, 21), dt.datetime(2026, 12, 21, 10, 40), ["le Marché (toutes les pages)"], [])
-    lignes = [l for l in t.splitlines() if l.startswith("| 🟥") or l.startswith("| 🟧")]
-    assert "1 export à faire avant le plan" in t and all("| Export |" in l for l in lignes) and len(lignes) == 1, t
+    lignes = [l for l in t.splitlines() if l.startswith("| ") and "Écran" not in l]
+    assert "1 export à faire avant le plan" in t and len(lignes) == 1 and "Marché" in lignes[0], t
     assert not re.search(r"Composition|Tactique|Transferts|Entraînement|Finances", t), t
 
 
@@ -1873,7 +1873,7 @@ def test_2026_12_29_que_faire_plan_entier():
     t.controle.plan_du_jour = lambda: t.PLAN_CODE
     try:
         for nom, texte, ents, attendu in t.CAS_PLAN_ENTIER:
-            fautes = [x for x in t.controle.fautes_de(texte, ents) if x.startswith("m :")]
+            fautes = [x for x in t.controle.fautes_de(texte, ents) if x.startswith(("m :", "q :"))]
             assert (not fautes) == (attendu or nom.startswith("m autre")), (nom, fautes)
     finally:
         t.controle.plan_du_jour = avant
@@ -1952,6 +1952,54 @@ def test_2026_12_29_analyse_par_trio():
 def test_2026_12_29_lineup_decidee_gardee():
     import test_fiche_tactique_hockeynation as t
     _cas_28_12_ok(list(t.decision_utilisateur()))
+
+
+@regle("2026-12-29", "corrige moi cette très vilaine erreur de BasketVibe")
+def test_2026_12_29_solde_projete_avec_la_billetterie():
+    q = auj.REQUETES["gold.bv_finance_projection"]
+    assert "moyenne.billet" in q and "vu.quand" in q  # le vrai SQL est joué par test_solde_projete_sql.py
+    vue = (RACINE / "sql/gold/102_bv_billetterie_projection.sql").read_text(encoding="utf-8")
+    assert "compte.n" in vue and "ticket_home" in vue
+
+
+@regle("2026-12-29", "les 9 nouveautés doivent être intégrées et testées")
+def test_2026_12_29_neuf_nouveautes_dans_les_fiches():
+    import test_veille_basketvibe as t
+    assert t.ecarts() == [] and {c[0] for c in t.CAS} >= set(range(1, 10)), t.ecarts()
+
+
+@regle("2026-12-29", "TOUS les que faire doivent être sous la même forme")
+def test_2026_12_29_meme_forme_pour_tous_les_jeux():
+    import test_forme_commune as t
+    import test_forme_hockeynation as h
+    _cas_28_12_ok(t.cas())
+    _cas_28_12_ok(h.cas())
+    for f in ("plan_commun.py", "reponse_finale.py", "aujourdhui.py", "aujourdhui_hockeynation.py", "passage_quotidien.py"):
+        t_ = (RACINE / "pipelines" / f).read_text(encoding="utf-8")
+        assert "forme_commune" in t_ or "forme_hockeynation" in t_, f"{f} n'affiche pas la forme commune"
+
+
+@regle("2026-12-29", "toutes les sessions doivent check leur jeu")
+def test_2026_12_29_chaque_jeu_est_verifie():
+    import test_verifier_jeux as t
+    _cas_28_12_ok(t.cas())
+
+
+@regle("2026-12-29", "dis-le-moi dans le que faire de demain … très important")
+def test_2026_12_29_sixzero_pages_de_match():
+    import test_aujourdhui_sixzeroleague as t
+    for f in (t.test_pages_de_match_demain_dans_le_que_faire, t.test_pages_de_match_apres_ce_qui_a_une_heure_limite,
+              t.test_page_ouverte_pendant_le_match_redemandee, t.test_lecture_en_panne_aucune_page_demandee, t.test_vente_sans_marche_frais_dit_ce_qui_manque):
+        f()
+
+
+@regle("2026-12-29", "code cette étude quand il y aura les matchs")
+def test_2026_12_29_sixzero_etude_qui_demarre_seule():
+    import test_aujourdhui_sixzeroleague as t
+    import test_etude_me_sixzeroleague as e
+    for f in (t.test_etude_dans_le_plan, t.test_etude_en_panne_le_plan_sort_en_entier, e.test_aucune_feuille_une_seule_phrase,
+              e.test_les_deux_moteurs_ne_sont_jamais_melanges, e.test_rien_n_est_sur_sous_le_minimum, e.test_prochain_test_un_seul_reglage_contre_qui_et_combien):
+        f()
 
 
 def test_couverture_de_toutes_les_regles():

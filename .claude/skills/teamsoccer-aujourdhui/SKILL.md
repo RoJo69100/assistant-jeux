@@ -18,7 +18,7 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 
 ## Ce que la commande applique (chaque point a son test : `pipelines/test_aujourdhui_teamsoccer.py`, `pipelines/test_teamsoccer_sql.py`)
 - **Deux clubs**, toujours les deux : Chomelix Cows (18, marché masculin) et Ben Ahmed Donkey (15858, marché féminin).
-- **Rendu** : un seul tableau d'actions et le lien de la fiche ; compositions et consignes dans la fiche, jamais dans la réponse.
+- **Rendu** : forme commune à tous les jeux, lien de la fiche ; compositions et consignes dans la fiche, jamais dans la réponse.
 - **Fiche** : un tableau par club, une ligne par joueur, colonnes `Ultra déf. | Défensive | Médiane | Offensive | Finition` (format validé le 2026-10-31) : toutes les cases remplies, GB « Dégager » partout, Finition « Tirer » pour tous, chaque « Passer » avec sa cible. Banc de 6 qui couvre GB, DC, MC, AC. Les places de la composition enregistrée sont gardées : seuls les changements sont dits.
 - **Heures** : heure de Paris, limite de composition = coup d'envoi − 2 h ; rien au-delà de demain.
 - **Exports** : seulement s'ils servent au plan du jour (effectif après un match ou l'entraînement, marché de plus de 24 h, finances une fois par semaine, page d'un match seulement après une défaite).

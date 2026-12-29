@@ -13,7 +13,8 @@ Règles appliquées (docs/regles-utilisateur.md, docs/fiches/sixzeroleague/) :
 - formations, places de défense, direction et agressivité enregistrées sont gardées ;
 - un focus d'entraînement n'est changé que s'il ne sert pas le rôle joué ;
 - achats et ventes proposés nommément, rien sans ton accord ;
-- un export n'est demandé que s'il sert ; rien n'est redemandé après « fait » (registre du jour).
+- un export n'est demandé que s'il sert ; rien n'est redemandé après « fait » (registre du jour) ;
+- l'étude du moteur de match (etude_me_sixzeroleague.py) est refaite à chaque passage et ne bloque jamais le plan.
 """
 import datetime as dt
 import re
@@ -22,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import aujourdhui as auj  # noqa: E402
+import etude_me_sixzeroleague as etude_me  # noqa: E402
 import heure_paris  # noqa: E402
 import fiche_html_sixzeroleague  # noqa: E402
 import plan_commun  # noqa: E402
@@ -63,6 +65,7 @@ SERIE_DEFAITES = 3                          # même seuil que le journal des ens
 CYCLES_SAISON, MATCHS_SAISON = 9, 18
 GAIN_ACHAT, AGE_MAX_ACHAT = 2, 28           # choisis par Claude : +2 au poste, avant la baisse de 28 ans
 FRAIS_VENTE, MISE_A_PRIX_MIN = 500, 1000    # [W:Transfers]
+NOTE_PROCHE = 2                             # choisi par Claude : annonces comparables à un joueur à vendre
 HORIZON_CYCLES, GAIN_FORT = 27, 5           # choisis par Claude : remboursé en 3 saisons ; à +5 le joueur passe avant
 INSTALLATIONS = {"Arena": "Arena", "FanShop": "Fan Shop", "TrainingFacilities": "Training Facilities",
                  "YouthAcademy": "Youth Academy", "MedicalCenter": "Medical Center", "Office": "Office"}
@@ -72,7 +75,11 @@ MOTS_EXPORT = {"League": ("league", "calendrier"), "Équipe → Players": ("play
                "Équipe → Tactique": ("tactique", "tactics"), "Transferts": ("transferts", "transfers", "marché"),
                "Équipe → Training": ("training", "entraînement", "entrainement"), "Équipe → U18": ("u18",),
                "Finances": ("finances",), "Infrastructure": ("infrastructure",),
-               "la page du match": ("page du match", "match")}
+               "les pages de match": ("page du match", "pages du match", "page de match", "pages de match", "pages des matchs",
+                                      "feuille")}
+PAGES = "les pages de match"
+PERIMEES = "ont plus de 12 h"               # annonces trop vieilles pour décider un achat ou une vente
+LECTURE = {PAGES: "feuilles", "Équipe → Training": "entrainement", "Finances": "finances"}  # lecture en panne : page pas demandée
 
 _sql = plan_commun.sql_json
 REQUETES = {
@@ -90,7 +97,7 @@ REQUETES = {
     "classement": _sql("select played, wins from silver.sz_standings where is_mine"),
     "feuilles": _sql("select match_id from silver.sz_match_stats_raw"),
     "matchs": _sql("select match_id, opponent, result, goals, opp_goals, turnovers, opp_turnovers, shot_pct, opp_shot_pct, "
-                   "save_pct, opp_save_pct, exclusions, opp_exclusions from silver.sz_matches"),
+                   "save_pct, opp_save_pct, exclusions, opp_exclusions, captured_at from silver.sz_matches"),
     # Solde de la réponse la plus récente (toute page) : la page Finances chargée avant un achat garde l'ancien.
     "finances": _sql("select coalesce((select (a.body->>'balance')::int from silver.sz_api a where a.body->>'balance' is not null "
                      "order by a.captured_at desc limit 1), f.balance) as balance, f.sponsor, f.sponsor_can_choose, "
@@ -192,6 +199,27 @@ def score_de(d, s):
     return None
 
 
+def pages_de_match(d, maintenant):
+    """(matchs de ligue joués avec leur score, forfaits exclus ; ceux dont la page manque ou a été prise pendant le match)."""
+    lues = {f["match_id"] for f in d["feuilles"]}
+    chiffres = {m["match_id"]: m for m in d["matchs"]}
+    finis = [{**s, "score": score} for s in joues(d, maintenant)
+             if s["competition"] == "league" and (score := score_de(d, s)) and 0 not in score]
+    return finis, [s for s in finis if s.get("match_id") not in lues
+                   or s["match_id"] in chiffres and etude_me.prise_pendant_le_match(s, chiffres[s["match_id"]])]
+
+
+def plages(etapes) -> str:
+    """« J8, J10 à J12 »."""
+    suites = []
+    for j in sorted(s["round"] for s in etapes):
+        if suites and j == suites[-1][-1] + 1:
+            suites[-1].append(j)
+        else:
+            suites.append([j])
+    return ", ".join(f"J{x[0]} à J{x[-1]}" if len(x) > 2 else ", ".join(f"J{j}" for j in x) for x in suites)
+
+
 def exports(d, maintenant, fait=""):
     """[(priorité, None, page, pourquoi, bloquant)] : chaque ligne a un usage dans le plan du jour."""
     res = []
@@ -231,18 +259,6 @@ def exports(d, maintenant, fait=""):
         ajoute(IMPORTANT, "Équipe → Tactique", "pour ne te donner que les changements")
 
     if en_saison:
-        lues = {f["match_id"] for f in d["feuilles"]}
-        manquantes = [(s, sc) for s in joues(d, maintenant) if s["competition"] == "league" and s.get("match_id") not in lues
-                      and (sc := score_de(d, s)) and 0 not in sc]
-        if manquantes:  # chaque match joué : l'étude de la tactique a besoin des feuilles, victoires comprises
-            s, (nous, eux) = manquantes[-1]
-            perdu = s == joues(d, maintenant)[-1] and nous < eux and age_h(s["scheduled_at"], maintenant) <= ANALYSE_H
-            autres = ", ".join(etiquette(x) for x, _ in (manquantes[:-1] if perdu else manquantes))
-            if perdu:
-                ajoute(IMPORTANT, "la page du match", f"{etiquette(s)} perdu {nous}-{eux} : voir ce qui a manqué"
-                       + (f" ; aussi {autres} pour étudier la tactique" if autres else ""))
-            else:
-                ajoute(SUIVI, "la page du match", f"feuilles de {autres} pour étudier la tactique")
         if not d["entrainement"] or vieux(r"^/teams/mine/training$", "entrainement"):
             ajoute(SUIVI, "Équipe → Training", "pour ne changer que les focus inutiles")
 
@@ -259,7 +275,15 @@ def exports(d, maintenant, fait=""):
             ajoute(SUIVI, "Équipe → U18", "un nouveau choix de prospect est ouvert")
     if vu_le(d, r"^/infrastructure/mine$") is None or vieux(r"^/infrastructure/mine$", "infrastructure"):
         ajoute(SUIVI, "Infrastructure", "les niveaux et les coûts")
-    return res
+
+    finis, manquantes = pages_de_match(d, maintenant)
+    if manquantes:                              # une seule ligne, qui se vide match par match
+        actuelles = [s for s in manquantes if etude_me.moteur(s["scheduled_at"]) == "actuel"]
+        debut = (f" ; commence par {plages(actuelles)}, jouées avec le moteur actuel"
+                 if 0 < len(actuelles) < len(manquantes) else "")
+        ajoute(IMPORTANT, PAGES, f"{plages(manquantes)}, il en manque {len(manquantes)} sur {len(finis)} (League, icône à droite "
+                                 "de chaque match), pour l'étude de la tactique : ce qui fait gagner, quel réglage changer" + debut)
+    return sorted(res, key=lambda x: (RANG[x[0]], x[2] == PAGES))   # rien n'expire là : après les autres lignes IMPORTANT
 
 
 # ---------------------------------------------------------------------------
@@ -487,8 +511,22 @@ def installations(d, choisi, reste):
     return "\n".join(tableau)
 
 
-def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None, anciens=""):
-    """(lignes, tableaux de la fiche, notes, installation gardée)."""
+def controle_vente(d, j) -> str:
+    """Les annonces au même rôle, à NOTE_PROCHE points de sa note : combien, à quel prix, avec ou sans enchère."""
+    moi, note_ = (d["equipe"] or [{}])[0].get("name"), j.get("overall") or 0
+    role, bornes = j["role"], f"de note {max(note_ - NOTE_PROCHE, 1)} à {note_ + NOTE_PROCHE}"
+    proches = [a for a in d["marche"] if a.get("role") == role and a.get("seller") != moi and a.get("overall") is not None
+               and abs(a["overall"] - note_) <= NOTE_PROCHE]
+    prix = [x for a in proches if (x := a.get("current_bid") or a.get("starting_price")) is not None]
+    if not prix:
+        return f"aucun {role} {bornes} en vente en ce moment"
+    encheres = sum(1 for a in proches if a.get("current_bid"))
+    return (f"{len(proches)} {role} {bornes} en vente, " + (f"de {euros(min(prix))} à {euros(max(prix))}" if min(prix) < max(prix)
+            else f"à {euros(prix[0])}") + f", dont {encheres or 'aucun'} avec une enchère")
+
+
+def transferts(d, maintenant, sept, bancs, fait, manque="", projet=None, anciens=""):
+    """(lignes, tableaux de la fiche, notes, installation gardée). `manque` : pourquoi les annonces ne servent pas à décider."""
     lignes, notes, tableau, vente = [], [], None, None
     moi = (d["equipe"] or [{}])[0].get("name")
     a_nous = {j["player_id"] for j in d["joueurs"]}
@@ -499,8 +537,8 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None, anc
     for j in retours:
         if instant(j["injured_until"]) > maintenant:
             notes.append(f"{j['name']} blessé, de retour avant {etiquette(s)} ({local(j['injured_until']):%d/%m %H:%M}).")
-    if marche_perime:
-        notes.append("Marché : aucune proposition sur des annonces de plus de 12 h.")
+    if manque:
+        notes.append(f"Marché : aucune proposition, les annonces {manque}.")
     elif reste is None:
         notes.append("Marché : solde inconnu, aucune proposition avant la page Finances.")
     else:
@@ -559,12 +597,18 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None, anc
     if surplus:
         salaire, nom, rang, j = max(surplus, key=lambda x: x[:2])
         vendu = plan_commun.fait_pour(anciens, (nom,), ("vente", "vendu", "vends", "vendre"))
-        if not deja(fait, nom) and not vendu:
+        if manque and not deja(fait, nom) and not vendu:   # rien n'est proposé sans contrôle sur des annonces fraîches
+            suite = ("exporte Transferts, je compare aux " + j["role"] + " en vente et je te donne le prix" if manque == PERIMEES
+                     else "relance « que faire sixzeroleague »")
+            lignes.append((SUIVI, "Transferts", f"Vente de {nom} ({rang}e {j['role']}, salaire {euros(salaire)}) : pas encore "
+                                                f"décidable, les annonces {manque} — {suite}"))
+        elif not deja(fait, nom) and not vendu:
             vente = "\n".join(["## Vente proposée", "", "| Joueur | Rôle | Salaire | Mise à prix |", "|---|---|---|---|",
                                f"| {nom} | {j['role']} | {euros(salaire)} | {euros(MISE_A_PRIX_MIN)} ou plus |"])
             lignes.append((SUIVI, "Transferts",
                            f"Propose de vendre {nom} ({rang}e {j['role']}, salaire {euros(salaire)}) : mise à prix "
-                           f"{euros(MISE_A_PRIX_MIN)} ou plus, frais {euros(FRAIS_VENTE)} non rendus — seulement avec ton accord"))
+                           f"{euros(MISE_A_PRIX_MIN)} ou plus, frais {euros(FRAIS_VENTE)} non rendus ; marché contrôlé : "
+                           f"{controle_vente(d, j)} — seulement avec ton accord"))
     return lignes, [tableau, vente], notes, projet
 
 
@@ -713,14 +757,44 @@ def calendrier_controles(d, maintenant) -> list:
             for t, quoi in sorted(res)]
 
 
-def construire(d, maintenant, fait="", erreurs=None, anciens=""):
-    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
-    erreurs = erreurs or {}
+def contexte_etude(d, maintenant) -> dict:
+    """Ce que le plan sait déjà et que l'étude ne relit pas : matchs joués et à venir, dates des journées, pages reçues."""
+    d = {k: (d.get(k) or []) for k in REQUETES}
+    finis, manquantes = pages_de_match(d, maintenant)
+    absents = {s.get("match_id") for s in manquantes}
+    a_venir = [] if calendrier_perime(d, maintenant) else [    # règle du 02/11 : aucun match d'après un vieux calendrier
+        f"{s.get('opponent') or '?'} ({etiquette(s)})" for s in mes_matchs(d)
+        if s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant]
+    return {"attendus": finis, "a_venir": a_venir, "recues": [s["match_id"] for s in finis if s.get("match_id") not in absents],
+            "dates": {s["round"]: s["scheduled_at"] for s in d["calendrier"] if s["competition"] == "league"}}
+
+
+def etude_du_jour(executer, d, maintenant, base, erreurs=()) -> list:
+    """Les phrases de l'étude du moteur ; toute panne en donne une seule, le plan sort en entier."""
+    if {"calendrier", "rencontres", "feuilles", "matchs"} & set(erreurs):   # sans eux elle compterait faux
+        return [etude_me.ILLISIBLE]
+    try:
+        return etude_me.passer(executer, contexte_etude(d, maintenant), maintenant, base)
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - une étude en échec n'arrête jamais le plan
+        print(f"étude du moteur : {type(e).__name__} : {e}", file=sys.stderr)
+        return [etude_me.ILLISIBLE]
+
+
+def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None):
+    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'etude': [str]}."""
+    etude = [etude_me.ILLISIBLE] if etude is None else etude
+    plan = plan_du_jour(d, maintenant, fait, erreurs or {}, anciens, etude)
+    d = {k: (d.get(k) or []) for k in REQUETES}
+    suite = [] if not d["equipe"] or calendrier_perime(d, maintenant) else calendrier_controles(d, maintenant)  # partie « Demain et après »
+    return {**plan, "etude": etude, "demain": suite}
+
+
+def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude):
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
         return plan_commun.lecture_incomplete(bloquantes, "sixzeroleague")
     d = {k: (d.get(k) or []) for k in REQUETES}
-    a_exporter = exports(d, maintenant, fait)
+    a_exporter = [x for x in exports(d, maintenant, fait) if LECTURE.get(x[2]) not in erreurs]
     lignes, notes, sections, tete = lignes_exports(a_exporter), [], [], None
     bloque = {page for _, _, page, _, b in a_exporter if b}
     perime = calendrier_perime(d, maintenant)
@@ -742,15 +816,17 @@ def construire(d, maintenant, fait="", erreurs=None, anciens=""):
         tete, alertes, fiches, note_compo = composition(d, maintenant, fait)
         lignes += alertes
         sections += fiches
-        notes.append("Tactique : rien à changer.")
+        touche = any(p.startswith((etude_me.TEST, etude_me.RETOUR)) for p in etude)   # jamais deux avis contraires
+        notes.append("Tactique : rien à changer" + (", sauf si tu suis l'étude." if touche else "."))
         notes.append(note_compo)
         l, tableau, n = entrainement(d, maintenant, sept, fait)
         lignes += l
         sections.append(tableau)
         notes.append(n)
     if "Équipe → Players" not in bloque:
-        l, marche, n, projet_marche = transferts(d, maintenant, sept, bancs, fait,
-                                                 age_h(vu_le(d, r"^/transfers$"), maintenant) > 12, projet, anciens)
+        manque = ("sont illisibles aujourd'hui" if "marche" in erreurs
+                  else PERIMEES if age_h(vu_le(d, r"^/transfers$"), maintenant) > FRAIS_H["transferts"] else "")
+        l, marche, n, projet_marche = transferts(d, maintenant, sept, bancs, fait, manque, projet, anciens)
         lignes += l
         notes += n
     sections += [installations(d, projet_marche, reste), *marche]
@@ -773,7 +849,7 @@ def construire(d, maintenant, fait="", erreurs=None, anciens=""):
     if controles:
         notes.append("Calendrier : " + " ; ".join(f"{q} {quoi}" for q, quoi in controles) + ".")
     notes.append(capture)
-    lignes.sort(key=lambda x: RANG[x[0]])
+    lignes.sort(key=lambda x: (RANG[x[0]], x[2].startswith(f"Exporte {PAGES}")))
     if tete:                                    # règle du 31/10 : la composition du prochain match est la première ligne
         lignes.insert(0, tete)
     sections = [s for s in sections if s]
@@ -798,16 +874,24 @@ def construire(d, maintenant, fait="", erreurs=None, anciens=""):
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
-    return plan_commun.rendre(plan, maintenant, "Six Zero League", f"({CLUB})", lien_fiche, exports_seuls)
+    notes = [n for n in plan.get("notes") or [] if not (plan.get("demain") and n.startswith("Calendrier : "))]  # dit une seule fois
+    return plan_commun.rendre({**plan, "notes": notes}, maintenant, "Six Zero League", f"({CLUB})", lien_fiche, exports_seuls)
 
 
 def main(argv=None, executer=None, base=BASE) -> int:
-    def avec_anciens(d, maintenant, fait="", erreurs=None):  # une vente déclarée ces 7 jours n'est pas reproposée
+    lecteur = []
+
+    def lire_jeu(ex):
+        lecteur[:] = [ex]
+        return lire(ex)
+
+    def complet(d, maintenant, fait="", erreurs=None):  # une vente déclarée ces 7 jours n'est pas reproposée
         jour = local(maintenant).date()
         anciens = "\n".join(auj.lire_fait(jour - dt.timedelta(days=i), base) for i in range(1, 8))
-        return construire(d, maintenant, fait, erreurs, anciens)
+        etude = etude_du_jour(lecteur[0], d, maintenant, base, erreurs or ())
+        return construire(d, maintenant, fait, erreurs, anciens, etude)
 
-    return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire, construire=avec_anciens, exports=exports,
+    return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire_jeu, construire=complet, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,
                             page=fiche_html_sixzeroleague.ecrire)
 

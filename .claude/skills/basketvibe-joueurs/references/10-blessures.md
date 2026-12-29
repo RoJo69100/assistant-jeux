@@ -11,5 +11,6 @@
 | 36 | 1,9 % | 2,6 % | 5,4 % |
 | 48 | 3,5 % | 4,2 % | 7,4 % |
 
+- **Depuis la v5** : chaque possession est un tirage indépendant, sans compensation ; une blessure ne protège pas de la suivante [Dev 2026-11-11, vachacz]. **Depuis la v6** (tous les matchs le 22/12) : au plus **2 blessures par équipe et par match**, 1 par possession [Dev 2026-12-15, vachacz] (V-20261218-3).
 - Indisponibilité : 3 à 12 jours avant l'effet des médecins (−25 % par médecin). Une nouvelle blessure pendant la convalescence s'ajoute. Un joueur blessé **ne s'entraîne pas** cette semaine-là [M§8].
 

@@ -128,17 +128,75 @@ def test_export_declare_au_registre_pas_redemande():          # R-7
     assert "Exporte Transferts" not in texte(plan(d, fait="- [11:30] Export Transferts fait"))
 
 
+def pages(p):
+    """Les lignes « pages de match » : [(priorité, action)]."""
+    return [(prio, a) for prio, _, a in p["lignes"] if "pages de match" in a]
+
+
 def test_feuille_de_chaque_match_joue_demandee():              # u 29/12 : étudier la tactique, victoires comprises
     d = donnees()
     d["feuilles"], d["matchs"] = [], []
-    a = texte(plan(d), "Export")
-    assert "la page du match : J6 perdu 24-31" in a and "aussi J1, J2, J3, J4, J5" in a, a
-    r = d["rencontres"][5]
-    r["home_score"], r["away_score"] = r["away_score"], r["home_score"]       # victoire
-    a = texte(plan(d), "Export")
-    assert "feuilles de J1, J2, J3, J4, J5, J6" in a and "perdu" not in a, a
+    assert pages(plan(d)) == [("🟧 IMPORTANT", "Exporte les pages de match : J1 à J6, il en manque 6 sur 6 (League, icône à "
+                              "droite de chaque match), pour l'étude de la tactique : ce qui fait gagner, quel réglage "
+                              "changer")], pages(plan(d))
     d["feuilles"] = [{"match_id": s["match_id"]} for s in d["calendrier"] if s.get("match_id")]
-    assert "page du match" not in texte(plan(d))
+    assert not pages(plan(d))
+
+
+def test_pages_de_match_demain_dans_le_que_faire():            # u 29/12 « dis-le-moi dans le que faire de demain, très important »
+    demain = dt.datetime(2026, 12, 30, 0, 31, tzinfo=PARIS)    # l'heure du passage de nuit ; J13 le soir même
+    d = essai.saison_vues(demain, 12, [])
+    vieillir(d, "/transfers", hours=0)
+    p = plan(d, demain)
+    assert len(pages(p)) == 1 and pages(p)[0][0] == "🟧 IMPORTANT", p["lignes"]
+    a = pages(p)[0][1]
+    assert "J1 à J12, il en manque 12 sur 12" in a and "commence par J7 à J12, jouées avec le moteur actuel" in a, a
+    d["feuilles"] = [{"match_id": essai.id_saison(j)} for j in (1, 2, 3, 4, 5, 6, 7, 9)]
+    a = pages(plan(d, demain))[0][1]
+    assert "J8, J10 à J12, il en manque 4 sur 12" in a and "commence par" not in a, a   # match par match
+
+
+def test_pages_de_match_apres_ce_qui_a_une_heure_limite():     # u 29/12 : elles n'expirent pas
+    d = donnees()
+    d["feuilles"], d["matchs"] = [], []
+    vieillir(d, "/transfers", hours=13)
+    p = plan(d)
+    rang = next(i for i, l in enumerate(p["lignes"]) if "pages de match" in l[2])
+    assert all(prio == "🟩 SUIVI" for prio, _, _ in p["lignes"][rang + 1:]), p["lignes"]
+    avant = " ".join(a for _, _, a in p["lignes"][:rang])
+    assert "J7 contre" in avant and "Exporte Transferts" in avant and "Focus à changer" in avant, p["lignes"]
+    seuls = [x[2] for x in sz.exports(d, MAINTENANT)]
+    assert seuls.index("Transferts") < seuls.index("les pages de match"), seuls     # même ordre avec --exports
+
+
+def test_pages_de_match_demandees_aussi_en_intersaison():
+    d = donnees()
+    d["feuilles"], d["matchs"] = [], []
+    d["calendrier"] = [s for s in d["calendrier"] if sz.instant(s["scheduled_at"]) < MAINTENANT]
+    assert "J1 à J6" in pages(plan(d))[0][1]
+
+
+def test_page_ouverte_pendant_le_match_redemandee():           # chiffres partiels : le score n'est pas celui du calendrier
+    d = donnees()
+    d["matchs"][0].update(goals=10, opp_goals=12, captured_at=essai.utc(MAINTENANT.replace(day=27, hour=21, minute=30)))
+    a = pages(plan(d))[0][1]
+    assert "J6, il en manque 1 sur 6" in a, a
+    d["matchs"][0]["captured_at"] = essai.utc(MAINTENANT)      # reprise après la fin : gardée, jamais demandée en boucle
+    assert not pages(plan(d))
+
+
+def test_lecture_en_panne_aucune_page_demandee():              # jamais un export demandé sans preuve qu'il manque
+    d = donnees()
+    d.update(feuilles=None, entrainement=None, finances=None)
+    p = plan(d, erreurs={x: "délai dépassé" for x in ("feuilles", "entrainement", "finances")})
+    assert not actions(p, "Export"), actions(p, "Export")
+
+
+def test_un_autre_export_au_registre_ne_vaut_pas_les_pages_de_match():
+    d = donnees()
+    d["feuilles"], d["matchs"] = [], []
+    assert pages(plan(d, fait="- [21:45 UTC] Exports faits après le match (League, Players)"))
+    assert not pages(plan(d, fait="- [21:45 UTC] Export des pages de match fait"))
 
 
 def test_marche_dit_en_encheres_de_48_h():                    # u 29/12 (endsAt des annonces)
@@ -154,7 +212,7 @@ def test_forfait_aucune_page_de_match():                      # u 02/11 : victoi
     r = d["rencontres"][5]
     r["home_score"], r["away_score"] = 15, 0
     a = texte(plan(d), "Export")
-    assert "J6" not in a and "feuilles de J1, J2, J3, J4, J5 " in a, a
+    assert "J1 à J5, il en manque 5 sur 5" in a, a
 
 
 # ---- Composition ----------------------------------------------------------------------------------------------------
@@ -345,6 +403,36 @@ def test_vente_du_surplus_avec_prix():
     assert len(ventes) == 1 and "Lem Trois (3e RW" in ventes[0] and "1 000 €" in ventes[0] and "accord" in ventes[0], ventes
 
 
+def test_vente_sans_marche_frais_dit_ce_qui_manque():         # u 29/12 : pas une proposition prête sans contrôle
+    d = donnees()
+    vieillir(d, "/transfers", hours=13)
+    p = plan(d)
+    a = next(a for a in actions(p, "Transferts") if "Lem Trois" in a)
+    assert a == ("Vente de Lem Trois (3e RW, salaire 90 €) : pas encore décidable, les annonces ont plus de 12 h — exporte "
+                 "Transferts, je compare aux RW en vente et je te donne le prix"), a
+    assert "1 000 €" not in a and "Vente" not in p["fiche"].replace("Vente de Lem Trois", ""), p["fiche"]
+
+
+def test_vente_marche_illisible_ne_conclut_rien():
+    d = donnees()
+    d["marche"] = None
+    p = plan(d, erreurs={"marche": "délai dépassé"})
+    a = next(a for a in actions(p, "Transferts") if "Lem Trois" in a)
+    assert "pas encore décidable, les annonces sont illisibles aujourd'hui" in a and "mise à prix" not in a, a
+    assert "aucune annonce nettement meilleure" not in notes(p), notes(p)
+
+
+def test_vente_dit_le_controle_fait_sur_le_marche():
+    a = next(a for a in actions(plan(), "Transferts") if "vendre" in a)
+    assert "aucun RW de note 6 à 10 en vente en ce moment" in a, a
+    d = donnees()
+    modele = d["marche"][0]
+    d["marche"] += [dict(modele, player_id=essai.uid(200 + i), name=f"Rival {i}", role="RW", overall=8 + i, starting_price=1000 + 500 * i,
+                         current_bid=b, next_bid=1500) for i, b in enumerate((None, 2500, None, 9000))]    # le 4e est trop fort
+    a = next(a for a in actions(plan(d), "Transferts") if "vendre" in a)
+    assert "3 RW de note 6 à 10 en vente, de 1 000 € à 2 500 €, dont 1 avec une enchère" in a, a
+
+
 def test_pas_de_vente_d_une_doublure_d_un_role_mince():       # u 23/10
     d = donnees()
     joueur(d, "Bar Second")["injured"] = True                  # plus de doublure RB
@@ -431,12 +519,69 @@ def test_encheres_menees_et_ventes_en_cours_dites():          # A-4
     assert "En vente : Lem Trois." in notes(p)
 
 
+# ---- Étude du moteur ------------------------------------------------------------------------------------------------
+
+def test_etude_dans_le_plan():                                # u 29/12 « code cette étude quand il y aura les matchs »
+    p = sz.construire(donnees(), MAINTENANT, etude=["Prochain test, seulement avec ton accord : …"])
+    assert p["etude"] == ["Prochain test, seulement avec ton accord : …"]
+    assert "Tactique : rien à changer, sauf si tu suis l'étude." in p["notes"], p["notes"]     # jamais deux avis contraires
+    assert sz.construire(donnees(), MAINTENANT)["etude"] == ["Étude : lecture impossible aujourd'hui"]
+    for d, erreurs in ((donnees(), {"joueurs": "x"}), ({k: [] for k in sz.REQUETES}, None)):
+        assert sz.construire(d, MAINTENANT, erreurs=erreurs, etude=["E"])["etude"] == ["E"]
+
+
+def commande(d, etude, tmp):
+    """(code, texte affiché) de la vraie commande ; `etude(nom)` répond aux lectures de l'étude."""
+    def executer(sql):
+        for nom, q in sz.REQUETES.items():
+            if q == sql:
+                return ["v"], [(x,) for x in d[nom]]
+        return etude(next(n for n, q in sz.etude_me.REQUETES.items() if q == sql))
+
+    sortie = io.StringIO()
+    sortie.reconfigure = lambda **k: None
+    with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(io.StringIO()):
+        code = sz.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
+    return code, sortie.getvalue()
+
+
+def test_etude_en_panne_le_plan_sort_en_entier():             # première nuit sur la vraie base, sans personne devant
+    def coupee(nom):
+        sys.exit("erreur SQL (https 500) : canceling statement due to statement timeout")
+
+    def bizarre(nom):
+        return ["v"], [({"match_id": None, "captured_at": None, "goals": "?"},)]
+
+    plans, vus = [], []
+    vrai = sz.construire
+    sz.construire = lambda *a, **k: vus.append(vrai(*a, **k)) or vus[-1]
+    try:
+        for etude in (coupee, bizarre, lambda nom: (["v"], [])):
+            with tempfile.TemporaryDirectory() as tmp:
+                code, texte_ = commande(donnees(), etude, tmp)
+                assert code == 0 and (Path(tmp) / "fiche-2026-12-28.md").exists(), texte_
+                plans.append(vus[-1])
+    finally:
+        sz.construire = vrai
+    assert plans[0]["lignes"] == plans[1]["lignes"] == plans[2]["lignes"] and len(plans[0]["lignes"]) > 3, plans
+    assert plans[0]["etude"] == plans[1]["etude"] == ["Étude : lecture impossible aujourd'hui"], [p["etude"] for p in plans]
+    assert plans[2]["etude"][0].startswith("Étude : 6 pages de match reçues mais illisibles"), plans[2]["etude"]
+
+
+def test_etude_ne_compte_pas_sur_un_calendrier_illisible():   # sinon elle dirait « 0 feuille » et effacerait le rapport de la veille
+    with tempfile.TemporaryDirectory() as tmp:
+        for nom in ("calendrier", "rencontres", "feuilles", "matchs"):
+            assert sz.etude_du_jour(None, donnees(), MAINTENANT, tmp, {nom: "délai dépassé"}) == [sz.etude_me.ILLISIBLE], nom
+        assert not list(Path(tmp).iterdir())
+
+
 # ---- Rendu et commande ----------------------------------------------------------------------------------------------
 
-def test_un_seul_tableau_et_le_lien():                        # u 28/12 : réponse = un tableau et le lien de la fiche
+def test_forme_commune_et_le_lien():                          # u 29/12 : la même forme que les autres jeux
+    import forme_commune
     r = plan()["rendu"]
-    assert r.startswith("**Six Zero League — que faire, lundi 28/12 12:00** (Chomelix Cow)"), r[:120]
-    assert r.count("|---|---|---|") == 1 and "Compositions et réglages à saisir : lien" in r and "## " not in r
+    assert r.startswith("# Que faire — Six Zero League — lundi 28/12/2026, 12:00"), r[:120]
+    assert forme_commune.fautes(r) == [] and "cases à changer en rouge : lien" in r, forme_commune.fautes(r)
     assert "Dernière capture il y a 1 h." in r
 
 
@@ -512,6 +657,9 @@ def test_la_documentation_dit_la_meme_chose_que_le_code():
     assert "pipelines/aujourdhui_sixzeroleague.py" in skill
     assert f"plus de {sz.CALENDRIER_MAX_H} h" in skill and f"+{sz.GAIN_ACHAT} " in skill
     assert f"{sz.AGE_MAX_ACHAT} ans au plus" in skill
+    etude = sz.etude_me
+    assert f"{etude.MATCHS_MIN} matchs dont {etude.COTE_MIN} de chaque côté, {etude.TIRS_MIN} tirs" in skill
+    assert f"effet cherché de {etude.EFFET_UTILE} points" in skill and "outputs/sixzeroleague/etude-me.md" in skill
     assert f"{sz.HORIZON_CYCLES} cycles" in skill and f"+{sz.GAIN_FORT} " in skill
 
 
@@ -528,14 +676,14 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             code = sz.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
         r = sortie.getvalue()
-        assert code == 0 and r.startswith("**Six Zero League — que faire, lundi 28/12 12:00**"), r[:200]
+        assert code == 0 and r.startswith("# Que faire — Six Zero League — lundi 28/12/2026, 12:00"), r[:200]
         assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8") == r
         assert "## Les sept" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
         assert "outputs/sixzeroleague/fiche-2026-12-28.md" in r
         sortie.seek(0), sortie.truncate()
         with contextlib.redirect_stdout(sortie):
             sz.main(["--exports", "--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
-        assert "exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
+        assert "Exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
 
 
 def test_vente_declaree_la_veille_pas_reproposee():            # u 29/12 : ne jamais redemander (R-7)

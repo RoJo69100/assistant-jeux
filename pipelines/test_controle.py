@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(__file__.rsplit("pipelines", 1)[0] + "pipelines"))
 import amical_auto  # noqa: E402
 import controle  # noqa: E402
+import forme_commune  # noqa: E402
 
 
 def demande(t):
@@ -51,12 +52,23 @@ def plan_bv(sans=(), commentaire=""):
     return f"BasketVibe\n\n| Priorité | Catégorie | Action |\n|---|---|---|\n{corps}\n\n{commentaire}\n"
 
 
-PLAN_COMPLET = plan_bv()
+
+
+def commun(jeu="BasketVibe", sans="", exports=(("Page Personnel", "169 h", "aujourd'hui"),)):
+    """Le « que faire » tel que la commande l'écrit (forme commune, 29/12)."""
+    import datetime as dt
+    faire = [("🟥 URGENT", "Composition", "Saisir la fiche Bologna Ravens."), ("🟥 URGENT", "Tactique", "Saisir la fiche Wrzos Zmigrod.")]
+    return forme_commune.rendre({"jeu": jeu, "maintenant": dt.datetime(2026, 12, 29, 14, 3), "exports": exports,
+                                 "faire": [f for f in faire if not sans or sans not in f[2]]})
+
+
+PLAN_COMPLET = commun()
 PLAN_PRESQUE = plan_bv(("transferts",), "Transferts : aucune enchère en cours (gold.bv_agenda).")
 PLAN_SANS_COMPO = plan_bv(("composition",), "Composition : aucun match aujourd'hui (gold.bv_agenda).")
 BV_SQL = outil("Bash", {"command": "python -I pipelines/sql.py \"select * from gold.bv_agenda\""})
 SQL = outil("mcp__supabase__execute_sql", {"query": "select 1"})
 LANCE = outil("Bash", {"command": "python -I pipelines/aujourdhui.py basketvibe"})
+LANCE_HW = outil("Bash", {"command": "python -I pipelines/aujourdhui_hardwood.py"})
 SKILL = outil("Skill", {"skill": "deja-fait"})
 EDIT_SQL = outil("Edit", {"file_path": "/x/assistant-jeux/sql/gold/070_vue.sql"})
 EDIT_OUT = outil("Write", {"file_path": "/x/assistant-jeux/outputs/basketvibe/fait-2026-11-02.md"})
@@ -139,7 +151,7 @@ CAS = [
     ("l plan incomplet", PLAN, [demande("que faire"), SQL], False),
     ("l plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL, LANCE], True),
     ("l catégorie vide nommée sans requête", PLAN_PRESQUE, [demande("que faire")], False),
-    ("l catégorie vide nommée après requête", PLAN_PRESQUE, [demande("que faire"), BV_SQL, LANCE], True),
+    ("l catégorie vide nommée après requête (jeu sans commande)", PLAN_PRESQUE.replace("BasketVibe", "Derby Manager"), [demande("que faire"), BV_SQL], True),
     ("l BasketVibe sans ligne Composition", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL], False),
     ("l autre jeu, Composition dans le commentaire", PLAN_SANS_COMPO.replace("BasketVibe", "Hardwood"),
      [demande("que faire"), outil("Bash", {"command": "python -I pipelines/sql.py \"select * from gold.hw_agenda\""})], True),
@@ -154,7 +166,7 @@ CAS_REDEMANDE = [  # 29/12 : « arrête de me dire tu as déplacé »
     ("o action donnée sans question", "Exporte les rosters Islande.", [demande("que faire")], True),
 ]
 CAS_AMICAL_FAUX = [
-    ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", PLAN_SANS_COMPO, [demande("que faire"), BV_SQL, LANCE], True),
+    ("l amical_auto faux : BasketVibe sans ligne Composition, plus faute", commun(sans="Bologna"), [demande("que faire"), BV_SQL, LANCE], True),
     ("l amical_auto faux : une autre catégorie absente reste une faute", plan_bv(("transferts",), "Composition : aucun amical."),
      [demande("que faire"), BV_SQL], False),
     ("l amical_auto faux : plan complet", PLAN_COMPLET, [demande("que faire"), BV_SQL, LANCE], True),
@@ -190,14 +202,20 @@ EXPORTS_SEULS = """BasketVibe
 """
 CAS_PLAN_ENTIER = [
     ("m la seule ligne des exports", EXPORTS_SEULS, [demande("que faire"), LANCE], False),
-    ("m plan entier", ENTIER, [demande("que faire"), LANCE, BV_SQL, LANCE], True),
+    ("m plan entier", commun(), [demande("que faire"), LANCE, BV_SQL, LANCE], True),
     ("m la demande telle que tapée (faute de frappe)", EXPORTS_SEULS,
      [demande("je le referais; qu'est ce qu'i lfaut faire pour basketvibe la ?"), LANCE], False),
     ("m « fait » après les exports", EXPORTS_SEULS, [demande("fait"), LANCE], False),
-    ("m un match de demain oublié", ENTIER.replace("Saisir la fiche Bologna Ravens.", "Saisir l'amical."),
+    ("m un match de demain oublié", commun(sans="Bologna"),
      [demande("que faire"), LANCE, BV_SQL], False),
-    ("m plan pas relancé dans le tour", ENTIER, [demande("que faire"), BV_SQL], False),
-    ("m export du plan sans ligne Export", ENTIER.replace("| 🟩 SUIVI | Export | Exporter la page Personnel. |\n", ""),
+    ("m plan pas relancé dans le tour", commun(), [demande("que faire"), BV_SQL], False),
+    ("q ancien tableau unique après la commande", ENTIER, [demande("que faire"), LANCE, BV_SQL], False),
+    ("q une partie retirée par la session", commun().replace(f"## {forme_commune.DEMAIN}", "## Autre"), [demande("que faire"), LANCE, BV_SQL], False),
+    ("q un autre jeu : la même règle", commun("Hardwood"), [demande("que faire"), LANCE_HW], True),
+    ("q un autre jeu récrit à la main", ENTIER.replace("BasketVibe", "Hardwood"), [demande("fait"), LANCE_HW, BV_SQL], False),
+    ("q la liste d'exports seule", "# Exports d'abord — BasketVibe\n\n" + EXPORTS_SEULS.replace("Export |", "Composition |"),
+     [demande("autre chose"), LANCE], True),
+    ("m export du plan sans la partie Exports", ENTIER.replace("| 🟩 SUIVI | Export | Exporter la page Personnel. |\n", ""),
      [demande("que faire"), LANCE, BV_SQL], False),
     ("m autre demande : pas concernée", EXPORTS_SEULS, [demande("explique la lenteur")], True),
     ("m « fait une rétro » n'est pas « fait »", EXPORTS_SEULS, [demande("fait une retro et corrige"), EDIT_OUT], True),

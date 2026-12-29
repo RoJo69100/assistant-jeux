@@ -43,8 +43,8 @@ def cas(connexion, executer):
     yield "base vide : aucune requête en échec", erreurs == {}, erreurs
     p = hw.construire(donnees, maintenant)
     texte = tout(p, maintenant)
-    yield "base vide : Team, Schedule et Roster demandés", all(x in texte for x in ("Exporte Team", "Exporte Schedule",
-                                                                                  "Exporte Roster")), texte
+    yield "base vide : Team, Schedule et Roster demandés", all(x in texte for x in ("| Team (", "| Schedule |",
+                                                                                  "| Roster |")), texte
 
     # 2. pages d'il y a une heure
     charger(connexion, essai.captures(maintenant))

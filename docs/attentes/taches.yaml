@@ -1,0 +1,9 @@
+# Les tâches planifiées des jeux (29/12, utilisateur : « toutes les sessions doivent check leur jeu »). Lu par pipelines/verifier_jeux.py.
+# heure : heure de Paris ; jours : tous, ou les jours de passage. Une tâche vit sur claude.ai, hors dépôt : changer une heure ici ne la
+# déplace pas. creee: non = demandée, pas encore vue tourner. Le fichier du jour prouve le passage : exports-, que-faire- ou base-indisponible-.
+basketvibe:       { nom: BasketVibe,         heure: "00:01", jours: tous }
+hockeynation:     { nom: Hockey Nation,      heure: "00:11", jours: tous }
+hardwood:         { nom: Hardwood,           heure: "00:21", jours: tous }
+sixzeroleague:    { nom: Six Zero League,    heure: "00:31", jours: tous }
+teamsoccer:       { nom: Team Soccer,        heure: "00:41", jours: tous, creee: non }
+tenniswebmanager: { nom: Tennis Web Manager, heure: "08:23", jours: [lundi, jeudi] }

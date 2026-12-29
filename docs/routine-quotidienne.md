@@ -31,8 +31,8 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 3. Interdits : aucun achat, aucune vente, aucune enchère (règle 2) ; aucune somme au-dessus de 250 000 sans `python pipelines/dossier.py
    basketvibe achat` puis l'agent police ; ne lance aucun agent hors du script ; ne modifie aucun fichier à la main.
 
-Réponse finale : la sortie du script après la ligne « RÉPONSE FINALE », recopiée telle quelle (28/12 : un seul tableau
-Priorité | Catégorie | Action, les fiches en liens ; jamais les compositions ni les consignes ; puis « Agents : … », chaque
+Réponse finale : la sortie du script après la ligne « RÉPONSE FINALE », recopiée telle quelle (29/12 : la forme commune à
+tous les jeux, sept parties, les fiches en liens ; jamais les compositions ni les consignes ; puis « Agents : … », chaque
 ligne « agent X non lancé : raison », « Détail : … » et « git : … »). Le tableau Transferts à 10 colonnes est dans le que-faire.
 ```
 
