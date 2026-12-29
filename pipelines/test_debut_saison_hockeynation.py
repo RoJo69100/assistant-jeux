@@ -86,7 +86,7 @@ coachs, autres = ds.tableau_coachs([
     "hors plafond, salaire non affiché (relevé du 28/12 21:27) — offre déjà déclarée faite", "repasser sous le plafond salarial"])
 long = "Saisis la lineup PRO : [p](https://claude.ai/artifact/x). 24 case(s).\n\n| Case |"
 CAS += [
-    ("coachs en tableau, les autres lignes restent", "| Head coach PRO | Benjamin Mader | Esteban Soriano | +14 | offre faite |" in coachs
+    ("coachs en tableau, les autres lignes restent", "| Head coach PRO | Benjamin Mader | 54 | Esteban Soriano | +14 | offre faite |" in coachs
      and autres == ["repasser sous le plafond salarial"]),
     ("lineup lointaine et mouvements en attente : une ligne et le lien, sans les cases",
      ds.resume_lineup(long, ["| Case |"], True, dt.date(2027, 1, 3), dt.date(2026, 12, 29))
@@ -129,6 +129,12 @@ CAS += [
     ("Contract talks : en dernier, pas urgent", ds.tableau_exports(["Contract talks", "Salary cap"], {}, {})[-2] == "| Contract talks | prolongations : accepter ou relancer | pas urgent | — |"),
     ("« tout fait pour Huaraz » : plus rien demandé", ds.huaraz_fait("- 11:31 — huaraz lamas : tout fait", auj.deja, "Huaraz Lamas")
      and not ds.huaraz_fait("- rien", auj.deja, "Huaraz Lamas")),
+]
+pleines = donnees(offres=[offre(f"x{i}", 20, 1, True) for i in range(5)])
+CAS += [
+    ("offres pleines : la relève est nommée", "| si une offre est refusée |" in "\n".join(ds.lignes_offres(pleines))),
+    ("choix de draft : le rang de chaque tour", ds.ligne_choix([{"tour": 1, "rang": 2}, {"tour": 3, "rang": 42}])[0]
+     == "Tes choix de draft : 1er tour = n° 2 · 3e tour = n° 42"),
 ]
 ko = [c for c, ok in CAS if not ok]
 for c in ko:

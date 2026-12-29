@@ -554,6 +554,11 @@ def test_2026_12_29_que_faire_de_debut_de_saison():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
 
 
+@regle("2026-12-29", "« Tu m'as rien dit pour les recrues")
+def test_2026_12_29_recrues_age_des_coachs_et_choix():
+    import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
+
+
 @regle("2026-12-29", "« Corriger ta grossière erreur")
 def test_2026_12_29_offres_refusees_dites():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
@@ -569,7 +574,7 @@ def test_2026_12_29_contract_talks_pas_urgent():
 def test_2026_12_29_exports_d_abord_en_tableau():
     import debut_saison_hockeynation as ds
     t = ds.tableau_exports(["Roster", "Free Agent Center"], {}, {"next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"})
-    assert t[0] == "## Exports à faire" and t[4] == "| Free Agent Center | tes offres et les places libres | **20:00** | — |", t
+    assert t[0] == "## Exports à faire" and t[4] == "| Free Agent Center | onglet de tes offres, et les places libres | **20:00** | — |", t
 
 
 @regle("2026-12-28", "« Tu dois coder tout ça")

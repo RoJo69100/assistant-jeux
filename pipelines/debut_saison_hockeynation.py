@@ -43,6 +43,8 @@ Q_NEGOS = """select x.releve, (e->>'firstname') || ' ' || (e->>'lastname') as no
  (e->'contractTalk'->'logs'->0->>'salary')::bigint as premiere
  from (select body, captured_at at time zone 'Europe/Paris' as releve from silver.hn_api where route = '/club/:id/expiring-players'
  order by captured_at desc limit 1) x, jsonb_array_elements(x.body) e order by (e->>'rating')::int desc, 2"""
+Q_CHOIX = """select round as tour, overall_rank as rang from silver.hn_draft_picks
+ where day = (select max(day) from silver.hn_draft_picks) order by overall_rank"""
 Q_POTENTIEL = "select name as nom, pot_max from gold.hn_player_potential"
 Q_SCOUTS = """select scout, rang, joueur from gold.hn_scout_targets where categorie = 'A poste + nation' and coalesce(rapports, 0) = 0
  order by scout, rang"""
@@ -94,11 +96,11 @@ def lire():
     marge = _lire(Q_MARGE)
     return {"R": R, "annees": annees, "joueurs": joueurs, "marge": marge[0]["cap_space"] if marge else None,
             "offres": _lire(Q_OFFRES), "libres": _lire(Q_LIBRES), "elc": {x["id"]: x for x in _lire(Q_ELC)},
-            "negos": _lire(Q_NEGOS), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}, "scouts": _lire(Q_SCOUTS)}
+            "choix": _lire(Q_CHOIX), "negos": _lire(Q_NEGOS), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}, "scouts": _lire(Q_SCOUTS)}
 
 
 # relevés à refaire chaque jour jusqu'au jour 35 : ils changent à chaque échéance du jeu (réponses, Frenzy), quel que soit leur âge
-EXPORTS_JOUR = [("Free Agent Center", "/free-agent-center/free-agent-offers", "tes offres et les places libres"),
+EXPORTS_JOUR = [("Free Agent Center", "/free-agent-center/free-agent-offers", "onglet de tes offres, et les places libres"),
                 ("Coach Center", "/coach-center/search", "réponses des coachs"),
                 ("Contract talks", "/club/:id/expiring-players", "prolongations : accepter ou relancer"),
                 ("News du club", "/club/:id/news", "réponses et scouting, parus à 09:00"),
@@ -108,7 +110,7 @@ POURQUOI = [("programme", "matchs passés sans résultat"), ("page du match", "b
             ("Lineups", "lineup en place"), ("Draft class", "cibles des scouts"), ("Scouting staff", "scouts en poste"),
             ("Scouting budget", "nombre de scouts"), ("Club finances", "salaires et plafond"), ("Coaching staff", "coachs en poste"),
             ("Training", "entraînement saisi"), ("Roster", "effectif")]
-COACH = re.compile(r"^((?:Head coach|Assistant) \S+) : (.+?) \([^)]*\) à la place de (.+?) \(\d+\) : gain ([+−-]?\d+)(.*)$")
+COACH = re.compile(r"^((?:Head coach|Assistant) \S+) : (.+?) \((\d+) ans[^)]*\) à la place de (.+?) \(\d+\) : gain ([+−-]?\d+)(.*)$")
 
 
 def tableau_exports(a_faire, releves, today):
@@ -139,13 +141,13 @@ def tableau_coachs(lignes):
         if not m:
             autres.append(x)
             continue
-        poste, prendre, sortant, gain, reste = m.groups()
+        poste, prendre, age, sortant, gain, reste = m.groups()
         releve = releve or (r.group(1) if (r := re.search(r"relevé du ([\d/ :]+)", reste)) else None)
-        rangs.append(f"| {poste} | {prendre} | {sortant} | {gain} | {'offre faite' if 'déclarée faite' in reste else '**à offrir**'} |")
+        rangs.append(f"| {poste} | {prendre} | {age} | {sortant} | {gain} | {'offre faite' if 'déclarée faite' in reste else '**à offrir**'} |")
     if not rangs:
         return [], autres
-    return ([f"### Coachs" + (f" (relevé du {releve})" if releve else ""), "", "| Poste | Prendre | À la place de | Gain | État |",
-             "|---|---|---|---|---|"] + rangs + [""]), autres
+    return ([f"### Coachs" + (f" (relevé du {releve})" if releve else ""), "", "| Poste | Prendre | Âge | À la place de | Gain | État |",
+             "|---|---|---|---|---|---|"] + rangs + [""]), autres
 
 
 def au_mieux(executer, requete, delai):
@@ -254,8 +256,8 @@ def postes_a_renforcer(annees, R):
     return {p for p, par_an in ph.besoins(annees, R) if par_an[-1] * 2 >= ph.QUOTA[p]}
 
 
-def recrues(d):
-    """Agents libres à qui offrir un ELC, meilleurs d'abord, autant que d'offres libres."""
+def candidats(d):
+    """Agents libres à qui offrir un ELC, meilleurs d'abord."""
     deja = {o["id"] for o in d["offres"] if o["nom"]}
     besoin = postes_a_renforcer(d["annees"], d["R"])
     res = []
@@ -268,7 +270,23 @@ def recrues(d):
         postes = re.findall(r"[A-Z]+", str(j["postes"]))
         res.append({**j, "pot_max": pot, "postes": postes, "salaire": elc["salaire"] if elc else None, "besoin": bool(besoin & set(postes))})
     res.sort(key=lambda j: (not j["besoin"], -(j["note"] + j["pot_max"]), j["age"], j["nom"]))
-    return res[:max(0, MAX_OFFRES - len(deja))]
+    return res
+
+
+def recrues(d):
+    """Les candidats qui tiennent dans les offres encore libres."""
+    return candidats(d)[:max(0, MAX_OFFRES - len({o["id"] for o in d["offres"] if o["nom"]}))]
+
+
+def _fiche_recrue(j):
+    return f"{j['nom']} ({'/'.join(j['postes'])}, {j['age']} ans, {j['note']}, max {j['pot_max']})"
+
+
+def ligne_choix(choix):
+    """29/12 : « il me demande un 1er » : le 1er tour est le n° 2 de la draft, ça se dit."""
+    if not choix:
+        return []
+    return ["Tes choix de draft : " + " · ".join(f"{'1er' if c['tour'] == 1 else str(c['tour']) + 'e'} tour = n° {c['rang']}" for c in choix), ""]
 
 
 def lignes_offres(d):
@@ -277,8 +295,11 @@ def lignes_offres(d):
            + (f" (relevé du {quand(d['offres'][0]['releve'])})" if d["offres"] else " (offres jamais relevées)"), "",
            "| État | Joueur | Montant |", "|---|---|---|"]
     out += [f"| faite | {o['nom']} | {'ELC ' if _vrai(o['elc']) else ''}{argent(o['salaire'])} |" for o in offres]
-    out += [f"| à offrir | {j['nom']} ({'/'.join(j['postes'])}, {j['age']} ans, {j['note']}, max {j['pot_max']}) | "
-            f"{'ELC ' + argent(j['salaire']) if j['salaire'] else 'ELC à lire à l’écran'} |" for j in recrues(d)]
+    libres = recrues(d)
+    montant = lambda j: "ELC " + argent(j["salaire"]) if j["salaire"] else "ELC à lire à l’écran"  # noqa: E731
+    out += [f"| à offrir | {_fiche_recrue(j)} | {montant(j)} |" for j in libres]
+    if not libres:  # 29/12 (utilisateur : « tu m'as rien dit pour les recrues ») : la relève est nommée, offres pleines comprises
+        out += [f"| si une offre est refusée | {_fiche_recrue(j)} | {montant(j)} |" for j in candidats(d)[:3]]
     if d["marge"] is None:
         return out + ["", "Marge : absente de la base."]
     reste = d["marge"] - sum(o["salaire"] for o in offres)
@@ -334,4 +355,4 @@ def lignes_scouts(d):
 def section(d):
     """Lignes du que-faire, jusqu'au jour 35."""
     trop = ph.phrase_en_trop(d["annees"])
-    return ["## Début de saison", ""] + lignes_offres(d) + [""] + lignes_negos(d) + [""] + lignes_scouts(d) + ([""] + [trop] if trop else []) + [""]
+    return ["## Début de saison", ""] + lignes_offres(d) + [""] + lignes_negos(d) + [""] + ligne_choix(d.get("choix")) + lignes_scouts(d) + ([""] + [trop] if trop else []) + [""]

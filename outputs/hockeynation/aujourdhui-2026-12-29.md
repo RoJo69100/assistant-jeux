@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-29 11:42 -->
+<!-- généré le 2026-12-29 12:06 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 3, 2026-12-29)
 
 Dernière capture il y a moins d'1 h
@@ -9,7 +9,7 @@ Dernière capture il y a moins d'1 h
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Free Agent Center (relevé du 28/12 22:54) — tes offres et les places libres |
+| 🟥 URGENT | Export | Exporte Free Agent Center (relevé du 28/12 22:54) — onglet de tes offres, et les places libres |
 | 🟥 URGENT | Export | Exporte Salary cap (relevé du 28/12 22:23) — marge après signatures |
 
 ## 2. Scouts
