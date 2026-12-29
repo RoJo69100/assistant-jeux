@@ -1757,9 +1757,8 @@ REQUETES["prix_achat"] = ("select distinct on (player_id) player_id, fee from go
 _FIX_LIGUE = "source_url ~ '/leagues/[0-9a-f-]{36}/seasons/[0-9a-f-]{36}/fixtures$'"
 _MOI = ("(select payload->'body'->>'club_id' from bronze.raw_pages where game = 'basketvibe' and source = 'api' "
         "and source_url ~ '/api/v1/auth/me$' order by captured_at desc limit 1)")
-_EN_BASE = ("(select substring(source_url from '/fixtures/([0-9a-f-]{36})/') as fid from bronze.raw_pages "
-            "where game = 'basketvibe' and source = 'api' and source_url ~ '/fixtures/[0-9a-f-]{36}/(preview|period-box|play-by-play)' group by 1 "
-            "having bool_or(source_url ~ '/preview' and payload->'body'->>'kind' = 'finished') and bool_or(source_url ~ '/(period-box|play-by-play)'))")
+_EN_BASE = ("(select fixture_id::text as fid from silver.bv_fixture_api group by 1 "  # 29/12 : plus de relecture de bronze (14 s)
+            "having bool_or(part = 'preview' and body->>'kind' = 'finished') and bool_or(part in ('period-box', 'play-by-play')))")
 # 19/11 (règle de la police du 17/11) : case de prix par poste, ventes à au moins une enchère (prix > prix de départ ou bids > 0 vu
 # au Marché), avec la fourchette min–max ; ajustement de chaque joueur à chaque poste.
 import sponsor_basketvibe as _sponsor  # noqa: E402  (22/12 : choix du sponsor de saison)
