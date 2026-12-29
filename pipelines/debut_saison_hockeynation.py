@@ -13,6 +13,7 @@ Recrues : 21 ans au plus, ELC possible, d'abord les postes à renforcer, puis no
 import datetime as dt
 import re
 import sys
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -64,12 +65,105 @@ def lire():
 
 
 # relevés à refaire chaque jour jusqu'au jour 35 : ils changent à chaque échéance du jeu (réponses, Frenzy), quel que soit leur âge
-EXPORTS_JOUR = [("News du club", "/club/:id/news", "réponses et scouting, parus à 09:00"),
-                ("Free Agent Center", "/free-agent-center/free-agent-offers", "tes offres et les agents libres"),
-                ("Contract talks", "/club/:id/expiring-players", "prolongations à accepter ou relancer"),
+EXPORTS_JOUR = [("Free Agent Center", "/free-agent-center/free-agent-offers", "tes offres et les places libres"),
                 ("Coach Center", "/coach-center/search", "réponses des coachs"),
-                ("Roster", "/team/:id/roster", "les 4 équipes, mouvements et recrues"),
+                ("Contract talks", "/club/:id/expiring-players", "prolongations : accepter ou relancer"),
+                ("News du club", "/club/:id/news", "réponses et scouting, parus à 09:00"),
+                ("Roster", "/team/:id/roster", "les 4 équipes"),
                 ("Salary cap", "/office/salary-cap-overview", "marge après signatures")]
+POURQUOI = [("programme", "matchs passés sans résultat"), ("page du match", "bilan du match"), ("Matchs", "résultats des matchs"),
+            ("Lineups", "lineup en place"), ("Draft class", "cibles des scouts"), ("Scouting staff", "scouts en poste"),
+            ("Scouting budget", "nombre de scouts"), ("Club finances", "salaires et plafond"), ("Coaching staff", "coachs en poste"),
+            ("Training", "entraînement saisi"), ("Roster", "effectif")]
+COACH = re.compile(r"^((?:Head coach|Assistant) \S+) : (.+?) \([^)]*\) à la place de (.+?) \(\d+\) : gain ([+−-]?\d+)(.*)$")
+
+
+def tableau_exports(a_faire, releves, today):
+    """29/12 (utilisateur : « les exports propres, avec une belle mise en forme ») : un tableau, l'échéance la plus proche devant.
+    releves : {route: date-heure de Paris} ; today : ligne de gold.hn_today."""
+    if not a_faire:
+        return ["Exports à faire : aucun", ""]
+    fin = None
+    if today.get("next_event") == "frenzy" and today.get("next_event_paris"):
+        fin = dt.datetime.fromisoformat(str(today["next_event_paris"])[:19]) - dt.timedelta(hours=1)
+    ordre = [e for e, _, _ in EXPORTS_JOUR]
+    infos = {e: (route, pourquoi) for e, route, pourquoi in EXPORTS_JOUR}
+    out = ["## Exports à faire", "", "| Écran | Pourquoi | Avant | Dernier relevé |", "|---|---|---|---|"]
+    for ecran in sorted(a_faire, key=lambda e: ordre.index(e) if e in ordre else len(ordre)):
+        route, pourquoi = infos.get(ecran, (None, next((p for mot, p in POURQUOI if mot.lower() in ecran.lower()), "")))
+        r = releves.get(route) if route else None
+        avant = f"**{fin:%H:%M}**" if fin and ecran == "Free Agent Center" else "aujourd'hui"
+        out.append(f"| {ecran[:1].upper() + ecran[1:]} | {pourquoi} | {avant} | {f'{r:%d/%m %H:%M}' if r else '—'} |")
+    return out + [""]
+
+
+def tableau_coachs(lignes):
+    """(tableau des lignes de coachs, les autres lignes)."""
+    rangs, autres, releve = [], [], None
+    for x in lignes:
+        m = COACH.match(x)
+        if not m:
+            autres.append(x)
+            continue
+        poste, prendre, sortant, gain, reste = m.groups()
+        releve = releve or (r.group(1) if (r := re.search(r"relevé du ([\d/ :]+)", reste)) else None)
+        rangs.append(f"| {poste} | {prendre} | {sortant} | {gain} | {'offre faite' if 'déclarée faite' in reste else '**à offrir**'} |")
+    if not rangs:
+        return [], autres
+    return ([f"### Coachs" + (f" (relevé du {releve})" if releve else ""), "", "| Poste | Prendre | À la place de | Gain | État |",
+             "|---|---|---|---|---|"] + rangs + [""]), autres
+
+
+def au_mieux(executer, requete, delai):
+    """Résultat de la requête, ou None si elle échoue ou dépasse delai secondes (information de confort)."""
+    boite = []
+
+    def lire_une():
+        try:
+            boite.append(executer(requete))
+        except (Exception, SystemExit):  # noqa: BLE001 - l'absence se voit à la ligne manquante
+            pass
+    fil = threading.Thread(target=lire_une, daemon=True)
+    fil.start()
+    fil.join(delai)
+    return boite[0] if boite else None
+
+
+def en_morceaux(executer, grosse, n=3, ensemble=3, delai=15):
+    """29/12 : à dix requêtes à la fois, chacune dépassait les 20 s de public.sql_ro (une à une : 1 à 9 s). Au plus `ensemble`
+    requêtes en même temps, et « divers » part en paquets ; la taille de la base, lourde et non décisive, est lue en dernier,
+    delai secondes au plus."""
+    porte = threading.Semaphore(ensemble)
+
+    def une(requete):
+        with porte:
+            return executer(requete)
+
+    def lire_morceaux(requete):
+        if requete != grosse:
+            return une(requete)
+        branches = grosse.split("\nunion all ")
+        lourdes = [b for b in branches if "gold.base_taille" in b]
+        autres = [b for b in branches if b not in lourdes]
+        parts = [une(p) for p in ["\nunion all ".join(autres[i::n]) for i in range(n) if autres[i::n]]]
+        parts += [r for b in lourdes if (r := au_mieux(executer, b, delai))]
+        return parts[0][0], [r for _, rows in parts for r in rows]
+    return lire_morceaux
+
+
+def non_fiable(donnees, jour):
+    """29/12 : sans la requête « divers », le plan sortait « jour ? » et des tableaux faux : on le dit et on ne montre rien d'autre."""
+    if donnees.get("divers") is not None:
+        return None
+    return (f"# Que faire — Hockey Nation — {jour:%d/%m/%Y}\n\n🟥 Plan non fiable : la base n'a pas répondu. "
+            "Relance le passage, ne saisis rien d'après celui-ci.")
+
+
+def resume_lineup(texte, attend, jour_match, jour):
+    """Match lointain et mouvements en attente : le lien de la page, sans le tableau des cases (la fiche sera recalculée)."""
+    if not (attend and texte and jour_match and (jour_match - jour).days > 1 and "](https://claude.ai/" in texte):
+        return texte
+    return texte.split("\n", 1)[0] + " Rien d'urgent : elle sera recalculée après les signatures."
 
 
 def exports_du_jour(releves, jour_saison, maintenant):

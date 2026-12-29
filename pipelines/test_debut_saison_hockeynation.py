@@ -81,6 +81,40 @@ CAS += [
         lambda j: "offre Mader" if j == dt.date(2026, 12, 28) else "", dt.date(2026, 12, 28))),
     ("relevé daté comme un humain l'écrit", ds.quand("2026-12-28T22:54:25.5") == "28/12 22:54"),
 ]
+coachs, autres = ds.tableau_coachs([
+    "Head coach PRO : Benjamin Mader (54 ans, note 67, 34 en match) à la place de Esteban Soriano (20) : gain +14, compte double, "
+    "hors plafond, salaire non affiché (relevé du 28/12 21:27) — offre déjà déclarée faite", "repasser sous le plafond salarial"])
+long = "Saisis la lineup PRO : [p](https://claude.ai/artifact/x). 24 case(s).\n\n| Case |"
+CAS += [
+    ("coachs en tableau, les autres lignes restent", "| Head coach PRO | Benjamin Mader | Esteban Soriano | +14 | offre faite |" in coachs
+     and autres == ["repasser sous le plafond salarial"]),
+    ("lineup lointaine et mouvements en attente : une ligne et le lien", "| Case |" not in ds.resume_lineup(long, True, dt.date(2027, 1, 3), dt.date(2026, 12, 29))),
+    ("lineup du lendemain : entière", ds.resume_lineup(long, True, dt.date(2026, 12, 30), dt.date(2026, 12, 29)) == long),
+    ("rien à exporter : une ligne", ds.tableau_exports([], {}, {}) == ["Exports à faire : aucun", ""]),
+]
+GROSSE = "select 'a'\nunion all select 'b'\nunion all select 'c'\nunion all select 'd'"
+vus = []
+
+
+def faux(q):
+    vus.append(q)
+    return ["k"], [(q.count("select"),)]
+
+
+CAS += [
+    ("grosse requête en paquets : toutes les branches lues", sum(r[0] for r in ds.en_morceaux(faux, GROSSE)(GROSSE)[1]) == 4 and len(vus) == 3),
+    ("les autres requêtes passent telles quelles", ds.en_morceaux(faux, GROSSE)("select 1")[1] == [(1,)]),
+    ("base muette : plan dit non fiable, rien d'autre", "non fiable" in ds.non_fiable({"divers": None}, dt.date(2026, 12, 29))
+     and ds.non_fiable({"divers": (["k"], [])}, dt.date(2026, 12, 29)) is None),
+]
+def lente(q):
+    if "gold.base_taille" in q:
+        raise SystemExit("délai dépassé")
+    return ["k"], [(1,)]
+
+
+LOURDE = "select 'a'\nunion all select 'base' from gold.base_taille"
+CAS += [("taille de la base muette : le reste du plan est lu", ds.en_morceaux(lente, LOURDE)(LOURDE)[1] == [(1,)])]
 ko = [c for c, ok in CAS if not ok]
 for c in ko:
     print("KO", c)

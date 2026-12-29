@@ -149,7 +149,7 @@ def test_2026_12_26_hn_plan_forme_basketvibe():
     d = TH.modifier(TH.charger_frais(), "jeux", lambda l: l.append(TH.match_a_venir("HUA", "2026-11-06T19:45:00", "Mud Sharks")))
     d = TH.modifier(d, "divers", lambda l: l.__setitem__(slice(None), [x for x in l if x["k"] != "cap"]))
     q = TH.plan(TH.ajoute_divers(d, "cap", {"captured_at": "2026-11-04T19:23:00", "cap_space": 1740000}), fait=[])["que_faire"]
-    titres = ["## À saisir aujourd'hui", "### Scouts", "Matchs : ", "News : ", "Exports à faire : ", "Décisions : ", "Finances : ",
+    titres = ["Exports à faire", "## À saisir aujourd'hui", "### Scouts", "Matchs : ", "News : ", "Décisions : ", "Finances : ",
               "Prochain match : ", "À exporter pour demain : ", "Détail : "]
     rangs = [q.find(t) for t in titres]
     assert -1 not in rangs and rangs == sorted(rangs), list(zip(titres, rangs))
@@ -552,6 +552,13 @@ def test_2026_12_28_negociations_chaque_jour():
 @regle("2026-12-29", "« Qu'est-ce qu'il s'est passé")
 def test_2026_12_29_que_faire_de_debut_de_saison():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
+
+
+@regle("2026-12-29", "« Redonne moi les exports propres")
+def test_2026_12_29_exports_d_abord_en_tableau():
+    import debut_saison_hockeynation as ds
+    t = ds.tableau_exports(["Roster", "Free Agent Center"], {}, {"next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"})
+    assert t[0] == "## Exports à faire" and t[4] == "| Free Agent Center | tes offres et les places libres | **20:00** | — |", t
 
 
 @regle("2026-12-28", "« Tu dois coder tout ça")
