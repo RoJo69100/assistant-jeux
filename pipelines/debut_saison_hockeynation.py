@@ -11,6 +11,7 @@ Seuils des prolongations (l'agent propose, on accepte ou on relance) :
 Recrues : 21 ans au plus, ELC possible, d'abord les postes à renforcer, puis note + potentiel max ; 5 offres au plus.
 """
 import datetime as dt
+import json
 import re
 import sys
 import threading
@@ -53,6 +54,38 @@ def _lire(requete):
     return [dict(zip(cols, r)) for r in rows]
 
 
+Q_REFUS = """select x->>'content' as contenu, (select jsonb_object_agg(l->>'name', l->>'text') from jsonb_array_elements(x->'links') l)::text as liens
+ from (select body from silver.hn_api where route = '/club/:id/news' order by captured_at desc limit 1) n,
+ jsonb_array_elements(case when jsonb_typeof(n.body) = 'array' then n.body else n.body->'news' end) x
+ where x->>'content' like '%rejected your offer%' and (x->>'date')::timestamptz > now() - interval '2 days'"""
+
+
+def lire_refus():
+    return _lire(Q_REFUS)
+
+
+def lignes_refus(refus):
+    """29/12 (utilisateur : « corrige ta grossière erreur ») : une offre refusée se dit, avec où la personne est partie."""
+    rangs = []
+    for r in refus:
+        liens = r["liens"] if isinstance(r["liens"], dict) else json.loads(r["liens"] or "{}")
+        role = re.search(r"rejected your offer(?: as (Head Coach|Assistant Coach))?", r["contenu"] or "")
+        poste = {"Head Coach": "Head coach", "Assistant Coach": "Assistant"}.get(role.group(1) if role else None, "Joueur")
+        rangs.append(f"| {liens.get('coach') or liens.get('player') or 'inconnu'} | {poste} des {liens.get('team1', '?')} | {liens.get('team2', '?')} |")
+    if not rangs:
+        return []
+    return ["### Offres refusées", "", "| Qui | Ton offre | Parti chez |", "|---|---|---|"] + rangs + [""]
+
+
+def banniere_refus(refus):
+    return [f"🟥 {len(refus)} offre(s) refusée(s) : nouvelles propositions plus bas, rien n'est pris.", ""] if refus else []
+
+
+def huaraz_fait(texte, deja, nom):
+    """« Tout fait pour <équipe> » au registre : ni programme ni page de match redemandés."""
+    return deja(texte.lower(), "equipe", {"equipe": ((nom.lower(), "tout fait"),)})  # le registre est lu en minuscules
+
+
 def lire():
     """Données de la routine, lues en base."""
     R = ph.reglages()
@@ -89,10 +122,11 @@ def tableau_exports(a_faire, releves, today):
     ordre = [e for e, _, _ in EXPORTS_JOUR]
     infos = {e: (route, pourquoi) for e, route, pourquoi in EXPORTS_JOUR}
     out = ["## Exports à faire", "", "| Écran | Pourquoi | Avant | Dernier relevé |", "|---|---|---|---|"]
-    for ecran in sorted(a_faire, key=lambda e: ordre.index(e) if e in ordre else len(ordre)):
+    pas_urgent = {"Contract talks"}  # 29/12 (utilisateur : « contract talks, c'est pas tout de suite »)
+    for ecran in sorted(a_faire, key=lambda e: 100 if e in pas_urgent else ordre.index(e) if e in ordre else len(ordre)):
         route, pourquoi = infos.get(ecran, (None, next((p for mot, p in POURQUOI if mot.lower() in ecran.lower()), "")))
         r = releves.get(route) if route else None
-        avant = f"**{fin:%H:%M}**" if fin and ecran == "Free Agent Center" else "aujourd'hui"
+        avant = f"**{fin:%H:%M}**" if fin and ecran == "Free Agent Center" else "pas urgent" if ecran in pas_urgent else "aujourd'hui"
         out.append(f"| {ecran[:1].upper() + ecran[1:]} | {pourquoi} | {avant} | {f'{r:%d/%m %H:%M}' if r else '—'} |")
     return out + [""]
 
@@ -159,11 +193,13 @@ def non_fiable(donnees, jour):
             "Relance le passage, ne saisis rien d'après celui-ci.")
 
 
-def resume_lineup(texte, attend, jour_match, jour):
-    """Match lointain et mouvements en attente : le lien de la page, sans le tableau des cases (la fiche sera recalculée)."""
-    if not (attend and texte and jour_match and (jour_match - jour).days > 1 and "](https://claude.ai/" in texte):
-        return texte
-    return texte.split("\n", 1)[0] + " Rien d'urgent : elle sera recalculée après les signatures."
+def resume_lineup(texte, cases, attend, jour_match, jour):
+    """(texte, cases). Match lointain et mouvements en attente : une ligne avec le lien, jamais le tableau des cases
+    (29/12 : il restait affiché, annoncé à tort « en une ligne »)."""
+    if not (texte and attend and jour_match and (jour_match - jour).days > 1):
+        return texte, cases
+    lien = re.search(r"\[[^\]]*\]\([^)]*\)", texte.split("\n", 1)[0])
+    return ("Rien à changer aujourd'hui : elle sera recalculée après les signatures." + (f" Fiche : {lien.group(0)}" if lien else "")), None
 
 
 def exports_du_jour(releves, jour_saison, maintenant):

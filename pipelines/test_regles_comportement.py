@@ -554,6 +554,17 @@ def test_2026_12_29_que_faire_de_debut_de_saison():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
 
 
+@regle("2026-12-29", "« Corriger ta grossière erreur")
+def test_2026_12_29_offres_refusees_dites():
+    import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
+
+
+@regle("2026-12-29", "« Contract talks c'est pas tout de suite")
+def test_2026_12_29_contract_talks_pas_urgent():
+    import debut_saison_hockeynation as ds
+    assert "pas urgent" in ds.tableau_exports(["Contract talks"], {}, {})[4]
+
+
 @regle("2026-12-29", "« Redonne moi les exports propres")
 def test_2026_12_29_exports_d_abord_en_tableau():
     import debut_saison_hockeynation as ds
@@ -1628,6 +1639,7 @@ def test_2026_12_29_tennis_chaque_semaine():
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {
+    ("2026-12-29", "« Les que-faire devaient être les mêmes"): ("sans code", "forme commune aux autres jeux : conception à approuver avant de coder"),
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),

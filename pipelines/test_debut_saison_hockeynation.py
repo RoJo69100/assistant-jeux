@@ -88,8 +88,11 @@ long = "Saisis la lineup PRO : [p](https://claude.ai/artifact/x). 24 case(s).\n\
 CAS += [
     ("coachs en tableau, les autres lignes restent", "| Head coach PRO | Benjamin Mader | Esteban Soriano | +14 | offre faite |" in coachs
      and autres == ["repasser sous le plafond salarial"]),
-    ("lineup lointaine et mouvements en attente : une ligne et le lien", "| Case |" not in ds.resume_lineup(long, True, dt.date(2027, 1, 3), dt.date(2026, 12, 29))),
-    ("lineup du lendemain : entière", ds.resume_lineup(long, True, dt.date(2026, 12, 30), dt.date(2026, 12, 29)) == long),
+    ("lineup lointaine et mouvements en attente : une ligne et le lien, sans les cases",
+     ds.resume_lineup(long, ["| Case |"], True, dt.date(2027, 1, 3), dt.date(2026, 12, 29))
+     == ("Rien à changer aujourd'hui : elle sera recalculée après les signatures. Fiche : [p](https://claude.ai/artifact/x)", None)),
+    ("lineup du lendemain : entière, cases comprises",
+     ds.resume_lineup(long, ["c"], True, dt.date(2026, 12, 30), dt.date(2026, 12, 29)) == (long, ["c"])),
     ("rien à exporter : une ligne", ds.tableau_exports([], {}, {}) == ["Exports à faire : aucun", ""]),
 ]
 GROSSE = "select 'a'\nunion all select 'b'\nunion all select 'c'\nunion all select 'd'"
@@ -115,6 +118,18 @@ def lente(q):
 
 LOURDE = "select 'a'\nunion all select 'base' from gold.base_taille"
 CAS += [("taille de la base muette : le reste du plan est lu", ds.en_morceaux(lente, LOURDE)(LOURDE)[1] == [(1,)])]
+REFUS = [{"contenu": "{coach} rejected your offer as Head Coach of the {team1}. He accepted the offer as Head Coach of the {team2}.",
+          "liens": '{"coach": "Benjamin Mader", "team1": "Chomelix Cows", "team2": "Humberside Hawks"}'}]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import aujourdhui as auj  # noqa: E402
+
+CAS += [
+    ("offre refusée : dite, avec le club choisi", "| Benjamin Mader | Head coach des Chomelix Cows | Humberside Hawks |" in ds.lignes_refus(REFUS)
+     and "1 offre(s) refusée(s)" in ds.banniere_refus(REFUS)[0] and ds.lignes_refus([]) == []),
+    ("Contract talks : en dernier, pas urgent", ds.tableau_exports(["Contract talks", "Salary cap"], {}, {})[-2] == "| Contract talks | prolongations : accepter ou relancer | pas urgent | — |"),
+    ("« tout fait pour Huaraz » : plus rien demandé", ds.huaraz_fait("- 11:31 — huaraz lamas : tout fait", auj.deja, "Huaraz Lamas")
+     and not ds.huaraz_fait("- rien", auj.deja, "Huaraz Lamas")),
+]
 ko = [c for c, ok in CAS if not ok]
 for c in ko:
     print("KO", c)

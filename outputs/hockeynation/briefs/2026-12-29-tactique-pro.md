@@ -34,7 +34,7 @@ Lineup A lue dans l'export Lineups du 23/12 11:57. 🔁 = case à changer.
 | **Ligne 4 (attaque)** | | | | |
 | L4 LW | Jimi Hakkarainen | Jimi Hakkarainen | note 70, END 2, XP 2 | moyenne |
 | 🔁 L4 C | Mason Flink | Gabriel Jasiński | note −16, END 0 — sort Mason Flink (note 70, END 5, passe en L3 C), entre Gabriel Jasiński (note 54, END 5, vient de L4 RW) | moyenne |
-| 🔁 L4 RW | Gabriel Jasiński | Lukas Arnold | note +1, END +2 — sort Gabriel Jasiński (note 54, END 5, passe en L4 C), entre Lukas Arnold (note 55, END 7, n'était pas dans les lignes) | moyenne |
+| 🔁 L4 RW | Gabriel Jasiński | Lukas Arnold | note +3, END +2 — sort Gabriel Jasiński (note 54, END 5, passe en L4 C), entre Lukas Arnold (note 57, END 7, n'était pas dans les lignes) | moyenne |
 | **Jeu de puissance 1** | | | | |
 | PP1 C | Alexander de Bruin | Alexander de Bruin | SHO+PAS+SKA = 23, END 8 | moyenne |
 | 🔁 PP1 LW | Darryl Bélanger | Jimi Hakkarainen | +4 à l'unité, END −4 — sort Darryl Bélanger (20, END 6), entre Jimi Hakkarainen (24, END 2) | faible |
@@ -159,5 +159,5 @@ Verdicts de `gold.hn_player_fit` (talents contre compétences clés du poste, hy
 | L1 | 🔁 Jimi Hakkarainen (correct) | Alexander de Bruin (idéal) | 🔁 Paul Lubowitz (idéal) | 🔁 Poul Munk (correct) | 🔁 Aaron Carpentier (idéal) |
 | L2 | 🔁 Soma Yokoyama (correct) | Vladislav Papež (idéal) | 🔁 Lukas Arnold (idéal) | Gerard Burns (correct) | 🔁 Jukka Nokelainen (correct) |
 | L3 | 🔁 Terrence Stone (correct) | 🔁 Mason Flink (correct) | 🔁 Perry Spinka (correct) | 🔁 Rudolf Koukal (correct) | 🔁 Thomas Marquardt (correct) |
-| L4 | 🔁 Darryl Bélanger (correct) | 🔁 Gabriel Jasiński (correct) | 🔁 Kosuke Kaneda (correct) | — | — |
+| L4 | 🔁 Darryl Bélanger (correct) | 🔁 Gabriel Jasiński (correct) | 🔁 Jean-Pierre Stampfli (correct) | — | — |
 Le fit prime ici sur la note : un joueur noté bas peut monter en première ligne. C'est pourquoi cette composition reste une hypothèse.

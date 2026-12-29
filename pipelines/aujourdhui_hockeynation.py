@@ -331,13 +331,13 @@ def bloc_exports(donnees, fait, jour, jeux):
     if not auj.deja(texte, "matchs", MOTS_FAIT):
         for eq in EQUIPES:
             j = pour_pages.get(eq)
-            if j and not j.get("detail"):
+            if j and not j.get("detail") and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):
                 actions.append(("🟧 IMPORTANT", f"Exporte la page du match d'avant de {eq} ({vers_date(j['scheduled_at'])}, {adversaire(j)})"))
-                a_faire.append(f"page du match {eq}")
+                a_faire.append(f"page du match {NOMS[eq]}")
     progs = programmes(donnees)  # 16/12 : Islande, Islande U21, Huaraz Lamas : programme par équipe, hors « Matchs (programme) »
     for eq in EQUIPES_HORS_CLUB:
         perimes = etat_equipe(jeux, eq, jour)[0]
-        if perimes:
+        if perimes and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):  # 29/12 : « tout fait pour Huaraz »
             actions.append(("🟧 IMPORTANT", f"Exporte le programme {de(NOMS[eq])} ({len(perimes)} match(s) passé(s) sans résultat "
                                            f"depuis le {quand(perimes[0])} ; {releve(progs, eq)}) — sans résultat : {sans_resultat(eq, perimes)}"))
             a_faire.append(f"programme {de(NOMS[eq])}")
@@ -838,10 +838,11 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     t2 += ["Exports à faire aujourd'hui : " + (" ; ".join(a_faire) if a_faire else "aucun")]
     etape0 = fraicheur.etape0_porte("hockeynation", "tactique_pro", porte) if porte else []
     pro_avenir = sorted(vers_dt(x["scheduled_at"]) for x in etat_equipe(jeux, "PRO", jour)[2])
-    affichees = dict(fiches_jour)
+    affichees, cases_affichees = dict(fiches_jour), dict(cases_jour)
     if affichees.get("PRO"):
-        affichees["PRO"] = ds.resume_lineup(affichees["PRO"], attend, pro_avenir[0].date() if pro_avenir else None, jour)
-    saisies = blocs_a_saisir(jour, jeux, porte, etape0, affichees, plan, saisi, scouts, occupes, absents, cases_jour)
+        affichees["PRO"], cases_affichees["PRO"] = ds.resume_lineup(affichees["PRO"], cases_jour.get("PRO"), attend,
+                                                                    pro_avenir[0].date() if pro_avenir else None, jour)
+    saisies = blocs_a_saisir(jour, jeux, porte, etape0, affichees, plan, saisi, scouts, occupes, absents, cases_affichees)
     if attente:
         saisies = [x for x in saisies if x != "Rien à saisir."]
         for eq in attente:
@@ -914,6 +915,7 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     q = [f"# Que faire — Hockey Nation — {jour:%d/%m/%Y}", "", f"Jour de saison {jour_saison}.", ""]
     evenements = next(iter(divers(donnees, "today")), {}).get("today_events")
     q += [f"🟥 Aujourd'hui : {evenements}", ""] if evenements else []
+    q += ds.banniere_refus(donnees.get("refus") or [])
     q += [f"🟥 URGENT · {urgent[0][2]}", ""] if urgent else []
     q += [capture[0]["ligne"], ""] if capture and capture[0]["ligne"].startswith("⚠") else []
     releves = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}  # 29/12 : les exports d'abord, en tableau
@@ -948,7 +950,7 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     debut = donnees.get("debut_saison") or []  # 28/12 : routine de début de saison ; ses tableaux remplacent les lignes de négociation
     deci = ds.filtrer_decisions(deci, debut)
     coachs, deci = ds.tableau_coachs(deci)
-    q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""] + coachs
+    q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""] + ds.lignes_refus(donnees.get("refus") or []) + coachs
     q += debut
     q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
     if not cap or cap.get("cap_space") is None:
@@ -1042,6 +1044,7 @@ def main() -> int:
             if isinstance(jour_saison, int) and jour_saison <= ds.DERNIER_JOUR:
                 saison = ds.lire()
                 donnees["debut_saison"] = ds.section(saison)
+                donnees["refus"] = ds.lire_refus()
                 donnees["mouvements_en_attente"] = ds.mouvements_en_attente(saison["offres"])
         except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
             erreurs["début de saison"] = str(e)

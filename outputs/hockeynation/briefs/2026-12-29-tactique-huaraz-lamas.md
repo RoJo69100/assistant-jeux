@@ -1,6 +1,6 @@
 # Hockey Nation — fiche tactique Huaraz Lamas (tournoi) du 2026-12-29
 
-Prochain match : inconnu (aucune page de calendrier de l'équipe exportée depuis 3 jours).
+Prochain match : **30/12/2026 01:15 (heure de Paris)**, Tournament, contre Miami Lightning. Verrouillage : **30/12/2026 00:15** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
 Lineup A lue dans l'export Lineups du 25/12 22:14. 🔁 = case à changer.
 
