@@ -1,1 +1,4 @@
-2026-12-30 Moteur de match : décider avec toi quoi mesurer en premier
+2026-12-30 ? [suki ibe] Donkey : vendre Suki Ibe à la banque (29 ans, en surnombre, 304 225 $) ou la garder ?
+2026-12-30 ? [limite de remboursement|limite du stade|21 matchs|14 matchs] Stade : j'ai passé la limite de remboursement d'une place de 14 à 21 matchs à domicile sans te le demander ; garder 21 ou revenir à 14 ?
+2026-12-30 ? [manual hpc|manuel hpc] Centre de Haute Performance : exporte la page « Manual HPC » pour savoir combien de TSC il faut pour un jeune à 90 (facultatif)
+2026-12-30 ? [mesurer en premier|premier test du moteur] Moteur de match, quoi mesurer en premier : je propose « Passer ou Dribbler » en zone Médiane chez un milieu, une seule consigne changée, en amical contre un BOT ; d'accord ou un autre choix ?

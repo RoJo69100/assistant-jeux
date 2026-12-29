@@ -2002,6 +2002,56 @@ def test_2026_12_29_sixzero_etude_qui_demarre_seule():
         f()
 
 
+@regle("2026-12-29", "il faut que tu codes les études du moteur pour Team Soccer")
+def test_2026_12_29_teamsoccer_etude_du_moteur():
+    import test_aujourdhui_teamsoccer as t
+    import test_etude_me_teamsoccer as e
+    for f in (t.test_etude_illisible_le_plan_sort_en_entier, t.test_consigne_et_formation_mesurees_entrent_dans_la_fiche,
+              t.test_le_test_du_moteur_est_dans_la_fiche_de_l_amical, e.test_consigne_mesuree_remplace_la_regle_fixe,
+              e.test_ecart_faible_ou_trop_peu_d_actions_garde_la_regle_fixe, e.test_formation_mesuree_a_adversaire_egal, e.test_prochain_test_une_seule_consigne):
+        f()
+
+
+@regle("2026-12-29", "toutes les autres différences pour Team Soccer tu les mets dans le plan de demain")
+def test_2026_12_29_teamsoccer_questions_et_saisies():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_question_ouverte_reste_jusqu_a_sa_reponse, t.test_les_questions_du_30_12_sont_au_calendrier,
+              t.test_composition_declaree_saisie_dit_ce_que_la_fiche_demande_encore, t.test_heure_de_la_declaration_lue_dans_le_registre,
+              t.test_composition_declaree_la_veille_compte_encore, t.test_une_page_par_match_joue_cinq_par_jour,
+              t.test_page_recue_deux_jours_sans_deroule_n_est_plus_demandee):
+        f()
+
+
+def _couples_ok(*fonctions):
+    ko = [nom for f in fonctions for nom, ok in f() if not ok]
+    assert not ko, ko
+
+
+@regle("2026-12-29", "l'échange L3/L4 doit apparaître dans le que faire de demain")
+def test_2026_12_29_hockey_echange_de_trios_rappele_puis_juge():
+    import test_essai_lignes_hockeynation as t
+    _couples_ok(t.regles, t.reconstitution, t.apres_le_verdict, t.plan_simule)
+
+
+@regle("2026-12-29", "dominé au tir, c'est très très très petit")
+def test_2026_12_29_hockey_lecture_des_matchs():
+    import test_debut_saison_hockeynation as t
+    assert all(c[1] for c in t.CAS), [c[0] for c in t.CAS if not c[1]]
+
+
+@regle("2026-12-29", "le choix des recruteurs doit être automatique tous les jours")
+def test_2026_12_29_hockey_recruteurs_chaque_jour():
+    import test_recruteurs_hockeynation as t
+    _couples_ok(t.regles, t.exactitude, t.lecture)
+
+
+@regle("2026-12-29", "il faut faire des simulations et coder tout ça pour Þórsson")
+def test_2026_12_29_hockey_echange_simule():
+    import test_complements_hockeynation as c
+    import test_echange_hockeynation as t
+    _couples_ok(t.simulation, t.fiches, t.rendu, c.lectures_en_echec, c.tout_va_bien)
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

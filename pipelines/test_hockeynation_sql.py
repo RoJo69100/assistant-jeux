@@ -1,0 +1,145 @@
+"""Les lectures du 29/12 du plan Hockey Nation sur le vrai SQL : les vues du dépôt, chargées dans un PostgreSQL jetable.
+
+  python -I pipelines/test_hockeynation_sql.py   (code 1 si un cas se trompe)
+
+Aucune base du projet n'est touchée ; sans serveur utilisable : « NON JOUÉ », code 0 (pg_jetable.py).
+"""
+import datetime as dt
+import sys
+import uuid
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import aujourdhui_hockeynation as hn  # noqa: E402
+import echange_hockeynation as ec  # noqa: E402
+import essai_lignes_hockeynation as el  # noqa: E402
+import match_engine_etat as me  # noqa: E402
+import pg_jetable  # noqa: E402
+import recruteurs_hockeynation as rc  # noqa: E402
+import test_echange_hockeynation as te  # noqa: E402
+import test_essai_lignes_hockeynation as tl  # noqa: E402
+
+# définitions des vues lues, dans l'ordre où elles ont été créées
+SQL = ["sql/silver/015_hn_base.sql", "sql/gold/019_hn_gold.sql", "sql/silver/016_hn_league.sql", "sql/silver/019_hn_games_team_level.sql",
+       "sql/silver/021_hn_fixes_2026_10_25.sql", "sql/gold/021_hn_fixes_2026_10_25.sql", "sql/silver/023_hn_trade_offers.sql", "sql/gold/027_hn_decisions.sql",
+       "sql/silver/056_hn_games_team_level_repli.sql"]
+HUA, PRO, LIGUE = hn.ft.ID["HUA"], hn.ft.ID["PRO"], str(uuid.uuid5(uuid.NAMESPACE_DNS, "ligue"))
+NATIONS = {n: str(uuid.uuid5(uuid.NAMESPACE_DNS, n)) for n in ("Canada", "Germany", "Iceland")}
+JOUR1 = "2026-12-27"
+
+
+def uid(x):
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, x))
+
+
+def patineur(nom, poste, rang=None, note=None, comp=None, forts=None, faible=None, pays="Canada", age=17, **k):
+    """Joueur comme l'API le rend ; comp : {compétence: (niveau, au plafond)} ; note=None : pas encore repéré."""
+    return {"id": uid(nom), "firstname": "A", "lastname": nom, "age": age, "draftRank": rang, "rating": note, "positions": [poste], "nationId": NATIONS[pays],
+            "skater": True, "scoutedTimes": k.pop("vus", 0), "skills": [{"id": i, "lvl": n, "max": m} for i, (n, m) in comp.items()] if comp else k.pop("skills", None),
+            "talents": {"strongest": forts, "weakest": faible} if forts else None, "team": {"city": "X", "nickname": "Y", "own": k.pop("own", False)}, **k}
+
+
+HUIT = {"SKA": (2, True), "END": (6, False), "PWR": (6, False), "SHO": (3, True), "PAS": (5, False), "DEF": (10, True), "CHK": (8, False), "DSC": (4, True)}
+THORSSON = patineur("Þórsson", "LD", None, 56, HUIT, ["DEF", "CHK"], "SKA", "Iceland", 18)
+VEILLE, MATIN, SOIR = "2026-12-22T10:00:00Z", "2026-12-28T10:00:00Z", "2026-12-28T20:00:00Z"
+
+
+def evenements():
+    t3 = [tl.CASES[f"L3 {p}"] for p in ("LW", "C", "RW")]
+    return [{"id": "e1", "num": 1, "time": 100, "period": 1, "type": "Shot", "shooter": t3[0], "goalie": "g"},
+            {"id": "e2", "num": 2, "time": 300, "period": 1, "type": "Shot", "shooter": "x", "goalie": "g"},
+            {"id": "e3", "num": 3, "time": 303, "period": 1, "type": "Hit", "hitter": t3[1], "victim": "x"}]
+
+
+def pages():
+    maintenant = dt.datetime.now(dt.timezone.utc)
+    il_y_a = lambda h: (maintenant - dt.timedelta(hours=h)).isoformat()  # noqa: E731
+    nous = lambda own=True: {"id": HUA, "city": "Huaraz", "nickname": "Lamas", "own": own, "level": "TOUR"}  # noqa: E731
+    eux = {"id": uid("rivaux"), "city": "Oslo", "nickname": "Owls", "own": False, "level": "TOUR"}
+    match = {"id": uid("match"), "type": "Tournament", "scheduledAt": il_y_a(20), "status": "ended", "teams": {"home": nous(), "away": eux}, "homeScore": 2, "awayScore": 5}
+    detail = {"id": uid("match"), "scheduledAt": il_y_a(20), "result": {"homeScore": 2, "awayScore": 5},
+              "teams": {"home": {**nous(), "stats": {"shots": 33, "ppAttempts": 5}}, "away": {**eux, "stats": {"shots": 29, "ppAttempts": 1}}},
+              "summary": {"scoring": [{"teamId": HUA, "strength": "PP"}, {"teamId": HUA, "strength": "EVEN"}, {"teamId": eux["id"], "strength": "PP"}]},
+              "events": evenements(), "boxscore": {}, "players": {"home": [{"id": v, "lastname": v, "skater": True} for l in tl.lignes().values() for v in l.values()], "away": []}}
+    sans = {**match, "id": uid("sans"), "scheduledAt": il_y_a(40)}
+    return [
+        ("/world", {"nations": [{"id": i, "name": n, "abbr": n[:3]} for n, i in NATIONS.items()]}, VEILLE),
+        ("/season-current", {"seasonNumber": 28}, MATIN),
+        (f"/league/{LIGUE}/draft-class?season=27", {"draftees": [patineur("Ancien", "LD", 30, 50, HUIT, ["DEF", "CHK"], "SKA", vus=3)]}, VEILLE),
+        (f"/league/{LIGUE}/draft-class?season=28", {"draftees": [patineur("Vu", "LD", 5, 52, HUIT, ["DEF", "CHK"], "SKA", vus=3), patineur("Moitie", "C", 9, 48, vus=1, forts=["SHO", "PAS"], faible="DSC"),
+                                                                   patineur("Inconnu", "G", 60, pays="Germany"), patineur("Maison", "RW", 40, 45, HUIT, ["DEF", "CHK"], "SKA", own=True)]}, MATIN),
+        (f"/club/{PRO}/draft-picks", [{"id": uid(f"p{t}"), "round": t, "rank": r, "leagueId": LIGUE, "team": eux} for t, r in ((1, 2), (2, 22))], MATIN),
+        (f"/club/{PRO}/scouting-staff", [{"id": uid("chef"), "firstname": "D", "lastname": "Chef", "age": 60, "position": "RD", "nationId": NATIONS["Canada"], "job": {"head": True, "contract": {"salary": 1500}}},
+                                         {"id": uid("adj"), "firstname": "Z", "lastname": "Adjoint", "age": 47, "position": "LW", "nationId": NATIONS["Germany"], "job": {"head": False, "contract": {"salary": 1000}}}], MATIN),
+        ("/office/scout-applications", {"canHire": True, "applications": [{"scout": {"id": uid("cand"), "firstname": "C", "lastname": "Andidat", "age": 50, "position": "G", "nationId": NATIONS["Germany"]}}]}, SOIR),
+        (f"/club/{PRO}/scouting-budget-overview", {"numScouts": 2, "maxScouts": 8, "budgetLeft": 595000, "seasonBudget": 300000, "projections": {"budgetNextSeason": 745000}, "headScoutHired": True}, MATIN),
+        (f"/player/{THORSSON['id']}", THORSSON, il_y_a(30)),
+        ("/trade-center/search", [{**THORSSON, "rating": 55}, patineur("Autre", "C", None, 60, HUIT, ["DEF", "CHK"], "SKA")], il_y_a(60)),
+        (f"/team/{HUA}/lineups", [{"id": "A", "lines": tl.lignes(False)}], il_y_a(200)),
+        (f"/team/{HUA}/lineups", [{"id": "A", "lines": tl.lignes()}], il_y_a(25)),
+        (f"/team/{HUA}/schedule", [match, sans], il_y_a(1)),
+        (f"/game/{uid('match')}", detail, il_y_a(1)),
+    ]
+
+
+def lignes(lu):
+    return [dict(zip(lu[0], r)) for r in lu[1]]
+
+
+def cas(connexion, executer):
+    def essai(q):
+        try:
+            return executer(q), None
+        except Exception as e:  # noqa: BLE001
+            return None, str(e)[:300]
+    requetes = {"recruteurs": rc.Q_RECRUTEURS, "classe": rc.Q_CLASSE.format(jour1=JOUR1), "cibles": ec.requete([te.CIBLE, {"nom": "O'Neil"}]),
+                "saisies": el.Q_SAISIES.format(id=HUA, depuis=(dt.date.today() - dt.timedelta(days=3)).isoformat()), "tournoi": hn.ds.Q_TOURNOI}
+    pg_jetable.inserer(connexion, "hockeynation", "api", [])
+    for nom, q in requetes.items():
+        r, x = essai(q)
+        yield f"base vide, {nom} : aucune erreur, aucune ligne", x is None and r[1] == [], x or r
+    pg_jetable.inserer(connexion, "hockeynation", "api", [("x", "https://hockey-nation.com", "https://hockey-nation.com/api" + u, {"status": 200, "body": c}, q) for u, c, q in pages()])
+    lus = {}
+    for nom, q in requetes.items():
+        lus[nom], x = essai(q)
+        yield f"{nom} : lecture sans erreur", x is None, x
+        yield f"{nom} : passe par public.sql_ro (une colonne nommée « t » y casse la réponse)", "t" not in lus[nom][0], lus[nom][0]
+        yield f"{nom} : tient dans une adresse HTTPS", len(q) < 4000, len(q)
+    if None in lus.values():
+        return
+
+    e = rc.entrees(lus["recruteurs"], lus["classe"])
+    yield "recruteurs : poste, pays, salaire, chef", [(s["nom"], s["poste"], s["pays"], s["salaire"], s["chef"]) for s in sorted(e["scouts"], key=lambda s: s["nom"])] == \
+        [("D Chef", "RD", "Canada", 1500, True), ("Z Adjoint", "LW", "Germany", 1000, False)], e["scouts"]
+    yield "candidatures, budget et choix", (e["candidats"][0]["nom"], e["candidats"][0]["pays"], e["budget"]["budget_left"], sorted(c["rang"] for c in e["choix"]), e["choix"][0]["ligue"]) == \
+        ("C Andidat", "Germany", 595000, [2, 22], LIGUE), e
+    par = {x["nom"][2:]: x for x in e["classe"]}
+    yield "classe : la saison passée n'est pas la saison en cours", (par["Ancien"]["actuelle"], par["Vu"]["actuelle"]) == (False, True), par
+    yield "classe : pas encore repéré, sans note ni potentiel, sans erreur", (par["Inconnu"]["note"], par["Inconnu"]["pot_max"], par["Inconnu"]["rapports"], par["Inconnu"]["vues"]) == (None, None, 0, 0), par["Inconnu"]
+    yield "classe : un seul rapport = aucun potentiel (il vaudrait la note)", (par["Moitie"]["pot_max"], par["Moitie"]["vues"]) == (None, 0), par["Moitie"]
+    yield "classe : potentiel d'un joueur entièrement vu", par["Vu"]["vues"] == 8 and par["Vu"]["pot_min"] >= 52 and par["Vu"]["pot_max"] > par["Vu"]["pot_min"], par["Vu"]
+    yield "classe : nos U17 reconnus", par["Maison"]["a_nous"] is True and par["Vu"]["a_nous"] is False, par["Maison"]
+    texte = "\n".join(rc.bloc(e, {"LD": 1.0}, dt.date(2026, 12, 29), 4))
+    yield "le bloc des recruteurs se calcule sur ces lignes", "### Recruteurs" in texte and "joueur" in texte, texte
+
+    f = ec.fiche(te.CIBLE, lignes(lus["cibles"]))
+    yield "joueur visé : la page du joueur, plus récente, l'emporte sur la recherche", len(lus["cibles"][1]) == 1 and (f["note"], f["comp"]["DEF"], f["plafonnees"]) == (56, 10, 4), lus["cibles"]
+    yield "joueur visé : potentiel calculé par la base", f["pot_min"] is not None and f["pot_max"] >= f["pot_min"] >= 56, f
+
+    releves = [(x["captured_at"], x["lignes"]) for x in lignes(lus["saisies"])]
+    yield "lineups : seulement depuis la décision, l'échange est vu", len(releves) == 1 and el.saisie_le(releves, tl.CASES) is not None, releves
+    joues = [{"game_id": uid("match"), "scheduled_at": pages()[-2][1][0]["scheduledAt"], "my_result": "L", "detail": True}]
+    joues = el.matchs_avec(joues, releves, tl.CASES)
+    m = el.lire_mesure(executer, joues, releves, tl.CASES, HUA, me)
+    yield "trios : tirs lus dans la page du match", m == {"matchs": 1, "L3": {"tirs": (1, 1), "buts": (0, 0)}, "L4": {"tirs": (0, 0), "buts": (0, 0)}}, m
+
+    t = {x["home_score"] is not None and x["tirs_dom"]: x for x in lignes(lus["tournoi"])}
+    yield "tournoi : tirs, supériorités et buts en supériorité de chaque côté", (t[33]["tirs_ext"], t[33]["av_dom"], t[33]["av_ext"], t[33]["bav_dom"], t[33]["bav_ext"]) == (29, 5, 1, 1, 1), t
+    bloc = hn.ds.tournoi(lignes(lus["tournoi"]), {"reussite": 0.107, "sup": 0.18, "inf": 0.82, "n": 304})
+    yield "tournoi : lecture du match, et la page absente dite", any("perdu dans le but et à la finition : réussite au tir 6 % contre 17 %" in x for x in bloc) and any("page du match absente" in x for x in bloc), bloc
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(pg_jetable.jouer(SQL, cas))

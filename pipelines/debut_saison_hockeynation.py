@@ -15,6 +15,7 @@ import json
 import re
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -139,29 +140,78 @@ def _etat(reste):
 
 Q_TOURNOI = """select to_char(g.scheduled_at at time zone 'Europe/Paris', 'DD/MM HH24:MI') as quand,
  g.teams->'home'->>'id' = '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' as dom, g.home, g.away, g.home_score, g.away_score, g.my_result,
- (d.teams->'home'->'stats'->>'shots')::int as tirs_dom, (d.teams->'away'->'stats'->>'shots')::int as tirs_ext
+ (d.teams->'home'->'stats'->>'shots')::int as tirs_dom, (d.teams->'away'->'stats'->>'shots')::int as tirs_ext,
+ (d.teams->'home'->'stats'->>'ppAttempts')::int as av_dom, (d.teams->'away'->'stats'->>'ppAttempts')::int as av_ext, b.bav_dom, b.bav_ext
  from silver.hn_games g left join silver.hn_game_detail d using (game_id)
+ left join lateral (select count(*) filter (where s->>'teamId' = d.teams->'home'->>'id') as bav_dom, count(*) filter (where s->>'teamId' = d.teams->'away'->>'id') as bav_ext
+ from jsonb_array_elements(case when jsonb_typeof(d.summary->'scoring') = 'array' then d.summary->'scoring' else '[]'::jsonb end) s where s->>'strength' = 'PP') b on true
  where g.my_result is not null and g.scheduled_at > now() - interval '7 days'
  and '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' in (g.teams->'home'->>'id', g.teams->'away'->>'id') order by g.scheduled_at"""
+ECART_BUT = (0.5, 1.0)  # poids en buts contre la moyenne pour nommer la première cause, puis la deuxième
 
 
-def tournoi(matchs):
+def moyennes_match(tous):
+    """Réussite au tir, supériorité et infériorité moyennes de tous les matchs en base (requête « tous » : une ligne par équipe-match)."""
+    tirs, avec = sum(m["tn"] or 0 for m in tous), [m for m in tous if m.get("ppn") is not None and m.get("ppe") is not None]
+    sup, inf = sum(m["ppn"] for m in avec), sum(m["ppe"] for m in avec)
+    if not tirs:
+        return None
+    return {"reussite": sum(m["bn"] or 0 for m in tous) / tirs, "sup": sum(m["ppgn"] for m in avec) / sup if sup else None,
+            "inf": 1 - sum(m["ppge"] for m in avec) / inf if inf else None, "n": len(tous) // 2}
+
+
+def lecture(gagne, buts, tirs, sup, inf, moy):
+    """29/12 (utilisateur : « dominés aux tirs, ça n'explique rien ») : ce qui a fait gagner ou perdre, puis les chiffres du match.
+    buts, tirs : (nous, eux) ; sup, inf : (buts, avantages) pour nous et contre nous. Le poids d'une cause se compte en buts contre la moyenne."""
+    pct = lambda a, b: f"{round(100 * a / b)} %" if b else "—"  # noqa: E731
+    causes = []
+    if moy:
+        r = moy["reussite"]
+        causes = [("à la finition", buts[0] - r * tirs[0]), ("par le gardien" if gagne else "dans le but", r * tirs[1] - buts[1]),
+                  ("par le nombre de tirs" if gagne else "par trop de tirs laissés", r * (tirs[0] - tirs[1]))]
+        if None not in (sup[1], moy["sup"]):
+            causes.append(("en supériorité", sup[0] - moy["sup"] * sup[1]))
+        if None not in (inf[1], moy["inf"]):
+            causes.append(("en infériorité", (1 - moy["inf"]) * inf[1] - inf[0]))
+        causes = sorted(((p if gagne else -p, c) for c, p in causes), reverse=True)[:2]
+        causes = [c for (p, c), seuil in zip(causes, ECART_BUT) if p >= seuil]
+    titre = " ".join(["gagné" if gagne else "perdu", " et ".join(causes) or ("sans écart net" if moy else "")]).strip()
+    parts = [f"réussite au tir {pct(buts[0], tirs[0])} contre {pct(buts[1], tirs[1])}", f"gardien {pct(tirs[1] - buts[1], tirs[1])} d'arrêts"]
+    if sup[1] is None or inf[1] is None:
+        parts.append("supériorité et infériorité absentes de la page")
+    else:
+        parts += [f"supériorité {sup[0]} sur {sup[1]}"] if sup[1] else []
+        parts += [f"infériorité tenue {inf[1] - inf[0]} sur {inf[1]}"] if inf[1] else []
+    return f"{titre} : " + ", ".join(parts)
+
+
+def ligne_moyennes(moy):
+    """Repères de la colonne Lecture."""
+    if not moy:
+        return "Moyenne de tous les matchs non lue à ce passage."
+    pct = lambda x: "—" if x is None else f"{round(100 * x)} %"  # noqa: E731
+    return (f"Moyenne de {moy['n']} matchs : réussite au tir {pct(moy['reussite'])}, gardien {pct(1 - moy['reussite'])} d'arrêts, "
+            f"supériorité {pct(moy['sup'])}, infériorité tenue {pct(moy['inf'])}.")
+
+
+def tournoi(matchs, moy=None):
     """29/12 (utilisateur : « on n'analyse pas les défaites, les victoires ») : chaque match de Huaraz Lamas des 7 derniers jours."""
     if not matchs:
         return []
     out = [f"### Huaraz Lamas : {sum(m['my_result'] == 'W' for m in matchs)} V, {sum(m['my_result'] == 'L' for m in matchs)} D sur 7 jours",
-           "", "| Match | Adversaire | Résultat | Tirs (nous - eux) | Lecture |", "|---|---|---|---|---|"]
+           "", ligne_moyennes(moy), "", "| Match | Adversaire | Résultat | Tirs (nous - eux) | Lecture |", "|---|---|---|---|---|"]
     for m in matchs:
+        n, e = ("dom", "ext") if m["dom"] else ("ext", "dom")
         nous, eux = (m["home_score"], m["away_score"]) if m["dom"] else (m["away_score"], m["home_score"])
-        t = (m["tirs_dom"], m["tirs_ext"]) if m["dom"] else (m["tirs_ext"], m["tirs_dom"])
+        t = (m[f"tirs_{n}"], m[f"tirs_{e}"])
         res = "Victoire" if m["my_result"] == "W" else "Défaite"
         score = f" {nous}-{eux}" if nous is not None and eux is not None else ""
-        if None in t:
-            tirs, lecture = "—", "page du match absente : à exporter"
+        if None in t or not score:
+            tirs, dit = "—", "page du match absente : à exporter"
         else:
             tirs = f"{t[0]} - {t[1]}"
-            lecture = "dominés aux tirs" if t[0] < t[1] else "supérieurs aux tirs" + (", perdu à la finition ou dans le but" if res == "Défaite" else "")
-        out.append(f"| {m['quand']} | {m['away'] if m['dom'] else m['home']} | {res}{score} | {tirs} | {lecture} |")
+            dit = lecture(m["my_result"] == "W", (nous, eux), t, (m.get(f"bav_{n}"), m.get(f"av_{n}")), (m.get(f"bav_{e}"), m.get(f"av_{e}")), moy)
+        out.append(f"| {m['quand']} | {m['away'] if m['dom'] else m['home']} | {res}{score} | {tirs} | {dit} |")
     return out + [""]
 
 
@@ -217,6 +267,24 @@ def en_morceaux(executer, grosse, n=3, ensemble=3, delai=15):
         parts += [r for b in lourdes if (r := au_mieux(executer, b, delai))]
         return parts[0][0], [r for _, rows in parts for r in rows]
     return lire_morceaux
+
+
+def a_cote(executer, requetes, delai=15, ensemble=2):
+    """29/12 : lectures nouvelles, lancées à côté de celles du plan (`ensemble` à la fois, `delai` secondes en tout). Rend une fonction
+    qui attend la fin et donne {nom: résultat, ou None si la lecture a échoué ou traîné} : le plan sort dans tous les cas."""
+    lire_une, boite, limite = en_morceaux(executer, None, ensemble=ensemble), {}, time.monotonic() + delai
+
+    def une(nom, requete):
+        boite[nom] = au_mieux(lire_une, requete, delai)
+    fils = [threading.Thread(target=une, args=x, daemon=True) for x in requetes.items()]
+    for f in fils:
+        f.start()
+
+    def attendre():
+        for f in fils:
+            f.join(max(0.0, limite - time.monotonic()) + 0.2)
+        return {nom: boite.get(nom) for nom in requetes}
+    return attendre
 
 
 def non_fiable(donnees, jour):
@@ -387,4 +455,4 @@ def lignes_scouts(d):
 def section(d):
     """Lignes du que-faire, jusqu'au jour 35."""
     trop = ph.phrase_en_trop(d["annees"])
-    return ["## Début de saison", ""] + lignes_offres(d) + [""] + lignes_negos(d) + [""] + ligne_choix(d.get("choix")) + lignes_scouts(d) + [""] + tournoi(d.get("tournoi")) + ([""] + [trop] if trop else []) + [""]
+    return ["## Début de saison", ""] + lignes_offres(d) + [""] + lignes_negos(d) + [""] + ligne_choix(d.get("choix")) + lignes_scouts(d) + [""] + tournoi(d.get("tournoi"), d.get("moyennes")) + ([""] + [trop] if trop else []) + [""]

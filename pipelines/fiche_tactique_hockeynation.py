@@ -681,9 +681,16 @@ def lire(eq):
     return roster, lu, quand, [x[0] for x in r]
 
 
+DECISIONS = RACINE / "outputs" / "hockeynation" / "lineup-decidee.json"
+
+
 def lire_decision(eq):
-    f = RACINE / "outputs" / "hockeynation" / "lineup-decidee.json"
-    return json.loads(f.read_text(encoding="utf-8")).get(eq) if f.exists() else None
+    return json.loads(DECISIONS.read_text(encoding="utf-8")).get(eq) if DECISIONS.exists() else None
+
+
+def active(decision):
+    """La décision tant qu'elle n'a pas été annulée par le jugement (essai_lignes_hockeynation)."""
+    return None if not decision or decision.get("verdict") == "annuler" else decision
 
 
 def generer(eq, jour):
@@ -694,7 +701,7 @@ def generer(eq, jour):
     if eq == "PRO":
         cols, r = sqlmod.executer(Q_CLASSEMENT.format(id=ID["PRO"]))
         classement = en_tete_classement(_json(r[0][1]), r[0][0], ID["PRO"]) if r else en_tete_classement(None, None, ID["PRO"])
-    txt, _, jeu = fiche(eq, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude(), ref, lire_decision(eq))
+    txt, _, jeu = fiche(eq, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude(), ref, active(lire_decision(eq)))
     if eq == "PRO":  # 25/11 : annexe des études PRO et composition d'après le fit (hypothèse)
         cols, r = sqlmod.executer(Q_FIT)
         verdicts = {(x[0], x[1]): x[2] for x in r}

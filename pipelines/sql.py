@@ -129,14 +129,14 @@ def _relancer(x, essai: int, dormir) -> bool:
         return False
 
 
-def via_https(sql: str, ouvrir=None, dormir=None):
+def via_https(sql: str, ouvrir=None, dormir=None, relances=True):
     base, cle = lire_env("SUPABASE_URL"), lire_env("SUPABASE_SECRET_KEY")
     if not base or not cle:
         sys.exit("port 5432 fermé et SUPABASE_URL / SUPABASE_SECRET_KEY absents : pas de transport possible")
     ouvrir, dormir = ouvrir or urllib.request.urlopen, dormir or time.sleep
     url = base.rstrip("/") + "/rest/v1/rpc/sql_ro?" + urllib.parse.urlencode({"q": sql})
     req = urllib.request.Request(url, headers={"apikey": cle, "Authorization": f"Bearer {cle}"})
-    essai = 0
+    essai = 0 if relances else len(ATTENTES_RELANCE)  # 29/12 : une lecture de confort n'entame pas les relances du plan
     while True:
         try:
             with ouvrir(req, timeout=DELAI_ESSAI_S) as r:
@@ -219,13 +219,13 @@ def lire_pg_ou_https(sql: str, params=None):
         return via_https(sql)
 
 
-def executer(sql: str, params=None):
-    """Lecture sur le transport de sql.py (HTTPS en cloud, Postgres direct sinon) : (colonnes, lignes).
+def executer(sql: str, params=None, relances=True):
+    """Lecture sur le transport de sql.py (HTTPS en cloud, Postgres direct sinon) : (colonnes, lignes). relances=False : un seul essai.
     `params` (%s) n'est pris en charge qu'en Postgres direct ; en HTTPS, la requête doit être littérale (voir litteral())."""
     if transport() == "https":
         if params:
             sql = sql % tuple(litteral(str(p)) if p is not None else "null" for p in params)
-        return via_https(sql)
+        return via_https(sql, relances=relances)
     return lire_pg_ou_https(sql, params)
 
 

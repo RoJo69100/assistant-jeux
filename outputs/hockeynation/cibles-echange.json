@@ -1,0 +1,8 @@
+[
+ {
+  "nom": "Þórsson",
+  "tour_demande": 1,
+  "depuis": "2026-12-29",
+  "fiche": {"poste": "LD", "age": 18, "note": 56, "pot_min": 59, "pot_max": 77, "comp": {"DEF": 10, "SKA": 2}, "plafonnees": 4, "jour": "2026-12-29"}
+ }
+]

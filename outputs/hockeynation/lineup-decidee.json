@@ -1,7 +1,7 @@
 {
  "HUA": {
   "date": "2026-12-29",
-  "raison": "échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs",
+  "raison": "échange L3/L4 décidé le 29/12",
   "cases": {
    "L3 LW": "1ec5db9d-8e09-4eb5-bb44-b3c9641dcce6",
    "L3 C": "0da1bbea-06f0-473c-9f8f-ca8e5bff0315",
@@ -9,6 +9,14 @@
    "L4 LW": "cbbb338e-642b-4632-9549-75c500058d2c",
    "L4 C": "6209c94f-6dcc-44df-885c-3e38edb5a3b1",
    "L4 RW": "3123d48f-c746-47ec-a057-5b22c1c3d905"
+  },
+  "noms": {"L3": "Stepanova - Peralta - Jansone", "L4": "Tillmann - Bazarbaev - Hammer"},
+  "a_juger": 5,
+  "constat": {
+   "matchs": 11,
+   "L3": {"tirs": [38, 31], "buts": [5, 7]},
+   "L4": {"tirs": [40, 57], "buts": [7, 13]},
+   "autres": [{"tirs": [86, 66], "buts": [9, 8]}, {"tirs": [67, 57], "buts": [9, 10]}]
   }
  }
 }

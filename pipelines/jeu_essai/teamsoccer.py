@@ -65,7 +65,7 @@ def vues(maintenant):
     d["captures"] += [{"endpoint": "transfer_listings", "q_team_id": None, "marche": m, "quand": frais} for m in ("masculin", "feminin")]
     d["joueurs"] = effectif(COWS) + effectif(DONKEY)
     d["bilan"] = [{"team_id": j["team_id"], "player_id": j["player_id"], "statut": "titulaire", "on_sale": False} for j in d["joueurs"]]
-    d["matchs"], d["adversaires"], d["detailles"], d["rapports"] = [], [], [], []
+    d["matchs"], d["adversaires"], d["detailles"], d["rapports"], d["pages"] = [], [], [], [], []
     for mid, club, coup, statut, dom, adv, pour, contre in matchs(maintenant):
         nom, bot, note = ADVERSAIRES[adv]
         moi = "Chomelix Cows" if club == COWS else "Ben Ahmed Donkey"
@@ -100,6 +100,27 @@ def vues(maintenant):
     return d
 
 
+def deroule(club, dom, pour, contre):
+    """Réponse match_replays (forme lue par silver.ts_match_events) : nos buts, les leurs, une perte de chaque côté ; la leur porte
+    l'interception de notre côté."""
+    nous, eux = ("local", "visitor") if dom else ("visitor", "local")
+    joueur_, evts, score = effectif(club)[8]["player_id"], [], [0, 0]
+
+    def ajoute(type_, equipe, action, acteur=None):
+        evts.append({"sequence": len(evts) + 1, "minute": len(evts), "type": type_, "team": equipe, "playId": action, "phase": 1,
+                     "phaseTotal": 3, "actorPlayerId": acteur, "homeScoreAfter": score[0], "awayScoreAfter": score[1]})
+    for equipe, n in ((nous, pour), (eux, contre)):
+        acteur = joueur_ if equipe == nous else 77777
+        for i in range(n):
+            ajoute("play_buildup", equipe, f"{equipe}{i}", acteur)
+            ajoute("play_resolution", equipe, f"{equipe}{i}", acteur)
+            score[equipe == "visitor"] += 1
+            ajoute("goal", equipe, f"{equipe}{i}", acteur)
+        ajoute("play_buildup", equipe, f"{equipe}perte", acteur)
+        ajoute("play_lost_intercept", nous, f"{equipe}perte", acteur)
+    return {"engine_version": "v3", "events": evts}
+
+
 def captures(maintenant):
     """Réponses brutes du site : (page_type, url de la requête, corps, capturé le)."""
     quand = maintenant - dt.timedelta(hours=1)
@@ -121,6 +142,9 @@ def captures(maintenant):
                        "home_team_id": club if dom else adv, "away_team_id": adv if dom else club,
                        "home_score": pour if dom else contre, "away_score": contre if dom else pour, "is_friendly": False})
     api("dashboard_matches", "matches?select=*", lignes)
+    for mid, club, coup, statut, dom, adv, pour, contre in matchs(maintenant):
+        if statut == "finished":
+            api(f"dashboard_match-viewer_{mid}", f"match_replays?select=*&match_id=eq.{mid}", [deroule(club, dom, pour, contre)])
     for t in (COWS, DONKEY):
         js = effectif(t)
         api("dashboard_squad", f"players?select=*&team_id=eq.{t}",

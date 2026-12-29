@@ -7,6 +7,7 @@ Aucune base du projet n'est touchée. PostgreSQL : le paquet `pgserver` s'il est
 Ce test attrape ce que les données d'essai ne voient pas : une colonne renommée, une vue cassée, une réponse du site mal lue.
 """
 import datetime as dt
+import json
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -15,6 +16,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 sys.path.insert(0, str(ICI / "jeu_essai"))
 import aujourdhui_teamsoccer as ts  # noqa: E402
+import etude_me_teamsoccer as etude  # noqa: E402
 import forme  # noqa: E402
 import pg_jetable  # noqa: E402
 import teamsoccer as essai  # noqa: E402
@@ -62,7 +64,7 @@ def cas(connexion, executer):
     yield "deux clubs lus", {c["team_id"] for c in donnees["clubs"]} == {18, 15858}, donnees["clubs"]
     yield "20 joueurs par club", all(len(ts.joueurs_de(donnees, t)) == 20 for t in (18, 15858)), len(donnees["joueurs"] or [])
     demandes = [a for _, c, a in p["lignes"] if c == "Export"]
-    yield "aucun export demandé à tort (aucune défaite : pas même de page de match)", demandes == [], demandes
+    yield "aucun export demandé à tort (la page de chaque match joué est en base)", demandes == [], demandes
     yield "composition des deux clubs", p["fiche"] and "## Cows – " in p["fiche"] and "## Donkey – " in p["fiche"], tout
     yield "bot reconnu", "Donkey – BOT (ligue, domicile, bot)" in p["fiche"], p["fiche"][:600]
     yield "compo précédente relue (places gardées)", "entrent :" not in tout or "sortent :" in tout, tout
@@ -77,9 +79,68 @@ def cas(connexion, executer):
     yield "Haute Performance lue (20 TSC versés, 100 au compte)", "Cows : Centre de Haute Performance, il manque 30 TSC" in tout \
         and "Donkey : Centre de Haute Performance" not in tout, tout
 
+    # étude du moteur : ses quatre lectures passent sur le vrai SQL
+    lu = donnees["etude"]
+    yield "étude : toutes les lectures répondent", set(lu) == set(etude.REQUETES), sorted(lu)
+    yield "étude : quatre matchs lus, règle fixe gardée", p["etude"][0].startswith("Étude du moteur : 4 matchs lus sur 4 joués, aucune mesure sûre"), \
+        p["etude"]
+    r = {x["match_id"]: x for x in etude.mesurer(lu, ts.compos_lues(donnees), donnees["joueurs"])["rapports"]}
+    yield "étude : une attaque adverse interceptée par nous reste à eux", \
+        (r[8002]["my_attacks"], r[8002]["opp_attacks"], r[8002]["my_shots"], r[8002]["opp_shots"], r[8002]["my_lost"]) == (4, 2, 3, 1, 1), r[8002]
+    vue = {x["match_id"]: x for x in donnees["rapports"]}
+    yield "même match dans gold.ts_match_report : mêmes tirs, mais l'attaque interceptée nous est comptée", \
+        (vue[8002]["my_shots"], vue[8002]["opp_shots"], vue[8002]["my_attacks"], vue[8002]["my_lost"]) == (3, 1, 5, 2), vue[8002]
+    yield "étude : le rapport se lit en entier", "lecture impossible" not in p["rapport_etude"].lower().split("## formations d'en face")[0] \
+        and "None" not in p["rapport_etude"], p["rapport_etude"]
+
+    # une réponse en objet, puis une page rouverte sans déroulé : la vue silver perd les deux matchs, l'étude les lit
+    abimees = [(page, url, corps[0] if url.endswith("replays?select=*&match_id=eq.8002") else corps, quand) for page, url, corps, quand in essai.captures(maintenant)]
+    abimees.append(("dashboard_match-viewer_9002", "https://x.supabase.co/rest/v1/match_replays?select=*&match_id=eq.9002",
+                    [{"engine_version": "v3", "events": []}], maintenant))
+    charger(connexion, abimees)
+    donnees, erreurs = ts.lire(executer)
+    yield "vue silver : matchs perdus (réponse en objet, page rouverte vide)", \
+        {x[0] for x in executer("select distinct match_id from silver.ts_match_events")[1]} == {8001, 9001}, ""
+    yield "étude : les mêmes matchs sont lus, aucune page redemandée", {x["match_id"] for x in donnees["detailles"]} == {8001, 8002, 9001, 9002} \
+        and not [a for _, c, a in ts.construire(donnees, maintenant)["lignes"] if c == "Export"], ts.construire(donnees, maintenant)["lignes"][:4]
+
+    # l'étude dépasse le délai de la base : le plan sort en entier
+    attendu = ts.construire(dict(donnees, etude=None), maintenant)["lignes"]
+
+    def lent(sql):
+        if any(q in sql for q in etude.REQUETES.values()):
+            connexion.execute("set statement_timeout = '1ms'")
+            try:
+                return executer(sql + " cross join lateral (select pg_sleep(1)) dodo")
+            finally:
+                connexion.execute("set statement_timeout = 0")
+        return executer(sql)
+    donnees, erreurs = ts.lire(lent)
+    p = ts.construire(donnees, maintenant)
+    yield "étude hors délai : plan entier et sa phrase", erreurs == {} and donnees["etude"] == {} and p["fiche"] \
+        and p["etude"] == ["étude : lecture impossible aujourd'hui (la base n'a pas répondu)"] \
+        and [x for x in p["lignes"] if x[1] != "Export"] == [x for x in attendu if x[1] != "Export"], (erreurs, p["etude"])
+
+    # la page du match : la formation d'en face, et une page exportée deux jours sans déroulé n'est plus demandée
+    sans = [x for x in essai.captures(maintenant) if not x[1].endswith("replays?select=*&match_id=eq.8002")]
+    charger(connexion, sans)
+    postes = ["POR", "LAT", "LAT", "DFC", "DFC", "EXT", "EXT", "MC", "MC", "DEL", "DEL"]
+    html = "".join('<p class="text-xs font-bold uppercase tracking-wider mb-2">' + nom + "</p><table class='tabular-nums'>" + "".join(
+        f"<tr><td>{x}</td><td>Joueur {i}</td><td>1-90</td><td>6.0</td><td>6.0</td><td>6.0</td></tr>" for i, x in enumerate(postes)) + "</table>"
+        for nom in ("Rival FC", "Chomelix Cows"))
+    for jours in (0, 1):
+        connexion.execute("insert into bronze.raw_pages (game, page_type, page_url, source, captured_at, payload) values "
+                          "('teamsoccer', 'dashboard_match-viewer_id', 'https://teamsoccer.org/dashboard/match-viewer/8002', 'dom', %s, %s)",
+                          (maintenant - dt.timedelta(days=jours), json.dumps({"html": html})))
+        donnees, erreurs = ts.lire(executer)
+        demandes = [a for _, c, a in ts.construire(donnees, maintenant)["lignes"] if c == "Export"]
+        yield f"page exportée {jours + 1} jour(s) sans déroulé", erreurs == {} and len(demandes) == 1 - jours, demandes
+    et = etude.mesurer(donnees["etude"], ts.compos_lues(donnees), donnees["joueurs"])
+    yield "formation d'en face lue sur la page", [f["eux"] for f in et["fiches"] if f["match"] == 8002] == ["1-4-4-2"], et["fiches"]
+
     # 3. une défaite sans feuille de match : elle est demandée, elle seule
     perdu = [(page, url, [dict(m, home_score=3, away_score=0) if m.get("match_id_int") == 8002 else m for m in corps]
-              if url.split("/")[-1].startswith("matches?") else corps, quand) for page, url, corps, quand in essai.captures(maintenant)]
+              if url.split("/")[-1].startswith("matches?") else corps, quand) for page, url, corps, quand in sans]
     charger(connexion, perdu)
     donnees, erreurs = ts.lire(executer)
     demandes = [a for _, c, a in ts.construire(donnees, maintenant)["lignes"] if c == "Export"]

@@ -71,6 +71,8 @@ def cas():
     yield "aucune ligne perdue", all(a.replace("|", "/").split(" : ", 1)[-1][:25] in t for _, c, a in LIGNES if c != "Export") and "| Finances — Cows et Donkey | achat déclaré | aujourd'hui |" in t, t
     yield "à faire : l'urgent d'abord, le trait vertical neutralisé", partie(t, fc.FAIRE).index("saisis la composition / avant") < partie(t, fc.FAIRE).index("Gymnase"), t
     yield "un accord à donner va dans « À décider »", "vente possible de X" in partie(t, fc.DECIDER) and "vente possible" not in partie(t, fc.FAIRE), t
+    q = fc.trier([("🟧 IMPORTANT", "Question", "Stade : garder 21 matchs ou revenir à 14 ?"), ("🟥 URGENT", "Question", "J'attends les exports")])
+    yield "une question ouverte est à décider, une attente d'exports reste en tête", q["decider"] == [("Question", "Stade : garder 21 matchs ou revenir à 14 ?")] and len(q["faire"]) == 1, q
     yield "le match va dans « Derniers matchs »", "défaite 0-1" in partie(t, fc.MATCHS), t
     yield "« rien » et « aucun » vont en bas", "déjà saisie" in partie(t, fc.RIEN) and "aucun jeune" in partie(t, fc.RIEN), t
     yield "catégorie muette : dite", "**Tactique, Finances** : la commande n'a rien signalé." in t, partie(t, fc.RIEN)

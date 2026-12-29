@@ -48,6 +48,11 @@ def cas():
     t = fh.rendre(neuf, M)
     yield "un bloc inconnu reste visible ; recruteurs à décider, trio dans l'apprentissage", perdus(neuf, t) == [] and "Garde les six." in partie(t, fc.DECIDER) \
         and "Pas encore jugé." in partie(t, fc.ETUDE) and "Rien de neuf mesuré" not in t, partie(t, fc.ETUDE)
+    bloc = "### Huaraz Lamas : échange L3/L4\n\n🟧 Échange L3/L4 décidé le 29/12, pas encore saisi : trios. [Lineup](https://x)\nÀ saisir avant le 31/12 18:00.\n\n---\n"
+    t = fh.rendre(s.replace("---\n", bloc, 1), M)
+    yield "l'échange décidé : une action, une seule pastille", "| 🟧 IMPORTANT | Composition | Échange L3/L4 décidé le 29/12, pas encore saisi" in t and "À saisir avant le 31/12 18:00." in partie(t, fc.FAIRE), partie(t, fc.FAIRE)[:900]
+    t = fh.rendre(s.replace("---\n", bloc.replace("pas encore saisi", "2 matchs sur 5 avant le jugement"), 1), M)
+    yield "une fois saisi : dans ce que j'apprends", "2 matchs sur 5" in partie(t, fc.ETUDE) and "échange L3/L4 :" not in partie(t, fc.FAIRE), partie(t, fc.ETUDE)
     yield "base muette : le message passe tel quel", fh.rendre("# Que faire — Hockey Nation\n\n🟥 Plan non fiable", M).startswith("# Que faire — Hockey Nation\n\n🟥 Plan non fiable"), ""
     yield "urgence au passage d'année", fh._urgence("PRO — avant 03/01 16:15", M) == "🟧 IMPORTANT" and fh._urgence("PRO — avant 03/01 16:15", dt.datetime(2027, 1, 2, 20, 0)) == "🟥 URGENT", ""
 

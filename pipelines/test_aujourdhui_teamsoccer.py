@@ -24,6 +24,8 @@ import forme  # noqa: E402
 import teamsoccer as essai  # noqa: E402
 
 PARIS = ZoneInfo("Europe/Paris")
+# ni le calendrier ni les registres réels : les cas qui en ont besoin écrivent les leurs
+ts.AGENDA = ts.REGISTRES = Path(tempfile.gettempdir()) / "teamsoccer-aucun"
 MAINTENANT = dt.datetime(2026, 12, 28, 15, 0, tzinfo=PARIS)  # lundi : Donkey 19:30 ce soir, Cows mardi 13:50
 COWS, DONKEY = essai.COWS, essai.DONKEY
 COLONNES_COMPO = ["Empl.", "Poste", "Joueur", "Compétence clé", "Forme", "Ultra déf.", "Défensive", "Médiane", "Offensive", "Finition"]
@@ -461,11 +463,41 @@ def test_page_de_match_manquante_nommee():
     assert "Exporte Page du match — Chomelix Cows : Rival FC du 26/12 : sans elle, pas d'analyse" in texte(plan(d), "Export")
 
 
-def test_pas_de_page_de_match_pour_une_victoire_ou_un_nul():
-    """u 04/12 : aucun export sans besoin ; seule une défaite s'analyse."""
+def pages_demandees(p):
+    return [a for a in actions(p, "Export") if "du match" in a or "de match" in a]
+
+
+def test_une_page_par_match_joue_cinq_par_jour():
+    """u 29/12 « code l'étude du moteur » : chaque match joué, victoires et amicaux compris, du plus récent au plus ancien, une ligne
+    par club, 5 par jour en tout ; un match des 2 derniers jours passe toujours. Remplace « seule une défaite s'analyse » (04/12)."""
     d = donnees()
     d["detailles"] = []
-    assert "Page du match" not in " ".join(a for _, _, a in plan(d)["lignes"])
+    p = plan(d)
+    assert pages_demandees(p) == [
+        "Exporte Pages de match — Chomelix Cows : Rival FC du 26/12, Rival FC du 23/12 : sans elles, pas d'analyse ni d'étude du moteur",
+        "Exporte Pages de match — Ben Ahmed Donkey : BOT du 26/12, BOT du 24/12 : sans elles, pas d'analyse ni d'étude du moteur"], pages_demandees(p)
+    assert all(x == ts.IMPORTANT for x, c, a in p["lignes"] if a in pages_demandees(p))
+    modele = next(m for m in d["matchs"] if m["match_id"] == 8001)
+    d["matchs"] += [dict(modele, match_id=7000 + i, competition="amical", away_team=f"Ancien {i}",
+                         match_date=essai.utc(MAINTENANT - dt.timedelta(days=10 + i))) for i in range(9)]
+    t = pages_demandees(plan(d))
+    assert len(t) == 2 and "Ancien 0 du 18/12" in t[0] and "Ancien 1" not in t[0] and "encore 8 ensuite, 5 par jour" in t[0], t
+    d["detailles"] = [{"match_id": i, "quand": essai.utc(MAINTENANT)} for i in (8001, 8002, 9001, 9002, 7000)]
+    assert pages_demandees(plan(d)) == [], "cinq pages reçues aujourd'hui : rien de plus"
+    d["matchs"].append(dict(modele, match_id=8100, away_team="Tout Frais", match_date=essai.utc(MAINTENANT - dt.timedelta(hours=9))))
+    capture(d, "players", MAINTENANT)
+    assert "Tout Frais du 28/12" in pages_demandees(plan(d))[0]
+
+
+def test_page_recue_deux_jours_sans_deroule_n_est_plus_demandee():
+    """Une page exportée deux jours de suite sans déroulé ne le donnera pas : plus de demande, le rapport d'étude le dit."""
+    d = donnees()
+    d["detailles"] = [x for x in d["detailles"] if x["match_id"] != 8002]
+    d["pages"] = [{"match_id": 8002, "quand": essai.utc(MAINTENANT - dt.timedelta(days=j))} for j in (3, 0)]  # l'une d'avant le match
+    assert "Rival FC du 26/12" in texte(plan(d), "Export")
+    d["pages"].append({"match_id": 8002, "quand": essai.utc(MAINTENANT - dt.timedelta(days=1))})
+    p = plan(d)
+    assert pages_demandees(p) == [] and ts.compte_pages(d, MAINTENANT)["illisibles"] == 1
 
 
 def test_lecture_en_echec_aucune_decision():
@@ -507,6 +539,68 @@ def test_un_export_au_registre_ne_vaut_pas_saisie():
     assert ts.fait_pour("- composition des cows saisie puis exportée", COWS, ("compo",), ("saisi",))
     p = plan(donnees(), fait="- export composition fait\n")
     assert "déjà saisie" not in texte(p, "Composition")
+
+
+def declaration(relevé, fait, change=True, maintenant=MAINTENANT, match_id=8003):
+    """Plan des Cows : composition de la fiche enregistrée dans le jeu (un joueur blessé ensuite si `change`), relevée à `relevé`."""
+    d = donnees()
+    ids = {j["name"]: j["player_id"] for j in d["joueurs"]}
+    d["compos"].append({"team_id": COWS, "match_id": match_id, "formation": "1-4-4-2", "play_style": "neutral",
+                        "player_positions": {r["Empl."]: ids[r["Joueur"]] for r in compo(plan(), "Cows")}, "bench": {"changes": []},
+                        "tactical_orders": None, "updated_at": essai.utc(relevé), "day": relevé.date().isoformat()})
+    capture(d, "match_lineups", relevé, team=COWS)
+    if change:
+        joueur(d, "CowDef1 103")["injury_days"] = 3
+    return plan(d, maintenant, fait)
+
+
+def test_composition_declaree_saisie_dit_ce_que_la_fiche_demande_encore():
+    """29/12 : « rien — composition déjà saisie » alors que la fiche faisait entrer deux joueuses et changeait 10 consignes."""
+    fait = "- [28/12 11:00] chomelix cows : composition saisie\n"
+    # relevé après la déclaration : les écarts sont réels
+    p = declaration(MAINTENANT - dt.timedelta(hours=1), fait)
+    t = texte(p, "Composition", "Cows : composition contre")
+    assert "déclarée saisie, mais le relevé du 28/12 14:00 montre encore à changer avant 11:50 le 29/12" in t, t
+    assert "entrent : CowDef5 107 ; sortent : CowDef1 103" in t and "rien —" not in t and "Exporte Composition" not in texte(p), t
+    # relevé d'avant la déclaration : à vérifier par un export, écarts dits quand même
+    p = declaration(MAINTENANT - dt.timedelta(hours=6), fait)
+    t = texte(p, "Composition", "Cows : composition contre")
+    assert "déclarée saisie, à vérifier" in t and "relevé du 28/12 09:00, d'avant ta saisie" in t and "entrent : CowDef5 107" in t, t
+    assert [a for a in actions(p, "Export") if "Composition" in a] == [
+        "Exporte Composition — Chomelix Cows : déclarée saisie, relevé du 28/12 09:00, d'avant ta saisie"], actions(p, "Export")
+    # vérifiée conforme, ou rien à lui comparer : pas redemandée
+    for q in (declaration(MAINTENANT - dt.timedelta(hours=6), fait, change=False), plan(donnees(), fait=fait)):
+        assert "rien — composition contre Rival FC déjà saisie" in texte(q, "Composition", "Cows") and "Exporte Composition" not in texte(q)
+    assert forme.fautes_de(p["rendu"], "teamsoccer") == [], forme.fautes_de(p["rendu"], "teamsoccer")
+
+
+def test_heure_de_la_declaration_lue_dans_le_registre():
+    """Sans heure sur sa ligne, une déclaration est au moins aussi tardive que la dernière heure écrite avant elle."""
+    d, soir = donnees(), MAINTENANT.replace(hour=22)
+    for fait, attendu in (("- [28/12] cows : composition saisie", "00:00"), ("- fiche remplie (11:55)\n- cows : composition saisie", "11:55"),
+                          ("- [12:00 utc] composition saisie, avant 17:30", "13:00"), ("- [28/12 14:49] cows : composition saisie", "14:49")):
+        assert f"{ts.saisie_declaree(d, COWS, soir, fait):%d/%m %H:%M}" == f"28/12 {attendu}", fait
+    assert ts.saisie_declaree(d, COWS, soir, "- donkey : composition saisie") is None
+    next(m for m in d["matchs"] if m["match_id"] == 8002)["match_date"] = essai.utc(MAINTENANT)  # joué à 15:00
+    assert ts.saisie_declaree(d, COWS, soir, "- [28/12 11:00] cows : composition saisie") is None, "elle valait pour le match de 15:00"
+    assert ts.saisie_declaree(d, COWS, soir, "- [28/12 16:00] cows : composition saisie") is not None
+
+
+def test_composition_declaree_la_veille_compte_encore():
+    """Saisie le 28 pour le match du 29 : le plan du 29 à 00:16 ne la redemande pas comme neuve ; un match joué depuis l'efface."""
+    nuit = dt.datetime(2026, 12, 29, 0, 16, tzinfo=PARIS)
+    ancien = ts.REGISTRES
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.REGISTRES = Path(tmp)
+            (Path(tmp) / "fait-2026-12-28.md").write_text("- Chomelix Cows : composition saisie\n", encoding="utf-8")
+            p = declaration(MAINTENANT - dt.timedelta(days=1), "", maintenant=nuit)
+            assert "déclarée saisie, à vérifier" in texte(p, "Composition", "Cows"), texte(p, "Composition", "Cows")
+            d = donnees()
+            next(m for m in d["matchs"] if m["match_id"] == 8002)["match_date"] = essai.utc(MAINTENANT + dt.timedelta(hours=3))
+            assert ts.saisie_declaree(d, COWS, nuit, "") is None
+    finally:
+        ts.REGISTRES = ancien
 
 
 # ---- Argent et transferts ---------------------------------------------------------------------------------------------------
@@ -869,6 +963,153 @@ def test_moteur_de_match_au_calendrier():
         ts.AGENDA = ancien
 
 
+def test_question_ouverte_reste_jusqu_a_sa_reponse():
+    """u 29/12 « pour 60 dis-le-moi dans le que faire de demain » : une question posée revient chaque jour jusqu'à une ligne du registre."""
+    anciens = ts.AGENDA, ts.REGISTRES
+    jour = lambda n: MAINTENANT + dt.timedelta(days=n)  # noqa: E731
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.AGENDA, ts.REGISTRES = Path(tmp) / "agenda.txt", Path(tmp)
+            ts.AGENDA.write_text("2026-12-29 ? [cowdef6|vente du surplus] Vendre CowDef6 ou le garder ?\n"
+                                 "2026-12-29 ? [manual hpc] Page Manual HPC à exporter\n2026-12-29 Rappel simple\n", encoding="utf-8")
+            questions = lambda n, fait="": actions(plan(essai.vues(jour(n)), jour(n), fait), "Question")  # noqa: E731
+            assert questions(0) == [] and "Vendre CowDef6 ou le garder ?" in plan()["rendu"].split("## 🗓️ Demain et après")[1].split("## ")[0]
+            for n in (1, 2, 9):  # le jour même, le lendemain et la semaine d'après
+                assert questions(n) == ["Vendre CowDef6 ou le garder ?", "Page Manual HPC à exporter"], (n, questions(n))
+            p = plan(essai.vues(jour(1)), jour(1))
+            assert "Rappel simple" in texte(p, "Analyse") and "Vendre CowDef6" not in p["rendu"].split("## 🗓️ Demain et après")[1].split("## ")[0]
+            assert "Rappel simple" not in texte(plan(essai.vues(jour(2)), jour(2)))
+            assert "[" not in "".join(questions(1)), "les mots de la réponse ne s'affichent pas"
+            # réponses : aujourd'hui, puis au registre d'un jour passé
+            assert questions(1, "- cowdef6 : gardé\n") == ["Page Manual HPC à exporter"]
+            (Path(tmp) / "fait-2026-12-29.md").write_text("- Export page Manual HPC — vérifié en base\n", encoding="utf-8")
+            assert questions(2) == ["Vendre CowDef6 ou le garder ?"]
+            # la question remplace la ligne « vente possible » du même joueur
+            d = donnees()
+            next(b for b in d["bilan"] if b["player_id"] == 108)["statut"] = "surplus"
+            joueur(d, "CowDef6 108")["name"] = "CowDef6"
+            assert "vente possible" not in texte(plan(d), "Transferts", "Cows")
+    finally:
+        ts.AGENDA, ts.REGISTRES = anciens
+
+
+def test_les_questions_du_30_12_sont_au_calendrier():
+    """u 29/12 : « pour toutes les autres différences pour teamsoccer tu les mets dans le plan de demain »."""
+    ancien = ts.AGENDA
+    try:
+        ts.AGENDA = RACINE / "outputs/teamsoccer/agenda.txt"
+        for jour in (dt.date(2026, 12, 30), dt.date(2027, 1, 4)):
+            t = " | ".join(ts.questions_ouvertes(jour, ""))
+            for mot in ("Suki Ibe", "304 225 $", "de 14 à 21 matchs", "Manual HPC", "mesurer en premier"):
+                assert mot in t, (jour, mot, t)
+        assert forme.fautes_de("\n".join(["| Priorité | Catégorie | Action |", "|---|---|---|"]
+                                         + [f"| {ts.IMPORTANT} | Question | {q} |" for q in ts.questions_ouvertes(dt.date(2026, 12, 30), "")])) == []
+    finally:
+        ts.AGENDA = ancien
+
+
+# ---- Étude du moteur --------------------------------------------------------------------------------------------------------
+
+def deroules(d, consigne=None, formation=None, n=12):
+    """`n` paires de matchs des Donkey contre BOT, avec déroulé et composition ; dans le second de chaque paire, la consigne ou la
+    formation est changée et donne plus de tirs ou de buts."""
+    milieu = joueur(d, "DonkMil1 209")
+    lu = {"matchs": [], "actions": []}
+    for i in range(2 * n):
+        change, tirs = i % 2, 2 + (4 if i % 2 and consigne else 0) + (i // 2) % 2
+        mid = 5000 + i
+        lu["matchs"].append({"match_id": mid, "my_team_id": DONKEY, "match_date": essai.utc(MAINTENANT - dt.timedelta(days=60 + i)),
+                             "competition": "ligue", "venue": "domicile", "home_team": "Ben Ahmed Donkey", "away_team": "BOT",
+                             "home_score": 1 + (i // 2) % 2 + (2 if change and formation else 0), "away_score": 0, "is_bot": True,
+                             "note_adv": 60, "note_nous": 70})
+        evts = []
+        for a in range(10):
+            fin = "save" if a < tirs else "play_lost_intercept"
+            for type_ in ("play_buildup", *(["play_resolution"] if a < tirs else []), fin):
+                evts.append([str(len(evts) + 1), type_, "local", f"p{a}", str(milieu["player_id"]), None, None, None, "0", "0"])
+        lu["actions"].append({"match_id": mid, "version": "v3", "evts": evts})
+        cases = {z: ["pasar"] for z in ts.ZONES_JEU} | {"ultradef": ["despejar"], "finalizacion": ["disparar"]}
+        if change and consigne:
+            cases["media"] = ["regatear"]
+        d["compos"].append({"team_id": DONKEY, "match_id": mid, "formation": formation if change and formation else "1-4-4-2",
+                            "play_style": "neutral", "player_positions": {"6": milieu["player_id"]}, "bench": None,
+                            "tactical_orders": [{"playerId": milieu["player_id"], "zones": cases, "targets": {
+                                "def_pasar": "mediocentros", "media_pasar": "mediocentros", "ofensiva_pasar": "delanteros"}}],
+                            "updated_at": "2026-10-01T00:00:00+00:00", "day": "2026-10-01"})
+    d["etude"] = lu
+    return d
+
+
+def donnees_amical():
+    d = donnees()
+    next(m for m in d["matchs"] if m["match_id"] == 9003)["competition"] = "amical"
+    return d
+
+
+def test_etude_illisible_le_plan_sort_en_entier():
+    """29/12 : l'étude se lit à part ; en échec, vide ou étrange, le plan est le même, avec sa phrase « lecture impossible »."""
+    d = donnees()
+    d["matchs"] = [m for m in d["matchs"] if m["match_id"] != 8003] + [next(m for m in d["matchs"] if m["match_id"] == 8003)]
+    attendu = plan(d)
+    assert len(attendu["lignes"]) > 10 and attendu["fiche"]
+    for etude_ in (None, {}, {"matchs": [], "actions": []}, {"matchs": [{"match_id": 1}], "actions": [{"match_id": 1, "evts": [["x"]]}]}):
+        p = plan(dict(d, etude=etude_))
+        assert p["lignes"] == attendu["lignes"] and len(p["etude"]) == 1, p["etude"]
+        assert p["etude"][0].startswith("étude : lecture impossible aujourd'hui"), p["etude"]
+        appris = p["rendu"].split("## 🧠 Ce que j'apprends")[1].split("## ")[0]
+        assert "lecture impossible aujourd'hui" in appris and "lecture impossible" not in p["rendu"].replace(appris, ""), p["rendu"]
+
+    def executer(sql):  # tout répond sauf l'étude
+        nom = next((n for n, q in ts.REQUETES.items() if q == sql), None)
+        if nom is None:
+            raise SystemExit("erreur SQL (https 500) : canceling statement due to statement timeout")
+        return ["v"], [(x,) for x in d.get(nom) or []]
+    lues, erreurs = ts.lire(executer)
+    assert erreurs == {} and plan(lues)["lignes"] == attendu["lignes"]
+    assert "Règle fixe" in section(attendu["fiche"], "Comment les consignes")
+
+
+def test_consigne_et_formation_mesurees_entrent_dans_la_fiche():
+    """u 29/12 : une mesure sûre remplace la règle fixe ; sinon la fiche dit « pas encore mesuré : N sur M »."""
+    d = donnees()
+    joueur(d, "DonkMil2 210").update(passing=95, dribbling=94)
+    mediane = lambda p: {r["Joueur"].split(" 🔁")[0]: r["Médiane"].split(" 🔁")[0] for r in compo(p, "Donkey")}  # noqa: E731
+    avant = mediane(plan(d))
+    d1 = deroules(copy.deepcopy(d), consigne=True)
+    joueur(d1, "DonkMil1 209").update(passing=99)  # il a servi à mesurer : Passe et Conduite proches
+    p = plan(d1)
+    apres = mediane(p)
+    assert avant["DonkMil2 210"] == "Passer → milieux" and apres["DonkMil2 210"] == "Dribbler", (avant, apres)
+    assert "mesuré et appliqué" in section(p["fiche"], "Comment les consignes"), section(p["fiche"], "Comment les consignes")
+    p = plan(deroules(copy.deepcopy(d), formation="1-3-5-2"))
+    assert "1-3-5-2" in texte(p, "Composition", "Donkey") and "mesuré : formation 1-3-5-2 mieux que 1-4-4-2" in texte(p, "Composition", "Donkey"), \
+        texte(p, "Composition", "Donkey")
+    p = plan(deroules(copy.deepcopy(d), consigne=True, n=2))
+    t = section(p["fiche"], "Comment les consignes")
+    assert "Règle fixe" in t and "pas encore mesuré : 20 actions sur 80" in t and "pas encore mesuré : 0 match sur 10" in t, t
+    assert forme.fautes_de(p["fiche"], "teamsoccer") == [], forme.fautes_de(p["fiche"], "teamsoccer")
+
+
+def test_le_test_du_moteur_est_dans_la_fiche_de_l_amical():
+    """Amical contre un BOT : une seule case diffère de la règle, la fiche et le plan disent la même ; jamais en ligue."""
+    d = deroules(donnees_amical(), consigne=True, n=1)
+    sans = plan(dict(copy.deepcopy(d), etude=None))
+    p = plan(d)
+    a, b = compo(sans, "Donkey"), compo(p, "Donkey")
+    ecarts = [(x["Joueur"], c, x[c], y[c]) for x, y in zip(a, b) for c in COLONNES_COMPO if x[c] != y[c]]
+    assert len(ecarts) == 1 and ecarts[0][1] == "Médiane", ecarts
+    phrase = next(t for t in p["etude"] if "Test du moteur, Donkey, amical contre BOT du 28/12 19:30" in t)
+    joueur_, _, _, valeur = (x.split(" 🔁")[0] for x in ecarts[0])
+    assert f"une seule consigne changée, {joueur_} en zone Médiane, {valeur} au lieu de" in phrase and "matchs pour un premier verdict" in phrase, (ecarts, phrase)
+    assert "Test du moteur" in section(p["fiche"], "Donkey – BOT")
+    lignes = "\n".join(["Chomelix Cows et Ben Ahmed Donkey", "", "| Priorité | Catégorie | Action |", "|---|---|---|"] + [f"| {ts.SUIVI} | Analyse | {t} |" for t in p["etude"]])
+    assert forme.fautes_de(lignes, "teamsoccer") == [] and not re.search(r"\bsi\b|(?i:demain)|\bNone\b|\.py\b", lignes), \
+        (forme.fautes_de(lignes, "teamsoccer"), lignes)
+    ligue = plan(deroules(donnees(), consigne=True, n=1))
+    assert "Test du moteur" not in section(ligue["fiche"], "Donkey – BOT")
+    assert forme.fautes_de(p["fiche"], "teamsoccer") == [], forme.fautes_de(p["fiche"], "teamsoccer")
+
+
 def test_centre_de_haute_performance_detaille_dans_la_fiche():
     d = donnees()
     d["hpc"] = [{"team_id": COWS, "total_tsc": 60, "account_tsc": 78, "tsc_needed": 0, "as_of": MAINTENANT.date().isoformat()}]
@@ -891,6 +1132,7 @@ def test_commande_ecrit_le_plan_et_la_fiche():
                            executer=lambda sql: (["v"], [(x,) for x in d[requetes[sql]]]), base=Path(tmp))
         assert code == 0 and (Path(tmp) / "que-faire-2026-12-28.md").exists() and (Path(tmp) / "fiche-2026-12-28.md").exists()
         assert "outputs/teamsoccer/fiche-2026-12-28.md" in sortie.getvalue()
+        assert "étude du moteur" in (Path(tmp) / "etude-me.md").read_text(encoding="utf-8")  # refaite à chaque passage
         sortie = io.StringIO()
         sortie.reconfigure = lambda **_: None
         with contextlib.redirect_stdout(sortie):
@@ -902,7 +1144,8 @@ def test_commande_ecrit_le_plan_et_la_fiche():
 def test_la_documentation_dit_la_meme_chose_que_le_code():
     """u 09/12 « corriger toutes les copies » : le skill lance la commande ; plus d'ancienne règle contraire."""
     skill = (RACINE / ".claude/skills/teamsoccer-aujourdhui/SKILL.md").read_text(encoding="utf-8")
-    assert "pipelines/aujourdhui_teamsoccer.py" in skill
+    assert "pipelines/aujourdhui_teamsoccer.py" in skill and "etude-me.md" in skill
+    assert "seulement après une défaite" not in skill and "aucune mesure n'est encore codée" not in skill
     textes = [skill] + [(RACINE / p).read_text(encoding="utf-8") for p in
                         ("docs/fiches/teamsoccer/tactique.md", "docs/fiches/teamsoccer/resume.md",
                          "docs/attentes/jeux/teamsoccer.yaml")]

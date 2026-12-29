@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forme_commune as fc  # noqa: E402
 
 # titre « ### … » du jeu -> partie commune ; le premier qui convient gagne, sinon « À faire »
-PARTIES = ((r"offres? refus|coachs?\b|agents? libres|prolongation|recruteurs?|échange avec|échanges? pour|cible", fc.DECIDER),
+PARTIES = ((r"offres? refus|coachs?\b|agents? libres|prolongation|recruteurs?|échanges demandés|cible", fc.DECIDER),
            (r"\bsur \d+ jours|derniers matchs", fc.MATCHS), (r"trio|paire|mesur|jug", fc.ETUDE))
 
 
@@ -111,6 +111,8 @@ def ranger(texte: str, maintenant) -> dict:
             tableaux = [l for l in lignes if l.startswith("|")]
             textes = [l for l in lignes if l.strip() and not l.startswith("|")]
             partie = next((q for motif, q in PARTIES if re.search(motif, titre, re.I)), None)
+            if "échange L3/L4" in titre and not any("pas encore saisi" in l for l in lignes):  # saisi : il ne reste qu'à le mesurer
+                partie = fc.ETUDE
             if saisie and partie is None:
                 # sous un tableau, une ligne reconnue (entraînement conforme, scouts en mission) n'est pas du bloc
                 hors = [l for l in textes if re.match(r"(Entraînement \w+ : |Entraînement .*: on attend|En mission, )", l)]
@@ -122,7 +124,7 @@ def ranger(texte: str, maintenant) -> dict:
                 else:
                     n = max(0, len(tableaux) - 2)
                     quoi = premier or (f"{n} ligne{'s' if n > 1 else ''} à recopier, tableau dessous" if n else "voir le détail")
-                    p["faire"].append((_urgence(titre, maintenant), cat, f"{titre} : {quoi}"))
+                    p["faire"].append((_urgence(titre, maintenant), cat, re.sub("^(🟥|🟧|🟩) ", "", quoi) + " (Huaraz Lamas)" if "échange L3/L4" in titre else f"{titre} : {quoi}"))
                 if tableaux or len(textes) > 1:
                     detail(fc.FAIRE, titre, _propre([l for l in lignes if l not in hors and l != premier]))
                 libre(hors + suite)

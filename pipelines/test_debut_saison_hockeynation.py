@@ -130,6 +130,74 @@ CAS += [
     ("« tout fait pour Huaraz » : plus rien demandé", ds.huaraz_fait("- 11:31 — huaraz lamas : tout fait", auj.deja, "Huaraz Lamas")
      and not ds.huaraz_fait("- rien", auj.deja, "Huaraz Lamas")),
 ]
+# 29/12 (utilisateur : « dominés aux tirs, ça n'explique rien ») : les matchs de Huaraz Lamas du 23 au 28/12, tels que lus en base
+MOY = {"reussite": 0.107, "sup": 0.18, "inf": 0.82, "n": 304}
+
+
+def hua(res, buts, tirs, sup=(0, 0), inf=(0, 0), dom=True):
+    """inf = (buts encaissés, infériorités) ; dom=False : nous à l'extérieur."""
+    nous, eux = ("dom", "ext") if dom else ("ext", "dom")
+    b = dict(zip((nous, eux), buts))
+    return {"quand": "26/12 01:45", "dom": dom, "home": "Huaraz" if dom else "Rivaux", "away": "Rivaux" if dom else "Huaraz", "home_score": b["dom"], "away_score": b["ext"],
+            "my_result": res, f"tirs_{nous}": tirs[0], f"tirs_{eux}": tirs[1], f"av_{nous}": sup and sup[1], f"av_{eux}": inf and inf[1],
+            f"bav_{nous}": sup and sup[0], f"bav_{eux}": inf and inf[0]}
+
+
+def lit(*a, **k):
+    return ds.tournoi([hua(*a, **k)], MOY)[6].split(" | ")[-1].rstrip(" |")
+
+
+tout = [("W", (4, 2), (33, 36)), ("L", (2, 4), (24, 41)), ("L", (5, 6), (24, 42)), ("W", (4, 3), (52, 52)), ("L", (3, 4), (30, 38)), ("L", (1, 2), (33, 50))]
+CAS += [
+    ("Huaraz : gagné par le gardien, chiffré contre la moyenne", lit("W", (2, 0), (21, 28), (1, 1), (0, 3)) ==
+     "gagné par le gardien : réussite au tir 10 % contre 0 %, gardien 100 % d'arrêts, supériorité 1 sur 1, infériorité tenue 3 sur 3"),
+    ("Huaraz : les moyennes au-dessus du tableau", ds.tournoi([hua("W", (2, 0), (21, 28))], MOY)[2] ==
+     "Moyenne de 304 matchs : réussite au tir 11 %, gardien 89 % d'arrêts, supériorité 18 %, infériorité tenue 82 %."),
+    ("Huaraz : perdu à la finition", lit("L", (1, 2), (33, 50), (0, 3), (0, 2)).startswith("perdu à la finition et par trop de tirs laissés : ")
+     and "réussite au tir 3 % contre 4 %" in lit("L", (1, 2), (33, 50))),
+    ("Huaraz : perdu dans le but", "dans le but" in lit("L", (2, 5), (33, 29)).split(" : ")[0]),
+    ("Huaraz : perdu en infériorité", "en infériorité" in lit("L", (2, 5), (30, 38), (0, 1), (3, 4)).split(" : ")[0]),
+    ("Huaraz : les tirs seuls ne sont jamais la lecture", all("réussite au tir" in lit(*m) and "d'arrêts" in lit(*m) and "dominés" not in lit(*m) for m in tout)),
+    ("Huaraz : même lecture à l'extérieur", lit("L", (2, 5), (30, 38), (0, 1), (3, 4)) == lit("L", (2, 5), (30, 38), (0, 1), (3, 4), dom=False)),
+    ("Huaraz : avantage numérique absent de la page = dit", lit("L", (2, 5), (30, 38), None, None).endswith("supériorité et infériorité absentes de la page")),
+    ("Huaraz : moyenne non lue = dit, la lecture reste", ds.tournoi([hua("L", (2, 5), (30, 38))], None)[2].startswith("Moyenne de tous les matchs non lue") and "réussite au tir 7 %" in ds.tournoi([hua("L", (2, 5), (30, 38))], None)[6]),
+    ("moyennes : tous les matchs en base, une équipe-match par ligne", ds.moyennes_match([
+        {"bn": 3, "tn": 30, "ppn": 4, "ppgn": 1, "ppe": 5, "ppge": 1}, {"bn": 1, "tn": 10, "ppn": None, "ppgn": 0, "ppe": None, "ppge": 0}])
+     == {"reussite": 0.1, "sup": 0.25, "inf": 0.8, "n": 1} and ds.moyennes_match([]) is None),
+]
+
+
+# 29/12 : lectures nouvelles à côté des autres ; ni échec ni lenteur ne touchent le plan
+import time  # noqa: E402
+
+
+def capricieuse(q):
+    if q == "casse":
+        raise SystemExit("erreur SQL")
+    if q == "pendue":
+        time.sleep(5)
+    return ["k"], [(q,)]
+
+
+debut = time.monotonic()
+lus = ds.a_cote(capricieuse, {"bonne": "bonne", "casse": "casse", "pendue": "pendue"}, delai=0.5)()
+simultanees, maxi = [], []
+
+
+def comptee(q):
+    simultanees.append(q)
+    maxi.append(len(simultanees))
+    time.sleep(0.02)
+    simultanees.remove(q)
+    return ["k"], []
+
+
+ds.a_cote(comptee, {str(i): str(i) for i in range(8)}, delai=5)()
+CAS += [
+    ("lectures à côté : la bonne est rendue, l'échec et l'attente valent None", lus == {"bonne": (["k"], [("bonne",)]), "casse": None, "pendue": None}),
+    ("lectures à côté : une base pendue ne retient pas le plan", time.monotonic() - debut < 3),
+    ("lectures à côté : deux à la fois au plus", len(maxi) == 8 and max(maxi) <= 2),
+]
 pleines = donnees(offres=[offre(f"x{i}", 20, 1, True) for i in range(5)])
 CAS += [
     ("offres pleines : aucune relève, résolution simultanée dite", "si une offre est refusée" not in "\n".join(ds.lignes_offres(pleines))
@@ -137,10 +205,8 @@ CAS += [
     ("coach offert : « offre faite », jamais « à déplacer »", "offre faite" in "\n".join(ds.tableau_coachs([
         "Assistant FRM : Edward Rask (57 ans, note 70, 31 en match) à la place de Anders Skaug (29) : gain +2 — offre déjà déclarée faite"])[0])),
     ("Huaraz : tirs lus côté nous, page absente dite", [x for x in ds.tournoi([
-        {"quand": "23/12 01:00", "dom": False, "home": "Brest", "away": "Huaraz", "home_score": 5, "away_score": 2, "my_result": "L", "tirs_dom": 41, "tirs_ext": 24},
-        {"quand": "28/12 17:45", "dom": False, "home": "Litija", "away": "Huaraz", "home_score": 0, "away_score": 2, "my_result": "W", "tirs_dom": None, "tirs_ext": None}])
-        if x.startswith("| 2")] == ["| 23/12 01:00 | Brest | Défaite 2-5 | 24 - 41 | dominés aux tirs |",
-                                    "| 28/12 17:45 | Litija | Victoire 2-0 | — | page du match absente : à exporter |"]),
+        {"quand": "28/12 17:45", "dom": False, "home": "Litija", "away": "Huaraz", "home_score": 0, "away_score": 2, "my_result": "W", "tirs_dom": None, "tirs_ext": None}], MOY)
+        if x.startswith("| 2")] == ["| 28/12 17:45 | Litija | Victoire 2-0 | — | page du match absente : à exporter |"]),
     ("choix de draft : le rang de chaque tour", ds.ligne_choix([{"tour": 1, "rang": 2}, {"tour": 3, "rang": 42}])[0]
      == "Tes choix de draft : 1er tour = n° 2 · 3e tour = n° 42"),
 ]

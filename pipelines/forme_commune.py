@@ -50,7 +50,7 @@ def trier(lignes) -> dict:
     for prio, cat, action in lignes:
         if cat == "Export":
             p["exports"].append(export(prio, action))
-        elif ACCORD.search(action):
+        elif ACCORD.search(action) or cat == "Question" and not str(prio).startswith("🟥"):  # 🟥 Question : une attente d'exports
             p["decider"].append((cat, action))
         elif cat == "Analyse":
             p["matchs"].append(action)
