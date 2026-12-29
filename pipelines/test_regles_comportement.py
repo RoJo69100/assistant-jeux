@@ -1604,6 +1604,7 @@ NON_TESTEES = {
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
     ("2026-12-28", "« Une seule tâche active à la fin"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
+    ("2026-12-29", "« rajouter une tache planifie pour voir"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt"),
     ("2026-12-21", "« on s'en fout du gros montant"): ("sans code", "le code garde le seuil fixe de 250 000 (police.SEUIL_GROS_MONTANT)"),
     ("2026-12-21", "« si ça existe pas tu fais la chose qui existe simplement »"): ("sans code", "consigne de session"),
     ("2026-12-21", "« il n'y a certainement pas besoin d'export"): ("sans code", "la porte tactique_amical exige un Roster de moins de 72 h et la page du dernier amical est « obligatoire »"),
