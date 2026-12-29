@@ -1,7 +1,7 @@
-<!-- généré le 2026-12-29 14:52 -->
+<!-- généré le 2026-12-29 15:45 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 3, 2026-12-29)
 
-Dernière capture il y a 1 h
+Dernière capture il y a moins d'1 h
 
 Base : 292 Mo sur 500 (plan gratuit), croissance 14,4 Mo/jour sur 7 jours
 
@@ -57,6 +57,7 @@ Exports à faire aujourd'hui : Free Agent Center ; Salary cap
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-29-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-29-tactique-pro.md). 24 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup Huaraz Lamas : [Lineup Huaraz Lamas 30/12](https://claude.ai/artifact/StfVSB23xzJkWKRkzR1pAD) · fiche [outputs/hockeynation/briefs/2026-12-29-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-29-tactique-huaraz-lamas.md). 6 case(s) à changer ; échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs. |
 
 Cibles des scouts :
 

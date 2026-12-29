@@ -1,0 +1,14 @@
+{
+ "HUA": {
+  "date": "2026-12-29",
+  "raison": "échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs",
+  "cases": {
+   "L3 LW": "1ec5db9d-8e09-4eb5-bb44-b3c9641dcce6",
+   "L3 C": "0da1bbea-06f0-473c-9f8f-ca8e5bff0315",
+   "L3 RW": "1feb95d5-7555-4f09-bac5-5bae755f77f9",
+   "L4 LW": "cbbb338e-642b-4632-9549-75c500058d2c",
+   "L4 C": "6209c94f-6dcc-44df-885c-3e38edb5a3b1",
+   "L4 RW": "3123d48f-c746-47ec-a057-5b22c1c3d905"
+  }
+ }
+}

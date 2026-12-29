@@ -1942,6 +1942,12 @@ def test_2026_12_29_analyse_par_trio():
     assert "lignes_hockeynation" in page and "n'est pas dans le jeu" not in page
 
 
+@regle("2026-12-29", "« Échange L3 et L4 »")
+def test_2026_12_29_lineup_decidee_gardee():
+    import test_fiche_tactique_hockeynation as t
+    _cas_28_12_ok(list(t.decision_utilisateur()))
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

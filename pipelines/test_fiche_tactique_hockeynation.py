@@ -171,9 +171,21 @@ def recalcul_pro():
     yield "point 3 : l'empreinte change avec une case", ft.empreinte(txt) != ft.empreinte(garde) and ft.empreinte(txt) == ft.empreinte(txt + "\n## Annexe\nx")
 
 
+def decision_utilisateur():
+    ideal = ft.composer(ft.joueurs_de(roster()))
+    swap = {f"{a} {p}": ideal[(b, p)]["id"] for a, b in (("L3", "L4"), ("L4", "L3")) for p in ("LW", "C", "RW")}
+    v = ft.decidees({"cases": swap}, ideal)
+    yield "décision : les attaquants L3 et L4 s échangent", all(v[("L3", p)] is ideal[("L4", p)] and v[("L4", p)] is ideal[("L3", p)] for p in ("LW", "C", "RW"))
+    apres = {**ideal, **v}
+    yield "décision : toujours la même après saisie, aucun doublon", ft.decidees({"cases": swap}, apres) == v and \
+        len({j["id"] for (l, _), j in apres.items() if l.startswith("L")}) == sum(l.startswith("L") for l, _ in apres)
+    yield "décision : un joueur décidé parti, elle ne s applique plus", ft.decidees({"cases": {**swap, "L3 C": "parti"}}, ideal) == {}
+    yield "décision : aucune, rien ne change", ft.decidees(None, ideal) == {}
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    jeux = list(cas()) + list(recalcul_pro())
+    jeux = list(cas()) + list(recalcul_pro()) + list(decision_utilisateur())
     echecs = 0
     for n, ok in jeux:
         echecs += not ok

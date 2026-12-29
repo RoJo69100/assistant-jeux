@@ -4,7 +4,7 @@ Prochain match : **30/12/2026 01:15 (heure de Paris)**, Tournament, contre Miami
 
 Lineup A lue dans l'export Lineups du 25/12 22:14. 🔁 = case à changer.
 
-**Rien ne change** : composition calculée sur l'effectif actuel ; le calcul redonne la lineup du jeu.
+**6 case(s) à changer** ; échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs.
 
 | poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |
 |---|---|---|---|---|
@@ -24,15 +24,15 @@ Lineup A lue dans l'export Lineups du 25/12 22:14. 🔁 = case à changer.
 | L2 LD | Larisa Eliseeva | Larisa Eliseeva | note 68, END 8 (seuil D2 6+, toléré à −1), XP 6 | moyenne |
 | L2 RD | Maria van Parys | Maria van Parys | note 73, END 5 (seuil D2 6+, toléré à −1), XP 1 | moyenne |
 | **Ligne 3 (attaque + paire D)** | | | | |
-| L3 LW | Paulina Tillmann | Paulina Tillmann | note 71, END 9, XP 2 | moyenne |
-| L3 C | Ramina Bazarbaev | Ramina Bazarbaev | note 68, END 9, XP 5 | moyenne |
-| L3 RW | Franziska Hammer | Franziska Hammer | note 62, END 5, XP 7 | moyenne |
+| 🔁 L3 LW | Paulina Tillmann | Nina Stepanova | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
+| 🔁 L3 C | Ramina Bazarbaev | Lucia Peralta | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
+| 🔁 L3 RW | Franziska Hammer | Sarmīte Jansone | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
 | L3 LD | Mariana Huerta | Mariana Huerta | note 68, END 6, XP 10 | moyenne |
 | L3 RD | Anna Tarasenko | Anna Tarasenko | note 67, END 5, XP 2 | moyenne |
 | **Ligne 4 (attaque)** | | | | |
-| L4 LW | Nina Stepanova | Nina Stepanova | note 61, END 8, XP 3 | moyenne |
-| L4 C | Lucia Peralta | Lucia Peralta | note 62, END 5, XP 9 | moyenne |
-| L4 RW | Sarmīte Jansone | Sarmīte Jansone | note 55, END 4, XP 10 | moyenne |
+| 🔁 L4 LW | Nina Stepanova | Paulina Tillmann | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
+| 🔁 L4 C | Lucia Peralta | Ramina Bazarbaev | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
+| 🔁 L4 RW | Sarmīte Jansone | Franziska Hammer | échange L3/L4 du 29/12 (trio en L3 dominé : 40-57 aux tirs en 11 matchs), à juger après 5 matchs | faible |
 | **Jeu de puissance 1** | | | | |
 | PP1 C | Olivia Aitolahti | Olivia Aitolahti | SHO+PAS+SKA = 23, END 8 | moyenne |
 | PP1 LW | Nikolina Marijanović | Nikolina Marijanović | SHO+PAS+SKA = 24, END 6 | moyenne |

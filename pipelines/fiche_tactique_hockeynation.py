@@ -175,6 +175,14 @@ def placer(patineurs, en_place):
     return {k: patineurs[i] for k, i in zip(cases, choix) if i < len(patineurs)}
 
 
+def decidees(decision, ideal):
+    """{(ligne, poste): joueur} des cases décidées avec l utilisateur (lineup-decidee.json). Vide si les joueurs décidés ne sont
+    plus exactement ceux que le calcul met dans ces cases (effectif changé) : la décision ne crée ainsi ni doublon ni trou."""
+    cases = {tuple(k.split(" ", 1)): v for k, v in ((decision or {}).get("cases") or {}).items()}
+    la = {j["id"]: j for k, j in ideal.items() if k in cases}
+    return {k: la[i] for k, i in cases.items()} if cases and sorted(cases.values()) == sorted(la) else {}
+
+
 def motif_recalcul(jeu, joueurs, ref):
     """28/12 : pourquoi recalculer la lineup PRO, ou None (la saisie du jeu est gardée). ref : {matchs_joues, ids_dernier_match}."""
     if not ref.get("matchs_joues"):
@@ -372,7 +380,7 @@ def lire_etude():
         return None
 
 
-def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None, etude=None, ref=None):
+def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, classement=None, etude=None, ref=None, decision=None):
     """etude : verdicts de l'étude des événements (lire_etude()) ; un verdict chiffré remplace « aucune règle ne porte sur ce réglage »."""
     joueurs = joueurs_de(roster)
     ref = ref or {"matchs_joues": 1}  # sans référence lue : la saisie du jeu est gardée
@@ -381,6 +389,8 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
     motif = motif_recalcul(jeu, joueurs, ref) if eq == "PRO" else None
     dispo = [j for j in joueurs if j["id"] not in (ref.get("en_route") or ())]  # renvoyé dans une autre équipe : ne joue pas
     ideal = composer(dispo, en_place, ensemble=eq == "PRO")
+    voulu = decidees(decision, ideal)
+    ideal.update(voulu)
     apres = {k: j["nom"] for k, j in ideal.items()}
     pro = eq == "PRO" and motif is None  # la saisie du jeu est gardée
     nx = prochain(cal, ID[eq], maintenant)
@@ -408,7 +418,7 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
 
     def rang(ligne, poste, j_ideal, raison, conf, garder_jeu=False):
         actuel = jeu.get((ligne, poste)) if jeu else None
-        if garder_jeu and actuel:
+        if garder_jeu and actuel and (ligne, poste) not in voulu:
             # 25/11 : le joueur gardé est jugé avec les mêmes seuils d'endurance que les autres équipes (signalé s'il est sous le seuil)
             j_jeu = next((x for x in joueurs if x["nom"] == actuel), None)
             seuil_txt = raison_ligne(j_jeu, ligne, poste) if j_jeu and ligne in ("L1", "L2", "L3", "L4") else ""
@@ -420,6 +430,8 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
         change = (actuel or "") != a_saisir
         if change and jeu is not None and actuel != a_saisir:
             raison = echange((ligne, poste), actuel, j_ideal, joueurs, en_place, apres)
+        if (ligne, poste) in voulu:  # 29/12 : trios échangés à sa demande, gardés d un passage à l autre
+            raison, conf = decision["raison"], "faible"
         marque = "🔁 " if change and jeu is not None else ""
         l.append(f"| {marque}{ligne} {poste} | {actuel or ('—' if jeu is not None else 'inconnu')} | {a_saisir} | {raison} | {conf} |")
 
@@ -477,7 +489,7 @@ def fiche(eq, roster, lineups_corps, lineups_quand, cal, maintenant, jour, class
           "`pipelines/fiche_tactique_hockeynation.py`)."]
     if jeu is not None:
         n = sum(x.startswith("| 🔁") for x in l)
-        pourquoi = motif or ("effectif inchangé depuis le dernier match de ligue, la saisie du jeu est gardée" if eq == "PRO" else "composition calculée sur l'effectif actuel")
+        pourquoi = (decision["raison"] if voulu else None) or motif or ("effectif inchangé depuis le dernier match de ligue, la saisie du jeu est gardée" if eq == "PRO" else "composition calculée sur l'effectif actuel")
         l[place_bilan:place_bilan] = [f"**{n} case(s) à changer** ; {pourquoi}." if n else
                                       f"**Rien ne change** : {pourquoi}" + (" ; le calcul redonne la lineup du jeu." if motif or eq != "PRO" else "."), ""]
     return "\n".join(l), ideal, jeu
@@ -669,6 +681,11 @@ def lire(eq):
     return roster, lu, quand, [x[0] for x in r]
 
 
+def lire_decision(eq):
+    f = RACINE / "outputs" / "hockeynation" / "lineup-decidee.json"
+    return json.loads(f.read_text(encoding="utf-8")).get(eq) if f.exists() else None
+
+
 def generer(eq, jour):
     """(texte de la fiche, lignes de rejet, roster, référence) : lecture de la base et fiche complète d'une équipe."""
     roster, lu, quand, cal = lire(eq)
@@ -677,7 +694,7 @@ def generer(eq, jour):
     if eq == "PRO":
         cols, r = sqlmod.executer(Q_CLASSEMENT.format(id=ID["PRO"]))
         classement = en_tete_classement(_json(r[0][1]), r[0][0], ID["PRO"]) if r else en_tete_classement(None, None, ID["PRO"])
-    txt, _, jeu = fiche(eq, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude(), ref)
+    txt, _, jeu = fiche(eq, roster, lu, quand, cal, dt.datetime.now(dt.timezone.utc), jour, classement, lire_etude(), ref, lire_decision(eq))
     if eq == "PRO":  # 25/11 : annexe des études PRO et composition d'après le fit (hypothèse)
         cols, r = sqlmod.executer(Q_FIT)
         verdicts = {(x[0], x[1]): x[2] for x in r}
