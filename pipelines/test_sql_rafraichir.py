@@ -554,7 +554,7 @@ def cas_types():
 # 29/12 (051) : clés retirées des pages de match copiées. Aucune vue ni script ne doit les lire dans silver.bv_fixture_api.
 CLES_RETIREES = ("score_momentum", "home_kit", "away_kit", "home_leaders", "away_leaders", "home_recent_form", "away_recent_form",
                  "has_player_avatar", "injury_return_on", "nationality_code", "jersey_number", "height_cm", "weight_kg",
-                 "court_position", "fouls_drawn", "action_group")
+                 "court_position", "action_group")
 
 
 def cas_allegement():
@@ -578,6 +578,9 @@ def cas_allegement():
             blocs = ["\n".join(li[i:i + 7]) for i, l in enumerate(li) if "bv_fixture_api" in l]
         vu = "".join(blocs).replace(" ", "")
         lues += [f"{f.name}:{c}" for c in CLES_RETIREES if f"->'{c}'" in vu or f"->>'{c}'" in vu]
+    sig = "create or replace function core.bv_sans_fiche("
+    d = derniere_def(sig)
+    yield "054 : fouls_drawn gardé (lu par test_quarts_play_by_play)", bool(d) and "'fouls_drawn'" not in corps_fonction(d, sig)
     yield f"051 : aucune clé retirée n'est lue par une vue ou un script {lues}", not lues
 
 
