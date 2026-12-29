@@ -278,3 +278,14 @@ Registre : 8.5 (fin de saison 10-27) est complétée par 8.5b ; la ligne « Cale
 | 11.2 | Blessures au temps (bientot), suspensions en matchs ; enchere 2 jours +5 min ; calendrier "coming soon" ; loadouts prochaine mise a jour | #chat 2026-11-04/05 | 2026-11-05 | Gazelle | annonces sans date |
 | 11.3 | Coupe du monde : 18:00 Lisbonne, 5 groupes, 3 meilleurs deuxiemes, 10 a 25 convoques ; matchs lances a la main | #chat 2026-10-30/31 | 2026-10-31 | Gazelle | CONFIRME |
 | 11.4 | Bugs coupe 01/11 et ordre 2 min / jaune (non corrige) | #chat 2026-11-01, 11-05 | 2026-11-05 | blackzolee, krzykaczpl_ / Gazelle | observation |
+
+### Delta du 2026-12-29 (rapport `2026-12-29.md`, V-20261229-1 à 18)
+Ce delta l'emporte sur les lignes antérieures de rythme (8.1), U18 (4.x), blessures, rôles et « pas de personnel ».
+| # | Fait | Source | Date | Auteur | Statut |
+|---|---|---|---|---|---|
+| 12.1 | Calendrier en semaines : ligue mercredi 21:00 et samedi 19:00, coupe mardi, amicaux lundi, entraînement jeudi et dimanche 11:00, rapport dimanche 21:00 (Paris) | #dev-log 0.6.4 ; API `/seasons/current` | 2026-11-08, 12-29 | Gazelle | CONFIRMÉ |
+| 12.2 | Enchères de 48 h, prolongation à 5 min ; SZL Agents chaque lundi sur 4 jours | #dev-log 11-08 ; News 0.6.8 ; API `/transfers` | 2026-12-08 | Gazelle | CONFIRMÉ |
+| 12.3 | 8 postes de personnel, Medical Center, Office ; amicaux (0.6.6) | #dev-log 11-08, 11-22 ; API `/staff/mine` | 2026-11 | Gazelle | CONFIRMÉ |
+| 12.4 | Blessures en jours ; U18 en jours (20 à 25), plages 5-29 au niv. 10, 10-40 au 20 ; rôle en 18 semaines moins les paliers | #dev-log 11-08 ; News 0.6.8 ; API | 2026-12-08 | Gazelle | CONFIRMÉ |
+| 12.5 | OVR = moyenne des compétences (vérifié 18/18) ; mauvais côté -20 % ; forme du jour supprimée ; vieillissement plus dur | #dev-log 11-08, 11-14 ; News 0.6.8 | 2026-12-08 | Gazelle | CONFIRMÉ |
+| 12.6 | Annoncé sans date : ailiers hauts ou profonds, remplacements en match, forme ou énergie, suspensions de sélection séparées | chat jeu et #chat 12-02 à 12-23 | 2026-12 | Gazelle | annonces |
