@@ -1774,6 +1774,18 @@ def test_2026_12_29_sixzero_refus_d_installation_explique():
     t.test_installation_chere_dit_le_gain_et_le_prix()
 
 
+@regle("2026-12-29", "tu fais plus les testes de la defense")
+def test_2026_12_29_le_test_de_defense_des_amicaux_ne_disparait_pas():
+    import test_exports_adversaire as t
+    _cas_28_12_ok(t.cas_adversaires_amical())
+
+
+@regle("2026-12-29", "tu m'as pas donne l'amical de demain")
+def test_2026_12_29_les_matchs_de_demain_sont_dans_le_plan():
+    import test_pages_manquantes as t
+    t.test_matchs_de_demain_soir_dans_le_plan()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

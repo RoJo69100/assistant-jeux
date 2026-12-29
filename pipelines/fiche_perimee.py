@@ -66,7 +66,7 @@ def _texte_test(t):
 
 
 def perimee(texte, genre, maintenant, verrou, roster_capture=None, matchs=(), apercu_base=None, test_attendu=INCONNU,
-            duree=DUREE_MATCH):
+            duree=DUREE_MATCH, adversaires=False):
     """Raison en clair si la fiche est périmée (raisons jointes par « ; »), None sinon.
     `matchs` : [{genre, adversaire, coup_envoi, joue}] du calendrier (gold.bv_etat_match) ; `test_attendu` : (id, niveau),
     None (aucun test en cours) ou INCONNU."""
@@ -87,6 +87,8 @@ def perimee(texte, genre, maintenant, verrou, roster_capture=None, matchs=(), ap
     ap = _minute(apercu_base)
     if genre in ("ligue", "coupe") and ap is not None and (e["apercu"] is None or e["apercu"] < ap):
         raisons.append(f"aperçu adverse du {e['apercu_txt']} dans la fiche, du {ap:%d/%m %H:%M} en base")
+    if genre == "amical" and adversaires and e["apercu"] is None:  # 29/12 : fiche écrite avant l'export de la page du match
+        raisons.append("liste des adversaires en base, la fiche n'en a aucun : test de défense absent")
     if genre == "amical" and test_attendu is not INCONNU:
         ecrit = test_ecrit(texte)
         if ecrit is not INCONNU and ecrit != (tuple(test_attendu) if test_attendu else None):

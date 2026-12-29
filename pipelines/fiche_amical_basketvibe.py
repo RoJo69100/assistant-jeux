@@ -550,7 +550,8 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     joueurs = ordre_ecran(donnees["joueurs"])
     n = len(joueurs)
     adv = donnees["apercu"]
-    apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base"
+    apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base" + (
+        " : test de défense absent, exporte la page du match avant de saisir" if reels else "")
     t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
              + (f" ({' et '.join(noms_t)})" if noms_t else "") + (", le reste = nos réglages de ligue" if reels else "") if test
              else "réglages de ligue par joueur, aucun test" if reels else "aucun test en cours : réglage neutre")

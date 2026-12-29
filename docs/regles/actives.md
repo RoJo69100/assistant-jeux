@@ -14,6 +14,8 @@ N45. Quand un générateur refuse pour un export « périmé » → je lis la da
 N47. Quand je rends le plan du jour → chaque match des 24 h (ligue, coupe, amical) a sa ligne : fiche ou export qui la bloque. Contrôle : `pipelines/test_plan_court_exports.py`, `test_horizon_saisie.py`.
 N51. Quand je corrige un moteur de décision (achat, export) → je cherche tous les blocs qui produisent la même décision (plan court ET détail) dans le même tour. Contrôle : `pipelines/test_coherence_achats.py`, `test_coherence_exports.py`, `test_coherence_jeunes.py`.
 ## K, S, E — gardées en prose
+E15. Quand l'utilisateur demande le que faire ou dit « fait » → je relance le plan et je rends toutes les catégories et toutes les fiches d'aujourd'hui et de demain, jamais la seule ligne « Exports ». (hook à écrire)
+E16. Quand un test, une ligne ou un bloc ne peut pas être produit faute de donnée → le code le dit et demande l'export, jamais de retrait silencieux. Contrôle : `pipelines/test_exports_adversaire.py`, `test_fiche_perimee.py`.
 E13. Quand je rends un calendrier → une colonne par famille (matchs, analyse, Marché, académie, entraînement, finances et personnel, veille), chaque export vérifié sur `bronze.raw_pages` le même tour. (hook à écrire)
 E14. Quand je dis qu'une règle ne s'applique pas → je cite qui l'a retirée et quand (`docs/regles-utilisateur.md` lu). (hook à écrire)
 E9. Quand je crée ou modifie une tâche planifiée → dépôt rattaché vérifié (`sources` d'un passage) avant de la dire faite. (hook à écrire)

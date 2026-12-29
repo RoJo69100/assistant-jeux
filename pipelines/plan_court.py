@@ -180,7 +180,9 @@ def _perimee(fiche, m, donnees, maintenant):
         matchs = [{"genre": x.get("competition_kind"), "adversaire": x.get("opponent"), "coup_envoi": fr._dt(x.get("coup_envoi_paris")),
                    "joue": bool(x.get("played"))} for x in _rows(donnees, "etat_match") if x.get("fixture_id") != m.get("fixture_id")]
         genre = "ligue" if str(m["kind"]).lower() in ("league", "ligue") else str(m["kind"])
-        return fp.perimee(texte, genre, maintenant, ce, roster_capture=cap, matchs=matchs, apercu_base=m.get("apercu"))
+        adv = any(str(x.get("fixture_id")) == str(m.get("fixture_id")) for x in _rows(donnees, "adversaires_connus"))
+        return fp.perimee(texte, genre, maintenant, ce, roster_capture=cap, matchs=matchs, apercu_base=m.get("apercu"),
+                          adversaires=adv)
     except Exception:  # noqa: BLE001
         return None
 
@@ -302,7 +304,8 @@ def matchs_24h(donnees, jour, maintenant) -> list:
     import fraicheur as fr
     manq = fr.verifier(donnees, maintenant) if donnees else []
     L = []
-    for m in matchs_a_venir(donnees, maintenant, heures=24):  # 16/12 : même lecture que « Prochain match »
+    # 29/12 : jusqu'à demain soir (le 29 à 11:30, la ligue du 30 à 20:00 manquait avec une fenêtre de 24 h)
+    for m in matchs_a_venir(donnees, maintenant, heures=(_fin_de_demain(maintenant) - maintenant).total_seconds() / 3600):
         g, d, ce = m["kind"], m["jour"], m["coup_envoi"]
         porte = "tactique_amical" if g == "amical" else "tactique_ligue"
         fiche, cmd = fiche_du_match(m, jour)
@@ -322,7 +325,7 @@ def matchs_24h(donnees, jour, maintenant) -> list:
         L.append(f"- {g} {h} {m['adv']} : " + (f"fiche {liens.md(fiche)}" if fiche else
                                                         f"pas de fiche automatique — sur demande : {cmd}" if sur_demande else
                                                         f"bloquée — {bloque}" if bloque else FICHE_A_VENIR))
-    return ["Matchs des 24 h :"] + (L or ["- aucun"])
+    return ["Matchs d’aujourd’hui et de demain :"] + (L or ["- aucun"])
 
 
 TRANSFERT = re.compile(r"Enchère (?:sur|maximale)|Vendre |Mets .+ en vente|Acheter |revente|amélioration : |jeune : ", re.I)
@@ -747,6 +750,23 @@ def exports_matchs_joues(donnees, maintenant, portes=(), heures: int = 48) -> li
     return res
 
 
+def _fin_de_demain(maintenant) -> dt.datetime:
+    """29/12 : ce qui se prépare aujourd'hui va jusqu'au dernier match de demain."""
+    return dt.datetime.combine(maintenant.date() + dt.timedelta(days=1), dt.time(23, 59))
+
+
+def exports_adversaires_amicaux(donnees, maintenant) -> list:
+    """29/12 (utilisateur : « l'amical tu fais plus les tests de la défense ?? ») : le test de défense a besoin des noms adverses, lus
+    sur la page de l'amical ; un amical d'aujourd'hui ou de demain sans eux est demandé avant la saisie, jamais perdu en silence."""
+    if (donnees or {}).get("adversaires_connus") is None:
+        return []
+    connus = {str(r.get("fixture_id")) for r in _rows(donnees, "adversaires_connus")}
+    return [f"la page de l'amical contre {m['adv']} ({m['quand']:%d/%m %H:%M}), onglet tactique, avant de saisir — sans la liste "
+            "des adversaires, pas de test de défense"
+            for m in matchs_a_venir(donnees, maintenant)
+            if m["kind"] == "amical" and m["quand"] <= _fin_de_demain(maintenant) and str(m["fixture_id"]) not in connus]
+
+
 def fusionner_apercus(portes: list, autres: list) -> tuple:
     """29/12 (utilisateur : « oui corrige ») : trois moteurs demandaient le même aperçu sous trois phrases. Une seule ligne par match (date
     JJ/MM) : celle qui ferme une porte d'abord, complétée par le preset à faire et l'échéance quand une autre ligne les donne."""
@@ -784,7 +804,8 @@ def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
         except Exception as x:  # noqa: BLE001
             exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
     joues = exports_matchs_joues(donnees, maintenant, portes) if donnees else []
-    return fusionner_apercus(joues + portes, exports[len(portes):])
+    adverses = exports_adversaires_amicaux(donnees, maintenant) if donnees else []
+    return fusionner_apercus(joues + adverses + portes, exports[len(portes):])
 
 
 def tableau_transferts(res, jour, maintenant, avec_police=True) -> tuple:
