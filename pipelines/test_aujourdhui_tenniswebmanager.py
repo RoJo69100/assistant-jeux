@@ -71,10 +71,13 @@ def test_un_style_jamais_deux_tournois_de_suite():
         assert all(not a & b for a, b in zip(joues, joues[1:])), nom
 
 
-def test_moulinette_inconnue_rami_indoor_4_puis_xp_ragnheidur_xp():
-    rami, elle = ([x for x in PLAN[n] if x["tour"] <= 46] for n in ("Rami", "Ragnheiður"))
-    assert [x["type"] for x in rami] == ["coaching"] * 4 + ["entrainement"] * 11 and "3 → 4" in rami[3]["detail"]
-    assert {x["type"] for x in elle} == {"entrainement"} and elle[0]["detail"] == "8 XP : Effet 0 → 8"
+def test_plan_de_fin_de_saison_1_selon_les_simulations():
+    etat = twm.lire_etat()
+    plan = {nom: twm.saison1(nom, etat["releves"][-1], etat["moulinette"], choix=etat["choix"])[0] for nom in twm.JOUEURS}
+    rami, wta = plan["Rami"], plan["Ragnheiður"]
+    assert [x["tour"] for x in rami if x["type"] == "coaching"] == [32, 33], rami      # Indoor 8 après intersaison
+    assert [x["tour"] for x in wta if x["type"] == "coaching"] == [43, 44, 45, 46], wta
+    assert wta[[x["tour"] for x in wta].index(46)]["detail"] == "+1 Coupeur de têtes (6 → 7)"
 
 
 def test_point_du_coaching_en_cours_a_placer_et_compte():

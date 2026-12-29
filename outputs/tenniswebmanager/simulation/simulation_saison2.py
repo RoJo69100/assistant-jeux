@@ -23,11 +23,11 @@ STYLES = {"sprinter": (15, .10, .10, 3), "acier": (-6, .10, .15, 3), "avant": (2
 NOMS = {"sprinter": "Sprinter", "acier": "Mental d'acier", "prudence": "Prudence", "avant": "En avant"}
 MALUS_ETAT = {0: 0, 1: -50, 2: -100}
 POINTS_IMPORTANTS_PAR_JEU = 0.76
-BONUS_INDOOR = {"Rami": 29, "Ragnheidur": 0}  # disposition Indoor 6 pour Rami
+BONUS_INDOOR = {"Rami": 36, "Ragnheidur": 0}  # disposition Indoor 8 pour Rami
 # service, retour, coup droit/revers, effet, volée, déplacement, puissance, résistance
 NOMS_COMPETENCES = "serv ret cd eff vol dep pui res".split()
 POIDS = {"terre": (1, 1, 2, 2, 1, 2, 1, 2), "herbe": (2, 2, 1, 2, 2, 1, 1, 1), "dur": (2, 2, 2, 1, 1, 1, 2, 1)}
-DEPART = {"Rami": (24, 24, 24, 24, 19, 0, 24, 0), "Ragnheidur": (24, 24, 24, 24, 24, 17, 0, 0)}
+DEPART = {"Rami": (24, 24, 24, 24, 22, 0, 24, 0), "Ragnheidur": (24, 24, 24, 24, 24, 7, 0, 0)}
 ENERGIE_DEPART = {"Rami": 90, "Ragnheidur": 87}
 ENTRAINEMENT, REPOS = "T", "R"
 
