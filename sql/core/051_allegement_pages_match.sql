@@ -6,7 +6,7 @@
 --      « core.bv_alleger(...) as body » ; 3. truncate silver.bv_fixture_api_t; insert into silver.bv_fixture_api_t
 --      select * from silver.bv_fixture_api_src; 4. drop function core.bv_alleger(text, jsonb), core.bv_sans_fiche(jsonb),
 --      core.bv_noms(jsonb).
--- ÉTAT au 29/12 : NON APPLIQUÉE en base (confirmation Supabase restée sans réponse).
+-- ÉTAT : appliquée le 29/12, lectures identiques avant et après ; table 37,7 → 29,2 Mo (relevé de 13 h 56, heure de Zurich).
 
 set local search_path = '';
 set local lock_timeout = '5s';
