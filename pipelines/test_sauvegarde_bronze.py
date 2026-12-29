@@ -17,8 +17,8 @@ def cas():
         yield "purge connue retranchée : identique", sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
         base["n"] = 52809
         yield "une ligne perdue en plus : écart", not sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
-        base["n"] = 100 - 6083 - 2424
-        yield "purges raw_pages du 26/12 et du 29/12 retranchées : identique", sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
+        base["n"] = 100 - 6083 - 2424 - 2713
+        yield "purges raw_pages du 26/12 et du 29/12 (deux) retranchées : identique", sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
         sb.PURGES, purges = {}, sb.PURGES
         base["n"] = 99
         yield "table sans purge : égalité exigée", not sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
