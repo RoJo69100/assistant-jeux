@@ -76,8 +76,7 @@ def test_plan_de_fin_de_saison_1_selon_les_simulations():
     plan = {nom: twm.saison1(nom, etat["releves"][-1], etat["moulinette"], choix=etat["choix"])[0] for nom in twm.JOUEURS}
     rami, wta = plan["Rami"], plan["Ragnheiður"]
     assert [x["tour"] for x in rami if x["type"] == "coaching"] == [32, 33], rami      # Indoor 8 après intersaison
-    assert [x["tour"] for x in wta if x["type"] == "coaching"] == [43, 44, 45, 46], wta
-    assert wta[[x["tour"] for x in wta].index(46)]["detail"] == "+1 Coupeur de têtes (6 → 7)"
+    assert not [x for x in wta if x["type"] == "coaching"], wta      # gain trop fragile : elle s'entraîne (29/12)
 
 
 def test_point_du_coaching_en_cours_a_placer_et_compte():

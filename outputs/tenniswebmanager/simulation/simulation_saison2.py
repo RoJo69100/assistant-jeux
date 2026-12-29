@@ -27,7 +27,7 @@ BONUS_INDOOR = {"Rami": 36, "Ragnheidur": 0}  # disposition Indoor 8 pour Rami
 # service, retour, coup droit/revers, effet, volée, déplacement, puissance, résistance
 NOMS_COMPETENCES = "serv ret cd eff vol dep pui res".split()
 POIDS = {"terre": (1, 1, 2, 2, 1, 2, 1, 2), "herbe": (2, 2, 1, 2, 2, 1, 1, 1), "dur": (2, 2, 2, 1, 1, 1, 2, 1)}
-DEPART = {"Rami": (24, 24, 24, 24, 22, 0, 24, 0), "Ragnheidur": (24, 24, 24, 24, 24, 7, 0, 0)}
+DEPART = {"Rami": (24, 24, 24, 24, 22, 0, 24, 0), "Ragnheidur": (24, 24, 24, 24, 24, 17, 0, 0)}
 ENERGIE_DEPART = {"Rami": 90, "Ragnheidur": 87}
 ENTRAINEMENT, REPOS = "T", "R"
 

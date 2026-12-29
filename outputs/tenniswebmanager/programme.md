@@ -22,10 +22,9 @@ Simulations du 29/12 (`simulation/coaching_saison2.py` pour Rami, `coaching_ou_x
 |---|---|---|
 | Rami | S32 et S33 | coaching, +1 Indoor, et 1 point de Coupeur de têtes vers Indoor tant qu'il en reste |
 | Rami | S34 à S46 | entraînement : Puissance 24, Résistance 24, Volée 24, puis Service et Retour vers 49 |
-| Ragnheiður | S32 à S42 | entraînement : Effet 24, Volée 24, Retour 24, Puissance 24, puis Effet vers 49 |
-| Ragnheiður | S43 à S46 | coaching, +1 Coupeur de têtes (entraînement si elle doit finir tête de série) |
+| Ragnheiður | S32 à S46 | entraînement : Effet 24, Volée 24, Retour 24, Puissance 24, puis Effet vers 49 |
 | les deux | S47 | repos ; entraînement si la forme revient à 100 toute seule |
-| les deux | intersaison (3 points) | Rami : Indoor (8). Ragnheiður : Coupeur de têtes (10) |
+| les deux | intersaison (3 points) | Rami : Indoor (8). Ragnheiður : Dernier carré |
 
 ### Dans tous les cas
 
@@ -34,7 +33,7 @@ Simulations du 29/12 (`simulation/coaching_saison2.py` pour Rami, `coaching_ou_x
 
 ## Saison 2 : objectifs
 
-**Saison 2 fixée le 29/12** : Rami démarre à **142** points, Ragnheiður à **127**. Chances calculées avec des adversaires rabotés comme eux.
+**Saison 2 fixée le 29/12** : Rami démarre à **142** points, Ragnheiður à **137**. Chances calculées avec des adversaires rabotés comme eux.
 
 | Joueur | Cible | Mise | Chances |
 |---|---|---|---|
@@ -55,7 +54,7 @@ Répartition prévue à l'intersaison :
 | Joueur | Service | Retour | CD/Revers | Effet | Volée | Déplacement | Puissance | Résistance |
 |---|---|---|---|---|---|---|---|---|
 | Rami | 24 | 24 | 24 | 24 | 22 | 0 | 24 | 0 |
-| Ragnheiður | 24 | 24 | 24 | 24 | 24 | 7 | 0 | 0 |
+| Ragnheiður | 24 | 24 | 24 | 24 | 24 | 17 | 0 | 0 |
 
 Ces chiffres viennent d'une simulation avec un niveau d'adversaires **supposé** : ne pas les lire au point près.
 
@@ -66,7 +65,7 @@ Ces chiffres viennent d'une simulation avec un niveau d'adversaires **supposé**
 - **Style « A puis B »** : A sur les premiers tours, B sur les tours difficiles.
 - **Tournoi sur 2 semaines** : si sorti avant les huitièmes, la 2e semaine devient un entraînement.
 - **★** : objectif.
-- Les tableaux partent de 142 (Rami) et 127 (Ragnheiður) points. Le calendrier, les repos, la forme, le mental et l'énergie n'en dépendent pas dans la simulation.
+- Les tableaux partent de 142 (Rami) et 137 (Ragnheiður) points. Le calendrier, les repos, la forme, le mental et l'énergie n'en dépendent pas dans la simulation.
 
 ## Saison 2 : Rami
 
