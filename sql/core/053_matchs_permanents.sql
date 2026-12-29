@@ -6,7 +6,7 @@
 -- core.rafraichir_extractions = celle de 049 moins la seule instruction delete.
 -- RETOUR EN ARRIÈRE (éditeur SQL) : drop trigger bv_fixture_api_t_permanente on silver.bv_fixture_api_t ; rejouer la fonction
 -- de 049. Après une purge du bronze, ce retour efface les matchs purgés : restaurer d'abord les pages depuis la sauvegarde.
--- ÉTAT au 29/12 : NON APPLIQUÉE en base (attend l'accord de l'utilisateur).
+-- ÉTAT au 29/12 : appliquée en base (accord de l'utilisateur, carte « Appliquer 053 »).
 
 set local search_path = '';
 set local lock_timeout = '5s';
@@ -67,6 +67,5 @@ begin
 end $$;
 revoke all on function core.table_permanente() from public;
 
-drop trigger if exists bv_fixture_api_t_permanente on silver.bv_fixture_api_t;
-create trigger bv_fixture_api_t_permanente before delete or truncate on silver.bv_fixture_api_t
+create or replace trigger bv_fixture_api_t_permanente before delete or truncate on silver.bv_fixture_api_t
   for each statement execute function core.table_permanente();
