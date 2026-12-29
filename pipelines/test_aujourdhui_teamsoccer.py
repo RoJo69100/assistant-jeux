@@ -317,14 +317,14 @@ def test_match_lointain_rien_a_saisir_mais_compo_dans_la_fiche():
 
 
 def test_toutes_les_compos_des_prochains_jours():
-    """u 28/12 : chaque match des 7 prochains jours est nommé dans la fiche ; des cases identiques ne sont écrites qu'une fois."""
+    """u 28/12 et 29/12 : chaque match des 2 prochains jours est nommé dans la fiche ; des cases identiques ne sont écrites qu'une fois."""
     d = donnees()
     suivant = dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=8004,
-                   match_date=essai.utc(MAINTENANT + dt.timedelta(days=3)), competition="coupe")
+                   match_date=essai.utc(MAINTENANT + dt.timedelta(days=1, hours=3)), competition="coupe")
     d["matchs"].append(suivant)
     p = plan(d)
     assert "(coupe, " in p["fiche"] and p["fiche"].count("## Cows – Rival FC") == 2, p["fiche"]  # une couleur par compétition
-    d["matchs"].append(dict(suivant, match_id=8005, match_date=essai.utc(MAINTENANT + dt.timedelta(days=4))))
+    d["matchs"].append(dict(suivant, match_id=8005, match_date=essai.utc(MAINTENANT + dt.timedelta(days=2))))
     assert "Mêmes cases pour : " in plan(d)["fiche"]
 
 
@@ -584,13 +584,15 @@ def test_solde_negatif_aucun_achat():
 
 
 def test_argent_libre_va_au_stade_rentable():
-    """A-3 : « qu'est-ce qu'on fait de l'argent ? » — des places chiffrées si remboursées en 14 matchs, sinon rien et pourquoi."""
+    """A-3, u 29/12 « dis-moi les places à acheter » : des places chiffrées si remboursées en 21 matchs à domicile."""
     p = plan()
-    assert "achète 5000 places basique (750 000 $, remboursées en 12 matchs)" in texte(p, "Finances", "Cows")
+    assert "achète 5000 places basique (750 000 $, remboursées en 12 matchs à domicile)" in texte(p, "Finances", "Cows")
     d = donnees()
     for s in d["stade"]:
         s["home_matches_to_repay"] = 22.0
-    assert "aucune place remboursée en 14 matchs ou moins" in texte(plan(d), "Finances", "Cows")
+    assert "aucune place remboursée en 21 matchs ou moins" in texte(plan(d), "Finances", "Cows")
+    d["stade"] = []
+    assert "stade plein, aucune place à ajouter" in texte(plan(d), "Finances", "Cows")
 
 
 def test_argent_de_la_cible_n_est_pas_depense_deux_fois():
@@ -689,9 +691,13 @@ def test_une_section_de_couleur_par_competition():
     import fiche_html_teamsoccer as page
     d = donnees()
     d["matchs"].append(dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=8004,
-                            match_date=essai.utc(MAINTENANT + dt.timedelta(days=3)), competition="coupe"))
+                            match_date=essai.utc(MAINTENANT + dt.timedelta(days=1, hours=3)), competition="coupe"))
+    d["matchs"].append(dict(d["matchs"][-1], match_id=8006, cup_id=1446,
+                            match_date=essai.utc(MAINTENANT + dt.timedelta(days=2))))
+    d["consolations"] = [{"cup_id": 1446}]
+    assert "(consolation" in texte(plan(d), "Composition", "Cows")
     h = page.page(plan(d)["fiche"])[0]
-    for classe in ("ligue", "coupe", "amical"):
+    for classe in ("ligue", "coupe", "consolation", "amical"):
         assert f'<h2 class="{classe}">' in h and f'<div class="tw {classe}">' in h, classe
 
 
@@ -726,6 +732,44 @@ def test_un_joueur_en_vente_ne_s_entraine_plus():
     next(b for b in d["bilan"] if b["player_id"] == j["player_id"])["on_sale"] = True
     d["gymnase"] = [{"player_id": x["player_id"], "training_type": "pace", "intensity": 100} for x in d["joueurs"]]
     assert f"| {j['name']} |" not in section(plan(d)["fiche"], "Gymnase Cows")
+
+
+def test_un_seul_renfort_de_formation_par_serie_de_defaites():
+    """u 29/12 « pour les femmes tu as changé complètement les formations » : 1-4-4-2 perdu → 1-3-5-2, et pas 1-4-5-1 ensuite."""
+    d = donnees()
+    passes = [dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=i, status="finished", competition="ligue",
+                   match_date=essai.utc(MAINTENANT - dt.timedelta(days=j)), venue="domicile", home_score=0, away_score=1)
+              for i, j in ((9001, 6), (9002, 4), (9003, 2))]
+    d["matchs"] = [m for m in d["matchs"] if m["status"] != "finished" or m["my_team_id"] != COWS] + passes
+    base = {"team_id": COWS, "play_style": "neutral", "player_positions": {}, "bench": {}, "tactical_orders": None, "day": "2026-12-28"}
+    d["compos"] = [dict(base, match_id=i, formation="1-4-4-2", updated_at=essai.utc(MAINTENANT - dt.timedelta(days=j)))
+                   for i, j in ((9001, 6), (9002, 4), (9003, 2))]
+    d["compos"].append(dict(base, match_id=8003, formation="1-3-5-2", updated_at=essai.utc(MAINTENANT)))
+    fiche = plan(d)["fiche"]
+    assert "**1-3-5-2," in section(fiche, "Cows – Rival FC") and "1-4-5-1" not in section(fiche, "Cows – Rival FC")
+
+
+def test_pas_de_composition_a_plus_de_deux_jours():
+    """u 29/12 : « les compos à 1 ou 2 jours maximum, sinon ça fait trop en avance »."""
+    d = donnees()
+    d["matchs"].append(dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=8007, home_team="Loin FC",
+                            away_team="Loin FC", match_date=essai.utc(MAINTENANT + dt.timedelta(days=4))))
+    assert "Loin FC" not in "".join(l for l in plan(d)["fiche"].splitlines() if l.startswith("## "))
+
+
+def test_jeune_qui_depasse_nettement_le_remplacant_on_le_monte():
+    """29/12 : Celeste Mehta 80 contre 81 (titulaire) mais 59 au remplaçant : la monter."""
+    d = donnees()
+    y = dict(next(y for y in d["academie"] if y["team_id"] == COWS), name="Jeune Milieu", position="MID", revealed_count=10,
+             verdict="VENDRE", key_skill=80, key_col="dribbling", weakest_starter_key=81, weakest_starter="X")
+    d["academie"] = [y]
+    remplacant = next(j for j in d["joueurs"] if j["team_id"] == COWS and j["zone"] == "MIL")
+    remplacant["dribbling"] = 59
+    for j in d["joueurs"]:
+        if j["team_id"] == COWS and j["zone"] == "MIL":
+            next(b for b in d["bilan"] if b["player_id"] == j["player_id"])["statut"] = (
+                "remplaçant" if j is remplacant else "titulaire")
+    assert "monte Jeune Milieu" in texte(plan(d), "Académie/Draft", "Cows")
 
 
 def test_argent_jeunes_et_recrutement_dans_la_fiche():

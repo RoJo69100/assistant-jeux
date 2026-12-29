@@ -41,7 +41,7 @@ FORUM_MAX_J = 7              # choisi : veille hebdomadaire
 EFFECTIF_MAX_J = 7           # choisi
 EFFECTIF_PLEIN = 24          # [G:Limites de transferts]
 EFFECTIF_MINIMUM = 16        # [G]
-FENETRE_COMPOS_J = 7         # choisi : la fiche porte la composition de chaque match des 7 prochains jours (u 28/12)
+FENETRE_COMPOS_J = 2         # choisi : la fiche porte la composition de chaque match des 7 prochains jours (u 28/12)
 # consignes telles que le jeu les enregistre (silver.ts_match_lineups.tactical_orders, lu le 28/12)
 ZONES_JEU = ("ultradef", "def", "media", "ofensiva", "finalizacion")
 ACTIONS_JEU = {"despejar": "Dégager", "pasar": "Passer", "regatear": "Dribbler", "centrar": "Centrer", "disparar": "Tirer"}
@@ -49,7 +49,7 @@ CIBLES_JEU = {"defensas": "défenseurs", "mediocentros": "milieux", "delanteros"
 VENTE_A_PARTIR_DE = 19       # choisi : on ne propose une vente qu'au-dessus de 18 joueurs (marge de 2 sur le minimum)
 AGE_VENTE = 24               # choisi : un jeune prend de la valeur, on le garde (fiche transferts, mesure du 23/10)
 MARGE_ENCHERE = 1.28         # prévoir 3 offres de ≈ 8,2 % (fiche transferts, mesure du 23/10)
-STADE_MAX_MATCHS = 14        # fiche finances, méthode du stade : acheter si remboursé en 14 matchs ou moins
+STADE_MAX_MATCHS = 21        # choisi (29/12, « dis-moi les places à acheter ») : 3 saisons de 7 matchs à domicile
 PRIX_PLACE = {"debout": 80, "basique": 150, "couverte": 300, "VIP": 1500}
 
 COMPETENCES = {"goalkeeper": "Gardien", "defense": "Défense", "ball_control": "Contrôle", "passing": "Passe", "crosses": "Centres",
@@ -76,7 +76,7 @@ REQUETES = {
                      "then 'masculin' end as marche, max(captured_at) as quand from silver.ts_api group by 1, 2, 3"),
     "joueurs": _sql("select * from silver.ts_players"),
     "bilan": _sql("select team_id, player_id, statut, on_sale from gold.ts_effectif_bilan"),
-    "matchs": _sql("select match_id, my_team_id, match_date, status, competition, venue, home_team, away_team, home_score, away_score "
+    "matchs": _sql("select match_id, my_team_id, match_date, status, competition, venue, home_team, away_team, home_score, away_score, cup_id "
                    "from silver.ts_matches where my_team_id is not null and match_date > now() - interval '40 days'"),
     "adversaires": _sql("select team_id, match_id, opponent, opponent_is_bot, opponent_rating, my_rating from gold.ts_upcoming"),
     "compos": _sql("select team_id, match_id, formation, play_style, player_positions, bench, tactical_orders, updated_at, day "
@@ -99,6 +99,8 @@ REQUETES = {
                        "substring(payload->>'text' from 'Entraîneur: [^[]*[[]Niveau ([1-5])') as niveau from bronze.raw_pages "
                        "where game='teamsoccer' and page_type='dashboard_training' and source='dom' "
                        "and captured_at > now() - interval '45 days' order by 1, captured_at desc"),
+    "consolations": _sql("select distinct (x.value->>'id')::int as cup_id from silver.ts_api a, "
+                         "jsonb_array_elements(a.body) x where a.endpoint='cup_tournaments' and x.value->>'cup_type'='consolation'"),
     "marche": _sql("select distinct on (listing_id) listing_id, market, name, age, position, forme, asking_price, "
                    "deadline at time zone 'Europe/Paris' as fin, case position when 'GK' then goalkeeper when 'DEF' then defense "
                    "when 'MID' then dribbling else finishing end as cle from silver.ts_transfer_listings where deadline > now() "
@@ -359,6 +361,18 @@ def series_de_defaites(d, team_id) -> int:
     return n
 
 
+def formation_de_la_serie(d, team_id, compos) -> str | None:
+    """La formation jouée à la première défaite de la série en cours : le renfort se compte à partir d'elle, pas de l'enregistrée."""
+    n = series_de_defaites(d, team_id)
+    joues = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["competition"] != "amical"),
+                   key=lambda m: instant(m["match_date"]), reverse=True)[:n]
+    for m in reversed(joues):
+        f = next((c.get("formation") for c in compos if c["match_id"] == m["match_id"] and c.get("formation") in FORMATIONS), None)
+        if f:
+            return f
+    return None
+
+
 def prochain_match(d, team_id, maintenant):
     """(prochain match encore modifiable, prochain match déjà verrouillé)."""
     futurs = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and m["status"] == "scheduled"
@@ -461,7 +475,7 @@ def composition(d, team_id, court, maintenant, fait, joueurs):
     motifs = []
     defaites = series_de_defaites(d, team_id)
     if defaites >= 2:  # A-1 : série de défaites = changement fort, jamais « ne rien changer »
-        formation = UN_MILIEU_DE_PLUS[formation]
+        formation = UN_MILIEU_DE_PLUS[formation_de_la_serie(d, team_id, compos) or formation]
         motifs.append(f"{defaites} défaites de suite : un milieu de plus pour le ballon")
     bot = est_bot(d, team_id, m)
     f = feuille(compos, joueurs, m, formation, bot)
@@ -519,13 +533,13 @@ def composition(d, team_id, court, maintenant, fait, joueurs):
                                             f"({formation}, {style}){' — ' + ' ; '.join(detail) if detail else ''}"))
 
     # toutes les compos (u 28/12) : chaque match des prochains jours ; les mêmes cases ne sont écrites qu'une fois
-    fin = instant(maintenant) + dt.timedelta(days=FENETRE_COMPOS_J)
+    dernier_jour = local(maintenant).date() + dt.timedelta(days=FENETRE_COMPOS_J)  # u 29/12 : « 1 ou 2 jours maximum »
     suivants = sorted((x for x in d["matchs"] or [] if x["my_team_id"] == team_id and x["status"] == "scheduled"
-                       and x["match_id"] != m["match_id"] and instant(x["match_date"]) <= fin
+                       and x["match_id"] != m["match_id"] and local(x["match_date"]).date() <= dernier_jour
                        and instant(x["match_date"]) - dt.timedelta(hours=VERROU_H) > instant(maintenant)),
                       key=lambda x: instant(x["match_date"]))
     groupes = []
-    for x in [m, *suivants]:
+    for x in [*([m] if local(m["match_date"]).date() <= dernier_jour else []), *suivants]:
         amical_ = x["competition"] == "amical"
         fx = f if x is m else feuille(compos, joueurs, x, formation, est_bot(d, team_id, x),
                                                      titulaires if amical_ else frozenset())
@@ -536,6 +550,14 @@ def composition(d, team_id, court, maintenant, fait, joueurs):
             g["autres"].append(x)
         else:
             groupes.append({"match": x, "tableaux": fx["tableaux"], "autres": []})
+    couleurs = {"ligue": "vert", "coupe": "bleu", "consolation": "violet", "amical": "jaune"}
+    for x in suivants:  # les matchs d'après, pas encore saisis dans le jeu : une ligne chacun
+        if not any(c["match_id"] == x["match_id"] for c in compos):
+            couleur = couleurs.get(x["competition"])
+            lignes.append((IMPORTANT, "Composition",
+                           f"{court} : remplis aussi {adversaire_de(x)} ({x['competition']}) avant le "
+                           f"{local(x['match_date']) - dt.timedelta(hours=VERROU_H):%d/%m %H:%M}"
+                           + (f" (en {couleur} dans la fiche)" if couleur else "")))
     sections = []
     for g in groupes:
         x = g["match"]
@@ -698,7 +720,7 @@ def finances(d, team_id, court, maintenant, libre):
     cap = capacite(d, team_id)
     vu = capture(d, "team_finances", team_id)
     if cap is None or vu is None or vu < dernier(maintenant, 0, 1, 5):
-        return [(SUIVI, "Finances", f"{court} : en attente de l'export Finances")]
+        return [(SUIVI, "Finances", f"{court} : en attente de l'export Finances")], 0
     solde, disponible, charges, releve = cap
     etat = f"solde {argent(solde)}, disponible {argent(disponible)} après une semaine de charges, relevé du {releve:%d/%m}"
     lignes = []
@@ -707,7 +729,7 @@ def finances(d, team_id, court, maintenant, libre):
         lignes.append((URGENT, "Finances", f"{court} : entretien du stade facturé {argent(c['maintenance_gap'])} de trop, "
                                            "écris au forum pour le remboursement"))
     if solde < 0:
-        return lignes + [(URGENT, "Finances", f"{court} : aucun achat tant que le solde est négatif ({etat})")]
+        return lignes + [(URGENT, "Finances", f"{court} : aucun achat tant que le solde est négatif ({etat})")], 0
     place = sorted((s for s in d["stade"] or [] if s["team_id"] == team_id and s.get("home_matches_to_repay") is not None),
                    key=lambda s: s["rank_payback"])
     place = place[0] if place else None
@@ -717,9 +739,11 @@ def finances(d, team_id, court, maintenant, libre):
         if n >= 100:
             return lignes + [(IMPORTANT, "Finances", f"{court} : achète {n} places {place['seat_type']} "
                                                      f"({argent(n * float(place['price']))}, remboursées en "
-                                                     f"{float(place['home_matches_to_repay']):.0f} matchs) ; {etat}")]
+                                                     f"{float(place['home_matches_to_repay']):.0f} matchs à domicile) — c'est toi qui achètes ; {etat}")], reste - n * float(place["price"])
     motif = f"aucune place remboursée en {STADE_MAX_MATCHS} matchs ou moins" if place and reste >= 15000 else "pas d'achat de places"
-    return lignes + [(SUIVI, "Finances", f"{court} : rien — {motif} ; {etat}")]
+    if not place:
+        motif = "stade plein, aucune place à ajouter"
+    return lignes + [(SUIVI, "Finances", f"{court} : rien — {motif} ; {etat}")], reste
 
 
 PRIX_ENTRAINEUR = {2: 1_000_000, 3: 4_000_000, 4: 10_000_000, 5: 25_000_000}  # prix total du niveau (18/09) ; on paie l'écart
@@ -759,6 +783,24 @@ def haute_performance(d, team_id, court, maintenant):
     verser = min(int(h["account_tsc"]), int(h["tsc_needed"]))
     return [(SUIVI, "Finances", f"{court} : Centre de Haute Performance, il manque {h['tsc_needed']} TSC pour 50 ; tu peux en verser "
                                 f"{verser} (compte : {h['account_tsc']}), seulement avec ton accord")]
+
+
+MARGE_REMPLACANT = 10  # choisi (29/12) : un jeune à +10 sur le meilleur remplaçant de sa zone sert tout de suite
+
+
+def verdicts_jeunes(d) -> list:
+    res = []
+    for y in d["academie"] or []:
+        zone = ZONE_POSTE.get(y.get("position"))
+        if y.get("verdict") == "VENDRE" and (y.get("revealed_count") or 0) >= 10 and y.get("key_skill") is not None:
+            statuts = {b["player_id"]: b for b in d["bilan"] or [] if b["team_id"] == y["team_id"]}
+            bancs = [(float(cle(j, zone)), j["name"]) for j in d["joueurs"] or []
+                     if j["team_id"] == y["team_id"] and j.get("zone") == zone
+                     and (b := statuts.get(j["player_id"])) and b.get("statut") != "titulaire" and not b.get("on_sale")]
+            if bancs and float(y["key_skill"]) >= max(bancs)[0] + MARGE_REMPLACANT:
+                y = dict(y, verdict="MONTER", weakest_starter_key=max(bancs)[0], weakest_starter=f"{max(bancs)[1]}, remplaçant")
+        res.append(y)
+    return res
 
 
 def academie(d, team_id, court, maintenant, fait):
@@ -934,6 +976,9 @@ def construire(d, maintenant, fait="", erreurs=None):
     if erreurs:
         return plan_commun.lecture_incomplete(erreurs, "teamsoccer")
     d = {k: (d.get(k) or []) for k in REQUETES}
+    consolations = {c["cup_id"] for c in d["consolations"]}
+    d["matchs"] = [dict(m, competition="consolation") if m.get("cup_id") in consolations else m for m in d["matchs"]]
+    d["academie"] = verdicts_jeunes(d)
     a_exporter = exports(d, maintenant, fait)
     lignes, fiches, notes = lignes_exports(a_exporter), [], []
     bloque_matchs = any(page == "Matchs" and bloquant for _, _, page, _, bloquant in a_exporter)
@@ -959,8 +1004,8 @@ def construire(d, maintenant, fait="", erreurs=None):
                 f"{y['name']} ({int(y['key_skill'])} contre {int(y['weakest_starter_key'])})" for y in suivis[:3])))
         fiches += [section_argent(d, team_id, court, maintenant), section_recrutement(d, team_id, court, marche, joueurs),
                    section_jeunes(d, team_id, court)]
-        lignes += finances(d, team_id, court, maintenant, libre)
-        lignes += entraineur(d, team_id, court, maintenant, libre)
+        l, libre = finances(d, team_id, court, maintenant, libre)
+        lignes += l + entraineur(d, team_id, court, maintenant, libre)
         lignes += haute_performance(d, team_id, court, maintenant)
         lignes += amical(d, team_id, court, maintenant)
         vu = capture(d, "players", team_id)

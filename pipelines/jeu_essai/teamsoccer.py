@@ -96,7 +96,7 @@ def vues(maintenant):
                                   "weakest_starter": "Def 4", "weakest_starter_key": 87, "squad_size": 20,
                                   "verdict": "RÉVÉLER defense" if cle_ is None else "RÉVÉLER ball_control" if cle_ >= 80 else "VENDRE",
                                   "team_reveals_left_today": 1})
-    d["gymnase"], d["marche"], d["entraineur"] = [], [], []
+    d["gymnase"], d["marche"], d["entraineur"], d["consolations"] = [], [], [], []
     return d
 
 

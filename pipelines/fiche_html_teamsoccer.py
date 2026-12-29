@@ -22,14 +22,14 @@ CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weig
     # u 29/12 : « bleu pour la coupe, jaune pour les amicaux et vert pour la ligue » (titre et en-tête du tableau)
     f".{c} h2,h2.{c}{{border-left:10px solid {trait};padding-left:8px;background:{fond};color:#101418;border-radius:4px}}"
     f".{c} th{{background:{fond};color:#101418;border-color:{trait}}}"
-    for c, trait, fond in (("ligue", "#2e7d32", "#c8e6c9"), ("coupe", "#1565c0", "#bbdefb"), ("amical", "#f9a825", "#fff3b0")))
+    for c, trait, fond in (("ligue", "#2e7d32", "#c8e6c9"), ("coupe", "#1565c0", "#bbdefb"), ("consolation", "#6a1b9a", "#e1bee7"), ("amical", "#f9a825", "#fff3b0")))
 
 
 def competition(titre: str) -> str | None:
     """Classe de couleur d'une section de match, d'après son titre."""
     if "– Amical" in titre or "(amical" in titre:
         return "amical"
-    return next((c for c in ("coupe", "ligue") if f"({c}," in titre), None)
+    return next((c for c in ("consolation", "coupe", "ligue") if f"({c}," in titre), None)
 
 
 DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de football : compositions, consignes, banc et entraînement en "
