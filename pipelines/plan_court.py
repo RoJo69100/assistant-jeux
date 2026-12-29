@@ -728,6 +728,28 @@ def ligne_match_engine(res, fiches, jour) -> str:
     return f"Match Engine : fiches du jour — {a} · {b} · {c}"
 
 
+def fusionner_apercus(portes: list, autres: list) -> tuple:
+    """29/12 (utilisateur : « oui corrige ») : trois moteurs demandaient le même aperçu sous trois phrases. Une seule ligne par match (date
+    JJ/MM) : celle qui ferme une porte d'abord, complétée par le preset à faire et l'échéance quand une autre ligne les donne."""
+    vus = {}
+    for i, x in enumerate(portes + autres):
+        m = re.search(r"aper[çc]u .*?(\d\d/\d\d)", x)
+        if m:
+            vus.setdefault(m[1], []).append(i)
+    tous, retirer = portes + autres, set()
+    for idx in vus.values():
+        garde, reste = idx[0], [tous[i] for i in idx[1:]]
+        if any("preset de l'adversaire" in r for r in reste) and "preset de l'adversaire" not in tous[garde]:
+            tous[garde] += " — fais d'abord le preset de l'adversaire"
+        ech = next((e[0] for r in reste if (e := re.search(r"échéance \d\d/\d\d \d\d:\d\d", r))), None)
+        if ech and "échéance" not in tous[garde]:
+            tous[garde] += f" ({ech})"
+        retirer.update(idx[1:])
+    n = len(portes)
+    return ([x for i, x in enumerate(tous) if i < n and i not in retirer],
+            [x for i, x in enumerate(tous) if i >= n and i not in retirer])
+
+
 def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
     """(exports qui ferment une porte du plan, autres exports) : source unique du plan court et de l'étape « exports d'abord »."""
     import fraicheur  # 04/12 : mêmes portes que les générateurs de fiche (fraicheur.verifier), puis les exports propres au plan
@@ -742,7 +764,7 @@ def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
                         if not any(cle(e) in x for x in exports)]
         except Exception as x:  # noqa: BLE001
             exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
-    return portes, exports[len(portes):]
+    return fusionner_apercus(portes, exports[len(portes):])
 
 
 def tableau_transferts(res, jour, maintenant, avec_police=True) -> tuple:

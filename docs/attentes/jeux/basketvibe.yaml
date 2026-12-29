@@ -296,7 +296,7 @@ etat_jour:
   matchs_ligue: { plafond_jour: 8, objectif_etude: 150, dossier: exports-a-faire }
   # 28/12 (utilisateur) : adversaire officiel des 3 prochains jours avec trop peu de matchs en base -> ses derniers matchs à exporter
   # (seuils : fiche_ligue.anticipation.matchs_min et matchs_vises)
-  matchs_adversaire: { jours_avant: 3 }
+  matchs_adversaire: { jours_avant: 3, derniers: 10 }   # 29/12 : matchs récents absents de la base demandés avec liens
   evenements:
     academie:    { quand: "jeudi 09:00", etats: [rapport_attendu, rapport_exporte, teste, decide], jours_decision: 7, cout_test: 25000 }   # tests à 25 000 : skill basketvibe-academie, fiche academie.md
     entrainement: { quand: "dimanche 04:00", etats: [traitement_attendu, page_exportee, saisi], jours_decision: 7 }   # 15/12 : la page du mardi 15/12 n'avait lancé aucun rapport (dimanche hors des 48 h d'horizon)

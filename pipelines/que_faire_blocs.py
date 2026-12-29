@@ -1039,7 +1039,7 @@ def rangs_etat(donnees, S, base, jour: dt.date, maintenant: dt.datetime, capacit
     proposee = any(l["action"] and l["prochain"] == "offre" and not str(l["id"]).startswith(("offres-", "tester-")) for l in ls) \
         or any(c.get("fin") is None or c["fin"] > maintenant for c in (S or {}).get("cibles", []))  # 19/11 : Mes enchères
     ls = sorted(ls + ej.exports_periodiques(donnees, cfg, maintenant, proposee) + ej.matchs_ligue(donnees, cfg, maintenant, base)
-                + ej.matchs_adversaire(donnees, cfg, maintenant) + ej.calendrier_a_refaire(donnees, maintenant),
+                + ej.matchs_adversaire(donnees, cfg, maintenant, base) + ej.calendrier_a_refaire(donnees, maintenant),
                 key=lambda l: l["priorite"])  # 17/11 : Marché, historique, Personnel ; 19/11 : classements, onglets et matchs de la ligue
     rangs, consignes = [], []
     for l in ls:
