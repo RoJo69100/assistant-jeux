@@ -1703,6 +1703,12 @@ def test_2026_12_29_sixzero_infrastructure_et_fiche():
     p.test_la_commande_genere_la_page()
 
 
+@regle("2026-12-29", "et pk tu montes pas l'academie")
+def test_2026_12_29_sixzero_refus_d_installation_explique():
+    import test_aujourdhui_sixzeroleague as t
+    t.test_installation_chere_dit_le_gain_et_le_prix()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

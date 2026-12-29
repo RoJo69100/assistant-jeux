@@ -468,6 +468,15 @@ def test_infrastructure_avant_un_petit_achat_quand_l_argent_manque():   # u 29/1
     assert "enchérir sur Max Recrue" in texte(p) and "agrandir" not in texte(p), texte(p)
 
 
+def test_installation_chere_dit_le_gain_et_le_prix():         # u 29/12 « et pk tu montes pas l'academie ? »
+    d = donnees()
+    d["niveaux"].append({"facility": "YouthAcademy", "current_level": 11, "level": 12, "cost": 15500,
+                         "weekly_maintenance": 884, "effect_label": "skills 6 to 32", "actuel": "skills 6 to 31"})
+    r = next(l for l in rangees(plan(d), "Infrastructure") if l[0] == "Youth Academy")
+    assert "skills 6 to 31" in r and "skills 6 to 32" in r, r
+    assert r[-1] == "non : trop cher aujourd'hui (9 000 € disponibles) et ne rapporte pas d'argent", r
+
+
 def test_fiche_complete():                                    # u 29/12 « une fiche comme Team Soccer »
     p = plan(arena_rentable(donnees()))
     f = p["fiche"]

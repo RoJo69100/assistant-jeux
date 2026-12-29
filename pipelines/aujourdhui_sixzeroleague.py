@@ -98,9 +98,11 @@ REQUETES = {
                    "highest_bidder, seller from silver.sz_transfer_listings where seen_at >= "
                    "(select max(captured_at) from silver.sz_api where endpoint = '/transfers') - interval '1 hour'"),
     "infrastructure": _sql("select facility, target_level, cost, payback_cycles_worst from gold.sz_infrastructure_payback"),
-    "niveaux": _sql("select facility, current_level, level, upgrade_cost_from_current as cost, weekly_maintenance, "
-                    "effect_label from silver.sz_infrastructure_levels where level = current_level + 1 "
-                    "and day = (select max(day) from silver.sz_infrastructure_levels) order by facility"),
+    "niveaux": _sql("select n.facility, n.current_level, n.level, n.upgrade_cost_from_current as cost, "
+                    "n.weekly_maintenance, n.effect_label, c.effect_label as actuel from silver.sz_infrastructure_levels n "
+                    "join silver.sz_infrastructure_levels c on c.facility = n.facility and c.day = n.day "
+                    "and c.level = n.current_level where n.level = n.current_level + 1 "
+                    "and n.day = (select max(day) from silver.sz_infrastructure_levels) order by n.facility"),
     "captures": _sql("select endpoint, max(captured_at) as captured_at from silver.sz_api group by endpoint"),
 }
 
@@ -449,13 +451,16 @@ def installations(d, choisi, reste):
     if not d["niveaux"]:
         return None
     tableau = ["## Infrastructure : quoi monter", "",
-               "| Installation | Niveau | Coût | Entretien par cycle | Au niveau suivant | Décision |", "|---|---|---|---|---|---|"]
+               "| Installation | Niveau | Coût | Entretien par cycle | Aujourd'hui | Au niveau suivant | Décision |",
+               "|---|---|---|---|---|---|---|"]
     for n in sorted(d["niveaux"], key=lambda n: (choisi or {}).get("facility") != n["facility"]):
         gain = next((i for i in d["infrastructure"] if i["facility"] == n["facility"] and i["target_level"] == n["level"]), None)
         if choisi and choisi["facility"] == n["facility"]:
             decision = "Monter 🔁"
         elif not gain:
-            decision = "non : ne rapporte pas d'argent"
+            cher = (f"trop cher aujourd'hui ({euros(max(reste, 0))} disponibles) et "
+                    if reste is not None and n["cost"] > reste else "")
+            decision = f"non : {cher}ne rapporte pas d'argent"
         elif gain.get("payback_cycles_worst") is None or not 0 < float(gain["payback_cycles_worst"]) <= HORIZON_CYCLES:
             decision = f"non : pas remboursé en {HORIZON_CYCLES} cycles au pire classement"
         elif reste is None or n["cost"] > reste:
@@ -463,7 +468,8 @@ def installations(d, choisi, reste):
         else:
             decision = "non : après le premier choix"
         tableau.append(f"| {INSTALLATIONS.get(n['facility'], n['facility'])} | {n['current_level']} → {n['level']} | "
-                       f"{euros(n['cost'])} | {euros(n.get('weekly_maintenance'))} | {n.get('effect_label') or '—'} | {decision} |")
+                       f"{euros(n['cost'])} | {euros(n.get('weekly_maintenance'))} | {n.get('actuel') or '—'} | "
+                       f"{n.get('effect_label') or '—'} | {decision} |")
     return "\n".join(tableau)
 
 

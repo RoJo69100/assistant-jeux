@@ -150,7 +150,7 @@ def vues(maintenant):
                     "highest_bidder": None, "seller": "Delta HB"}
                    for n, nom, role, age, note, salaire, prix, retraite in ANNONCES],
         "infrastructure": [{"facility": "Arena", "target_level": 8, "cost": 6000, "payback_cycles_worst": 40.0}],
-        "niveaux": [{"facility": f, "current_level": n, "level": n + 1, "cost": c, "weekly_maintenance": e, "effect_label": x}
+        "niveaux": [{"facility": f, "current_level": n, "level": n + 1, "cost": c, "weekly_maintenance": e, "effect_label": x, "actuel": "niveau actuel"}
                     for f, n, c, e, x in (("Arena", 7, 6000, 130, "+1,250 € per home match"),
                                           ("TrainingFacilities", 6, 6200, 299, "+36% training gains"))],
         "captures": [{"endpoint": e, "captured_at": recu} for e in endpoints],
