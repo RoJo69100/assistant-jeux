@@ -293,11 +293,21 @@ def test_2026_12_28_teamsoccer_fiche_complete():
         f()
 
 
+@regle("2026-12-29", "les compos à 1 ou 2 jours maximum")
+def test_2026_12_29_teamsoccer_deux_jours_consolation_formation_places():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_pas_de_composition_a_plus_de_deux_jours, t.test_une_section_de_couleur_par_competition,
+              t.test_un_seul_renfort_de_formation_par_serie_de_defaites, t.test_argent_libre_va_au_stade_rentable):
+        f()
+
+
 @regle("2026-12-29", "donne-moi dans le même ordre que l'export")
 def test_2026_12_29_teamsoccer_ordre_couleurs_argent():
     import test_aujourdhui_teamsoccer as t
     for f in (t.test_gymnase_dans_l_ordre_de_l_ecran, t.test_une_section_de_couleur_par_competition,
               t.test_argent_jeunes_et_recrutement_dans_la_fiche, t.test_entraineur_monte_avec_l_argent_libre,
+              t.test_un_seul_renfort_de_formation_par_serie_de_defaites, t.test_pas_de_composition_a_plus_de_deux_jours,
+              t.test_jeune_qui_depasse_nettement_le_remplacant_on_le_monte, t.test_argent_libre_va_au_stade_rentable,
               t.test_amical_a_venir_la_ligne_et_la_fiche_disent_le_meme_onze, t.test_un_joueur_en_vente_ne_s_entraine_plus,
               t.test_haute_performance_seulement_avec_des_tsc_et_avec_accord):
         f()
