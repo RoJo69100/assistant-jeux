@@ -551,7 +551,37 @@ def cas_types():
     yield "049 : job de demande toutes les 10 s", "cron.schedule('rafraichir-demande', '10 seconds'" in s
 
 
-JEUX = list(cas_types()) + list(cas_pieces()) +list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
+# 29/12 (051) : clés retirées des pages de match copiées. Aucune vue ni script ne doit les lire dans silver.bv_fixture_api.
+CLES_RETIREES = ("score_momentum", "home_kit", "away_kit", "home_leaders", "away_leaders", "home_recent_form", "away_recent_form",
+                 "has_player_avatar", "injury_return_on", "nationality_code", "jersey_number", "height_cm", "weight_kg",
+                 "court_position", "fouls_drawn", "action_group")
+
+
+def cas_allegement():
+    """29/12 (051) : les pages de match copiées ne gardent que ce qui est lu (accord de l'utilisateur, « Captures seulement »)."""
+    s = next((f.read_text(encoding="utf-8") for f in sorted(CORE.glob("051_*.sql"))), "")
+    yield "051 : migration présente, retour arrière en tête", bool(s) and "RETOUR EN ARRIÈRE" in s.split("\n\n", 1)[0]
+    yield "051 : la copie passe par core.bv_alleger", "core.bv_alleger(" in s and "create or replace view silver.bv_fixture_api_src" in s
+    yield "051 : table vidée puis recopiée sous le verrou du rafraîchissement", \
+        -1 < s.find("pg_advisory_xact_lock(7140001)") < s.find("\ntruncate silver.bv_fixture_api_t;") < s.find("\ninsert into silver.bv_fixture_api_t")
+    manque = [c for c in CLES_RETIREES if c not in s]
+    yield f"051 : toutes les clés prévues sont retirées {manque}", bool(s) and not manque
+    lues = []
+    for f in [*RACINE.glob("sql/silver/*.sql"), *RACINE.glob("sql/gold/*.sql"), *RACINE.glob("pipelines/*.py")]:
+        if f.name.startswith("test_"):
+            continue
+        texte = f.read_text(encoding="utf-8")
+        if f.suffix == ".sql":  # instructions qui lisent la copie
+            blocs = [b for b in texte.split(";") if "bv_fixture_api" in b]
+        else:  # la ligne qui la nomme et les 6 suivantes
+            li = texte.splitlines()
+            blocs = ["\n".join(li[i:i + 7]) for i, l in enumerate(li) if "bv_fixture_api" in l]
+        vu = "".join(blocs).replace(" ", "")
+        lues += [f"{f.name}:{c}" for c in CLES_RETIREES if f"->'{c}'" in vu or f"->>'{c}'" in vu]
+    yield f"051 : aucune clé retirée n'est lue par une vue ou un script {lues}", not lues
+
+
+JEUX = list(cas_allegement()) + list(cas_types()) + list(cas_pieces()) +list(cas_extractions()) + list(cas()) + list(cas_memoire()) + list(cas_coherence()) + list(cas_heure_ete_simules()) + list(cas_passage_sql()) \
     + list(cas_critere_passage())
 
 if __name__ == "__main__":
