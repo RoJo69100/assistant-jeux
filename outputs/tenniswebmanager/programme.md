@@ -52,19 +52,30 @@ Du coaching était programmé jusqu'à la S34 pour les deux (au 23/12) : à chan
 
 ## Saison 2 : objectifs
 
-| Joueur | Cible | Mise | Chances (ordre de grandeur) |
-|---|---|---|---|
-| Rami | Rotterdam S6 / Marseille S7 | 5 / 5 | 7 / 8 sur 10 |
-| Rami | Casablanca (Grand Prix Hassan II) S15 | 5 (maximum pour un 250) | 6 sur 10 |
-| Rami | US Open S36 | 10 | 2 sur 10 |
-| Rami | Bruxelles S43 / Stockholm S46 | 5 / 5 | 8 / 8 sur 10 |
-| Rami | Paris S45 | 10 | 6 sur 10 |
-| Rami | ATP Finals S48 (si qualifié) | 10 | 4 sur 10 |
-| Ragnheiður | Roland-Garros S22 | 10 | 3 sur 10 |
-| Ragnheiður | Wimbledon S27 | 10 | 3 sur 10 |
-| Ragnheiður | US Open S36 (en plus) | 10 | 3 sur 10 |
+Départ selon la formule des règles (`simulation/saison2_moulinette.py`, 29/12) : **Rami 139** points, **Ragnheiður 137**. Deux hypothèses, faute de connaître les adversaires : rabotés comme nous, ou au niveau supposé avant.
 
-Ces chiffres viennent d'une simulation avec un niveau d'adversaires **supposé** : ne pas les lire au point près. Les adversaires auront eux aussi beaucoup d'énergie, donc ils sont sans doute trop hauts, surtout à Roland-Garros et Wimbledon.
+| Joueur | Cible | Mise | Rabotés comme toi | Niveau supposé avant |
+|---|---|---|---|---|
+| Rami | Rotterdam S6 | 5 | 69 % | 9 % |
+| Rami | Marseille S7 | 5 | 79 % | 18 % |
+| Rami | Casablanca (Grand Prix Hassan II) S15 | 5 (maximum pour un 250) | 61 % | 41 % |
+| Rami | US Open S36 | 10 | 24 % | 16 % |
+| Rami | Bruxelles S43 / Stockholm S46 | 5 / 5 | 82 % / 77 % | 78 % / 74 % |
+| Rami | Paris S45 | 10 | 58 % | 53 % |
+| Rami | ATP Finals S48 (si qualifié) | 10 | 42 % | 36 % |
+| Ragnheiður | Roland-Garros S22 | 10 | 28 % | 4 % |
+| Ragnheiður | Wimbledon S27 | 10 | 27 % | 13 % |
+| Ragnheiður | US Open S36 (en plus) | 10 | 30 % | 20 % |
+| Ragnheiður | WTA Finals S47 (si qualifiée) | 10 | 18 % | 19 % |
+
+Répartition prévue à l'intersaison :
+
+| Joueur | Service | Retour | CD/Revers | Effet | Volée | Déplacement | Puissance | Résistance |
+|---|---|---|---|---|---|---|---|---|
+| Rami | 24 | 24 | 24 | 24 | 19 | 0 | 24 | 0 |
+| Ragnheiður | 24 | 24 | 24 | 24 | 24 | 17 | 0 | 0 |
+
+Ces chiffres viennent d'une simulation avec un niveau d'adversaires **supposé** : ne pas les lire au point près.
 
 ## Saison 2 : comment lire les tableaux
 
@@ -73,7 +84,7 @@ Ces chiffres viennent d'une simulation avec un niveau d'adversaires **supposé**
 - **Style « A puis B »** : A sur les premiers tours, B sur les tours difficiles.
 - **Tournoi sur 2 semaines** : si sorti avant les huitièmes, la 2e semaine devient un entraînement.
 - **★** : objectif.
-- Les tableaux supposent environ 199 points de compétences au départ : à refaire après la réponse sur la moulinette. Le calendrier, les repos, la forme, le mental et l'énergie en dépendent peu.
+- Les tableaux partent de 139 (Rami) et 137 (Ragnheiður) points. Le calendrier, les repos, la forme, le mental et l'énergie n'en dépendent pas dans la simulation.
 
 ## Saison 2 : Rami
 

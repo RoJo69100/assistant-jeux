@@ -5,7 +5,7 @@ Usage : python -I simulation_saison2.py            les deux tableaux (forme, men
 
 Aucun export nécessaire. Suppositions, à corriger quand on les connaît :
 - les écarts de niveau face aux adversaires (ECARTS) ;
-- les compétences de départ (DEPART, 199 points : dépend de la moulinette, voir REPRISE.md) ;
+- les compétences de départ (DEPART : formule des règles sur la fin de saison 1 prévue, saison2_moulinette.py) ;
 - l'énergie de départ (ENERGIE_DEPART : 90 et 87, rien misé entre le 29/12 et la S48).
 """
 import datetime
@@ -27,7 +27,7 @@ BONUS_INDOOR = {"Rami": 29, "Ragnheidur": 0}  # disposition Indoor 6 pour Rami
 # service, retour, coup droit/revers, effet, volée, déplacement, puissance, résistance
 NOMS_COMPETENCES = "serv ret cd eff vol dep pui res".split()
 POIDS = {"terre": (1, 1, 2, 2, 1, 2, 1, 2), "herbe": (2, 2, 1, 2, 2, 1, 1, 1), "dur": (2, 2, 2, 1, 1, 1, 2, 1)}
-DEPART = {"Rami": (24, 24, 36, 36, 7, 24, 24, 24), "Ragnheidur": (24, 24, 24, 24, 24, 33, 12, 34)}
+DEPART = {"Rami": (24, 24, 24, 24, 19, 0, 24, 0), "Ragnheidur": (24, 24, 24, 24, 24, 17, 0, 0)}
 ENERGIE_DEPART = {"Rami": 90, "Ragnheidur": 87}
 ENTRAINEMENT, REPOS = "T", "R"
 
@@ -106,8 +106,15 @@ def chance_match(ecart):
     return 1 / (1 + 10 ** (-ecart / 80))
 
 
-def simuler(joueur, essais=6000, graine=3):
-    """Joue la saison `essais` fois ; renvoie les moyennes par semaine et les styles."""
+def niveau(v, surface):
+    return sum(p * x for p, x in zip(POIDS[surface], v))
+
+
+def simuler(joueur, essais=6000, graine=3, reference=None):
+    """Joue la saison `essais` fois ; renvoie les moyennes par semaine et les styles.
+
+    reference : compétences de départ pour lesquelles les ECARTS sont supposés ; l'écart de niveau avec elles s'ajoute à chaque
+    match (adversaires inchangés). Sans reference, les adversaires sont supposés rabotés comme le joueur."""
     calendrier = CALENDRIERS[joueur]
     homme = joueur == "Rami"
     styles = styles_du_calendrier(calendrier)
@@ -115,6 +122,7 @@ def simuler(joueur, essais=6000, graine=3):
     bilan = {}
     for _ in range(essais):
         v = list(DEPART[joueur])
+        w = list(reference or v)
         forme, usure, mental_max, mental, energie, etat = 100.0, 0, 100.0, 100.0, ENERGIE_DEPART[joueur], 0
         auto = {"terre": 0, "herbe": 0, "dur": 0}
         s = 1
@@ -161,6 +169,7 @@ def simuler(joueur, essais=6000, graine=3):
                         gagne = False
                         break
                     d = ecart + bonus + MALUS_ETAT[min(etat, 2)] + (BONUS_INDOOR[joueur] if t["indoor"] else 0)
+                    d += niveau(v, surf) - niveau(w, surf)
                     victoire = hasard.random() <= chance_match(d)
                     if cat == "F" and r < 3:  # poules : deux victoires sur trois pour passer
                         poule += victoire
@@ -178,13 +187,14 @@ def simuler(joueur, essais=6000, graine=3):
                 if deux_semaines:
                     semaines = 2
             for k in range(semaines):
-                reste = xp / semaines
-                for palier in (24, 49, 74):
-                    for i in ordre_de(joueur, s + k):
-                        ajout = min(reste, max(0, palier - v[i]))
-                        v[i] += ajout
-                        reste -= ajout
-                v = [x - int(x // 25) for x in v]  # érosion hebdomadaire
+                for u in (v, w):
+                    reste = xp / semaines
+                    for palier in (24, 49, 74):
+                        for i in ordre_de(joueur, s + k):
+                            ajout = min(reste, max(0, palier - u[i]))
+                            u[i] += ajout
+                            reste -= ajout
+                    u[:] = [x - int(x // 25) for x in u]  # érosion hebdomadaire
                 for surface in auto:
                     if surface != surface_jouee:
                         auto[surface] = max(0, auto[surface] - 5)

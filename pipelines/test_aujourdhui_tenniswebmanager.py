@@ -119,6 +119,15 @@ def test_meilleur_nombre_de_coachings_selon_la_lecture():
         assert r[15][2] < r[coachings][2] and r[15][3] < r[coachings][3], (lecture, tete)
 
 
+def test_depart_de_saison_2_selon_la_formule_des_regles():
+    import saison2_moulinette as m
+    for joueur, fin in m.fins_de_saison().items():
+        depart = m.depart(fin, joueur)
+        assert depart == m.s2.DEPART[joueur], (joueur, depart)          # tableaux et chances partent de la formule
+        assert sum(depart) == round((sum(fin) - 200) / 2.5 + 120), joueur
+        assert all(d <= f for d, f in zip(depart, fin)), joueur
+
+
 def test_inscription_cinq_semaines_avant_jamais_les_finales():
     rami = {x["tour"]: x for x in PLAN["Rami"]}
     assert rami[twm.DEBUT_S2]["inscription"] == "Rotterdam 500"
