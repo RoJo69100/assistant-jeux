@@ -96,7 +96,7 @@ REQUETES = {
                      "order by a.captured_at desc limit 1), f.balance) as balance, f.sponsor, f.sponsor_can_choose, "
                      "f.sponsor_offers, f.fc_net, f.fc_expenses, f.forecast from silver.sz_finances f order by f.day desc limit 1"),
     "entrainement": _sql("select intensity, player_id, focus_group, focus_skill from silver.sz_training_plan"),
-    "u18": _sql("select available, squad_full, rounds_until_next_pick, prospects from silver.sz_u18"),
+    "u18": _sql("select available, squad_full, next_pick_at, prospects from silver.sz_u18"),
     "marche": _sql("select player_id, name, role, age, overall, wage, retiring, starting_price, current_bid, next_bid, "
                    "highest_bidder, seller from silver.sz_transfer_listings where seen_at >= "
                    "(select max(captured_at) from silver.sz_api where endpoint = '/transfers') - interval '1 hour'"),
@@ -254,9 +254,8 @@ def exports(d, maintenant, fait=""):
     u18, u18_vu = (d["u18"] or [None])[0], vu_le(d, r"^/teams/mine/u18$")
     if u18_vu is None:
         ajoute(SUIVI, "Équipe → U18", "les prospects de l'académie")
-    elif u18 and not u18.get("available") and vieux(r"^/teams/mine/u18$", "u18"):
-        depuis = [s for s in joues(d, maintenant) if s["competition"] == "league" and instant(s["scheduled_at"]) > u18_vu]
-        if len(depuis) >= (u18.get("rounds_until_next_pick") or 0):
+    elif u18 and not u18.get("available") and u18.get("next_pick_at"):
+        if u18_vu < instant(u18["next_pick_at"]) <= maintenant:
             ajoute(SUIVI, "Équipe → U18", "un nouveau choix de prospect est ouvert")
     if vu_le(d, r"^/infrastructure/mine$") is None or vieux(r"^/infrastructure/mine$", "infrastructure"):
         ajoute(SUIVI, "Infrastructure", "les niveaux et les coûts")

@@ -1797,7 +1797,10 @@ def main() -> int:
         print(liens.lier(affichage))
     else:
         detail = None if a.jour or a.maintenant else plan_court.ecrire(jour, rendu, session)
-        print(plan_court.construire(res, donnees, jour, maintenant, detail, S=S), end="")  # 10/12 : jeunes lus dans res["jeunes"]
+        court = plan_court.construire(res, donnees, jour, maintenant, detail, S=S)  # 10/12 : jeunes lus dans res["jeunes"]
+        print(court, end="")
+        if not a.jour and not a.maintenant:  # 29/12 : le hook de sortie compare la réponse à ce plan (controle.py, m)
+            (BASE / f"plan-court-{jour.isoformat()}.md").write_text(court, encoding="utf-8")
         if not a.jour and not a.maintenant:  # 29/12 : calendrier des 8 jours, produit par le code avec le plan
             try:
                 import calendrier_basketvibe
