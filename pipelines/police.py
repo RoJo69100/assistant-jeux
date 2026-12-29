@@ -15,7 +15,8 @@ Contrôles (plan docs/plan-conception-iso-basketvibe.md, étape 0a) :
   H6     leçon L-nnn citée absente de outputs/<jeu>/learnings.md (export de learn.lesson) ou retirée.
   H4     discussion de conception (hooks, scripts, refonte) : les aveux ne bloquent plus, sauf si
          la réponse rend aussi une décision de jeu (H1/H2 restent actifs).
-  H5     plus de 5 demandes dans la session sans rétro proposée : rappel unique (rétro + mesure_session.py).
+  H5     plus de 5 demandes dans la session sans le tableau des décisions : demandé une fois (29/12 : skill retro-session ; avant, une simple
+         proposition de rétro), avec la mesure mesure_session.py. Après un push de code : controle.py n, à chaque fois.
 Une décision importante = une ligne 🟥 URGENT / 🟧 IMPORTANT d'un tableau de plan dans les catégories
 Composition, Tactique, Transferts, Entraînement, Académie/Draft, Finances, ou un tableau de saisie
 (tactique, entraînement, adversaires, composition Team Soccer). Le texte entre « », "", `` ou ``` est ignoré.
@@ -203,9 +204,32 @@ def lecons_du(jeu: str) -> dict[str, str] | None:
     return res
 
 
-def h5_du(session: str, nb: int, n: str) -> bool:
-    """Rappel de fin de session, une seule fois par session."""
-    if nb <= SEUIL_H5 or "retro" in n or not session:
+COLONNES_DECISIONS = "| Décision | Gardée | Contrôle | Preuve dans le vrai plan |"
+CELLULE_VIDE = re.compile(r"[\s\-–—?.*`]*|aucune?|a faire|a ecrire|non")
+
+
+def tableau_decisions(text: str) -> str:
+    """29/12 (utilisateur : « mets ce texte directement dans le repo pour tous les jeux ») : le tableau de fin du skill retro-session.
+    "" s'il est complet, sinon ce qui manque : une décision dite gardée a son contrôle et sa preuve ; une décision non gardée dit pourquoi."""
+    for cols, lignes in forme.tableaux(text):
+        rangs = [forme.idx(cols, c) for c in ("decision", "gardee", "controle", "preuve")]
+        if min(rangs) < 0 or not lignes:
+            continue
+        for l in lignes:
+            quoi, gardee, controle, preuve = (l[i] if i < len(l) else "" for i in rangs)
+            vide = [bool(CELLULE_VIDE.fullmatch(norm(x).strip())) for x in (controle, preuve)]
+            if norm(gardee).strip("* `✅").startswith("oui"):
+                if any(vide):
+                    return f"« {quoi[:60]} » est dite gardée sans " + " ni ".join(m for m, v in zip(("contrôle", "preuve"), vide) if v)
+            elif all(vide) and len(norm(gardee).strip("* `❌")) < 8:
+                return f"« {quoi[:60]} » n'est pas gardée, sans dire pourquoi"
+        return ""
+    return "tableau absent"
+
+
+def h5_du(session: str, nb: int, text: str) -> bool:
+    """Tableau des décisions demandé en cours de session, une seule fois par session."""
+    if nb <= SEUIL_H5 or not session or not tableau_decisions(text):
         return False
     marque = Path(tempfile.gettempdir()) / f"claude-police-h5-{re.sub(r'[^A-Za-z0-9_-]', '', session)}"
     if marque.exists():
@@ -254,9 +278,9 @@ def fautes_de(text: str, ents: list[dict], principal: bool, session: str = "") -
                      f"`python -I pipelines/garde.py {jeu} <domaine>`")
         if retirees:
             f.append(f"H6 : leçon(s) {', '.join(retirees)} retirée(s) — ne pas la reconseiller (A-7)")
-    if principal and h5_du(session, len(dem), n):
-        f.append(f"H5 : {len(dem)} demandes dans la session — termine par une ligne qui propose la rétro "
-                 "(agent `retro`) et la mesure `python pipelines/mesure_session.py` avant `/clear`")
+    if principal and h5_du(session, len(dem), text):
+        f.append(f"H5 : {len(dem)} demandes dans la session — skill `retro-session` : reprends toutes ses décisions et corrections, puis termine "
+                 f"par le tableau {COLONNES_DECISIONS} et la mesure `python pipelines/mesure_session.py` avant `/clear`")
     return f
 
 

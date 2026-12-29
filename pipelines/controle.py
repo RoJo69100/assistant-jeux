@@ -24,6 +24,8 @@ Contrôles sur la réponse finale de la session principale :
                 sauf amical_auto faux (18/12, défaut) : Composition n'est alors plus obligatoire en ligne.
   m  plan entier « que faire » ou « fait » sur BasketVibe (29/12) : plan relancé dans le tour, chaque match d'aujourd'hui et de
                 demain du plan écrit par le code (plan-court-<jour>.md) est nommé, et une ligne Export s'il y a des exports.
+  n  décisions  code, règle ou consigne changé et poussé dans le tour, tous les jeux (29/12, « mets ce texte directement dans le repo pour
+                tous les jeux ») : la réponse finit par le tableau des décisions du skill retro-session, avec contrôle et preuve.
 Le texte entre « », "", `` ou ``` est ignoré. Une seule relance (stop_hook_active), qui ne demande jamais
 de relancer dossier ni police. Tests : test_controle.py.
 """
@@ -40,6 +42,8 @@ import heure_paris  # noqa: E402
 import police  # noqa: E402
 
 CHEMINS_CONCEPTION = re.compile(r"(^|[/\\])(sql|pipelines|\.claude[/\\]agents|docs[/\\]fiches)[/\\]|\.claude[/\\]settings\.json$")
+CHEMINS_DECISION = re.compile(r"(^|/)(sql|pipelines|userscripts|\.claude|docs/(?:attentes|regles|fiches))/|(^|/)(CLAUDE\.md|docs/regles[\w-]*\.(?:md|yaml))$")
+POUSSE = re.compile(r"fusion_main\.py(?![^\n;&|]*--essai)|\bgit\b[^\n;&|]*\spush\b")
 FERMEES = [
     "veux-tu", "voulez-vous", "souhaites-tu", "souhaitez-vous", "tu veux que je", "vous voulez que je",
     "dois-je", "je lance ?", "je continue ?", "oui ou non", "oui/non", "a toi de voir", "a vous de voir",
@@ -102,6 +106,13 @@ def conception_modifiee(ops: list[tuple[str, dict]]) -> bool:
     return any(nom in ("Edit", "Write", "MultiEdit", "NotebookEdit")
                and CHEMINS_CONCEPTION.search(str(inp.get("file_path", "")).replace("\\", "/"))
                for nom, inp in ops)
+
+
+def correction_poussee(ops: list[tuple[str, dict]]) -> bool:
+    """Le tour a changé du code, une règle ou une consigne, puis l'a envoyé dans le dépôt."""
+    return (any(nom in ("Edit", "Write", "MultiEdit", "NotebookEdit")
+                and CHEMINS_DECISION.search(str(inp.get("file_path", "")).replace("\\", "/")) for nom, inp in ops)
+            and any(POUSSE.search(str(inp.get("command", ""))) for _, inp in ops))
 
 
 def source(ops: list[tuple[str, dict]]) -> bool:
@@ -293,6 +304,9 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
             and forme.jeu_de(text, forme.commandes(ents)) == "basketvibe"):
         if manque := plan_incomplet(text, ops_tour, plan_du_jour()):
             f.append("m : « que faire » BasketVibe incomplet (" + " ; ".join(manque) + ") — rends le plan entier")
+    if correction_poussee(ops_tour) and (manque := police.tableau_decisions(text)):
+        f.append(f"n : correction envoyée sans le tableau des décisions ({manque}) — skill `retro-session` : règle générale, règle gênée, contrôle, "
+                 f"vrai plan refait, puis {police.COLONNES_DECISIONS}")
     if conception:
         nb = lignes_hors_tableau(text)
         if nb > SEUIL_LIGNES:

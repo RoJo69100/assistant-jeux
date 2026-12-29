@@ -197,9 +197,30 @@ CAS_PLAN_ENTIER = [
     ("m « fait une rétro » n'est pas « fait »", EXPORTS_SEULS, [demande("fait une retro et corrige")], True),
 ]
 
+TABLEAU = """Corrigé. /model opus avant, /model sonnet après le commit.
+
+| Décision | Gardée | Contrôle | Preuve dans le vrai plan |
+|---|---|---|---|
+| Exports en tête du plan | oui | test des exports | plan du jour, première ligne |
+"""
+SANS_TABLEAU = "Corrigé. /model opus avant, /model sonnet après le commit."
+CODE = outil("Edit", {"file_path": "C:\\repo\\pipelines\\aujourdhui_teamsoccer.py"})
+REGLE = outil("Edit", {"file_path": "/home/user/assistant-jeux/docs/regles-utilisateur.md"})
+PLAN_ECRIT = outil("Write", {"file_path": "/home/user/assistant-jeux/outputs/hardwood/que-faire-2026-12-29.md"})
+FUSION = outil("Bash", {"command": "python -I pipelines/fusion_main.py"})
+CAS_DECISIONS = [  # 29/12, tous les jeux : une correction envoyée finit par le tableau des décisions
+    ("n correction de code envoyée sans tableau", SANS_TABLEAU, [demande("corrige"), CODE, FUSION], False),
+    ("n règle envoyée par git push sans tableau", SANS_TABLEAU, [demande("garde ça"), REGLE, outil("Bash", {"command": "git push origin HEAD:main"})], False),
+    ("n tableau complet", TABLEAU, [demande("corrige"), CODE, FUSION], True),
+    ("n tableau sans preuve", TABLEAU.replace("plan du jour, première ligne", "—"), [demande("corrige"), CODE, FUSION], False),
+    ("n plan du jour envoyé, aucun code changé", "Plan envoyé.", [demande("relance hardwood"), PLAN_ECRIT, FUSION], True),
+    ("n code changé, pas encore envoyé", SANS_TABLEAU, [demande("corrige"), CODE, outil("Bash", {"command": "python -I pipelines/fusion_main.py --essai"})], True),
+    ("n correction d'un tour précédent", "Rien d'autre à dire.", [demande("corrige"), CODE, FUSION, dit(TABLEAU), demande("merci")], True),
+]
+
 if __name__ == "__main__":
     echecs = 0
-    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER]
+    CAS_TOUS = [(*c, True) for c in CAS] + [(*c, False) for c in CAS_AMICAL_FAUX] + [(*c, False) for c in CAS_PLAN_ENTIER + CAS_DECISIONS]
     for nom, texte, ents, attendu, amical in CAS_TOUS:
         amical_auto.actif = lambda v=amical: v
         controle.plan_du_jour = lambda p=PLAN_CODE if nom.startswith("m ") else "": p  # les cas des catégories n'ont pas de plan écrit

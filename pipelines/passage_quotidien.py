@@ -991,6 +991,21 @@ def mesures_tactique(jour, executer=subprocess.run, dossier=RACINE / "docs" / "e
     return [f"mesures de la tactique : {f.name}" + (f" ; en échec : {', '.join(rates)}" if rates else "")] + [f"appris : {x}" for x in neuf]
 
 
+def conseils_juges(executer=subprocess.run) -> list:
+    """29/12 (utilisateur : « on devrait tous les juger ») : les conseils dont le match est passé reçoivent leur verdict à chaque passage, trois
+    matchs au plus (juger_conseils_basketvibe --passage). Une ligne pour la réponse finale, [] si rien à juger ; un échec n'arrête pas le passage."""
+    try:
+        r = executer([sys.executable, "-I", "pipelines/juger_conseils_basketvibe.py", "--passage"], cwd=RACINE, capture_output=True, text=True,
+                     encoding="utf-8", timeout=180)
+    except Exception as x:  # noqa: BLE001 — un jugement raté n'arrête pas le passage
+        return [f"jugement des conseils interrompu ({type(x).__name__})"]
+    if r.returncode:
+        return [f"jugement des conseils interrompu ({_derniere(r.stdout or r.stderr)[:120]})"]
+    rates = sum(l.startswith("échec : ") for l in r.stdout.splitlines())
+    return [f"conseils jugés : {l.removeprefix('BILAN ')}" for l in r.stdout.splitlines() if l.startswith("BILAN ")] \
+        + ([f"{rates} match{'s' if rates > 1 else ''} de conseils non lu{'s' if rates > 1 else ''} en base"] if rates else [])
+
+
 def etude_match_engine(cfg, jour, rendu, lancer=True, passer=None) -> list:
     """02/12 (règle de l'utilisateur) : le lundi, étude du Match Engine par l'agent data-scientist si un déclencheur est atteint
     (pipelines/me_veille.py, seuils `etude_match_engine` du yaml) ; sinon « rien de neuf ». Sans agents : jamais lancée.
@@ -1065,8 +1080,9 @@ def main() -> int:
             S = auj0.lire_sources(ctx[0], jour)
             _, rendu = auj0.rendre_jour(auj0.plan(ctx[0], ctx[1], jour, maintenant, ctx[3], S), ctx[0], ctx[1], jour, maintenant, S, fait=ctx[3])
             auj0.ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md", f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} -->\n{rendu}\n", ctx[1], ctx[2])
+    juges = conseils_juges() if not alerte else []
     mesures = mesures_tactique(jour)
-    print("\n".join(mesures + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
+    print("\n".join(juges + mesures + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     if any(p.get("lance") for p in polices):  # 28/12 : un « ne pas acheter » écrit par la police ce passage-ci vaut dans le plan court du même passage
@@ -1098,7 +1114,7 @@ def main() -> int:
     if a_publier:
         print("AVANT LA RÉPONSE FINALE, pour chaque page (à exécuter, ne pas afficher) :\n" + "\n".join(a_publier))
     print(reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, capture.get("res"), BASE,
-                                    appris=[x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")]))
+                                    appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")]))
     return code
 
 

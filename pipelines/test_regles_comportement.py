@@ -1872,6 +1872,31 @@ def test_2026_12_29_etat_des_equipes():
     _cas_28_12_ok(t.CAS)
 
 
+@regle("2026-12-29", "« mets ce texte directement dans le repo pour tous les jeux »")
+def test_2026_12_29_decisions_gardees_tous_les_jeux():
+    import police
+    import test_controle as t
+    import test_police as p
+    for nom, texte, ents, attendu in t.CAS_DECISIONS:
+        assert (not [f for f in controle.fautes_de(texte, ents) if f.startswith("n :")]) == attendu, nom
+    assert all(ok for _, ok in p.cas_tableau_decisions()), [n for n, ok in p.cas_tableau_decisions() if not ok]
+    skill = (RACINE / ".claude" / "skills" / "retro-session" / "SKILL.md").read_text(encoding="utf-8")
+    assert police.COLONNES_DECISIONS in skill
+    for etape in ("règle générale", "contredit ou gêne une règle déjà gardée", "contrôle qui échoue si l'erreur revient", "vrai plan du jour"):
+        assert etape in skill, etape
+    assert "skill retro-session" in (RACINE / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+@regle("2026-12-29", "on devrait tous les juger non ?")
+def test_2026_12_29_conseils_en_retard_juges_a_chaque_passage():
+    import test_juger_conseils_basketvibe as t
+    t.test_issue_separe_saisie_et_effet()
+    t.test_les_amicaux_en_retard_sont_juges_les_plus_vieux_d_abord()
+    t.test_un_vieux_match_absent_ne_bloque_pas_la_file()
+    t.test_un_match_illisible_ne_bloque_pas_la_file()
+    t.test_le_passage_le_dit_et_ne_tombe_jamais()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

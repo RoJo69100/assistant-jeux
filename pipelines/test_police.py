@@ -93,8 +93,24 @@ CAS = [
     ("H4 conception + décision : H1 reste", PLAN_ACHAT, [u("conception des hooks")], True, ["H1", "H2", "H3"]),
     ("agent : pas de H1/H2", PLAN_ACHAT, [u("que faire")], False, []),
     ("H5 au-delà de 5 demandes", "Fait.", [u(f"demande {i}") for i in range(6)], True, ["H5"]),
-    ("H5 pas si rétro proposée", "Fait. Je propose la rétro.", [u(f"demande {i}") for i in range(6)], True, []),
+    # 29/12 : proposer la rétro ne suffit plus, le tableau des décisions est demandé
+    ("H5 rétro seulement proposée", "Fait. Je propose la rétro.", [u(f"demande {i}") for i in range(6)], True, ["H5"]),
+    ("H5 pas si tableau des décisions rendu", "Fait.\n\n| Décision | Gardée | Contrôle | Preuve dans le vrai plan |\n|---|---|---|---|\n"
+     "| Exports en tête | oui | test des exports | que-faire du jour, 1re ligne |\n", [u(f"demande {i}") for i in range(6)], True, []),
 ]
+
+
+def cas_tableau_decisions():
+    t = lambda *lignes: "Fait.\n\n| Décision | Gardée | Contrôle | Preuve dans le vrai plan |\n|---|---|---|---|\n" + "\n".join(lignes)  # noqa: E731
+    f = police.tableau_decisions
+    yield "complet", f(t("| Exports en tête | **oui** | test des exports | que-faire du jour, ligne 1 |")) == ""
+    yield "absent", f("Fait, c'est corrigé.") == "tableau absent" and f(t()) == "tableau absent"
+    yield "autre tableau ignoré", f("| Joueur | Points |\n|---|---|\n| Baron | 18 |") == "tableau absent"
+    yield "gardée sans preuve", "sans preuve" in f(t("| Exports en tête | oui | test des exports | — |"))
+    yield "gardée sans contrôle ni preuve", "sans contrôle ni preuve" in f(t("| Exports en tête | oui | aucun | à faire |"))
+    yield "une seule ligne incomplète suffit", f(t("| A | oui | test | plan |", "| B | oui | test | |")) != ""
+    yield "non gardée, raison dite", f(t("| Heure de la tâche | non, elle est réglée hors du dépôt | — | — |")) == ""
+    yield "non gardée sans raison", "sans dire pourquoi" in f(t("| Heure de la tâche | non | — | — |"))
 
 
 def main() -> int:
@@ -114,7 +130,11 @@ def main() -> int:
             ok = ok and not police.fautes_de(texte, ents, principal, session)  # une seule fois
         erreurs += not ok
         print(("✅ " if ok else "❌ ") + nom + ("" if ok else f" — obtenu : {f}"))
-    print(f"{len(CAS) - erreurs}/{len(CAS)}")
+    suite = list(cas_tableau_decisions())
+    for nom, ok in suite:
+        erreurs += not ok
+        print(("✅ " if ok else "❌ ") + "tableau des décisions : " + nom)
+    print(f"{len(CAS) + len(suite) - erreurs}/{len(CAS) + len(suite)}")
     return 1 if erreurs else 0
 
 
