@@ -102,18 +102,20 @@ def a_coacher(dispositions: dict, cibles):
     return next((nom for nom, vise in cibles if dispositions.get(nom, 0) < vise), None)
 
 
-def saison1(nom: str, releve: dict, moulinette, fin: int = FIN_S1) -> tuple:
+def saison1(nom: str, releve: dict, moulinette, fin: int = FIN_S1, choix: dict = None) -> tuple:
     """(lignes S(n+1) à S48, compétences finales, énergie finale) depuis un relevé.
 
-    Lecture B : d'abord les entraînements qui laissent le total final sous 200, puis le coaching."""
+    Lecture B : d'abord les entraînements qui laissent le total final sous 200, puis le coaching.
+    choix = {"32": {nom: disposition}} : coaching décidé par l'utilisateur pour ce tour, quelle que soit la lecture."""
+    choix = {int(t): x[nom] for t, x in (choix or {}).items() if nom in x}
     if moulinette == "B":
-        essais = [_derouler(nom, releve, "B", n, fin) for n in range(fin - releve["tour"] + 1)]
+        essais = [_derouler(nom, releve, "B", n, fin, choix) for n in range(fin - releve["tour"] + 1)]
         permis = [e for e in essais if sum(e[1].values()) < SEUIL_MOULINETTE]
         return permis[-1] if permis else essais[0]
-    return _derouler(nom, releve, "defaut", None, fin)
+    return _derouler(nom, releve, "defaut", None, fin, choix)
 
 
-def _derouler(nom, releve, lecture, entrainements, fin):
+def _derouler(nom, releve, lecture, entrainements, fin, choix):
     j = releve["joueurs"][nom]
     v = {k: j["competences"][k] + j.get("xp_en_attente", {}).get(k, 0) for k in NOMS}
     dispo, forme, mental, energie = dict(j["dispositions"]), j["forme"], j["mental_max"], j["energie"]
@@ -122,12 +124,12 @@ def _derouler(nom, releve, lecture, entrainements, fin):
             v = eroder(v)
     lignes, faits = [], 0
     for tour in range(max(releve["tour"] + 1, 32), fin + 1):
-        cible = a_coacher(dispo, CIBLES_COACHING[nom][lecture])
+        cible = choix.get(tour) or a_coacher(dispo, CIBLES_COACHING[nom][lecture])
         ligne = {"tour": tour, "forme": forme, "mental": mental, "energie": energie, "style": "", "mise": "0", "total": sum(v.values())}
         if tour == 47:
             ligne |= {"type": "repos", "action": "Repos", "detail": "forme et mental au maximum"}
             forme = min(100.0, 103 - j["usure"] / 10)
-        elif cible and (entrainements is None or faits >= entrainements):
+        elif cible and (tour in choix or entrainements is None or faits >= entrainements):
             rang = dispo.get(cible, 0)
             dispo[cible] = rang + 1
             ligne |= {"type": "coaching", "action": "Coaching mental", "detail": f"+1 {cible} ({rang} → {rang + 1})"}
@@ -192,7 +194,7 @@ def programme(etat: dict) -> dict:
     """{joueur: toutes les lignes, de la prochaine semaine connue à la S48 de la saison 2}."""
     releve, sortie = etat["releves"][-1], {}
     for nom in JOUEURS:
-        s1, _, energie = saison1(nom, releve, etat.get("moulinette"))
+        s1, _, energie = saison1(nom, releve, etat.get("moulinette"), choix=etat.get("choix"))
         s2 = lignes_saison2(nom, energie)
         lecture = "B" if etat.get("moulinette") == "B" else "defaut"
         entre = [{"tour": 49, "type": "intersaison", "action": "Répartir les points de la moulinette", "detail": ordre_xp(nom, 1)},
@@ -296,7 +298,7 @@ def pourquoi_pas_de_coaching() -> list:
         for tete, rang in ((True, "tête de série"), (False, "pas tête de série")):
             r = coaching_ou_xp.comparer(lecture, tete)
             res.append(f"| {sens} | {rang} | " + " | ".join(f"{r[n][2]:.0%} / {r[n][3]:.0%}" for n in (0, 3, 7, 9, 15)) + " |")
-    return res + ["", "Jusqu'à 7 coachings peuvent servir, jamais 15. Les 8 premiers tours restent donc en entraînement ; la suite se décide avant S40 (28/01), avec la réponse de l'administrateur et son classement."]
+    return res + ["", "Jusqu'à 7 coachings peuvent servir, jamais 15. Coaching le 31/12 (ton choix du 29/12) : il compte parmi les 7 au plus. Ensuite entraînement ; la suite se décide avant S40 (28/01), avec la réponse de l'administrateur et son classement."]
 
 
 def fiche(etat: dict, plan: dict, tour: int, maintenant) -> str:
