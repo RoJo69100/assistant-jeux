@@ -26,7 +26,7 @@ Coller ceci, avec le CSV de l'export en pièce jointe :
 
 ## 3. Ce qui est demandé
 
-- Jeu simple : pas d'export tous les jours, un suivi **deux fois par semaine**, avec des formules poussées.
+- Jeu simple : pas d'export tous les jours, un suivi **le lundi et le jeudi matin, après le tour de 8 h** (tâche planifiée à 8 h 23), avec des formules poussées.
 - Saison 1 : plus aucun objectif.
 - Saison 2 : **Rami** gagne en indoor et à **Casablanca** (Grand Prix Hassan II, S15). **Ragnheiður** gagne **Roland-Garros et Wimbledon**, les deux sont gardés, avec 10 de mise à chacun.
 - Forme au maximum au début d'un Grand Chelem. Repos seulement quand la forme arrive vers 70. La forme peut descendre : le but est un très gros mental.
