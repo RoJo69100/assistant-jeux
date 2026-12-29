@@ -1647,6 +1647,12 @@ def trous(texte):
     return res
 
 
+@regle("2026-12-29", "les matchs récents de l'adversaire officiel absents de la base")
+def test_2026_12_29_historique_adversaire_demande_et_apercu_une_fois():
+    import test_exports_adversaire as t
+    _cas_28_12_ok(t.cas())
+
+
 @regle("2026-12-28", "l'analyse (facteur clé, point faible, joueurs, conseils vérifiés)")
 def test_2026_12_28_analyse_dite_sans_la_demander():
     import test_analyse_match as t

@@ -645,7 +645,9 @@ def matchs_ligue(donnees, cfg, maintenant, base=None, etudes=None) -> list:
     if not reg:
         return []
     hier = maintenant.date() - dt.timedelta(days=1)
-    manque = sorted((r for r in _rows(donnees, "matchs_ligue") if _date(r["match_day"]) == hier and not r["is_mine"] and not r["en_base"]),
+    deja = {str(r["fixture_id"]) for r in _rows(donnees, "matchs_adversaire_manquants")}  # 29/12 : demandés pour l'adversaire, pas deux fois
+    manque = sorted((r for r in _rows(donnees, "matchs_ligue") if _date(r["match_day"]) == hier and not r["is_mine"] and not r["en_base"]
+                     and str(r["fixture_id"]) not in deja),
                     key=lambda r: (str(r.get("kickoff") or ""), str(r["fixture_id"])))[:int(reg["plafond_jour"])]
     if not manque:
         return []
@@ -664,7 +666,37 @@ def matchs_ligue(donnees, cfg, maintenant, base=None, etudes=None) -> list:
              "priorite": 3, "action": True, "defauts": []}]
 
 
-def matchs_adversaire(donnees, cfg, maintenant) -> list:
+def _adversaire_manquants(donnees, cfg, maintenant, base) -> list:
+    """29/12 (utilisateur : « tu devrais pas demander l'historique des matchs de wrzos pour que tu me fasse une superbe fiche tactique ? ») :
+    par match officiel des `jours_avant` prochains jours, les matchs récents de l'adversaire absents de la base, avec la liste des liens dans
+    <base>/<dossier>/adversaire-<jour du passage>.md."""
+    reg, jour, par = cfg["matchs_adversaire"], maintenant.date(), {}
+    for r in _rows(donnees, "matchs_adversaire_manquants"):
+        d = _date(r["day"])
+        if jour <= d <= jour + dt.timedelta(days=int(reg["jours_avant"])):
+            par.setdefault((r["opponent"], d), []).append(r)
+    if not par:
+        return []
+    dossier = (cfg.get("matchs_ligue") or {}).get("dossier", "exports-a-faire")
+    rel = f"outputs/basketvibe/{dossier}/adversaire-{jour:%Y-%m-%d}.md"
+    texte, res = [], []
+    for (adv, d), ms in par.items():
+        texte.append(f"# Matchs récents de {adv} à exporter (ouvre chaque page de match) — pour la fiche du {d:%d/%m}\n\n" + "".join(
+            f"{i}. {_date(m['match_day']):%d/%m} {m['home_team']} – {m['away_team']} : https://www.basketvibe.com/match/{m['fixture_id']}\n"
+            for i, m in enumerate(ms, 1)))
+        res.append({"id": f"export-adversaire-{adv}", "type": "export_periodique", "evenement": "Matchs de l'adversaire",
+                    "ecran": "Matchs de l'adversaire", "etat": None, "prochain": "export_periodique", "rates": [], "echeance": None, "age_h": None,
+                    "priorite": 2, "action": True, "defauts": [],
+                    "consigne": f"exporte les {len(ms)} derniers matchs de ligue de {adv} pas encore en base, notre adversaire du {d:%d/%m} "
+                                f"(ouvre chaque page de match ; liste : {rel}) — sert à la fiche tactique"})
+    if base is not None:
+        f = Path(base) / dossier / f"adversaire-{jour:%Y-%m-%d}.md"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("\n".join(texte), encoding="utf-8")
+    return res
+
+
+def matchs_adversaire(donnees, cfg, maintenant, base=None) -> list:
     """28/12 (utilisateur : « si tu n'as pas les données, demande-moi, je les exporte, et au final on a la meilleure fiche possible ») : une ligne
     par match officiel des `jours_avant` prochains jours dont l'adversaire a moins de `matchs_min` matchs de ligue en base (seuil de
     l'indice de neutralisation, fiche_ligue.anticipation). La ligne disparaît dès que la base a assez de matchs."""
@@ -672,10 +704,12 @@ def matchs_adversaire(donnees, cfg, maintenant) -> list:
     if not reg:
         return []
     import neutralisation_basketvibe as nb
-    A, jour, res = nb.charger_config(), maintenant.date(), []
+    A, jour = nb.charger_config(), maintenant.date()
+    res = _adversaire_manquants(donnees, cfg, maintenant, base)
+    listes = {x["id"] for x in res}  # la liste des liens remplace la demande générale
     for r in _rows(donnees, "matchs_adversaire"):
         d, n = _date(r["day"]), int(r["n"] or 0)
-        if n >= A["matchs_min"] or not jour <= d <= jour + dt.timedelta(days=int(reg["jours_avant"])):
+        if f"export-adversaire-{r['opponent']}" in listes or n >= A["matchs_min"] or not jour <= d <= jour + dt.timedelta(days=int(reg["jours_avant"])):
             continue
         res.append({"id": f"export-adversaire-{r['opponent']}", "type": "export_periodique", "evenement": "Matchs de l'adversaire",
                     "ecran": "Matchs de l'adversaire", "etat": None, "prochain": "export_periodique", "rates": [], "echeance": None, "age_h": None,
@@ -1775,6 +1809,17 @@ REQUETES["matchs_adversaire"] = (
     "and m.status = 'finished' and e.opponent in (m.home_team, m.away_team) and m.match_day >= e.day - 90 and m.match_day < e.day "
     "where e.competition_kind in ('ligue', 'coupe') and not coalesce(e.played, false) "
     "and e.day between (now() at time zone 'Europe/Paris')::date and (now() at time zone 'Europe/Paris')::date + 7 group by e.opponent, e.day order by e.day")
+# 29/12 : parmi les `derniers` matchs (rencontres connues) de chaque adversaire officiel à venir, ceux qui n'ont aucune feuille en base
+REQUETES["matchs_adversaire_manquants"] = (
+    "select opponent, day, fixture_id, match_day, home_team, away_team from ("
+    "select e.opponent, e.day, x.fixture_id, x.match_day, x.home_team, x.away_team, "
+    "row_number() over (partition by e.opponent, e.day order by x.match_day desc) as rang "
+    "from gold.bv_etat_match e join silver.bv_fixtures x on e.opponent in (x.home_team, x.away_team) "
+    "and x.match_day < least(e.day, (now() at time zone 'Europe/Paris')::date) "
+    "where e.competition_kind in ('ligue', 'coupe') and not coalesce(e.played, false) "
+    "and e.day between (now() at time zone 'Europe/Paris')::date and (now() at time zone 'Europe/Paris')::date + 7) f "
+    "where rang <= 10 and not exists (select 1 from silver.bv_match_player_stats p where p.fixture_id = f.fixture_id) "
+    "order by day, opponent, match_day desc")
 REQUETES["matchs_en_base"] = (
     f"select count(*) as n from {_EN_BASE} b where b.fid in (select f->>'id' from bronze.raw_pages p "
     f"cross join lateral jsonb_array_elements(p.payload->'body'->'fixtures') f where p.game = 'basketvibe' and p.source = 'api' and p.{_FIX_LIGUE})")

@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-29 00:01 -->
+<!-- généré le 2026-12-29 08:46 -->
 ## Étape 0 : exports à faire avant tout
 
 Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces exports manquent.
@@ -6,6 +6,7 @@ Aucune fiche, aucun achat ni vente, aucun agent qui en dépend tant que ces expo
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟥 URGENT | Export | exporte l'aperçu du match contre Wrzos Zmigrod (30/12) — jamais exporté — pourquoi : fiche de ligue : joueurs adverses du jour |
+| 🟥 URGENT | Export | exporte le Marché (toutes les pages) — export de 14 h (capture du 28/12 18:36) — pourquoi : achat, vente, enchère : prix du Marché de moins de 6 h |
 
 **Seuils de fraîcheur**
 
