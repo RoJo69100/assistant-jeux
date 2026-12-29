@@ -35,6 +35,7 @@ HEURE_DU_TOUR = 8
 MISE_A_JOUR_ENERGIE = 5                                         # +5 en fin de semaine 4, 8, 12… (jamais en S48)
 XP_ENTRAINEMENT = 8
 SEUIL_MOULINETTE = 200
+PLAFOND_AVANT_INTERSAISON = 27      # 30 au plus (règles), moins les 3 points d'intersaison
 
 # Ordre des XP d'entraînement en fin de saison 1 (programme.md) : (compétence, valeur visée)
 CIBLES_XP = {"Rami": (("Puissance", 24), ("Résistance", 24), ("Volée", 24), ("Service", 49), ("Retour", 49)),
@@ -44,8 +45,8 @@ CIBLES_COACHING = {"Rami": {"defaut": (("Indoor", 4),), "B": (("Indoor", 6), ("D
                    "Ragnheiður": {"defaut": (), "B": (("Sang froid", 10), ("Dernier carré", 9), ("Premiers tours", 10))}}
 INTERSAISON = {"Rami": {"defaut": "Indoor jusqu'à 6, le reste en Dernier carré", "B": "Premiers tours"},
                "Ragnheiður": {"defaut": "Dernier carré", "B": "1 en Dernier carré, 2 en Premiers tours"}}
-QUESTION = ("Demande à l'administrateur sur Discord : « Moulinette : un joueur qui finit la saison avec 180 points de compétences "
-            "démarre la saison 2 avec combien ? Et avec 300 ? À l'intersaison, la forme revient-elle à 100 ? »")
+QUESTION = ("Demande à l'administrateur sur Discord : « Moulinette : à partir de quel total s'applique-t-elle ? Un joueur à 195 points "
+            "de compétences est-il réduit ? Et l'énergie est-elle gardée à l'intersaison (la page des règles dit les deux) ? »")
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +100,8 @@ def repartir(v: dict, xp: float, cibles) -> tuple:
 
 
 def a_coacher(dispositions: dict, cibles):
+    if sum(dispositions.values()) >= PLAFOND_AVANT_INTERSAISON:       # au-delà, les 3 points d'intersaison seraient perdus
+        return None
     return next((nom for nom, vise in cibles if dispositions.get(nom, 0) < vise), None)
 
 
@@ -106,8 +109,7 @@ def saison1(nom: str, releve: dict, moulinette, fin: int = FIN_S1, choix: dict =
     """(lignes S(n+1) à S48, compétences finales, énergie finale) depuis un relevé.
 
     Lecture B : d'abord les entraînements qui laissent le total final sous 200, puis le coaching.
-    choix = {"32": {nom: disposition}} : coaching décidé par l'utilisateur pour ce tour, quelle que soit la lecture."""
-    choix = {int(t): x[nom] for t, x in (choix or {}).items() if nom in x}
+    choix = {"31": {nom: disposition}} : coaching fait depuis le relevé, son point est ajouté."""
     if moulinette == "B":
         essais = [_derouler(nom, releve, "B", n, fin, choix) for n in range(fin - releve["tour"] + 1)]
         permis = [e for e in essais if sum(e[1].values()) < SEUIL_MOULINETTE]
@@ -122,17 +124,23 @@ def _derouler(nom, releve, lecture, entrainements, fin, choix):
     if releve["tour"] < 31:                                     # tours passés depuis le relevé, actions inconnues : érosion seule
         for _ in range(releve["tour"] + 1, 32):
             v = eroder(v)
+    for t, x in (choix or {}).items():
+        if releve["tour"] < int(t) < 32 and nom in x:
+            dispo[x[nom]] = dispo.get(x[nom], 0) + 1
     lignes, faits = [], 0
     for tour in range(max(releve["tour"] + 1, 32), fin + 1):
-        cible = choix.get(tour) or a_coacher(dispo, CIBLES_COACHING[nom][lecture])
+        cible = a_coacher(dispo, CIBLES_COACHING[nom][lecture])
         ligne = {"tour": tour, "forme": forme, "mental": mental, "energie": energie, "style": "", "mise": "0", "total": sum(v.values())}
         if tour == 47:
             ligne |= {"type": "repos", "action": "Repos", "detail": "forme et mental au maximum"}
             forme = min(100.0, 103 - j["usure"] / 10)
-        elif cible and (tour in choix or entrainements is None or faits >= entrainements):
+        elif cible and (entrainements is None or faits >= entrainements):
             rang = dispo.get(cible, 0)
             dispo[cible] = rang + 1
             ligne |= {"type": "coaching", "action": "Coaching mental", "detail": f"+1 {cible} ({rang} → {rang + 1})"}
+        elif entrainements is not None and faits >= entrainements:          # lecture B : plus d'XP sans passer 200
+            ligne |= {"type": "repos", "action": "Repos", "detail": "aucun XP : rester sous 200 points"}
+            forme = min(100.0, 103 - j["usure"] / 10)
         else:
             v, detail = repartir(v, XP_ENTRAINEMENT, CIBLES_XP[nom])
             faits += 1
@@ -233,6 +241,12 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
     if etat.get("moulinette") is None and tour <= FIN_S1 and not plan_commun.fait_pour(fait, ("moulinette", "administrateur", "admin")):
         lignes.append((URGENT, "Question", QUESTION))
     du_tour = {nom: next((x for x in p if x["tour"] == tour), None) for nom, p in plan.items()}
+    for nom, point in etat.get("choix", {}).get(str(tour - 1), {}).items():     # coaching du tour en cours : point à placer
+        if not plan_commun.fait_pour(fait, (nom,)):
+            texte = f"{nom} : place le point de coaching sur {point}"
+            if point == "Indoor":
+                texte += " ; si un déplacement est proposé, 1 point de Coupeur de têtes vers Indoor"
+            lignes.append((URGENT, "Entraînement", f"{texte}, avant {echeance(tour)}"))
     for nom, x in du_tour.items():
         if x is None:
             continue
@@ -288,17 +302,16 @@ def suivi(etat: dict) -> list:
 
 
 def pourquoi_pas_de_coaching() -> list:
-    """La question de l'utilisateur (29/12), chiffrée pour les trois lectures de la moulinette."""
+    """La question de l'utilisateur (29/12), chiffrée pour les deux lectures de la moulinette."""
     res = ["## Ragnheiður : coaching mental ou entraînement ?", "",
            "Chance de titre à Roland-Garros / Wimbledon selon le nombre de coachings de S32 à S46, le reste en entraînement "
-           "(adversaires supposés : compare les colonnes).", "",
-           "| Si la moulinette… | Classement | 0 coaching | 3 | 7 | 9 (30 points de disposition) | 15 |", "|---|---|---|---|---|---|---|"]
-    for lecture, sens in (("A", "coupe tout le monde"), ("B", "ne touche rien sous 200 points et coupe fort au-dessus"),
-                          ("C", "ne coupe que ce qui dépasse 200 points")):
+           "(adversaires supposés : compare les colonnes). 8 coachings mènent à 30 points de disposition, le maximum.", "",
+           "| Si la moulinette… | Classement | 0 coaching | 4 | 6 | 7 | 8 |", "|---|---|---|---|---|---|---|"]
+    for lecture, sens in (("A", "s'applique à tout le monde"), ("B", "ne touche rien sous 200 points")):
         for tete, rang in ((True, "tête de série"), (False, "pas tête de série")):
             r = coaching_ou_xp.comparer(lecture, tete)
-            res.append(f"| {sens} | {rang} | " + " | ".join(f"{r[n][2]:.0%} / {r[n][3]:.0%}" for n in (0, 3, 7, 9, 15)) + " |")
-    return res + ["", "Jusqu'à 7 coachings peuvent servir, jamais 15. Coaching le 31/12 (ton choix du 29/12) : il compte parmi les 7 au plus. Ensuite entraînement ; la suite se décide avant S40 (28/01), avec la réponse de l'administrateur et son classement."]
+            res.append(f"| {sens} | {rang} | " + " | ".join(f"{r[n][2]:.0%} / {r[n][3]:.0%}" for n in (0, 4, 6, 7, 8)) + " |")
+    return res + ["", "La suite se décide avant S40 (28/01), avec la réponse de l'administrateur et son classement."]
 
 
 def fiche(etat: dict, plan: dict, tour: int, maintenant) -> str:
