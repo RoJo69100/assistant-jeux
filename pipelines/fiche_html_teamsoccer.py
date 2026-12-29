@@ -21,7 +21,11 @@ REGISTRE = "page.json"  # {url, empreinte}
 CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}"
 
 
-def page(texte: str) -> tuple:
+DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de football : compositions, consignes, banc et entraînement en "
+               "tableaux, cases à changer en rouge.")
+
+
+def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRIPTION) -> tuple:
     """(page HTML, nombre de cases en rouge)."""
     lignes, out, i, n = texte.splitlines(), [], 0, 0
     while i < len(lignes):
@@ -49,10 +53,10 @@ def page(texte: str) -> tuple:
         elif l.strip():
             out.append(f"<p>{inline(l.replace('(🔁 ici)', ''))}</p>")
         i += 1
-    titre = html.escape("Fiche Team Soccer")
+    titre = html.escape(titre)
     legende = f"En rouge : {n} cases à changer" if n else "Rien à changer"
     return (f'<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8">\n<title>{titre}</title>\n'
-            '<meta name="claude:search" content="Fiche de saisie pour un jeu de gestion de football : compositions, consignes, banc et entraînement en tableaux, cases à changer en rouge.">\n'
+            f'<meta name="claude:search" content="{html.escape(description)}">\n'
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS_CASES}</style></head>\n'
             f'<body><main><p class="legend">{legende}</p>\n' + "\n".join(out) + "\n</main></body></html>\n"), n
 
@@ -68,17 +72,17 @@ def _registre(base) -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
-def ecrire(texte: str, base=BASE) -> tuple:
+def ecrire(texte: str, base=BASE, rendu=None, script: str = "fiche_html_teamsoccer.py") -> tuple:
     """Écrit la page ; (lien de la page publiée si elle est à jour, sinon None ; consigne de publication ou None)."""
     sortie = Path(base) / "pages" / "fiche.html"
     sortie.parent.mkdir(parents=True, exist_ok=True)
-    sortie.write_text(page(texte)[0], encoding="utf-8")
+    sortie.write_text((rendu or page)(texte)[0], encoding="utf-8")
     r = _registre(base)
     if r.get("url") and r.get("empreinte") == empreinte(texte):
         return f"[page à cases rouges]({r['url']})", None
     adresse = f"même adresse {r['url']}" if r.get("url") else "nouvelle page"
     return None, (f"Page à publier : {sortie} → {adresse} (outil Artifact), puis "
-                  "python -I pipelines/fiche_html_teamsoccer.py --publiee <url>")
+                  f"python -I pipelines/{script} --publiee <url>")
 
 
 def publiee(url: str, base=BASE) -> str:

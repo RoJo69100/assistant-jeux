@@ -19,11 +19,13 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 - **Tactique** : formations, places de défense, direction et agressivité enregistrées sont gardées.
 - **Entraînement** : un focus n'est changé que s'il ne sert pas le rôle joué (attaque hors compétences clés, gardien pour un joueur de champ, champ pour un gardien) ou s'il n'y en a pas.
 - **Marché** : un achat nommé si une annonce fait au moins +2 au poste, à 28 ans au plus, dans le solde moins les dépenses d'un cycle ; une vente nommée pour un troisième au rôle qui ne couvre aucun rôle mince. Rien sans accord.
-- **Finances, académie, analyse** : sponsor à signer, solde qui passerait sous zéro, agrandissement remboursé dans la saison, choix U18 ouvert, défaite récente chiffrée, série de 3 défaites signalée.
+- **Infrastructure** (toujours dite) : Arena ou Fan Shop au remboursement le plus court, 27 cycles au plus, dans l'argent disponible ; son argent passe avant un achat, sauf joueur à +5 ou plus. La fiche liste le niveau suivant de chaque installation et pourquoi il n'est pas pris.
+- **Fiche et page** : toutes les actions, prochains matchs, tactique, composition, entraînement, installations, marché, vente ; publie `outputs/sixzeroleague/pages/fiche.html` quand la commande le demande, puis note l'adresse.
+- **Finances, académie, analyse** : sponsor à signer, solde qui passerait sous zéro, choix U18 ouvert, défaite récente chiffrée, série de 3 défaites signalée.
 - **Exports** : seulement s'ils servent (League et Équipe → Players après un match, Transferts au-delà de 12 h, page du match seulement pour une défaite).
 
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
-+2 et 28 ans pour un achat ; réserve d'un cycle de dépenses ; compétence proposée par rôle (GK Réflexes, CB Passe, LB, RB, LW, RW Tir, P Force) ; pages redemandées après 24 h (Finances), 48 h (Training), 72 h (Players, Tactique, U18) ou 7 jours (Infrastructure).
++2 et 28 ans pour un achat ; réserve d'un cycle de dépenses ; 27 cycles de remboursement et +5 pour passer devant une installation ; compétence proposée par rôle (GK Réflexes, CB Passe, LB, RB, LW, RW Tir, P Force) ; pages redemandées après 24 h (Finances), 48 h (Training), 72 h (Players, Tactique, U18) ou 7 jours (Infrastructure).
 
 ## Pas encore fait
 Pas d'analyse joueur par joueur contre toute la saison ni de tactique adverse (attentes A-2) ; en série de défaites la commande le dit mais ne choisit pas de nouvelle tactique (A-1) ; pas de formation de rôle ni de comparaison des infrastructures avec les autres clubs (A-8) ; l'adversaire ne change pas la composition. `gold.sz_slot_options` garde encore les joueurs partis (elle lit `silver.sz_players` sans filtrer le dernier relevé) : la commande ne la lit pas.

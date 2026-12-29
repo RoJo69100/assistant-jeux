@@ -1693,6 +1693,16 @@ def test_2026_12_28_les_verifications_faites_a_la_main_sont_codees():
     t.test_tactique_finances_analyse_toujours_dites()
 
 
+@regle("2026-12-29", "pk tu n'as pas parler des infrastructures")
+def test_2026_12_29_sixzero_infrastructure_et_fiche():
+    import test_aujourdhui_sixzeroleague as t
+    import test_fiche_html_sixzeroleague as p
+    t.test_infrastructure_toujours_dite_avec_quoi_monter()
+    t.test_infrastructure_avant_un_petit_achat_quand_l_argent_manque()
+    t.test_fiche_complete()
+    p.test_la_commande_genere_la_page()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

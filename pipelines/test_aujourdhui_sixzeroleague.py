@@ -227,7 +227,7 @@ def test_fiche_sept_roles_et_reglages_de_l_ecran():           # hook forme.py : 
     p = plan()
     assert [l[0] for l in rangees(p, "Les sept")] == list(sz.SLOTS)
     assert [l[0] for l in rangees(p, "Tactique")] == [r for _, r, _ in essai.REGLAGES]
-    assert "right-center" in p["fiche"] and "**Leo Releve (11)**" in p["fiche"]
+    assert "right-center" in p["fiche"] and "Leo Releve (11) 🔁" in p["fiche"]
     assert not forme.fautes_jeu(p["fiche"], forme.norm(p["fiche"]), "sixzeroleague")
 
 
@@ -253,7 +253,7 @@ def test_intersaison_pas_de_compo():
 def test_focus_change_seulement_s_il_ne_sert_pas():           # docs/fiches/sixzeroleague/entrainement.md 3
     p = plan()
     assert actions(p, "Entraînement") == ["Focus à changer : Noa Relais → Réflexes"]
-    assert rangees(p, "Entraînement") == [["Noa Relais", "Attaque / Contrôle du ballon", "Gardien / Réflexes"]]
+    assert rangees(p, "Entraînement") == [["Noa Relais", "Attaque / Contrôle du ballon", "Gardien / Réflexes 🔁"]]
     assert not forme.fautes_tableaux(p["fiche"], "sixzeroleague")
 
 
@@ -360,7 +360,7 @@ def test_solde_qui_passe_sous_zero_dit():
     assert "sous zéro" in texte(plan(d), "Finances")
 
 
-def test_agrandissement_seulement_s_il_se_rembourse_dans_la_saison():
+def test_agrandissement_seulement_s_il_se_rembourse_a_temps():
     assert "agrandir" not in texte(plan())
     d = donnees()
     d["infrastructure"][0]["payback_cycles_worst"] = 6.0
@@ -441,11 +441,48 @@ def test_lecture_facultative_en_echec_le_plan_sort():
     assert p["lignes"][0][1] == "Composition" and "pas d'analyse" in notes(p), p["lignes"]
 
 
+def arena_rentable(d, cout=6000, cycles=18.9):
+    d["infrastructure"] = [{"facility": "Arena", "target_level": 8, "cost": cout, "payback_cycles_worst": cycles}]
+    return d
+
+
+def test_infrastructure_toujours_dite_avec_quoi_monter():     # u 29/12 « pk tu n'as pas parlé des infrastructures »
+    p = plan(arena_rentable(donnees()))
+    assert "Propose d'agrandir Arena au niveau 8 (6 000 €)" in texte(p, "Finances"), texte(p, "Finances")
+    assert "Infrastructure : rien à monter" in notes(plan()), notes(plan())
+    r = rangees(p, "Infrastructure")
+    assert [l[0] for l in r] == ["Arena", "Training Facilities"], r
+    assert "Monter 🔁" in r[0][-1] and "ne rapporte pas d'argent" in r[1][-1], r
+
+
+def test_infrastructure_avant_un_petit_achat_quand_l_argent_manque():   # u 29/12 « qu'est ce qu'on doit monter »
+    d = arena_rentable(donnees())
+    d["finances"][0].update(balance=12000, fc_expenses=3000)
+    d["marche"] = [a for a in d["marche"] if a["name"] == "Max Recrue"]
+    d["marche"][0].update(overall=14, starting_price=4000, next_bid=4000)   # +3 : petit gain
+    p = plan(d)
+    assert "enchérir" not in texte(p) and "agrandir Arena" in texte(p), texte(p)
+    assert "Max Recrue" in notes(p) and "Arena" in notes(p), notes(p)
+    d["marche"][0]["overall"] = 18                               # +7 : gros gain, le joueur passe devant
+    p = plan(d)
+    assert "enchérir sur Max Recrue" in texte(p) and "agrandir" not in texte(p), texte(p)
+
+
+def test_fiche_complete():                                    # u 29/12 « une fiche comme Team Soccer »
+    p = plan(arena_rentable(donnees()))
+    f = p["fiche"]
+    assert all(f"## {t}" in f for t in ("À faire", "Prochains matchs", "Les sept", "Tactique", "Entraînement",
+                                        "Infrastructure", "Marché", "Vente")), f
+    assert [l[2] for l in rangees(p, "À faire")] == [a for _, _, a in p["lignes"]], rangees(p, "À faire")
+    assert "**" not in f
+
+
 def test_la_documentation_dit_la_meme_chose_que_le_code():
     skill = (RACINE / ".claude/skills/sixzeroleague-aujourdhui/SKILL.md").read_text(encoding="utf-8")
     assert "pipelines/aujourdhui_sixzeroleague.py" in skill
     assert f"plus de {sz.CALENDRIER_MAX_H} h" in skill and f"+{sz.GAIN_ACHAT} " in skill
     assert f"{sz.AGE_MAX_ACHAT} ans au plus" in skill
+    assert f"{sz.HORIZON_CYCLES} cycles" in skill and f"+{sz.GAIN_FORT} " in skill
 
 
 def test_la_commande_ecrit_le_plan_et_la_fiche():

@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import heure_paris  # noqa: E402
+import fiche_html_sixzeroleague  # noqa: E402
 import plan_commun  # noqa: E402
 from plan_commun import IMPORTANT, RANG, SUIVI, URGENT, age_h, instant, lignes_exports, local  # noqa: E402,F401
 
@@ -61,8 +62,11 @@ SERIE_DEFAITES = 3                          # même seuil que le journal des ens
 CYCLES_SAISON, MATCHS_SAISON = 9, 18
 GAIN_ACHAT, AGE_MAX_ACHAT = 2, 28           # choisis par Claude : +2 au poste, avant la baisse de 28 ans
 FRAIS_VENTE, MISE_A_PRIX_MIN = 500, 1000    # [W:Transfers]
+HORIZON_CYCLES, GAIN_FORT = 27, 5           # choisis par Claude : remboursé en 3 saisons ; à +5 le joueur passe avant
+INSTALLATIONS = {"Arena": "Arena", "FanShop": "Fan Shop", "TrainingFacilities": "Training Facilities",
+                 "YouthAcademy": "Youth Academy", "MedicalCenter": "Medical Center", "Office": "Office"}
 OPTIONNELLES = ("rencontres", "classement", "feuilles", "matchs", "finances", "entrainement", "u18", "marche",
-                "infrastructure")           # leur échec n'empêche pas de préparer le match
+                "infrastructure", "niveaux")  # leur échec n'empêche pas de préparer le match
 MOTS_EXPORT = {"League": ("league", "calendrier"), "Équipe → Players": ("players", "joueurs", "effectif"),
                "Équipe → Tactique": ("tactique", "tactics"), "Transferts": ("transferts", "transfers", "marché"),
                "Équipe → Training": ("training", "entraînement", "entrainement"), "Équipe → U18": ("u18",),
@@ -94,6 +98,9 @@ REQUETES = {
                    "highest_bidder, seller from silver.sz_transfer_listings where seen_at >= "
                    "(select max(captured_at) from silver.sz_api where endpoint = '/transfers') - interval '1 hour'"),
     "infrastructure": _sql("select facility, target_level, cost, payback_cycles_worst from gold.sz_infrastructure_payback"),
+    "niveaux": _sql("select facility, current_level, level, upgrade_cost_from_current as cost, weekly_maintenance, "
+                    "effect_label from silver.sz_infrastructure_levels where level = current_level + 1 "
+                    "and day = (select max(day) from silver.sz_infrastructure_levels) order by facility"),
     "captures": _sql("select endpoint, max(captured_at) as captured_at from silver.sz_api group by endpoint"),
 }
 
@@ -339,9 +346,9 @@ def composition(d, maintenant, fait):
         for genre, choix in (("titulaire", sept), ("remplaçant", bancs)):
             j = choix.get(poste)
             texte = f"{j['name']} ({note(j, poste)})" if j else "— (vide)"
-            cellules.append(f"**{texte}**" if (j["player_id"] if j else None) != ancien.get((genre, poste)) else texte)
+            cellules.append(f"{texte} 🔁" if (j["player_id"] if j else None) != ancien.get((genre, poste)) else texte)
         tableau.append(f"| {poste} | {cellules[0]} | {cellules[1]} |")
-    tableau += ["", "Entre parenthèses : la note au rôle. En gras : à changer dans le jeu."]
+    tableau += ["", "Entre parenthèses : la note au rôle. 🔁 : à changer dans le jeu."]
     fiches = ["\n".join(reglages), "\n".join(tableau)]
 
     s = prochain(d, maintenant)
@@ -412,7 +419,7 @@ def entrainement(d, maintenant, sept, fait):
     if deja(fait, "Entraînement", "entraînement", "entrainement", "Training", "training", "focus"):
         return [], None, "Entraînement : saisi aujourd'hui (registre)."
     tableau = ["## Entraînement (Équipe → Training) : focus à changer", "", "| Joueur | Actuel | À mettre |", "|---|---|---|"]
-    tableau += [f"| {nom} | {avant} | {apres} |" for nom, avant, apres, _ in a_changer]
+    tableau += [f"| {nom} | {avant} | {apres} 🔁 |" for nom, avant, apres, _ in a_changer]
     tableau += ["", "Si la compétence proposée est marquée « Max » à l'écran, garde l'actuelle et dis-le-moi."]
     detail = (" ; ".join(f"{nom} → {court}" for nom, _, _, court in a_changer) if len(a_changer) <= 4
               else f"{len(a_changer)} joueurs (liste dans la fiche)")
@@ -430,9 +437,39 @@ def budget(d):
     return f["balance"] - max(f.get("fc_expenses") or 0, 0)   # réserve : les dépenses d'un cycle
 
 
-def transferts(d, maintenant, sept, bancs, fait, marche_perime):
-    """(lignes, tableau de la fiche, notes)."""
-    lignes, notes, tableau = [], [], None
+def chantier(d, reste):
+    """L'installation qui rapporte à monter : le remboursement le plus court, dans l'argent disponible."""
+    rentables = [i for i in d["infrastructure"] if i.get("payback_cycles_worst") is not None and reste is not None
+                 and 0 < float(i["payback_cycles_worst"]) <= HORIZON_CYCLES and i["cost"] <= reste]
+    return min(rentables, key=lambda i: float(i["payback_cycles_worst"]), default=None)
+
+
+def installations(d, choisi, reste):
+    """Tableau de la fiche : le niveau suivant de chaque installation, à monter ou pourquoi pas."""
+    if not d["niveaux"]:
+        return None
+    tableau = ["## Infrastructure : quoi monter", "",
+               "| Installation | Niveau | Coût | Entretien par cycle | Au niveau suivant | Décision |", "|---|---|---|---|---|---|"]
+    for n in sorted(d["niveaux"], key=lambda n: (choisi or {}).get("facility") != n["facility"]):
+        gain = next((i for i in d["infrastructure"] if i["facility"] == n["facility"] and i["target_level"] == n["level"]), None)
+        if choisi and choisi["facility"] == n["facility"]:
+            decision = "Monter 🔁"
+        elif not gain:
+            decision = "non : ne rapporte pas d'argent"
+        elif gain.get("payback_cycles_worst") is None or not 0 < float(gain["payback_cycles_worst"]) <= HORIZON_CYCLES:
+            decision = f"non : pas remboursé en {HORIZON_CYCLES} cycles au pire classement"
+        elif reste is None or n["cost"] > reste:
+            decision = "non : trop cher aujourd'hui"
+        else:
+            decision = "non : après le premier choix"
+        tableau.append(f"| {INSTALLATIONS.get(n['facility'], n['facility'])} | {n['current_level']} → {n['level']} | "
+                       f"{euros(n['cost'])} | {euros(n.get('weekly_maintenance'))} | {n.get('effect_label') or '—'} | {decision} |")
+    return "\n".join(tableau)
+
+
+def transferts(d, maintenant, sept, bancs, fait, marche_perime, projet=None):
+    """(lignes, tableaux de la fiche, notes, installation gardée)."""
+    lignes, notes, tableau, vente = [], [], None, None
     moi = (d["equipe"] or [{}])[0].get("name")
     a_nous = {j["player_id"] for j in d["joueurs"]}
     reste = budget(d)
@@ -460,6 +497,15 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime):
             if gain >= GAIN_ACHAT and prix <= reste:
                 choix.append((gain, -prix, a["name"], a, reference, prix))
         choix.sort(key=lambda x: x[:3], reverse=True)
+        if projet and choix and choix[0][0] >= GAIN_FORT:          # gros gain : le joueur d'abord
+            projet = chantier(d, reste - choix[0][5])
+        elif projet:
+            ecartes = [x for x in choix if x[5] > reste - projet["cost"]]
+            if ecartes:
+                notes.append(f"Marché : {ecartes[0][2]} écarté, l'argent va d'abord à "
+                             f"{INSTALLATIONS.get(projet['facility'], projet['facility'])}.")
+            reste -= projet["cost"]
+            choix = [x for x in choix if x[5] <= reste]
         if not choix:
             notes.append(f"Marché : aucune annonce nettement meilleure que tes titulaires pour {euros(max(reste, 0))}.")
         else:
@@ -492,10 +538,12 @@ def transferts(d, maintenant, sept, bancs, fait, marche_perime):
     if surplus:
         salaire, nom, rang, j = max(surplus, key=lambda x: x[:2])
         if not deja(fait, nom):
+            vente = "\n".join(["## Vente proposée", "", "| Joueur | Rôle | Salaire | Mise à prix |", "|---|---|---|---|",
+                               f"| {nom} | {j['role']} | {euros(salaire)} | {euros(MISE_A_PRIX_MIN)} ou plus |"])
             lignes.append((SUIVI, "Transferts",
                            f"Propose de vendre {nom} ({rang}e {j['role']}, salaire {euros(salaire)}) : mise à prix "
                            f"{euros(MISE_A_PRIX_MIN)} ou plus, frais {euros(FRAIS_VENTE)} non rendus — seulement avec ton accord"))
-    return lignes, tableau, notes
+    return lignes, [tableau, vente], notes, projet
 
 
 def victoires_attendues(d, cycles: int) -> int:
@@ -509,7 +557,7 @@ def valeur_offre(o, victoires: int) -> float:
     return (o.get("weekly") or 0) * CYCLES_SAISON + (o.get("leagueWinBonus") or 0) * victoires + signature
 
 
-def finances(d, fait):
+def finances(d, fait, choisi=None):
     lignes = []
     f = (d["finances"] or [None])[0]
     if not f:
@@ -526,14 +574,11 @@ def finances(d, fait):
     if net is not None and solde is not None and net < 0 and solde + net * restants < 0:
         lignes.append((IMPORTANT, "Finances", f"Solde {euros(solde)} et {euros(net)} par cycle : sous zéro avant la fin de "
                                               "saison, pas d'achat ni d'agrandissement sans revoir les salaires"))
-    reste = budget(d)
-    rentables = [i for i in d["infrastructure"] if i.get("payback_cycles_worst") is not None
-                 and 0 < float(i["payback_cycles_worst"]) <= CYCLES_SAISON and reste is not None and i["cost"] <= reste]
-    if rentables and not deja(fait, "Infrastructure", "infrastructure", "Arena", "Fan Shop"):
-        i = min(rentables, key=lambda i: float(i["payback_cycles_worst"]))
-        lignes.append((SUIVI, "Finances", f"Propose d'agrandir {i['facility']} au niveau {i['target_level']} ({euros(i['cost'])}), "
-                                          f"remboursé en {nombre(i['payback_cycles_worst'])} cycles au plus — seulement avec ton "
-                                          "accord"))
+    if choisi:
+        nom = INSTALLATIONS.get(choisi["facility"], choisi["facility"])
+        lignes.append((IMPORTANT, "Finances", f"Propose d'agrandir {nom} au niveau {choisi['target_level']} "
+                                              f"({euros(choisi['cost'])}), remboursé en {nombre(choisi['payback_cycles_worst'])} "
+                                              "cycles au plus — seulement avec ton accord"))
     return lignes
 
 
@@ -634,6 +679,9 @@ def construire(d, maintenant, fait="", erreurs=None):
         return {"lignes": lignes, "notes": [n for n in [capture] if n], "fiche": None}
 
     sept, bancs = proposer(d)
+    reste = budget(d)
+    projet = None if deja(fait, "Infrastructure", "infrastructure", "Arena", "Fan Shop") else chantier(d, reste)
+    marche, projet_marche = [], projet
     if perime:
         lignes.append((URGENT, "Question", "Aucun match ni composition avant le calendrier (League) : celui de la base est "
                                            "trop vieux"))
@@ -650,11 +698,14 @@ def construire(d, maintenant, fait="", erreurs=None):
         sections.append(tableau)
         notes.append(n)
     if "Équipe → Players" not in bloque:
-        l, tableau, n = transferts(d, maintenant, sept, bancs, fait, age_h(vu_le(d, r"^/transfers$"), maintenant) > 12)
+        l, marche, n, projet_marche = transferts(d, maintenant, sept, bancs, fait,
+                                                 age_h(vu_le(d, r"^/transfers$"), maintenant) > 12, projet)
         lignes += l
-        sections.append(tableau)
         notes += n
-    argent = finances(d, fait)
+    sections += [installations(d, projet_marche, reste), *marche]
+    argent = finances(d, fait, projet_marche)
+    if not projet_marche:
+        notes.append(f"Infrastructure : rien à monter (rien ne se rembourse en {HORIZON_CYCLES} cycles avec l'argent disponible).")
     lignes += argent
     if not argent and d["finances"] and d["finances"][0].get("balance") is not None:
         notes.append(f"Finances : solde {euros(d['finances'][0]['balance'])}, rien à faire.")
@@ -676,7 +727,17 @@ def construire(d, maintenant, fait="", erreurs=None):
     if sections:
         p = local(maintenant)
         nom = d["equipe"][0].get("name") or CLUB
-        fiche = "\n\n".join([f"# Six Zero League — fiche du {p:%d/%m %H:%M} ({nom})", *sections]) + "\n"
+        a_faire = ["## À faire", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
+        a_faire += [f"| {prio} | {categorie} | {action} |" for prio, categorie, action in lignes]
+        a_venir = [s for s in mes_matchs(d) if s.get("status") != "complete" and instant(s["scheduled_at"]) > maintenant]
+        matchs = None
+        if a_venir and not perime:
+            matchs = "\n".join(["## Prochains matchs (même composition enregistrée)", "", "| Match | Adversaire | Lieu | Quand |",
+                                "|---|---|---|---|"]
+                               + [f"| {etiquette(s)} | {s.get('opponent') or '?'} | {s.get('venue') or '?'} | "
+                                  f"{quand(s, maintenant)} |" for s in a_venir[:6]])
+        blocs = ["\n".join(a_faire), *([matchs] if matchs else []), *sections]
+        fiche = "\n\n".join([f"# Six Zero League — fiche du {p:%d/%m %H:%M} ({nom})", *blocs]) + "\n"
     return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche}
 
 
@@ -686,7 +747,8 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 def main(argv=None, executer=None, base=BASE) -> int:
     return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire, construire=construire, exports=exports,
-                            rendre_jeu=rendre, base=base, executer=executer)
+                            rendre_jeu=rendre, base=base, executer=executer,
+                            page=fiche_html_sixzeroleague.ecrire)
 
 
 if __name__ == "__main__":
