@@ -46,13 +46,22 @@ def section(jours: list, matchs: list) -> str:
     fixes = [p for p in jours[0][1] if all(p in ps for _, ps in jours)]
     lignes, avant = [], jours[0][0] - dt.timedelta(days=1)
     for t, pages in jours:
-        du_jour = [m for m in matchs if local(m[0]).date() == t.date()]
+        du_jour = sorted((m for m in matchs if local(m[0]).date() == t.date()), key=lambda m: instant(m[0]))
         apres = [m[2] for m in matchs if m[2] and avant < instant(m[0]) + dt.timedelta(hours=2) <= t]
         demande = [p for p in dict.fromkeys([*apres, *pages]) if p not in fixes]
         lignes.append(f"| {NOMS[t.weekday()]} {t:%d/%m} | " + ("<br>".join(f"{local(q):%H:%M} {nom}" for q, nom, _ in du_jour) or "—") + " | "
                       + ("<br>".join(demande) or ("rien d'autre" if fixes else "rien")) + " |")
         avant = t
     return "\n".join([TITRE, "", *([f"Chaque jour : {', '.join(fixes)}.", ""] if fixes else []), "| Jour | Matchs | Ce que je te demanderai |", "|---|---|---|", *lignes])
+
+
+def de(jeu: str, *a) -> str:
+    """La section du jeu ; jamais d'exception : une règle illisible coûte cette section, pas le plan."""
+    try:
+        return globals()[jeu](*a)
+    except Exception as x:  # noqa: BLE001
+        print(f"calendrier des exports ({jeu}) pas calculé : {type(x).__name__} {str(x)[:200]}", file=sys.stderr)
+        return ""
 
 
 # ---- Six Zero League ----------------------------------------------------------------------------------------------------------

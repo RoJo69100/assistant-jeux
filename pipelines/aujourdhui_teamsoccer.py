@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import etude_me_teamsoccer as etude  # noqa: E402
+import calendrier_exports  # noqa: E402
 import fiche_html_teamsoccer  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
@@ -1494,7 +1495,7 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None):
                              "En rouge sur la page (🔁 ici) : les cases à changer.",
                              "\n".join(["## À faire", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
                                        + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in lignes]),
-                             *fiches, section_consignes(et)]) + "\n"
+                             *fiches, section_consignes(et), *[s for s in [calendrier_exports.de("teamsoccer", d, maintenant)] if s]]) + "\n"
     dites, texte = etude.conclure(et, f"{local(maintenant):%d/%m/%Y à %H:%M}", compte_pages(d, maintenant), essais)
     if fiches and phrase_hpc(d, maintenant, bareme):
         dites.insert(1, phrase_hpc(d, maintenant, bareme))
@@ -1565,17 +1566,6 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
     return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls)
 
 
-def ecrire_page(texte, base) -> tuple:
-    """30/12 « très long » : la page garde son adresse, elle est citée tout de suite ; la session la publie avant de répondre, sans relancer."""
-    lien, consigne = fiche_html_teamsoccer.ecrire(texte, base)
-    url = fiche_html_teamsoccer._registre(base).get("url")
-    if consigne and url:
-        lien = f"[page à cases rouges]({url})"
-        consigne = (f"À publier avant de répondre : {Path(base) / 'pages' / 'fiche.html'} à la même adresse {url}, puis "
-                    f"python -I pipelines/fiche_html_teamsoccer.py --publiee {url} ; ne relance pas cette commande.")
-    return lien, consigne
-
-
 def main(argv=None, executer=None, base=BASE) -> int:
     def construire_et_noter(*a):
         bareme = lire_bareme(base)
@@ -1589,7 +1579,7 @@ def main(argv=None, executer=None, base=BASE) -> int:
         return plan
     return plan_commun.main(argv, jeu="teamsoccer", doc=__doc__, lire_jeu=lire, construire=construire_et_noter, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,
-                            page=ecrire_page)
+                            page=fiche_html_teamsoccer.ecrire)
 
 
 if __name__ == "__main__":

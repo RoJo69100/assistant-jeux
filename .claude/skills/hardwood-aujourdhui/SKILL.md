@@ -7,7 +7,7 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, ent
 
 ## La commande (pas d'agent, pas de modèle)
 1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_hardwood.py` (lancer avec un délai de 150 s). **Sa sortie est la réponse, telle quelle, affichée une seule fois et en dernier** (après l'envoi sur main et la page), sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/hardwood/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
-2. La sortie d'erreur dit « Page à publier : … » : publie `outputs/hardwood/pages/fiche.html` (outil Artifact, toujours la même adresse), puis `python -I pipelines/fiche_html_hardwood.py --publiee <url>` et relance la commande : le que-faire donne alors le lien de la page à cases rouges.
+2. La sortie d'erreur dit « Page à publier : … » : publie `outputs/hardwood/pages/fiche.html` (outil Artifact, toujours la même adresse), puis `python -I pipelines/fiche_html_hardwood.py --publiee <url>`. Adresse déjà connue : la réponse la cite, ne relance pas la commande ; première publication : relance-la une fois.
 3. Commit et pousse le que-faire, la fiche, la page et `outputs/hardwood/page.json` : sans cela le lien de la fiche ne s'ouvre pas.
 - « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
 - « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre (skill `deja-fait`), puis relance. Un entraînement déclaré se note avec son nom (« Entraînement : de Shooting à Post Moves ») : c'est de là que la commande sait ce qui est en place quand la page ne le montre pas.

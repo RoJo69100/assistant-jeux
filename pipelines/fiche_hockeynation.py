@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import debut_saison_hockeynation as ds  # noqa: E402
 import etat_equipes_hockeynation as ee  # noqa: E402
+import calendrier_exports  # noqa: E402
 import fiche_html_teamsoccer as commun  # noqa: E402
 import fiche_tactique_hockeynation as ft  # noqa: E402
 import forme_commune as fc  # noqa: E402
@@ -521,7 +522,8 @@ def fiche(d) -> str:
     out += [l for eq in CLUB for l in d["entrainement"][eq]["lignes"]]
     out += partie_effectifs(d["effectifs"]) if d.get("effectifs") else ["## Effectifs", "", d["sans_effectifs"], ""]
     out += partie_recrutement(d["blocs"], d["texte"], d["specialite"]) + partie_coachs(d["blocs"], d["staff"], d["etat"])
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(out + partie_calendrier(d["jour"], d["jour1"], d["matchs"])))
+    out += partie_calendrier(d["jour"], d["jour1"], d["matchs"]) + ([d["exports_semaine"], ""] if d.get("exports_semaine") else [])
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
 
 
 # ------------------------------------------------------------------------------------------------ page
@@ -666,6 +668,16 @@ def lire_effectifs(hn, donnees, saison, matchs, bouger, jour, jour1, base) -> tu
             "bouger": bouger}, ""
 
 
+def exports_semaine(hn, donnees) -> str:
+    """« Exports de la semaine », comme dans les autres jeux ; les nations n'y sont pas tant qu'elles sont fermées."""
+    suivies = {*CLUB, *(eq for eq, _, _ in hn.fiches_actives())}
+    aware = lambda x: (x - heure_paris.decalage_regle(x.replace(tzinfo=dt.timezone.utc))).replace(tzinfo=dt.timezone.utc)  # noqa: E731  heure de Paris -> instant
+    matchs = [(aware(hn.vers_dt(j["scheduled_at"])), f"{hn.NOMS[j['equipe']]} contre {hn.adversaire(j) or 'adversaire inconnu'}", f"page du match {hn.NOMS[j['equipe']]}")
+              for j in hn.jeux_de(donnees) if j.get("equipe") in suivies and j.get("scheduled_at") and hn.vers_dt(j["scheduled_at"]) > donnees["maintenant"]]
+    return calendrier_exports.de("hockeynation", hn.releves_du_plan(donnees), next(iter(hn.divers(donnees, "today")), {}), aware(donnees["maintenant"]),
+                                 donnees.get("ouverts"), matchs)
+
+
 def assembler(hn, donnees, texte, saison, jour, base, lire=None) -> dict:
     """Tout ce que la fiche affiche. texte : le que-faire avant sa mise en forme ; saison : données de début de saison, ou None."""
     blocs, jour1, bouger = fh.blocs(texte), hn.jour1_saison(donnees), a_bouger(texte)
@@ -678,6 +690,7 @@ def assembler(hn, donnees, texte, saison, jour, base, lire=None) -> dict:
          "sans_effectifs": sans, "blocs": blocs, "texte": texte, "staff": staff.get("staff"), "etat": staff.get("etat"),
          "specialite": {s["scout"]: ", ".join(x for x in (s.get("poste"), s.get("nation")) if x) for s in hn.lignes(donnees, "board")}}
     d["p"] = alleger(fh.ranger(texte, donnees["maintenant"]), d)
+    d["exports_semaine"] = exports_semaine(hn, donnees)
     return d
 
 
@@ -692,7 +705,9 @@ def passer(hn, donnees, texte, saison, jour, temps, lire=None) -> dict:
         garder(base, jour, releve_effectifs(d["effectifs"]["annees"], d["effectifs"]["joueurs"]))
     lien, consigne = ecrire(sortie, base)
     if consigne and temps == 2:  # au temps 1, les exports vont encore tout changer : une seule publication par passage
-        print(consigne, file=sys.stderr)
+        print(consigne.replace(", et relance la commande", ""), file=sys.stderr)  # --publiee affiche lui-même le que-faire
+    elif consigne:  # la page publiée montre encore l'ancienne fiche : le lien va à celle du dépôt
+        lien = None
     return {**d, "lien": adresse(base, jour, lien)}
 
 

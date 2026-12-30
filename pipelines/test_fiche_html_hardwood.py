@@ -49,8 +49,8 @@ def test_lien_seulement_si_la_page_montre_la_fiche():
         page.publiee(URL, base)
         lien, consigne = page.ecrire(md, base)
         assert URL in lien and consigne is None
-        lien, consigne = page.ecrire(md.replace("+5 🔁", "+6 🔁"), base)      # la fiche a changé : la page publiée ne vaut plus
-        assert lien is None and URL in consigne
+        lien, consigne = page.ecrire(md.replace("+5 🔁", "+6 🔁"), base)      # la fiche a changé : même adresse, à publier avant de répondre
+        assert URL in lien and URL in consigne and "avant de répondre" in consigne
 
 
 def test_la_commande_genere_la_page():

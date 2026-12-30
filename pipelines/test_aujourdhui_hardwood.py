@@ -939,7 +939,7 @@ def test_etude_en_clair_deux_phrases_et_le_lien():
 
 ORDRE = ("À faire", "Prochains matchs", "Depth Chart", "Game Tactics : Game Start", "Game Tactics : Half Time Adjustments", "Game Management",
          "Entraînement supplémentaire", "Progression des joueurs", "Recrutement : les points", "Recrutement : le plan par saison", "Recrutement : les recrues",
-         "Coachs", "Calendrier des contrôles")
+         "Coachs", "Calendrier des contrôles", "Exports de la semaine")
 
 
 def test_fiche_complete_dans_l_ordre():

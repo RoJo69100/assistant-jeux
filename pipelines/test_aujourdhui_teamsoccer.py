@@ -1377,7 +1377,7 @@ def test_commande_ecrit_le_plan_et_la_fiche():
         (Path(tmp) / "page.json").write_text(json.dumps({"url": adresse, "empreinte": "ancienne"}), encoding="utf-8")
         (Path(tmp) / ts.HPC_BAREME).write_text('{"tsc_vises": 150, "donne": "un jeune à 90"}', encoding="utf-8")
         _, sortie, consignes = lancer(tmp)
-        assert adresse in sortie and "À publier avant de répondre" in consignes and "ne relance pas" in consignes, (sortie, consignes)
+        assert adresse in sortie and "à publier avant de répondre" in consignes and "ne relance pas" in consignes, (sortie, consignes)
         assert "manuel_hpc" not in consignes and "75 versés sur 150" in sortie, sortie
         _, sortie, _ = lancer(tmp, "--exports", executer=lambda sql: (["v"], []))
         assert "à exporter**" in sortie and "| **Effectif**" in sortie, sortie

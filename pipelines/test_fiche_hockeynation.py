@@ -198,6 +198,13 @@ def cas_page(t, html):
         yield "avant « fait » : la fiche est écrite, la page n'est pas encore à publier ; après : une seule page à publier", g["consigne"] == "" \
             and passage(tempfile.mkdtemp(dir=b))[2]["consigne"].count("Page à publier") == 1, g["consigne"]
         yield "au passage suivant, page inchangée : le même lien tout de suite", "https://claude.ai/artifact/essai" in fg.rendre(BRUT, MAINTENANT, g), ""
+        import calendrier_exports
+        vus = [{"route": r, "dernier": "2026-12-30T09:07:00"} for r in fg.ds.ROUTES.values()]
+        d["divers"] = (d["divers"][0], d["divers"][1] + [("releve", json.dumps(v)) for v in vus])
+        semaine = partie(fg.fiche(passer(b, d, BRUT, s, JOUR, 2)), "Exports de la semaine")
+        yield "la fiche finit par les exports de la semaine : News chaque jour, matchs du club et de Huaraz", "Chaque jour : News du club" in semaine \
+            and "| dim 03/01 | " in semaine and "17:15 PRO contre Forest Hills Rangers" in semaine and "Islande" not in semaine, semaine or calendrier_exports.TITRE
+        assert "page à cases rouges" not in (g["lien"] or "")
 
 
 def cas_effectifs():

@@ -86,16 +86,18 @@ def _registre(base) -> dict:
 
 
 def ecrire(texte: str, base=BASE, rendu=None, script: str = "fiche_html_teamsoccer.py") -> tuple:
-    """Écrit la page ; (lien de la page publiée si elle est à jour, sinon None ; consigne de publication ou None)."""
+    """Écrit la page ; (lien à citer, ou None tant qu'elle n'a pas d'adresse ; consigne de publication, ou None si la page publiée est à jour).
+    30/12 « très très long » : l'adresse ne change jamais, elle est citée tout de suite ; la session publie avant de répondre, sans relancer."""
     sortie = Path(base) / "pages" / "fiche.html"
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text((rendu or page)(texte)[0], encoding="utf-8")
     r = _registre(base)
     if r.get("url") and r.get("empreinte") == empreinte(texte):
         return f"[page à cases rouges]({r['url']})", None
-    adresse = f"même adresse {r['url']}" if r.get("url") else "nouvelle page"
-    return None, (f"Page à publier : {sortie} → {adresse} (outil Artifact), puis "
-                  f"python -I pipelines/{script} --publiee <url>")
+    if r.get("url"):
+        return f"[page à cases rouges]({r['url']})", (f"Page à publier avant de répondre : {sortie} → même adresse {r['url']} (outil Artifact), puis "
+                                                      f"python -I pipelines/{script} --publiee {r['url']} ; ne relance pas la commande.")
+    return None, f"Page à publier : {sortie} → nouvelle page (outil Artifact), puis python -I pipelines/{script} --publiee <url>, et relance la commande."
 
 
 def publiee(url: str, base=BASE) -> str:

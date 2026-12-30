@@ -180,8 +180,7 @@ def ecrire(texte: str, maintenant: dt.datetime, base=BASE) -> tuple:
     f = Path(base) / f"fiche-{maintenant.date().isoformat()}.md"
     f.write_text(texte, encoding="utf-8")
     lien, consigne = moteur.ecrire(texte, base, rendre_page, "fiche_du_jour_basketvibe.py")
-    url = (json.loads((Path(base) / moteur.REGISTRE).read_text(encoding="utf-8")) if (Path(base) / moteur.REGISTRE).exists() else {}).get("url")
-    return f, lien or (f"[page à cases rouges]({url})" if url else None), consigne
+    return f, lien, consigne
 
 
 def lien_du_jour(jour: dt.date, base=BASE) -> str | None:

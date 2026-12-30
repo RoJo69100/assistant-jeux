@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute p
 import alertes_hardwood as alertes  # noqa: E402
 import entrainement_hardwood as entrainement  # noqa: E402
 import fiche_hardwood as fiche_md  # noqa: E402
+import calendrier_exports  # noqa: E402
 import fiche_html_hardwood  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
@@ -998,7 +999,7 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     notes.append(note_prochain(d, maintenant))
     notes.append(plan_commun.derniere_capture([p["captured_at"] for p in d["pages"]], maintenant))
     lignes.sort(key=lambda x: RANG[x[0]])
-    sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant), *sections]
+    sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant), *sections, calendrier_exports.de("hardwood", d, maintenant)]
     fiche = "\n\n".join([f"# Hardwood — fiche du {local(maintenant):%d/%m %H:%M} ({CLUB})", *[s for s in sections if s]]) + "\n"
     return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(), "sans": SANS}
 

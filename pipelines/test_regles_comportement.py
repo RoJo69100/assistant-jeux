@@ -2460,6 +2460,27 @@ def test_2026_12_30_hockey_equipes_sur_quatre_saisons_chaque_jour():
     _fiche_hockey("effectifs n à n+3", "un joueur aligné", "Jóhannesson : l'équipe", "le lendemain", "deuxième passage", "après le premier match PRO", "effectifs pas lus", "le joueur qui doit changer")
 
 
+@regle("2026-12-30", "un calendrier qui me dit")
+def test_2026_12_30_calendrier_des_exports_dans_chaque_fiche():
+    import calendrier_exports
+    import test_calendrier_exports as t
+    ko = [(x[0], *x[2:]) for x in t.cas() if not x[1]]
+    assert not ko, ko[:2]
+    for f, jeu in (("aujourdhui_sixzeroleague.py", "sixzeroleague"), ("aujourdhui_hardwood.py", "hardwood"), ("aujourdhui_teamsoccer.py", "teamsoccer"),
+                   ("fiche_hockeynation.py", "hockeynation")):
+        assert f'calendrier_exports.de("{jeu}"' in (ICI / f).read_text(encoding="utf-8"), f
+    assert calendrier_exports.de("sixzeroleague", None, None) == ""  # en panne : la section manque, jamais le plan
+
+
+@regle("2026-12-30", "très très long aussi non")
+def test_2026_12_30_page_citee_sans_relancer_la_commande():
+    import test_fiche_html_teamsoccer as t
+    t.test_lien_seulement_si_la_page_montre_la_fiche()
+    for jeu in ("teamsoccer", "sixzeroleague", "hardwood", "tenniswebmanager", "basketvibe", "hockeynation"):
+        s = (ICI.parent / f".claude/skills/{jeu}-aujourdhui/SKILL.md").read_text(encoding="utf-8")
+        assert "ne relance pas" in s or "ne relance rien" in s or "ne pas relancer" in s, jeu
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute p
 import aujourdhui as auj  # noqa: E402
 import etude_me_sixzeroleague as etude_me  # noqa: E402
 import heure_paris  # noqa: E402
+import calendrier_exports  # noqa: E402
 import fiche_html_sixzeroleague  # noqa: E402
 import plan_commun  # noqa: E402
 from plan_commun import IMPORTANT, RANG, SUIVI, URGENT, age_h, instant, lignes_exports, local  # noqa: E402,F401
@@ -914,7 +915,8 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
                                   f"{quand(s, maintenant)} |" for s in a_venir[:6]])
         agenda = "\n".join(["## Calendrier des contrôles", "", "| Quand | Quoi |", "|---|---|"]
                            + [f"| {q} | {quoi} |" for q, quoi in controles]) if controles else None
-        blocs = ["\n".join(a_faire), *([matchs] if matchs else []), *sections, *([agenda] if agenda else [])]
+        blocs = ["\n".join(a_faire), *([matchs] if matchs else []), *sections, *([agenda] if agenda else []),
+                 *[s for s in [calendrier_exports.de("sixzeroleague", d, maintenant)] if s]]
         fiche = "\n\n".join([f"# Six Zero League — fiche du {p:%d/%m %H:%M} ({nom})", *blocs]) + "\n"
     return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche}
 

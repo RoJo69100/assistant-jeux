@@ -36,7 +36,7 @@ def test_lien_seulement_si_la_page_montre_la_fiche():
         lien, consigne = page.ecrire(FICHE, base)
         assert URL in lien and consigne is None
         lien, consigne = page.ecrire(FICHE.replace("60 %", "40 %"), base)
-        assert lien is None and "même adresse " + URL in consigne
+        assert URL in lien and "même adresse " + URL in consigne and "ne relance pas" in consigne  # 30/12 : citée tout de suite
 
 
 if __name__ == "__main__":
