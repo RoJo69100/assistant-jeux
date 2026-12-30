@@ -1630,8 +1630,9 @@ def main(argv=None, executer=None, base=BASE) -> int:
         bareme = lire_bareme(base)
         plan = construire(*a, bareme=bareme, analyses=lire_analyses(base))
         for m in plan.get("a_analyser") or []:   # 30/12 « lance les tout seuls » : la session lance l'agent sans demander
+            sortie = base / "analyses" / f"match-{m['match_id']}.md"
             print(f"À FAIRE AVANT DE RÉPONDRE : lance l'agent analyste (sans demander) sur le match {m['match_id']} ({m['home_team']} - "
-                  f"{m['away_team']}, {local(m['match_date']):%d/%m}) : il écrit {base / 'analyses' / f'match-{m['match_id']}.md'} "
+                  f"{m['away_team']}, {local(m['match_date']):%d/%m}) : il écrit {sortie} "
                   "(section « ## À retenir », 3 puces au plus) ; puis relance la commande.", file=sys.stderr)
         if not bareme and plan["fiche"]:  # 30/12 : « tu n'as toujours pas lu le TSC » : la commande donne la page, la session la lit avant de répondre
             lue = page_hpc(executer or sql.executer)
