@@ -41,6 +41,11 @@ def test_rouge_sur_la_seule_case_qui_change():
     assert "Ben Ahmed Donkey : ouvre la page Composition" in texte
 
 
+def test_un_releve_du_jour_n_est_pas_a_rouvrir():
+    assert "rouvre la page" not in f.fiche({"Chomelix Cows": (COMPO, "2026-12-30")}, "30/12 11:00")
+    assert "rouvre la page" in f.fiche({"Chomelix Cows": (COMPO, "2026-12-24")}, "30/12 11:00")
+
+
 def test_joueurs_du_pays_de_l_equipe():
     assert f.composer(dict(COMPO, teamID=9054))["pays"] == 4  # gardien, Fort, Buteur, Faible (banc) ; Las est belge
     maroc = dict(COMPO, teamID=10380, field=[joueur(7, "Atlas", 4, {"DC": 120}, pays="ma")], reserves=[], tribune=[])

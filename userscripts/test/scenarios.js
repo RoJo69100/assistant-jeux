@@ -241,6 +241,17 @@ async function main() {
     controle(`site intact et réponses captées, ${mondeIsole ? 'Firefox à part' : 'dans la page'}`, !faute && corps.join() === attendu, faute || `captures : ${corps.join() || 'aucune'}`);
   }
 
+  // 19. compteur pendant l'envoi (30/12, FMP : « reste a 174 en attente comme bugger ») : il descend paquet par paquet
+  {
+    let n = 0;
+    const e = creerEnv({ jeu: 'basketvibe', url: url('basketvibe'), store: new Map([['auto', false]]),
+      respond: () => (++n === 1 ? { status: 200, text: '30' } : { attente: true }) });
+    e.core.options.autoCount = 1000;   // 30 captures par paquet (défaut du noyau)
+    for (let i = 0; i < 35; i++) api(e, i);
+    e.core.flush('test'); await e.settle();
+    controle('compteur : descend pendant un envoi en plusieurs paquets', /\b5 en attente/.test(e.bouton().textContent), e.bouton().textContent);
+  }
+
   for (const s of sorties) console.log(JSON.stringify(s));
 }
 

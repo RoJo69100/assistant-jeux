@@ -131,7 +131,8 @@ def fiche(equipes: dict, heure: str) -> str:
         c = composer(compo)
         n = sum(l["change"] for l in c["onze"] + c["banc"])
         jour = f"{le[8:10]}/{le[5:7]}"
-        a_faire.append(("🟥 URGENT", "Export", f"{nom} : rouvre la page Composition, le relevé date du {jour}"))
+        if jour != heure[:5]:
+            a_faire.append(("🟥 URGENT", "Export", f"{nom} : rouvre la page Composition, le relevé date du {jour}"))
         a_faire.append(("🟧 IMPORTANT", "Composition",
                         f"{nom} : {n} cases à changer, puis Enregistrer" if n else f"{nom} : rien à changer"))
         k = kine(compo)

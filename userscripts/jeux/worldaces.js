@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         World Aces → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.3
+// @version      1.1.4
 // @description  Capture passive de la page ouverte (World Aces) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers worldaces.site.
 // @match        *://worldaces.site/*
 // @match        *://*.worldaces.site/*

@@ -460,6 +460,7 @@ async function flush(reason) {
       lastError = null;
       fails = 0;
       GM_setValue('lastSend', new Date().toISOString());
+      refresh();   // 30/12 (FMP) : le compteur descend paquet par paquet, il restait figé jusqu'à la fin de l'envoi
     }
     chunkLimit = O.chunkItems;   // file vidée : taille de paquet normale au prochain envoi
     charLimit = O.chunkChars;

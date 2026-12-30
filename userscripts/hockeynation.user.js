@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hockey Nation → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.3
+// @version      1.1.4
 // @description  Capture passive des données chargées par la page ouverte et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers hockey-nation.com.
 // @match        https://hockey-nation.com/*
 // @match        https://www.hockey-nation.com/*
@@ -86,7 +86,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.1.3';
+const CLIENT = GAME + '.user.js@1.1.4';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture
@@ -532,6 +532,7 @@ async function flush(reason) {
       lastError = null;
       fails = 0;
       GM_setValue('lastSend', new Date().toISOString());
+      refresh();   // 30/12 (FMP) : le compteur descend paquet par paquet, il restait figé jusqu'à la fin de l'envoi
     }
     chunkLimit = O.chunkItems;   // file vidée : taille de paquet normale au prochain envoi
     charLimit = O.chunkChars;

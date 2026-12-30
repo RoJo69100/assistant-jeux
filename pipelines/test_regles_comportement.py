@@ -2481,6 +2481,13 @@ def test_2026_12_30_page_citee_sans_relancer_la_commande():
         assert "ne relance pas" in s or "ne relance rien" in s or "ne pas relancer" in s, jeu
 
 
+@regle("2026-12-30", "code ca comme processus pour un nouveau jeu")
+def test_2026_12_30_processus_nouveau_jeu():
+    import test_nouveau_jeu as t
+    t.test_les_conditions_du_jeu_d_abord()
+    t.test_etapes_lues_sur_les_fichiers()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

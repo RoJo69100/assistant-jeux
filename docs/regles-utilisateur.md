@@ -7,6 +7,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-30 | Tous les jeux, nouveau jeu | « code ca comme processus pour un nouveau jeu » : conditions du jeu d'abord, userscript, exports, fiche de règles, équipes, calendrier, fiche à cases rouges, que faire ; chaque étape mesurée (pipelines/nouveau_jeu.py), la prochaine action est dite. | — |
 | 2026-12-30 | FMP, fiche | « fais des fiches dans l'autre qui change en rouge hein, tres ressemblant aux autres » : fiche des deux équipes en page, cases à changer en rouge, même rendu que les autres jeux (pipelines/fiche_fmp.py). | — |
 | 2026-12-30 | FMP, jeu à part entière et calendrier | « je veux que ca devienne un jeu a part entiere comme les autrs » ; « tu peux deja en creer un calendrier […] on a aussi deux equipes pour ce jeu pour l'instant » : FMP n'est plus traité comme un jeu lite ; calendrier des deux équipes (Chomelix Cows, Ben Ahmed Donkey), championnat seulement pendant la saison. | — |
 | 2026-12-30 | Tous les jeux, présentation | « le format est dégueulasse, c'est pas lisible ; fais quelque chose de très lisible, épuré et simple à lire » : un titre court, des tableaux à deux colonnes, une partie seulement si elle a quelque chose à dire, 🟥 seulement pour l'urgent ; ce qui n'appelle aucune action tient en une ligne ; les explications vont sous le trait du fichier du jour. Même forme pour tous les jeux. | — (`pipelines/forme_commune.py`, `pipelines/test_forme_commune.py`) |
