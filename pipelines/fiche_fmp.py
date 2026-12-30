@@ -1,0 +1,187 @@
+"""Fiche FMP des deux équipes : meilleur onze et banc, cases à changer en rouge (u 30/12 : « très ressemblant aux autres »).
+
+  python -I pipelines/fiche_fmp.py                      écrit outputs/fmp/fiche-AAAA-MM-JJ.md et la page
+  python -I pipelines/fiche_fmp.py --publiee <url>      note l'adresse de la page publiée
+
+Source : la dernière page Composition capturée de chaque équipe (note par poste et forme de chaque joueur).
+Note utile = note au poste × (1 + 2 % par point de forme d'écart à 20) : le manuel (Topic 12) donne (note, forme)
+(20, 20) équivalent à (22,1 ; 15), soit environ 2 % de note par point de forme. La formation saisie est gardée.
+Test : pipelines/test_fiche_fmp.py.
+"""
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fiche_html_teamsoccer as commun  # noqa: E402
+
+BASE = Path(__file__).resolve().parent.parent / "outputs" / "fmp"
+EQUIPES = {"9054": "Chomelix Cows", "10380": "Ben Ahmed Donkey"}
+DESCRIPTION = "Fiche de saisie pour un jeu de gestion de football : composition et banc en tableaux, cases à changer en rouge."
+# code de poste du jeu : ligne (4 D, 8 MD, 16 M, 32 MO, 64 A) + côté (1 gauche, 2 droite)
+POSTES = {0: "GK", 4: "DC", 5: "DL", 6: "DR", 8: "DMC", 9: "DML", 10: "DMR", 16: "MC", 17: "ML", 18: "MR",
+          32: "OMC", 33: "OML", 34: "OMR", 64: "FC"}
+AILES = {4: "D", 8: "DM", 16: "M", 32: "OM"}  # place de banc « les deux côtés » (côté 3)
+GARDE = 1.0  # à un point près, le titulaire en place reste (aucun changement pour rien)
+
+
+def _nom(i: dict) -> str:
+    return f"{str(i.get('name') or '?')[0]}.{i.get('lastName') or ''}"
+
+
+def _joueurs(compo: dict) -> list:
+    return [p.get("info", p) for cle in ("field", "reserves", "tribune") for p in compo.get(cle) or []]
+
+
+def note(i: dict, poste: str) -> float:
+    return (i.get("allRatings") or {}).get(poste, 0) * (1 + 0.02 * (float(i.get("form") or 20) - 20))
+
+
+def _affecter(postes: list, joueurs: list, actuels: list) -> list:
+    """Un joueur par poste, somme des notes utiles maximale (programmation dynamique sur les postes remplis)."""
+    meilleur = {0: (0.0, ())}
+    for i in joueurs:
+        for masque, (total, choix) in list(meilleur.items()):
+            for k, poste in enumerate(postes):
+                if masque >> k & 1:
+                    continue
+                t = total + note(i, poste) + (GARDE if actuels[k] == i["id"] else 0)
+                m = masque | 1 << k
+                if m not in meilleur or t > meilleur[m][0]:
+                    meilleur[m] = (t, choix + ((k, i),))
+    plein = max(meilleur, key=lambda m: (bin(m).count("1"), meilleur[m][0]))
+    par_poste = dict(meilleur[plein][1])
+    return [par_poste.get(k) for k in range(len(postes))]
+
+
+def _place(code: int) -> tuple:
+    """Place de banc (code - 128) : (libellé, postes acceptés)."""
+    r = code - 128
+    if r in POSTES:
+        return POSTES[r], [POSTES[r]]
+    ligne = r & ~3
+    if r & 3 == 3 and ligne in AILES:
+        return f"{AILES[ligne]} aile", [f"{AILES[ligne]}L", f"{AILES[ligne]}R"]
+    return f"place {code}", []
+
+
+def composer(compo: dict) -> dict:
+    """{onze, banc, alertes, pays} : meilleur onze sur la formation saisie, puis le banc place par place."""
+    titulaires = sorted((p.get("info", p) for p in compo.get("field") or []), key=lambda i: i.get("position", 0))
+    valides = [i for i in _joueurs(compo) if not i.get("injuried")]
+    postes = [POSTES.get(i.get("position"), "MC") for i in titulaires]
+    choix = _affecter(postes, valides, [i["id"] for i in titulaires])
+    onze = [{"poste": p, "nom": _nom(i), "id": i["id"], "note": i["allRatings"].get(p, 0), "forme": i.get("form"),
+             "change": i["id"] != avant["id"], "avant": _nom(avant)}
+            for p, avant, i in zip(postes, titulaires, choix) if i]
+    pris = {l["id"] for l in onze}
+    banc = []
+    reserves = sorted((p.get("info", p) for p in compo.get("reserves") or []), key=lambda i: i.get("position", 0))
+    for avant in reserves:
+        libelle, acceptes = _place(avant.get("position", 0))
+        libres = [i for i in valides if i["id"] not in pris]
+        if not libres or not acceptes:
+            continue
+        valeur = lambda i: max(note(i, p) for p in acceptes) + (GARDE if i["id"] == avant["id"] else 0)  # noqa: E731, B023
+        i = max(libres, key=valeur)
+        pris.add(i["id"])
+        banc.append({"poste": libelle, "nom": _nom(i), "id": i["id"], "note": max(i["allRatings"].get(p, 0) for p in acceptes),
+                     "forme": i.get("form"), "change": i["id"] != avant["id"], "avant": _nom(avant)})
+    noms = {i["id"]: _nom(i) for i in _joueurs(compo)}
+    terrain, assis = {l["id"] for l in onze}, {l["id"] for l in banc}
+    alertes = []
+    for cle, libelle in (("captn", "capitaine"), ("pkick", "tireur de penalty"), ("dkick", "tireur de coup franc direct"),
+                         ("ckick", "tireur de corner")):
+        premier = ((compo.get("rorders") or {}).get(cle) or {}).get("0")
+        if premier and premier not in terrain:
+            alertes.append(f"{libelle} n° 1 hors du onze : {noms.get(premier, premier)}")
+    for o in compo.get("corders") or []:
+        x = o.get("order") or {}
+        if x.get("idin") and x.get("idout") and (x["idout"] not in terrain or x["idin"] not in assis):
+            alertes.append(f"remplacement programmé à revoir : {noms.get(x['idin'], '?')} pour {noms.get(x['idout'], '?')}")
+    ids = terrain | assis
+    pays = sum(1 for i in _joueurs(compo) if i["id"] in ids and i.get("nationCode") == "fr")
+    return {"onze": onze, "banc": banc, "alertes": alertes, "pays": pays}
+
+
+def kine(compo: dict) -> list:
+    """Les trois formes les plus basses sous 16 (le centre de kinésithérapie ne traite que sous 16)."""
+    bas = sorted((float(i["form"]), _nom(i)) for i in _joueurs(compo) if float(i.get("form") or 99) < 16)
+    return [(n, f) for f, n in bas[:3]]
+
+
+def _table(titre: str, lignes: list) -> list:
+    out = [f"### {titre}", "", "| Poste | Joueur | Note | Forme | À la place de |", "|---|---|---|---|---|"]
+    for l in lignes:
+        nom = f"{l['nom']} 🔁" if l["change"] else l["nom"]
+        out.append(f"| {l['poste']} | {nom} | {l['note']} | {l['forme']} | {l['avant'] if l['change'] else '—'} |")
+    return out + [""]
+
+
+def fiche(equipes: dict, heure: str) -> str:
+    """equipes : {nom: (composition, date de la capture) ou None}."""
+    a_faire, corps = [], []
+    for nom, donnees in equipes.items():
+        if not donnees:
+            a_faire.append(("🟥 URGENT", "Export", f"{nom} : ouvre la page Composition (userscript actif), aucune composition en base"))
+            continue
+        compo, le = donnees
+        c = composer(compo)
+        n = sum(l["change"] for l in c["onze"] + c["banc"])
+        jour = f"{le[8:10]}/{le[5:7]}"
+        a_faire.append(("🟥 URGENT", "Export", f"{nom} : rouvre la page Composition, le relevé date du {jour}"))
+        a_faire.append(("🟧 IMPORTANT", "Composition",
+                        f"{nom} : {n} cases à changer, puis Enregistrer" if n else f"{nom} : rien à changer"))
+        k = kine(compo)
+        if k:
+            a_faire.append(("🟧 IMPORTANT", "Entraînement", f"{nom} : kiné, place " + ", ".join(f"{x} (forme {v})" for x, v in k)))
+        corps += [f"## {nom} (relevé du {jour})", ""] + _table("Onze", c["onze"]) + _table("Banc", c["banc"])
+        corps += [f"Joueurs du pays sur le terrain et le banc : {c['pays']}.", ""] + [f"- {a}" for a in c["alertes"]] + [""]
+    tete = [f"# FMP — fiche du {heure} (Chomelix Cows et Ben Ahmed Donkey)", "",
+            "En rouge sur la page (🔁 ici) : les cases à changer.", "", "## À faire", "",
+            "| Priorité | Catégorie | Action |", "|---|---|---|"]
+    a_faire.sort(key=lambda l: l[0] != "🟥 URGENT")
+    return "\n".join(tete + [f"| {p} | {c} | {a} |" for p, c, a in a_faire] + [""] + corps) + "\n"
+
+
+def page(texte: str) -> tuple:
+    return commun.page(texte, "Fiche FMP", DESCRIPTION)
+
+
+def lire_compos() -> dict:
+    """Dernière page Composition capturée de chaque équipe."""
+    import sql  # noqa: PLC0415
+    _, lignes = sql.executer(
+        "select max(id)::text as id, coalesce(payload->>'body','')::json->>'teamID' as equipe from bronze.raw_pages "
+        "where game='fmp' and page_type='team_lineup' and payload->>'body' like '{\"field\"%' group by 2")
+    ids = {str(e): int(i) for i, e in lignes}
+    out = {}
+    for equipe, nom in EQUIPES.items():
+        if equipe not in ids:
+            out[nom] = None
+            continue
+        _, v = sql.executer(f"select bronze.payload_at({ids[equipe]}, array['body']::text[]) as valeur")
+        _, d = sql.executer(f"select captured_at::date::text as le from bronze.raw_pages where id={ids[equipe]}")
+        corps = v[0][0]
+        out[nom] = (json.loads(corps) if isinstance(corps, str) else corps, d[0][0])
+    return out
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) == 3 and sys.argv[1] == "--publiee":
+        print(commun.publiee(sys.argv[2], BASE))
+        return
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+    maintenant = dt.datetime.now(ZoneInfo("Europe/Paris"))
+    texte = fiche(lire_compos(), f"{maintenant:%d/%m %H:%M}")
+    BASE.mkdir(parents=True, exist_ok=True)
+    (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
+    lien, consigne = commun.ecrire(texte, BASE, page, "fiche_fmp.py")
+    print(texte)
+    print(lien or consigne)
+
+
+if __name__ == "__main__":
+    main()

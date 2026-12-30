@@ -2201,6 +2201,12 @@ def test_2026_12_30_fmp_calendrier_des_deux_equipes():
     assert "19:40  fmp  Chomelix Cows : championnat" in s and "21:05  fmp  Ben Ahmed Donkey : championnat" in s
 
 
+@regle("2026-12-30", "fais des fiches dans l'autre qui change en rouge")
+def test_2026_12_30_fmp_fiche_a_cases_rouges():
+    import test_fiche_fmp as t
+    t.test_rouge_sur_la_seule_case_qui_change()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
