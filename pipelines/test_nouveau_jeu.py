@@ -24,10 +24,19 @@ def test_etapes_lues_sur_les_fichiers():
         r = Path(tmp)
         for f in ("userscripts/x.user.js", "docs/fiches/x/resume.md", "pipelines/fiche_x.py"):
             (r / f).parent.mkdir(parents=True, exist_ok=True)
-            (r / f).write_text("x", encoding="utf-8")
+            (r / f).write_text("import fiche_onglets", encoding="utf-8")
         j = {"slug": "x", "nom": "X", "cgu": "ok", "equipes": ["A"], "rythme": [{"jour": "tous"}]}
         fait = [ok for _, ok, _ in nj.etapes(j, PAGES, r)]
         assert fait == [True, True, True, True, True, True, False, True, False], fait
+
+
+def test_une_fiche_sans_onglets_n_est_pas_finie():           # u 30/12 : « rajoute-le au format global »
+    with tempfile.TemporaryDirectory() as tmp:
+        r = Path(tmp)
+        (r / "pipelines").mkdir()
+        (r / "pipelines" / "fiche_x.py").write_text("page = commun.page", encoding="utf-8")
+        etape = next(e for e in nj.etapes({"slug": "x"}, PAGES, r) if e[0].startswith("Fiche à cases rouges"))
+        assert etape[1] is False and "fiche_onglets" in etape[2], etape
 
 
 def test_exports_par_domaine_dit_ce_qui_manque():

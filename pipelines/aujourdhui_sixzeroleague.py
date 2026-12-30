@@ -490,27 +490,35 @@ def entrainement(d, maintenant, sept, fait):
     if not plan or not any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d)):
         return [], None, None
     poste_joue = {j["player_id"]: poste for poste, j in sept.items()}
-    a_changer = []
+    a_changer, tous = [], []
     for j in sorted(d["joueurs"], key=lambda j: (SLOTS.index(j["role"]) if j["role"] in SLOTS else 9, j["name"])):
         poste = poste_joue.get(j["player_id"], j["role"])
         p = plan.get(j["player_id"], {})
-        if poste not in CLES or focus_utile(poste, p.get("focus_group"), p.get("focus_skill")):
-            continue
         c, g = competence_de(p.get("focus_skill")), groupe_de(p.get("focus_group"))
-        actuel = " / ".join(x for x in (NOMS_GROUPES.get(g or GROUPE_DE.get(c)), NOMS.get(c) or p.get("focus_skill")) if x)
-        cible = CIBLE[poste]
-        a_changer.append((j["name"], actuel or "aucun", f"{NOMS_GROUPES[GROUPE_DE[cible]]} / {NOMS[cible]}", NOMS[cible]))
+        actuel = " / ".join(x for x in (NOMS_GROUPES.get(g or GROUPE_DE.get(c)), NOMS.get(c) or p.get("focus_skill")) if x) or "aucun"
+        cible = None
+        if poste in CLES and not focus_utile(poste, p.get("focus_group"), p.get("focus_skill")):
+            competence = CIBLE[poste]
+            cible = f"{NOMS_GROUPES[GROUPE_DE[competence]]} / {NOMS[competence]}"
+            a_changer.append((j["name"], NOMS[competence]))
+        tous.append((j["name"], poste, actuel, cible))
+
+    saisi = a_changer and deja(fait, "Entraînement", "entraînement", "entrainement", "Training", "training", "focus")
+    tableau = ["## Entraînement (Équipe → Training)", "", "| Joueur | Rôle | Actuel | À mettre |", "|---|---|---|---|"]
+    tableau += [f"| {nom} | {poste} | {avant} | " + (("déclaré saisi" if saisi else f"{apres} 🔁") if apres else "garder") + " |"
+                for nom, poste, avant, apres in tous]
+    intensite = next((p["intensity"] for p in d["entrainement"] if p.get("intensity")), None)
+    tableau += ["", (f"Intensité : {intensite}. " if intensite else "") + "« garder » : le focus sert le rôle joué."]
+    if a_changer and not saisi:
+        tableau += ["", "Si la compétence proposée est marquée « Max » à l'écran, garde l'actuelle et dis-le-moi."]
+    tableau = "\n".join(tableau)
     if not a_changer:
-        return [], None, "Entraînement : tes focus servent les rôles joués, garde-les."
-    if deja(fait, "Entraînement", "entraînement", "entrainement", "Training", "training", "focus"):
-        return [], None, "Entraînement : saisi aujourd'hui (registre)."
-    tableau = ["## Entraînement (Équipe → Training) : focus à changer", "", "| Joueur | Actuel | À mettre |", "|---|---|---|"]
-    tableau += [f"| {nom} | {avant} | {apres} 🔁 |" for nom, avant, apres, _ in a_changer]
-    tableau += ["", "Si la compétence proposée est marquée « Max » à l'écran, garde l'actuelle et dis-le-moi."]
-    detail = (" ; ".join(f"{nom} → {court}" for nom, _, _, court in a_changer) if len(a_changer) <= 4
+        return [], tableau, "Entraînement : tes focus servent les rôles joués, garde-les."
+    if saisi:
+        return [], tableau, "Entraînement : saisi aujourd'hui (registre)."
+    detail = (" ; ".join(f"{nom} → {court}" for nom, court in a_changer) if len(a_changer) <= 4
               else f"{len(a_changer)} joueurs (liste dans la fiche)")
-    return ([(IMPORTANT, "Entraînement", f"Focus à changer : {detail}")],
-            "\n".join(tableau), None)
+    return [(IMPORTANT, "Entraînement", f"Focus à changer : {detail}")], tableau, None
 
 
 # ---------------------------------------------------------------------------
@@ -826,6 +834,39 @@ def etude_du_jour(executer, d, maintenant, base, erreurs=()) -> list:
         return [etude_me.ILLISIBLE]
 
 
+# ---------------------------------------------------------------------------
+# Parties de la fiche, une par onglet
+# ---------------------------------------------------------------------------
+def effectif(d):
+    """Tous les joueurs, par rôle puis par note (u 30/12 : un onglet « équipe »)."""
+    tableau = ["## Effectif", "", "| Joueur | Rôle | Aussi | Âge | Note | Salaire | État |", "|---|---|---|---|---|---|---|"]
+    for j in sorted(d["joueurs"], key=lambda j: (SLOTS.index(j["role"]) if j["role"] in SLOTS else 9, -(j.get("overall") or 0), j["name"])):
+        etats = (("blessé", "injured"), ("suspendu", "suspended"), ("en vente", "for_sale"), ("retraite annoncée", "retiring"))
+        etat = ", ".join(x for x, cle in etats if j.get(cle))
+        tableau.append(f"| {j['name']} | {j['role']} | {', '.join(j.get('secondary_roles') or []) or '—'} | {j.get('age')} | "
+                       f"{j.get('overall')} | {euros(j.get('wage'))} | {etat or '—'} |")
+    return "\n".join(tableau)
+
+
+def partie_transferts(d, notes_marche):
+    bloc = ["## Transferts", ""]
+    for n in [*notes_marche, *(x for x in encours(d) if not x.startswith("En vente"))]:   # les ventes sont au tableau
+        bloc += [n, ""]
+    a_vendre = [j for j in d["joueurs"] if j.get("for_sale")]
+    if not a_vendre:
+        return "\n".join(bloc + ["Aucun joueur à nous en vente au dernier export."])
+    return "\n".join(bloc + ["| En vente | Rôle | Salaire |", "|---|---|---|"]
+                      + [f"| {j['name']} | {j['role']} | {euros(j.get('wage'))} |" for j in a_vendre])
+
+
+def partie_finances(d):
+    f = (d["finances"] or [None])[0]
+    if not f or f.get("balance") is None:
+        return None
+    rangs = [("Solde", f["balance"]), ("Dépenses d'un cycle", f.get("fc_expenses")), ("Disponible après un cycle de réserve", budget(d))]
+    return "\n".join(["## Finances", "", "| Poste | Montant |", "|---|---|"] + [f"| {nom} | {euros(v)} |" for nom, v in rangs if v is not None])
+
+
 def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None, tests=()):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'etude': [str]}."""
     etude = [etude_me.ILLISIBLE] if etude is None else etude
@@ -852,7 +893,7 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
     sept, bancs = proposer(d)
     reste = budget(d)
     projet = None if deja(fait, "Infrastructure", "infrastructure", "Arena", "Fan Shop") else chantier(d, reste)
-    marche, projet_marche = [], projet
+    marche, projet_marche, notes_marche = [], projet, []
     if perime:
         lignes.append((URGENT, "Question", "Aucun match ni composition avant le calendrier (League) : la base n'a pas celui "
                                            "de la saison"))
@@ -865,6 +906,7 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
         lignes += l
         notes.append(n)
         sections += fiches
+        sections.append(effectif(d))
         notes.append(note_compo)
         l, tableau, n = entrainement(d, maintenant, sept, fait)
         lignes += l
@@ -876,7 +918,7 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
         l, marche, n, projet_marche = transferts(d, maintenant, sept, bancs, fait, manque, projet, anciens)
         lignes += l
         notes += n
-    sections += [installations(d, projet_marche, reste), *marche]
+        notes_marche = n
     argent = finances(d, fait, projet_marche)
     if not projet_marche:
         notes.append(f"Infrastructure : rien à monter (rien ne se rembourse en {HORIZON_CYCLES} cycles avec l'argent disponible).")
@@ -896,6 +938,8 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
     if controles:
         notes.append("Calendrier : " + " ; ".join(f"{q} {quoi}" for q, quoi in controles) + ".")
     notes.append(capture)
+    sections += [partie_transferts(d, notes_marche), *marche, installations(d, projet_marche, reste), partie_finances(d),
+                 "\n\n".join(["## Étude du moteur", *etude]) if etude else None]
     lignes.sort(key=lambda x: (RANG[x[0]], x[2].startswith(f"Exporte {PAGES}")))
     if tete:                                    # règle du 31/10 : la composition du prochain match est la première ligne
         lignes.insert(0, tete)

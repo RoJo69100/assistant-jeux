@@ -333,7 +333,8 @@ def test_intersaison_pas_de_compo():
 def test_focus_change_seulement_s_il_ne_sert_pas():           # docs/fiches/sixzeroleague/entrainement.md 3
     p = plan()
     assert actions(p, "Entraînement") == ["Focus à changer : Noa Relais → Réflexes"]
-    assert rangees(p, "Entraînement") == [["Noa Relais", "Attaque / Contrôle du ballon", "Gardien / Réflexes 🔁"]]
+    r = rangees(p, "Entraînement")                             # u 30/12 : tous les joueurs, rouge sur le seul changement
+    assert len(r) == len(donnees()["joueurs"]) and [l for l in r if "🔁" in l[3]] == [["Noa Relais", "GK", "Attaque / Contrôle du ballon", "Gardien / Réflexes 🔁"]], r
     assert not forme.fautes_tableaux(p["fiche"], "sixzeroleague")
 
 
@@ -686,6 +687,16 @@ def test_fiche_complete():                                    # u 29/12 « une f
                                         "Infrastructure", "Marché", "Vente")), f
     assert [l[2] for l in rangees(p, "À faire")] == [a for _, _, a in p["lignes"]], rangees(p, "À faire")
     assert "**" not in f
+
+
+def test_fiche_un_onglet_par_sujet():                          # u 30/12 : « les onglets en haut […] équipes, infra, entraînement »
+    p = plan(arena_rentable(donnees()))
+    noms = [l[0] for l in rangees(p, "Effectif")]
+    assert sorted(noms) == sorted(j["name"] for j in donnees()["joueurs"]), noms
+    h, _ = sz.fiche_html_sixzeroleague.page(p["fiche"])
+    menu = re.findall(r'<a href="#p\d+">([^<]+)</a>', h.split("<section")[0])
+    assert menu == ["À faire", "Matchs", "Tactique", "Équipe", "Entraînement", "Transferts", "Infra", "Finances", "Étude",
+                    "Calendrier", "Exports"], menu
 
 
 def test_la_documentation_dit_la_meme_chose_que_le_code():

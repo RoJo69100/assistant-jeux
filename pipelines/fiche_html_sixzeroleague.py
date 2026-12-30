@@ -9,15 +9,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_html_teamsoccer as commun  # noqa: E402
+import fiche_onglets  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent / "outputs" / "sixzeroleague"
 DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de handball : composition, tactique, entraînement, installations et "
                "marché en tableaux, cases à changer en rouge.")
 publiee_commun = commun.publiee
+# u 30/12 : les onglets en haut, comme Hockey Nation
+MENU = (("À faire", "À faire"), ("Prochains matchs", "Matchs"), ("Tactique", "Tactique"), ("Les sept", "Équipe"),
+        ("Entraînement", "Entraînement"), ("Transferts", "Transferts"), ("Infrastructure", "Infra"), ("Finances", "Finances"),
+        ("Étude", "Étude"), ("Calendrier", "Calendrier"), ("Exports", "Exports"))
 
 
 def page(texte: str) -> tuple:
-    return commun.page(texte, "Fiche Six Zero League", DESCRIPTION)
+    return fiche_onglets.page(texte, "Fiche Six Zero League", DESCRIPTION, MENU)
 
 
 def ecrire(texte: str, base=BASE) -> tuple:

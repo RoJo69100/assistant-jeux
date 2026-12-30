@@ -19,6 +19,12 @@ DOMAINES = (("Composition et tactique", r"lineup|compo|tactic"), ("Effectif", r"
             ("Règles du jeu", r"rules|guide|manual|help|faq"))
 
 
+def a_onglets(racine: Path, slug: str) -> bool:
+    """La fiche du jeu passe par le rendu à onglets (ou porte son propre menu) : u 30/12, « au format global »."""
+    fiches = (racine / "pipelines" / f"{n}_{slug}.py" for n in ("fiche", "fiche_html"))
+    return any(re.search(r"fiche_onglets|<nav>", f.read_text(encoding="utf-8")) for f in fiches if f.is_file())
+
+
 def etapes(j: dict, pages: list, racine: Path = RACINE) -> list:
     """[(étape, faite, quoi faire)] dans l'ordre ; pages = [(page_type, nombre, dernière date)]."""
     s = j.get("slug", "")
@@ -33,8 +39,8 @@ def etapes(j: dict, pages: list, racine: Path = RACINE) -> list:
         ("Équipes nommées", bool(j.get("equipes")), "dire combien d'équipes et leurs noms (`equipes:` au registre)"),
         ("Calendrier", bool(j.get("rythme")), "ouvrir l'agenda de chaque équipe (`rythme:` au registre)"),
         ("Tous les domaines exportés", all(n for _, n, _ in exports(pages)), "ouvrir les pages des domaines à 0 (tableau dessous)"),
-        ("Fiche à cases rouges", existe(f"pipelines/fiche_{s}.py", f"pipelines/fiche_html_{s}.py"),
-         "coder la fiche des changements, avec son test"),
+        ("Fiche à cases rouges, avec onglets", a_onglets(racine, s),
+         "coder la fiche des changements, avec son test ; page rendue par pipelines/fiche_onglets.py (onglets en haut)"),
         ("Que faire du jour", existe(f"pipelines/aujourdhui_{s}.py"), "coder le plan du jour, avec son test"),
     ]
 

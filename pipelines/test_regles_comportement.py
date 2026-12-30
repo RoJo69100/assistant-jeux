@@ -2597,6 +2597,18 @@ def test_couverture_de_toutes_les_regles():
     assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
 
 
+@regle("2026-12-30", "onglets en hauts")
+def test_2026_12_30_fiche_a_onglets_pour_tout_nouveau_jeu():
+    import tempfile
+    import fiche_html_sixzeroleague as szp
+    import nouveau_jeu
+    h, _ = szp.page("# F\n\n## À faire\n\nx\n\n## Les sept et les remplaçants\n\ny\n")
+    assert "<nav>" in h and ">Équipe</a>" in h, h
+    with tempfile.TemporaryDirectory() as tmp:
+        etapes = nouveau_jeu.etapes({"slug": "x"}, [], Path(tmp))
+        assert any("onglets" in e[0] and "fiche_onglets" in e[2] for e in etapes), etapes
+
+
 def test_jamais_dans_les_rouges_connus():
     assert "test_regles_comportement" not in porte_tests.rouges_connus()
 
