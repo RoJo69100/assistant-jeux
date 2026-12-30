@@ -123,7 +123,34 @@ def _table(titre: str, lignes: list) -> list:
     return out + [""]
 
 
-def fiche(equipes: dict, heure: str, suite: list = ()) -> str:
+ONGLETS = (("onze", "Compos"), ("banc", "Compos"), ("effectif", "Effectifs"), ("académie", "Académie et scouts"), ("scouts", "Académie et scouts"),
+           ("potentiel", "Potentiel"), ("talents", "Potentiel"), ("entraînement", "Entraînement"), ("infrastructures", "Infrastructures"),
+           ("stade", "Stade"), ("finances", "Finances"))
+
+
+def onglet(titre: str) -> tuple:
+    """(rang, nom d'onglet) d'un titre de section : à faire, tout Chomelix, puis tout Ben Ahmed, calendrier, manques."""
+    if titre.startswith("À faire"):
+        return (0, 0), "À faire"
+    if titre.startswith("Calendrier"):
+        return (3, 0), "Calendrier"
+    if titre.startswith("Ce qui me manque"):
+        return (4, 0), "Manques"
+    club_ = 2 if "Ben Ahmed" in titre else 1
+    suite = titre.split("—", 1)[-1]
+    for i, (mot, nom) in enumerate(ONGLETS):
+        if mot in suite:
+            return (club_, next(k for k, (_, n) in enumerate(ONGLETS) if n == nom)), "Ben Ahmed" if club_ == 2 else nom
+    return (club_, len(ONGLETS)), "Ben Ahmed" if club_ == 2 else "Autre"
+
+
+def ordonner(texte: str) -> str:
+    tete, *blocs = texte.rstrip("\n").split("\n## ")
+    blocs = sorted((b.rstrip("\n") for b in blocs), key=lambda b: onglet(b.split("\n", 1)[0])[0])
+    return tete.rstrip("\n") + "".join(f"\n\n## {b}" for b in blocs) + "\n"
+
+
+def fiche(equipes: dict, heure: str, suite: list = (), en_plus: list = ()) -> str:
     """equipes : {nom: (composition, date de la capture) ou None} ; suite : sections du club entier."""
     a_faire, corps = [], []
     for nom, donnees in equipes.items():
@@ -146,12 +173,44 @@ def fiche(equipes: dict, heure: str, suite: list = ()) -> str:
     tete = [f"# FMP — fiche du {heure} (Chomelix Cows et Ben Ahmed Donkey)", "",
             "En rouge sur la page (🔁 ici) : les cases à changer.", "", "## À faire", "",
             "| Priorité | Catégorie | Action |", "|---|---|---|"]
-    a_faire.sort(key=lambda l: l[0] != "🟥 URGENT")
-    return "\n".join(tete + [f"| {p} | {c} | {a} |" for p, c, a in a_faire] + [""] + corps + list(suite)) + "\n"
+    a_faire += list(en_plus)
+    a_faire.sort(key=lambda l: ("Ben Ahmed" in l[2], l[0] != "🟥 URGENT"))
+    return ordonner("\n".join(tete + [f"| {p} | {c} | {a} |" for p, c, a in a_faire] + [""] + corps + list(suite)) + "\n")
+
+
+CSS = ("nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;position:sticky;top:0;background:var(--bg);padding:8px 0}"
+       "nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit;text-decoration:none}"
+       "h2{scroll-margin-top:96px}")
 
 
 def page(texte: str) -> tuple:
-    return commun.page(texte, "Fiche FMP", DESCRIPTION)
+    """Rendu commun, plus les onglets en haut comme la fiche Hockey Nation (30/12)."""
+    brut, n = commun.page(texte, "Fiche FMP", DESCRIPTION, css=CSS)
+    tete, *parts = brut.split("<h2")
+    menu, morceaux = {}, []
+    for i, part in enumerate(parts):
+        titre = part.split(">", 1)[1].split("</h2>")[0]
+        menu.setdefault(onglet(titre)[1], f"p{i}")
+        morceaux.append(f'<h2 id="p{i}"{part}')
+    nav = "<nav>" + "".join(f'<a href="#{i}">{nom}</a>' for nom, i in menu.items()) + "</nav>\n"
+    return tete + nav + "".join(morceaux), n
+
+
+def actions_jeunes(clubs: dict, liste: list, scouts: dict) -> list:
+    """Lignes « À faire » : engager les jeunes de l'académie bien notés, scouts manquants sur les très forts potentiels."""
+    out = []
+    for groupe, equipes in joueurs.GROUPES:
+        bons = [j["nom"] for j in (clubs.get(equipes[0]) or {}).get("recrues", []) if j["note"] >= club.ENGAGER]
+        s = scouts.get(groupe) or []
+        if bons and s:
+            premiers = joueurs._court(max(s, key=lambda x: x[c])["name"] for c in ("blo", "psy"))
+            out.append(("🟧 IMPORTANT", "Académie/Draft", f"{equipes[0]} : engager {', '.join(bons)}, puis envoyer {premiers} sur chacun"))
+        manque = [f"{j['nom'].split()[-1]} → {joueurs._court(joueurs.a_envoyer(j, s))}"
+                  for j in sorted(liste, key=lambda j: -(j["potentiel"] or 0))
+                  if j["club"] in equipes and j["potentiel"] is not None and joueurs.a_envoyer(j, s)]
+        if manque:
+            out.append(("🟧 IMPORTANT", "Académie/Draft", f"{groupe}, scouts à envoyer : " + " ; ".join(manque)))
+    return out
 
 
 def lire_compos() -> dict:
@@ -191,8 +250,9 @@ def main() -> None:
     clubs = {nom: club.lire(main_, u23) for nom, main_, _, u23 in club.CLUBS}
     suite = club.sections(clubs, {n for n, v in compos.items() if v}, rythme, manuelles, jour)
     scouts = {nom.rsplit(" ", 1)[0]: d.get("scouts") or [] for nom, d in clubs.items()}
-    suite = joueurs.section(joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2]))), scouts) + suite
-    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite)
+    liste = joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2])))
+    suite = joueurs.section(liste, scouts) + suite
+    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite, actions_jeunes(clubs, liste, scouts))
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
     lien, consigne = commun.ecrire(texte, BASE, page, "fiche_fmp.py")

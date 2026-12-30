@@ -66,6 +66,14 @@ def test_infrastructures_entretien_lu_et_niveau_15_au_maximum():
     assert "| Académie | 15 | 1 046 500 | max |" in t and "| Kinésithérapie | 9 | 75 900 | 1 363 100 |" in t
 
 
+def test_les_jeunes_de_l_academie_sont_lus_et_tries():
+    texte = ("Evaluation par l'Académie\n12.2/25\nEngager\nVirer\nY Faible\nAge\t16.01\nFPf\tDRL\nQI\t2\n"
+             "Evaluation par l'Académie\n16.4/25\nEngager\nVirer\nA Fort\nAge\t15.08\nFPf\tDMCL\nQI\t29\n")
+    t = "\n".join(c.academie_section("Chomelix Cows", c.lire_academie(texte)))
+    assert "2 jeunes proposés" in t and t.index("A Fort") < t.index("Y Faible")
+    assert "| A Fort | 15.08 | DMCL | 16.4 | 🔁 engager |" in t and "| 12.2 | ne pas engager |" in t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cas = [v for k, v in list(globals().items()) if k.startswith("test_")]

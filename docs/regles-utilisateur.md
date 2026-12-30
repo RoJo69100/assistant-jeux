@@ -7,6 +7,8 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-30 | FMP, onglets et ordre | « prends exemple sur hockeynation avec les onglets en hauts pour les equipes infra entrainement etc » ; « fais bien tout chomelix et apres benahmed » : la fiche FMP a des onglets en haut, tout Chomelix avant tout Ben Ahmed. | — |
+| 2026-12-30 | FMP, académie | « pourquoi l'export que j'ai fait pour academie tu me dis pas scout les 5 » : les jeunes proposés par l'académie sont lus sur la page, avec la proposition d'engager ou non ; jamais « 0 jeune » sans avoir lu la page. | — |
 | 2026-12-30 | FMP, les deux clubs et pas d'U18 | « tu ne parles que de cows mais il faut parler de ben ahmed aussi » ; « je veux pas d'equipe u18 » (U23 voulu) ; « tu me dis qui scouter avec quoi » : la fiche traite les deux clubs, dit quand un club n'a aucune fiche, ne propose jamais d'U18 et nomme le scout à envoyer. | — |
 | 2026-12-30 | FMP, potentiel et talents | « je vais t'exporter aussi chaque joueur car ils ont des potentiels, et ca c'est tres important » ; « me mettre en avant les meilleurs joueurs avec leur potentiel » : chaque fiche joueur reçue est lue (potentiel, bloom, talents visibles et cachés), meilleurs potentiels en tête ; sans rapport de scout, « inconnu ». | — |
 | 2026-12-30 | FMP, fiche complète | « il me faut tous les joueurs, tous les jeunes, tous les scouts » ; « stade finance aussi calendrier » ; « il faudra que tu fasses la compo pour Chomelix Cows et Chomelix Cows U23 pareil pour Ben Ahmed » : la fiche porte les 4 équipes (effectifs, scouts, stade, finances, calendrier, 4 compositions), et dit ce qui n'est pas reçu ou ancien. | — |

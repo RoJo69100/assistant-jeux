@@ -42,13 +42,22 @@ def test_les_deux_clubs_sont_toujours_dits_et_jamais_d_u18():
 
 
 def test_qui_scouter_avec_quoi():
-    s = [{"name": "A Dev", "blo": 23, "psy": 10, "def": 10, "mid": 10, "att": 10},
-         {"name": "B Mental", "blo": 10, "psy": 22, "def": 10, "mid": 10, "att": 10},
-         {"name": "C Mur", "blo": 10, "psy": 10, "def": 24, "mid": 10, "att": 10}]
+    s = [{"name": "A Dev", "phy": 10, "blo": 23, "psy": 10, "def": 10, "mid": 10, "att": 10},
+         {"name": "B Mental", "phy": 10, "blo": 10, "psy": 22, "def": 10, "mid": 10, "att": 10},
+         {"name": "C Mur", "phy": 10, "blo": 10, "psy": 10, "def": 24, "mid": 10, "att": 10}]
     j = dict(fj.lire_fiche(page("Star", "19.6")), poste="DCDMRR")
     assert fj.a_envoyer(j, s) == ["A Dev", "B Mental", "C Mur"] and fj.verdict(j) == "très fort potentiel"
     assert fj.a_envoyer(dict(j, potentiel=14.0), s) == [] and fj.verdict(dict(j, potentiel=14.0)) == "remplaçable"
     assert fj.a_envoyer(dict(j, potentiel=None, age="34.01"), s) == []
+
+
+def test_un_scout_deja_recu_n_est_pas_a_renvoyer():
+    texte = page("Star", "19.6") + ("Détails du Rapport\n16.8\n/25\nDate: 2026-12-06\nB Mental\n16.2\n/25\nAge: 16.06\n"
+                                    "Liste des Scouts\nEntraînement\nType\t\tActions\nAilier (110%)\t[End:+30%]\n")
+    j = fj.lire_fiche(texte)
+    assert j["rapports"] == ["B Mental"] and j["programme"] == "Ailier (110%)"
+    s = [{"name": n, "phy": 1, "blo": b, "psy": p, "def": 1, "mid": 1, "att": 1} for n, b, p in (("A Dev", 9, 1), ("B Mental", 1, 9))]
+    assert fj.a_envoyer(j, s) == ["A Dev"]
 
 
 def test_une_page_qui_n_est_pas_un_joueur_est_ignoree():

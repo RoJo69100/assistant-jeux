@@ -5,6 +5,7 @@ n'a pas été reçu est listé, jamais inventé. Test : pipelines/test_fiche_fmp
 """
 import datetime as dt
 import json
+import re
 
 JOURS = ("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
 NOMS_JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -125,8 +126,28 @@ def manques(clubs: dict, compos: set, aujourdhui: dt.date = None) -> list:
     for _, _, u23, _ in CLUBS:
         if u23 not in compos:
             out.append(f"| {u23} | composition (formes et notes par poste) |")
-    out += ["| Jeunes | talents : la fiche de chaque joueur |", "| Saison 18 | calendrier du championnat, pas encore publié |", ""]
+    out += ["| Saison 18 | calendrier du championnat, pas encore publié |", ""]
     return out
+
+
+def lire_academie(texte: str) -> list:
+    """Jeunes proposés par l'académie (page Académie) : note de l'académie, âge, poste."""
+    t = "|".join(x for x in (" ".join(l.split()) for l in texte.splitlines()) if x)
+    motif = r"Evaluation par l'Académie\|([\d.]+)\|?/25\|Engager\|Virer\|([^|]+)\|Age ([\d.]+)\|FPf ([A-Z]+)\|QI (\d+)"
+    return [{"note": float(n), "nom": nom, "age": age, "poste": poste, "qi": int(qi)} for n, nom, age, poste, qi in re.findall(motif, t)]
+
+
+ENGAGER = 15  # note de l'académie à partir de laquelle je propose d'engager (seuil choisi)
+
+
+def academie_section(nom: str, jeunes: list) -> list:
+    if not jeunes:
+        return [f"## {nom} — académie", "", "Aucun jeune proposé.", ""]
+    out = [f"## {nom} — académie ({len(jeunes)} jeunes proposés)", "",
+           "| Jeune | Âge | Poste | Note académie /25 | Proposition |", "|---|---|---|---|---|"]
+    for j in sorted(jeunes, key=lambda j: -j["note"]):
+        out.append(f"| {j['nom']} | {j['age']} | {j['poste']} | {j['note']} | {'🔁 engager' if j['note'] >= ENGAGER else 'ne pas engager'} |")
+    return out + ["", "Le bouton « Envoyer » un scout n'est pas sur la page Académie : on scoute depuis la fiche, une fois le jeune engagé.", ""]
 
 
 def lire(club: int, u23: int) -> dict:
@@ -153,6 +174,13 @@ def lire(club: int, u23: int) -> dict:
     if a:
         out["dates"]["scouts"] = le
         out["scouts"], out["academie"] = a.get("scouts") or [], a.get("players") or []
+    nom = next((n for n, m, _, _ in CLUBS if m == club), None)
+    _, v = sql.executer("select id::text, captured_at::date::text as le from bronze.raw_pages where game='fmp' and page_type='team_academy' "
+                        f"and payload->>'text' like '%{nom}%' and payload->>'text' like '%Niveau actuel%' order by captured_at desc limit 1")
+    if v:
+        _, x = sql.executer(f"select bronze.payload_at({int(v[0][0])}, array['text']::text[]) as valeur")
+        out["recrues"], out["dates"]["academie"] = lire_academie(x[0][0]), v[0][1]
+
     for cle, page, motif in (("stade", "economy_stadium", f'^\\{{"teamID": ?{club},'),
                              ("structures", "economy_structures", f'"#Under23": ?{u23}'),
                              ("finances", "economy_economy", f'^\\{{"id": ?{club},'),
@@ -177,8 +205,8 @@ def sections(clubs: dict, compos: set, rythme: list, manuelles: list, aujourdhui
             out += dater(effectif(nom, d["joueurs"]), le.get("joueurs"))
         if d.get("jeunes"):
             out += dater(effectif(u23, d["jeunes"]), le.get("joueurs"))
-        if "academie" in d:
-            out += [f"## {nom} — académie", "", f"Jeunes en attente : {len(d['academie'])}.", ""]
+        if "recrues" in d:
+            out += dater(academie_section(nom, d["recrues"]), le.get("academie"))
         if d.get("scouts"):
             out += dater(scouts(nom, d["scouts"]), le.get("scouts"))
         if d.get("stade"):

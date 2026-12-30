@@ -26,12 +26,15 @@ def lire_fiche(texte: str):
     note = lambda libelle: _un(rf"{libelle} : [^|]*\((\d/8)\)", t)  # noqa: E731
     pot = _un(r"Résumé\|([\d.]+)\|/25", t)
     taille = _un(r"Taille (\d+) cm", t)
+    detail = t[t.find("Détails du Rapport"):t.find("Liste des Scouts")] if "Détails du Rapport" in t else ""
     return {"nom": nom, "club": _un(r"\|Club ([^|]+)", t), "poste": _un(r"PFp ([A-Z]+)", t), "age": _un(r"Age ([\d.]+)", t),
             "taille": int(taille) if taille else None, "agi": _un(r"\|Agi\|(\d/4)", t), "pha": _un(r"\|Pha\|(\d/4)", t),
             "pui": _un(r"\|Pui\|(\d/4)", t), "ada": _un(r"\|Ada\|(\d/8)", t), "potentiel": float(pot) if pot else None,
             "phy": _un(r"Physique : ([^|]+)", t), "def": _un(r"Défense : ([^|]+)", t), "mil": _un(r"Milieu : ([^|]+)", t),
             "att": _un(r"Attaque : ([^|]+)", t), "bloom": _un(r"Bloom : ([^|]+)", t), "pro": note("Professionnalisme"),
-            "lead": note("Leadership"), "perso": note("Personnalité"), "sante": note("Santé")}
+            "lead": note("Leadership"), "perso": note("Personnalité"), "sante": note("Santé"),
+            "rapports": re.findall(r"\|([^|]+)\|[\d.]+\|/25\|Age:", detail),
+            "programme": _un(r"Entraînement\|Type[^|]*\|(?:Actions\|)?([^|]+?\(\d+%\))", t)}
 
 
 GROUPES = (("Chomelix", ("Chomelix Cows", "Chomelix Calf")), ("Ben Ahmed", ("Ben Ahmed Donkey", "Ben Ahmed Filly")))
@@ -60,17 +63,22 @@ def _domaine(poste: str):
 
 
 def a_envoyer(j: dict, scouts: list) -> list:
-    """Scouts à envoyer : très forts potentiels et jeunes sans rapport. Développement, mental, puis le domaine du poste."""
+    """Scouts qui manquent sur un très fort potentiel (ou un jeune sans rapport) : le meilleur en développement, mental, domaine du poste
+    et physique, moins ceux dont le rapport est déjà là."""
     p = j["potentiel"]
     if not scouts or (p is not None and p < TRES_FORT) or (p is None and _age(j) >= 30):
         return []
-    cles = ["blo", "psy"] + ([_domaine(j["poste"])] if _domaine(j["poste"]) else [])
-    noms = [max(scouts, key=lambda s: s[c])["name"] for c in cles]
-    return list(dict.fromkeys(noms))
+    cles = ["blo", "psy"] + ([_domaine(j["poste"])] if _domaine(j["poste"]) else []) + ["phy"]
+    noms = [max(scouts, key=lambda s: s[c])["name"] for c in (cles if p is not None else cles[:2])]
+    return [n for n in dict.fromkeys(noms) if n not in j.get("rapports", [])]
+
+
+def _court(noms) -> str:
+    return ", ".join(n.split()[-1] for n in dict.fromkeys(noms))
 
 
 def section(joueurs: list, scouts: dict = None) -> list:
-    """Par club : meilleurs potentiels d'abord, verdict et scouts à envoyer ; un club sans fiche est dit."""
+    """Par club : potentiel, scouts reçus et manquants, talents, entraînement ; un club sans fiche est dit."""
     v = lambda x: x if x not in (None, "") else "?"  # noqa: E731
     out = []
     for groupe, equipes in GROUPES:
@@ -80,17 +88,22 @@ def section(joueurs: list, scouts: dict = None) -> list:
             out += [f"## {groupe} — potentiel", "", f"Aucune fiche joueur reçue pour {groupe}.", ""]
             continue
         out += [f"## {groupe} — potentiel ({len(mes)} fiches)", "",
-                "| Joueur | Équipe | Poste | Âge | Potentiel /25 | Verdict | Scouts à envoyer |", "|---|---|---|---|---|---|---|"]
+                "| Joueur | Équipe | Poste | Âge | Potentiel /25 | Verdict | Rapports reçus | À envoyer |",
+                "|---|---|---|---|---|---|---|---|"]
         for j in mes:
             pot = f"{j['potentiel']} ({mot(j['potentiel'])})" if j["potentiel"] is not None else "?"
             qui = a_envoyer(j, (scouts or {}).get(groupe) or [])
             out.append(f"| {j['nom']} | {j['club'].split()[-1]} | {v(j['poste'])} | {v(j['age'])} | {pot} | {verdict(j)} | "
-                       f"{'🔁 ' + ', '.join(n.split()[-1] for n in qui) if qui else '—'} |")
-        out += ["", f"## {groupe} — détail et talents", "",
-                "| Joueur | Phy · Déf · Mil · Att | Bloom | Taille | Agi | Pha | Pui | Pro | Santé |", "|---|---|---|---|---|---|---|---|---|"]
+                       f"{_court(j.get('rapports', [])) or 'détail non reçu'} | {'🔁 ' + _court(qui) if qui else '—'} |")
+        out += ["", f"## {groupe} — talents", "",
+                "| Joueur | Phy · Déf · Mil · Att | Bloom | Taille | Agi | Pha | Pui | Pro | Leader | Perso | Santé |",
+                "|---|---|---|---|---|---|---|---|---|---|---|"]
         for j in mes:
             cats = " · ".join(v(j[k]) for k in ("phy", "def", "mil", "att"))
-            out.append("| " + " | ".join([j["nom"], cats] + [str(v(j[k])) for k in ("bloom", "taille", "agi", "pha", "pui", "pro", "sante")]) + " |")
+            out.append("| " + " | ".join([j["nom"], cats] + [str(v(j.get(k))) for k in
+                       ("bloom", "taille", "agi", "pha", "pui", "pro", "lead", "perso", "sante")]) + " |")
+        out += ["", f"## {groupe} — entraînement", "", "| Joueur | Équipe | Potentiel | Programme |", "|---|---|---|---|"]
+        out += [f"| {j['nom']} | {j['club'].split()[-1]} | {v(j['potentiel'])} | {v(j.get('programme'))} |" for j in mes]
         out.append("")
     return out + [f"Verdict : ≥ {TRES_FORT} très fort, {A_DEVELOPPER} à {TRES_FORT} à développer, en dessous remplaçable (seuils choisis, "
                   "modifiables). « ? » : pas affiché par le rapport. Agi : penalties et coups francs (gardien), têtes au-dessus de 180 cm. "

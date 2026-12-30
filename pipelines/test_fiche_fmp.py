@@ -56,6 +56,19 @@ def test_kine_les_trois_formes_les_plus_basses_sous_16():
     assert f.kine(COMPO) == [("A.Las", 10.0)]
 
 
+def test_tout_chomelix_puis_tout_ben_ahmed_avec_des_onglets():
+    suite = ["## Ben Ahmed — potentiel", "", "x", "", "## Calendrier des 7 jours", "", "x", "", "## Chomelix Cows — stade", "", "x", "",
+             "## Chomelix — entraînement", "", "x", ""]
+    t = f.fiche({"Chomelix Cows": (COMPO, "2026-12-30"), "Ben Ahmed Donkey": None}, "30/12 11:00", suite)
+    titres = [l[3:] for l in t.splitlines() if l.startswith("## ")]
+    assert titres[0] == "À faire" and titres[-2:] == ["Ben Ahmed — potentiel", "Calendrier des 7 jours"]
+    assert titres.index("Chomelix — entraînement") < titres.index("Chomelix Cows — stade") < titres.index("Ben Ahmed — potentiel")
+    html_ = f.page(t)[0]
+    nav = html_[html_.index("<nav>"):html_.index("</nav>")]
+    assert all(n in nav for n in (">Compos<", ">Entraînement<", ">Stade<", ">Ben Ahmed<", ">Calendrier<"))
+    assert nav.index(">Stade<") < nav.index(">Ben Ahmed<")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cas = [v for k, v in list(globals().items()) if k.startswith("test_")]

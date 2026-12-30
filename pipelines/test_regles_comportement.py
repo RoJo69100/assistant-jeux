@@ -2601,6 +2601,18 @@ def test_2026_12_30_fmp_les_deux_clubs_et_qui_scouter():
     t.test_qui_scouter_avec_quoi()
 
 
+@regle("2026-12-30", "onglets en hauts pour les equipes infra entrainement")
+def test_2026_12_30_fmp_onglets_et_ordre_des_clubs():
+    import test_fiche_fmp as t
+    t.test_tout_chomelix_puis_tout_ben_ahmed_avec_des_onglets()
+
+
+@regle("2026-12-30", "tu me dis pas scout les 5")
+def test_2026_12_30_fmp_jeunes_de_l_academie():
+    import test_fiche_fmp_club as t
+    t.test_les_jeunes_de_l_academie_sont_lus_et_tries()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
