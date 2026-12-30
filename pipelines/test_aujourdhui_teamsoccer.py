@@ -381,10 +381,11 @@ def test_consignes_differentes_en_rouge_une_par_une():
 
 
 def test_fiche_porte_toutes_les_actions():
-    """u 28/12 : la fiche seule suffit : chaque ligne du plan y est, club par club."""
+    """u 28/12 : la fiche seule suffit : chaque action du plan y est, club par club ; u 30/12 « répétitif » : les « rien » n'y sont pas."""
     p = plan()
     bloc = section(p["fiche"], "À faire")
-    assert all(a.replace("|", "/") in bloc for a in actions(p)), bloc
+    assert all(a.replace("|", "/") in bloc for a in actions(p) if " : rien" not in a), bloc
+    assert " : rien" not in bloc and any(" : rien" in a for a in actions(p)), bloc
 
 
 # ---- Exports ----------------------------------------------------------------------------------------------------------------

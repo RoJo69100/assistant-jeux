@@ -1088,7 +1088,8 @@ def matchs_verrouilles(donnees, jeux, jour):
             d = vers_dt(j["scheduled_at"])
             if j.get("modifiable") is False and d.date() <= jour + dt.timedelta(days=1):
                 parti = donnees.get("maintenant") and d <= donnees["maintenant"]
-                res.append(f"Match : {nom} contre {adversaire(j) or 'adversaire inconnu'}, {"aujourd'hui" if d.date() == jour else 'demain'} {d:%H:%M} : "
+                jour_dit = "aujourd'hui" if d.date() == jour else "demain"
+                res.append(f"Match : {nom} contre {adversaire(j) or 'adversaire inconnu'}, {jour_dit} {d:%H:%M} : "
                            + ("match commencé, " if parti else "trop tard pour changer, ") + "la composition enregistrée joue")
     return res
 

@@ -137,6 +137,24 @@ def teamsoccer(d, maintenant) -> str:
                            and m["status"] not in ("cancelled", "postponed", "forfeit")])
 
 
+# ---- Tennis Web Manager -------------------------------------------------------------------------------------------------------
+
+def tenniswebmanager(etat, maintenant) -> str:
+    """Les tours (lundi et jeudi 8 h) et l'export demandé, selon la règle du jeu (dernier relevé périmé)."""
+    import aujourdhui_tenniswebmanager as tw
+    demander = lambda e, t: ["les deux fiches, le journal, le calendrier, les tournois (CSV)"] if tw.exports(e, tw.tour_a_preparer(t)) else []  # noqa: E731
+
+    def faire(e, pages, t):
+        if pages:
+            e["releves"][-1].update(tour=tw.tour_a_preparer(t) - 1, date=t.date().isoformat())
+        return e
+    ici = local(maintenant)
+    premier = tw.tour_a_preparer(maintenant)
+    tours = [(dt.datetime.combine(tw.date_tour(n), dt.time(tw.HEURE_DU_TOUR), ici.tzinfo), f"tour {tw.nom_tour(n)}", None)
+             for n in range(premier, premier + 3)]
+    return section(derouler(demander, faire, etat, maintenant), tours)
+
+
 # ---- Hockey Nation ------------------------------------------------------------------------------------------------------------
 
 def hockeynation(releves, today, maintenant, ouverts=None, matchs=()) -> str:

@@ -2170,6 +2170,33 @@ def test_2026_12_30_hardwood_entrainement_traduit():
     t.test_entrainement_dit_en_francais()
 
 
+@regle("2026-12-30", "à la place des fiches")
+def test_2026_12_30_basketvibe_grande_page_a_la_place():
+    import test_fiche_du_jour_basketvibe as t
+    cas = {n: (ok, d) for n, ok, *d in t.reponse_une_seule_page()}
+    assert all(ok for ok, _ in cas.values()), cas
+
+
+@regle("2026-12-30", "l'académie, les transferts dans cette grosse page")
+def test_2026_12_30_basketvibe_grande_page_complete():
+    import test_fiche_du_jour_basketvibe as t
+    cas = list(t.parties())
+    assert all(ok for _, ok, *_ in cas), [n for n, ok, *_ in cas if not ok]
+
+
+@regle("2026-12-30", "des choses répétitives")
+def test_2026_12_30_teamsoccer_fiche_sans_rien():
+    import test_aujourdhui_teamsoccer as t
+    t.test_fiche_porte_toutes_les_actions()
+
+
+@regle("2026-12-30", "il me le faut pour tous")
+def test_2026_12_30_tennis_calendrier_des_exports():
+    import test_calendrier_exports as t
+    cas = list(t.cas_tennis())
+    assert all(ok for _, ok, *_ in cas), [n for n, ok, *_ in cas if not ok]
+
+
 def _cas_hockey_30_12(*mots):
     """Cas du 30/12 dont le nom contient un de ces mots : fonctions de debut_saison, puis plan entier sur les relevés de la nuit."""
     import test_debut_saison_hockeynation as tds

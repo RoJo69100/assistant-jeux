@@ -5,10 +5,13 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_du_jour_basketvibe as fj  # noqa: E402
 import fiche_html_basketvibe as fhb  # noqa: E402
+import fiche_suivi_basketvibe as sv  # noqa: E402
+import plan_court  # noqa: E402
 
 M = dt.datetime(2026, 12, 30, 11, 0)
 PG, SG, C = "Boyer", "Leclerc", "Bernard"
@@ -162,9 +165,72 @@ def cas():
             yield f"entraînement : rien si {'le rapport a plus de 7 jours' if r else 'aucun rapport'}", fj.entrainement(d, M) == []
 
 
+def plan_essai():
+    """Le calcul du passage, réduit à ce que les parties de la grande page lisent."""
+    fin = dt.datetime(2026, 12, 30, 17, 13)
+    achat = lambda nom, **k: {"nom": nom, "poste": "C", "decision": "acheter", "plafond": 1127500, "fin": fin, "gain_fit": 3.1, **k}  # noqa: E731
+    ignore = lambda nom, raison: {"nom": nom, "decision": "ignorer", "raison": raison}  # noqa: E731
+    decisions = [achat("Józef Zalewski"), achat("Refusé Police"), achat("Petit Prix", plafond=200000, gain_fit=3.4),
+                 ignore("A", "0 sur notre cinq réel (il en faut 3)"), ignore("B", "1,5 sur notre cinq réel"), ignore("C", "ne pas tester : potentiel 8"),
+                 ignore("D", "prix au-dessus de l'enchère max")]
+    niveaux = {"A": "focus de tir 5", "B": "focus de tir 3 à l'écran"}
+    choix = {"statuts": {"E1": {"statut": "non_concluable"}, "E2": {"statut": "en_cours"}},
+             "etats": {"E1": {"etat": {"par_niveau": {"A": 10, "B": 6}}}, "E2": {"etat": {"par_niveau": {"A": 3, "B": 2}}}},
+             "fichier": {"E1": {"reglage": "agressivité défensive", "n_requis": {"n": 352}, "niveaux": niveaux},
+                         "E2": {"reglage": "focus de tir", "n_requis": {"n": 31}, "niveaux": niveaux}}, "propose": ("E2", "B")}
+    return {"achats": {"decisions": {d["nom"]: d for d in decisions}}, "ventes_rotation": None,
+            "actions": [(None, 3, "Académie, rapport du 24/12 : Léo Besson (PG, low) : ignorer", "", "academie")],
+            "moteur": {"jour_amical": dt.date(2026, 12, 31), "choix": choix}}
+
+
+POLICE = "## achat — Refusé Police — 10:00\n- Décision : ne pas acheter Refusé Police en l'état (trop cher).\n"
+ETUDE = "- Deux points → pts/36, arrières : +2,63 par +10 pts — 91 joueurs\n- Rebond → rebonds/36, intérieurs : +1,87 — 115 joueurs\n"
+RENDU = ("matchs ajoutés : 21 (ligue 0, amical 1) · 699 en base · étude à jour au 29/12\n"
+         "Pour comprendre le Match Engine, j'ai besoin de : exporte les pages de match de ligue, parce que la base n'en a aucun.\n")
+
+
+def parties():
+    res = plan_essai()
+    t = "\n".join(sv.transferts(res, POLICE, M, "ventes : aucune — 12 joueurs", [{"name": "Julien Petit", "vendu": True, "settled_at": "2026-12-28 10:00"}]))
+    yield "transferts : annonces comptées et rangées par raison, sans nom écarté", "7 annonces du Marché examinées : 2 n'améliorent pas assez notre cinq" in t \
+        and "1 trop chers" in t and "| A |" not in t and "Refusé Police" not in t, t
+    yield "transferts : un gros achat pas vérifié n'est pas conseillé, un petit l'est", "| Józef Zalewski | C | fin 17:13 | +3,1 | pas encore vérifié : n'enchéris pas" in t \
+        and "| Petit Prix | C | fin 17:13 | +3,4 | à acheter, 200 000 au plus, avec ton accord |" in t, t
+    yield "transferts : ventes et mouvements récents", "Ventes : aucune — 12 joueurs." in t and "vendu Julien Petit (28/12)" in t, t
+    yield "marché non évalué : dit, jamais vide", "Marché non évalué" in "\n".join(sv.transferts({}, "", M))
+    a = "\n".join(sv.academie(res, M))
+    yield "académie : ce qu'il y a à faire et le prochain jeudi", "- Rapport du 24/12 : Léo Besson (PG, low) : ignorer" in a and "jeudi 31/12" in a, a
+    p = "\n".join(sv.personnel([{"role": "Médecin", "hired": 1}], {"roles": [{"role": "Medecin", "garder": 2, "cout_unitaire": 5000}]}))
+    yield "personnel : l'écart en rouge", "| Medecin | 1 | 2 🔁 | 5 000 |" in p, p
+    with mock.patch.object(plan_court, "ligne_sponsor", return_value="Sponsor : contrat choisi"), \
+            mock.patch.object(plan_court, "ligne_finances", return_value="Finances : solde 2 000 000 ([détail](https://x/y.md))"):
+        f = "\n".join(sv.argent(res, {}, M))
+    yield "finances et sponsor sans lien, infrastructure dite absente", "- Finances : solde 2 000 000" in f and "- Sponsor : contrat choisi" in f \
+        and "https://" not in f and "Infrastructure" in f, f
+    m = "\n".join(sv.moteur(res, RENDU, {"date": "2026-12-28", "groupe_ligue": "v5 ligue"}, ETUDE))
+    yield "moteur : ce qui est sûr, en français", "| Deux points | arrières | +2,63 points par 36 minutes |" in m and "699 matchs en base" in m and "ancien moteur (v5)" in m, m
+    yield "moteur : les tests et leur avancement", "| E1 | agressivité défensive | 16 sur 352 | trop long pour les amicaux : je ne le pousse plus |" in m \
+        and "| E2 | focus de tir | 5 sur 31 | en cours |" in m and "à l'amical du 31/12 : E2, focus de tir 3 à l'écran." in m, m
+    yield "moteur : ce qu'il me faut de toi, sans la justification", "- Exporte les pages de match de ligue" in m and "parce que" not in m, m
+    with tempfile.TemporaryDirectory() as d:
+        s = "\n".join(sv.sections(res, {}, RENDU, M.date(), M, d, d))
+        yield "toutes les parties, dans l'ordre, même sans étude ni relevé", re.findall(r"^## (.+)$", s, re.M) == [
+            "Transferts", "Académie", "Personnel", "Finances et sponsor", "Match Engine (le moteur du jeu)"], s
+        yield "une partie en échec est dite, les autres restent", "🟥 Partie non calculée" in "\n".join(sv.sections(res, "faux", "", M.date(), M, d, d))
+    page = fj.construire([], M, "", "", Path("."), None, ["## Transferts", "", "rien"])
+    yield "couleurs dites et parties dans la page", "vert = ligue, bleu = coupe, jaune = amical" in page and "## Transferts" in page, page
+
+
+def reponse_une_seule_page():
+    import reponse_finale as rfin
+    etat = {"type": "match", "genre": "ligue", "fiche": "briefs/l.md", "evenement": "ligue contre X", "echeance": dt.datetime(2026, 12, 30, 19, 45)}
+    (_, _, ligne), = rfin.rangs_fiches([etat], M, lambda e, m: True, lien_page=lambda f: "[page](https://x/y)", une_seule=True)
+    yield "composition : aucun lien par match quand la page du jour existe", "https://" not in ligne and "briefs" not in ligne and "avant 30/12 19:45" in ligne, ligne
+
+
 def main() -> int:
     ko = 0
-    for nom, ok, *detail in cas():
+    for nom, ok, *detail in [*cas(), *parties(), *reponse_une_seule_page()]:
         print(("OK   " if ok else "ECHEC"), nom, *([] if ok else detail))
         ko += not ok
     return 1 if ko else 0

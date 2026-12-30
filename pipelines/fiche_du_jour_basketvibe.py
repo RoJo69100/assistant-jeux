@@ -148,9 +148,13 @@ def exports(calendrier: str) -> list:
     return ["## Exports de la semaine", "", *([f"Chaque jour : {fixe.group(1)}", ""] if fixe else []), *_tableau(["Jour", "Matchs", "Ce que je te demanderai"], lignes)]
 
 
-def construire(etats, maintenant: dt.datetime, reponse: str, calendrier: str = "", base=BASE, ref=None) -> str:
-    """La fiche entière. `ref(texte)` rend la référence d'un match ; une lecture en échec ne cache jamais le match."""
-    L = [f"# BasketVibe — fiche du {maintenant:%d/%m %H:%M}", "", *actions(reponse)]
+COULEURS = "Couleurs : vert = ligue, bleu = coupe, jaune = amical. En rouge : à changer dans le jeu."
+
+
+def construire(etats, maintenant: dt.datetime, reponse: str, calendrier: str = "", base=BASE, ref=None, suivi=()) -> str:
+    """La fiche entière. `ref(texte)` rend la référence d'un match ; une lecture en échec ne cache jamais le match. `suivi` : transferts,
+    académie, personnel, finances et Match Engine (fiche_suivi_basketvibe.sections)."""
+    L = [f"# BasketVibe — fiche du {maintenant:%d/%m %H:%M}", "", COULEURS, "", *actions(reponse)]
     vus = set()
     for e in sorted((e for e in etats or [] if e.get("type") == "match" and e.get("fiche")), key=lambda e: e.get("echeance") or dt.datetime.max):
         f, ce, verrou = Path(base) / e["fiche"], e.get("coup_envoi"), e.get("echeance")
@@ -163,7 +167,7 @@ def construire(etats, maintenant: dt.datetime, reponse: str, calendrier: str = "
         except (Exception, SystemExit):  # noqa: BLE001 — base muette : cases blanches, jamais un match en moins
             r = None
         L += match(texte, ce or verrou + dt.timedelta(minutes=15), verrou, maintenant, r)
-    return "\n".join([*L, *entrainement(base, maintenant), *exports(calendrier)]).rstrip() + "\n"
+    return "\n".join([*L, *entrainement(base, maintenant), *suivi, *exports(calendrier)]).rstrip() + "\n"
 
 
 def classe(titre: str) -> str | None:

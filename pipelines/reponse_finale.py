@@ -50,10 +50,11 @@ def _court(t, n=MAX_ACTION) -> str:
     return t if len(t) <= n else t[:n - 1].rstrip() + "…"
 
 
-def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, lien_page=None) -> list:
+def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, lien_page=None, une_seule=False) -> list:
     """[(pastille, "Composition", action)] : une ligne par fiche à saisir aujourd'hui, avec son lien (jamais ses écrans). Fiche périmée
     ou régénération en échec : ligne 🟥 « ne la saisis pas ». `a_saisir_aujourdhui(echeance, maintenant)` = horizon_saisie.
-    `lien_page(fiche)` (28/12) : lien de la page à cases rouges, None si elle ne montre pas la fiche actuelle."""
+    `lien_page(fiche)` (28/12) : lien de la page à cases rouges, None si elle ne montre pas la fiche actuelle. `une_seule` (30/12, « la
+    grande page à la place des fiches ») : aucun lien par ligne, la page du jour est citée une fois sous le tableau."""
     refaites = refaites or {}
     out, vus = [], set()
     for e in sorted(etats or [], key=lambda e: (e.get("echeance") is None, e.get("echeance") or maintenant)):
@@ -64,7 +65,7 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, li
         r = refaites.get(f)
         quand = f"{ech:%d/%m %H:%M}" if ech else "heure inconnue"
         rouge = lien_page(f) if lien_page else None  # 30/12 : un seul lien, la page à cases rouges ; sans elle, la fiche du match
-        lien = rouge or liens.md(f if str(f).startswith("outputs/") else f"outputs/basketvibe/{f}")
+        lien = "la fiche du jour" if une_seule else rouge or liens.md(f if str(f).startswith("outputs/") else f"outputs/basketvibe/{f}")
         genre = e.get("genre")
         if (r is not None and not r["ok"]) or (e.get("perimee") and r is None):
             # 30/12 (« fiche périmée ? je l'ai faite hier ») : jamais « ne la saisis pas » sans rien d'autre ; la dernière fiche reste la meilleure
@@ -73,7 +74,7 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, li
             continue
         suite = " ; après la saisie, exporte la page du match sauvegardé" if genre in ("ligue", "coupe") else ""
         out.append(("🟥 URGENT" if genre in ("ligue", "coupe") else "🟧 IMPORTANT", "Composition",
-                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite} — {lien}"))
+                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite}" + ("" if une_seule else f" — {lien}")))
     return out
 
 
@@ -104,11 +105,12 @@ def definitif(p: dict) -> dict:
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
-               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None, etude=(), question=None) -> str:
+               a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None, etude=(), question=None,
+               page_du_jour: str | None = None) -> str:
     """Réponse finale complète, dans la forme commune à tous les jeux (forme_commune.py). `exports_avant` : exports qui ferment une porte du
     plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf. 30/12 (« épuré et simple à
     lire ») : agents et git ne s'affichent que s'ils ont échoué ; le reste est dans le fichier du jour (lien « Détail »)."""
-    lignes = rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page)
+    lignes = rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page, une_seule=bool(page_du_jour))
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
     p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
@@ -116,6 +118,8 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
     p["decider"] += [("Question", question)] if question else []
     p = definitif(p)
+    if page_du_jour:
+        p["lien"] = page_du_jour
     p["notes"] = [f"🟧 {_maj(x)}" for x in non_lances] + ([] if GIT_BON.search(git) else [f"🟥 Pas envoyé sur main : {git}"]) \
         + ([f"Détail : {lien_plan}"] if lien_plan else [])
     return forme_commune.rendre(p)

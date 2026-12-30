@@ -16,6 +16,14 @@ from jeu_essai import hardwood, sixzeroleague, teamsoccer  # noqa: E402
 M = dt.datetime(2026, 12, 30, 9, 0, tzinfo=dt.timezone.utc)  # mercredi, 10:00 à Paris
 
 
+def cas_tennis():
+    import aujourdhui_tenniswebmanager as tw
+    etat = {"releves": [{"tour": tw.tour_a_preparer(M) - 3, "date": "2026-12-20"}]}
+    t = ce.tenniswebmanager(etat, M)
+    yield "tennis : sept jours, les tours et l'export quand le relevé est périmé", len(rangs(t)) == 7 and "tour S" in t and "(CSV)" in t, t
+    yield "tennis : l'état n'est pas modifié", etat["releves"][-1]["date"] == "2026-12-20", etat
+
+
 def rangs(t) -> dict:
     """{« jeu 31/12 » : (matchs, exports)}"""
     return {c[0]: (c[1], c[2]) for l in t.splitlines() if l.startswith("| ") and "/" in l.split("|")[1] for c in [[x.strip() for x in l.strip("|").split("|")]]}
@@ -74,7 +82,7 @@ def cas():
 
 def main() -> int:
     ko = 0
-    for nom, ok, *detail in cas():
+    for nom, ok, *detail in [*cas(), *cas_tennis()]:
         print(("OK   " if ok else "ECHEC"), nom, *([] if ok else detail))
         ko += not ok
     return 1 if ko else 0

@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aujourdhui as auj  # noqa: E402
+import calendrier_exports  # noqa: E402
 import fiche_html_tenniswebmanager  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
@@ -338,7 +339,8 @@ def fiche(etat: dict, plan: dict, tour: int, maintenant) -> str:
             "Style « A puis B » : A aux premiers tours, B aux tours difficiles. Un style joué à un tournoi est interdit au suivant.", "",
             "Forme sous 70 : repos à la place d'un tournoi sans ★. L'énergie ne dépasse pas 100 : au-dessus de 95, mise avant la semaine 4, 8, 12…", "",
             "Le coaching mental donne des points de disposition ; il ne monte pas le mental, qui monte en jouant et revient à 100 à l'intersaison."]
-    return "\n".join(res) + "\n"
+    calendrier = calendrier_exports.de("tenniswebmanager", etat, maintenant)  # 30/12 : « j'aime beaucoup le petit calendrier, il me le faut pour tous »
+    return "\n".join(res + (["", calendrier] if calendrier else [])) + "\n"
 
 
 def lire_etat(base=BASE) -> dict:

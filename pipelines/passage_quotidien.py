@@ -1128,7 +1128,9 @@ def main() -> int:
     finale = lambda g, lien=None: reponse_finale_du_passage(  # noqa: E731
         ctx, jour, maintenant, S, court, etats, res, polices, g, capture.get("res"), BASE,
         appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")], etude=etude, question=question, lien_fiche=lien)
-    lien, a_publier = fiche_du_jour(etats, maintenant, finale(""), executer)  # 30/12 : une seule fiche, tous les matchs, cases à changer en rouge
+    import fiche_suivi_basketvibe  # 30/12 : transferts, académie, personnel, finances et Match Engine sur la même page
+    suivi = fiche_suivi_basketvibe.sections(capture.get("res"), ctx[0], rendu, jour, maintenant, BASE)
+    lien, a_publier = fiche_du_jour(etats, maintenant, finale(""), executer, suivi=suivi)  # 30/12 : une seule fiche, tous les matchs
     chrono("plan et fiche")
     forme_commune.ecrire(f, finale("poussé avec ce fichier", lien).replace(MARQUE_FINALE, "", 1).lstrip(),
                          liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)) + f"\n{durees()}\n")
@@ -1159,14 +1161,14 @@ def durees() -> str:
     return f"Durée : {dit(CHRONO[-1][1] - CHRONO[0][1])} (" + ", ".join(f"{b[0]} {dit(b[1] - a[1])}" for a, b in zip(CHRONO, CHRONO[1:])) + ")"
 
 
-def fiche_du_jour(etats, maintenant, reponse, executer, base=None) -> tuple:
+def fiche_du_jour(etats, maintenant, reponse, executer, base=None, suivi=()) -> tuple:
     """(lien de la page, consigne de publication) de la fiche unique du jour ; jamais d'exception : sans elle, la réponse cite la fiche de chaque match."""
     import fiche_du_jour_basketvibe as fj
     base = Path(base or BASE)
     try:
         cal = base / "calendrier.md"
         texte = fj.construire(etats, maintenant, reponse, cal.read_text(encoding="utf-8") if cal.is_file() else "", base,
-                              (lambda t: fj.reference(t, maintenant.date(), executer)) if executer is not None else None)
+                              (lambda t: fj.reference(t, maintenant.date(), executer)) if executer is not None else None, suivi)
         _, lien, consigne = fj.ecrire(texte, maintenant, base)
         return lien, consigne
     except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur la fiche
@@ -1192,7 +1194,7 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
         texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
                                 horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
                                 lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris, etude=etude, question=question,
-                                lien_page=(lambda f: lien_fiche) if lien_fiche else fiche_html_basketvibe.lien_page)
+                                lien_page=(lambda f: lien_fiche) if lien_fiche else fiche_html_basketvibe.lien_page, page_du_jour=lien_fiche)
         faute = rfin.fautes(texte)
     except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes
         return (f"{MARQUE_FINALE}\n\n🟥 Réponse finale non construite ({type(x).__name__} : {str(x)[:120]}) : ouvre le que-faire "

@@ -1486,13 +1486,21 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None):
         p = local(maintenant)
         fiche = "\n\n".join([f"# Team Soccer — fiche du {p:%d/%m %H:%M} (Chomelix Cows et Ben Ahmed Donkey)",
                              "En rouge sur la page (🔁 ici) : les cases à changer.",
-                             "\n".join(["## À faire", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
-                                       + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in lignes]),
+                             a_faire_fiche(lignes),
                              *fiches, section_consignes(et), *[s for s in [calendrier_exports.de("teamsoccer", d, maintenant)] if s]]) + "\n"
     dites, texte = etude.conclure(et, f"{local(maintenant):%d/%m/%Y à %H:%M}", compte_pages(d, maintenant), essais)
     if fiches and phrase_hpc(d, maintenant, bareme):
         dites.insert(1, phrase_hpc(d, maintenant, bareme))
     return {"lignes": lignes, "notes": notes, "fiche": fiche, "demain": agenda_demain(d, maintenant), "etude": dites, "rapport_etude": texte}
+
+
+def a_faire_fiche(lignes) -> str:
+    """u 30/12 : « des choses répétitives » : la fiche ne liste que ce qu'il y a à faire ; les « rien » restent dans leurs tableaux plus bas."""
+    faire = [(a, b, c) for a, b, c in lignes if " : rien" not in c]
+    if not faire:
+        return "## À faire\n\nRien à changer dans le jeu aujourd'hui."
+    return "\n".join(["## À faire", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
+                     + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in faire])
 
 
 # Calendrier du moteur de match (u 29/12) : bilan le dimanche (jour choisi : lendemain du match du samedi), dates fixées à part.
