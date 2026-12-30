@@ -7,6 +7,9 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-30 | FMP, jamais « 0 » sans la page | « corrige le fait que tu n'es pas vu l'academie ca ne doit plus se reproduirem un test » : les jeunes sont lus sur la dernière page Académie ; page non comprise = « non lue », jamais zéro. | — |
+| 2026-12-30 | FMP, scouts rares | « les scouts peuvent scouter une fois tous les jours .... il faut etre plus precotioneux sur les scouts c'set de l'or » : un scout libre = un seul joueur par jour, on arrête à 4 rapports. | — |
+| 2026-12-30 | FMP, jeunes à suivre | « tu modifies la fiche en mettant leur capacite et tout ca me dire si je dois plus les scouter et quels entrainements leur mettre et est ce que je l'ai mets dans la compo, mettre tout ca dans la fiche et faire un controle » : capacités, scouter ou non, entraînement, compo et contrôle des joueurs oubliés dans la fiche. | — |
 | 2026-12-30 | FMP, onglets et ordre | « prends exemple sur hockeynation avec les onglets en hauts pour les equipes infra entrainement etc » ; « fais bien tout chomelix et apres benahmed » : la fiche FMP a des onglets en haut, tout Chomelix avant tout Ben Ahmed. | — |
 | 2026-12-30 | FMP, académie | « pourquoi l'export que j'ai fait pour academie tu me dis pas scout les 5 » : les jeunes proposés par l'académie sont lus sur la page, avec la proposition d'engager ou non ; jamais « 0 jeune » sans avoir lu la page. | — |
 | 2026-12-30 | FMP, les deux clubs et pas d'U18 | « tu ne parles que de cows mais il faut parler de ben ahmed aussi » ; « je veux pas d'equipe u18 » (U23 voulu) ; « tu me dis qui scouter avec quoi » : la fiche traite les deux clubs, dit quand un club n'a aucune fiche, ne propose jamais d'U18 et nomme le scout à envoyer. | — |

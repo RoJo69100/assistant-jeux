@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fiche_fmp_club as club  # noqa: E402
+import fiche_fmp_jeunes as suivi  # noqa: E402
 import fiche_fmp_joueur as joueurs  # noqa: E402
 import fiche_html_teamsoccer as commun  # noqa: E402
 import jeux_lite  # noqa: E402
@@ -123,9 +124,9 @@ def _table(titre: str, lignes: list) -> list:
     return out + [""]
 
 
-ONGLETS = (("onze", "Compos"), ("banc", "Compos"), ("effectif", "Effectifs"), ("académie", "Académie et scouts"), ("scouts", "Académie et scouts"),
+ONGLETS = (("du jour", "Jeunes à suivre"), ("jeunes à suivre", "Jeunes à suivre"), ("onze", "Compos"), ("banc", "Compos"), ("effectif", "Effectifs"), ("académie", "Académie et scouts"), ("scouts", "Académie et scouts"),
            ("potentiel", "Potentiel"), ("talents", "Potentiel"), ("entraînement", "Entraînement"), ("infrastructures", "Infrastructures"),
-           ("stade", "Stade"), ("finances", "Finances"))
+           ("stade", "Stade"), ("finances", "Finances"), ("contrôle", "Contrôle"))
 
 
 def onglet(titre: str) -> tuple:
@@ -197,19 +198,14 @@ def page(texte: str) -> tuple:
 
 
 def actions_jeunes(clubs: dict, liste: list, scouts: dict) -> list:
-    """Lignes « À faire » : engager les jeunes de l'académie bien notés, scouts manquants sur les très forts potentiels."""
+    """Lignes « À faire » : engager les jeunes de l'académie bien notés."""
     out = []
     for groupe, equipes in joueurs.GROUPES:
-        bons = [j["nom"] for j in (clubs.get(equipes[0]) or {}).get("recrues", []) if j["note"] >= club.ENGAGER]
+        bons = [j["nom"] for j in (clubs.get(equipes[0]) or {}).get("recrues") or [] if j["note"] >= club.ENGAGER]
         s = scouts.get(groupe) or []
         if bons and s:
             premiers = joueurs._court(max(s, key=lambda x: x[c])["name"] for c in ("blo", "psy"))
             out.append(("🟧 IMPORTANT", "Académie/Draft", f"{equipes[0]} : engager {', '.join(bons)}, puis envoyer {premiers} sur chacun"))
-        manque = [f"{j['nom'].split()[-1]} → {joueurs._court(joueurs.a_envoyer(j, s))}"
-                  for j in sorted(liste, key=lambda j: -(j["potentiel"] or 0))
-                  if j["club"] in equipes and j["potentiel"] is not None and joueurs.a_envoyer(j, s)]
-        if manque:
-            out.append(("🟧 IMPORTANT", "Académie/Draft", f"{groupe}, scouts à envoyer : " + " ; ".join(manque)))
     return out
 
 
@@ -251,8 +247,10 @@ def main() -> None:
     suite = club.sections(clubs, {n for n, v in compos.items() if v}, rythme, manuelles, jour)
     scouts = {nom.rsplit(" ", 1)[0]: d.get("scouts") or [] for nom, d in clubs.items()}
     liste = joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2])))
-    suite = joueurs.section(liste, scouts) + suite
-    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite, actions_jeunes(clubs, liste, scouts))
+    effectifs = {g: [p["info"]["name"] for c in (eq[0],) for k in ("joueurs", "jeunes") for p in (clubs.get(c) or {}).get(k) or []]
+                 for g, eq in joueurs.GROUPES}
+    suite = suivi.sections(liste, scouts, effectifs) + joueurs.section(liste, scouts) + suite
+    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite, actions_jeunes(clubs, liste, scouts) + suivi.actions(liste, scouts))
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
     lien, consigne = commun.ecrire(texte, BASE, page, "fiche_fmp.py")

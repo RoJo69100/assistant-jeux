@@ -17,6 +17,15 @@ def mot(potentiel: float) -> str:
     return "exceptionnel" if potentiel > 24 else next(m for seuil, m in ECHELLE if potentiel >= seuil)
 
 
+def capacites(t: str) -> dict:
+    """Valeurs affichées d'un joueur de champ (vide pour un gardien)."""
+    m = re.search(r"XP End Vit Mar Tac Pos\|([\d ]+)\|Pas Cen Tec Têt Tir Tdl\|([\d ]+)", t)
+    if not m:
+        return {}
+    haut, bas = m.group(1).split()[-5:], m.group(2).split()
+    return dict(zip(("End", "Vit", "Mar", "Tac", "Pos", "Pas", "Cen", "Tec", "Têt", "Tir", "Tdl"), (int(x) for x in haut + bas)))
+
+
 def lire_fiche(texte: str):
     """Une page joueur → dict ; None si la page n'en est pas une."""
     t = "|".join(x for x in (re.sub(r"[ \t]+", " ", l).strip() for l in texte.splitlines()) if x)
@@ -26,6 +35,7 @@ def lire_fiche(texte: str):
     note = lambda libelle: _un(rf"{libelle} : [^|]*\((\d/8)\)", t)  # noqa: E731
     pot = _un(r"Résumé\|([\d.]+)\|/25", t)
     taille = _un(r"Taille (\d+) cm", t)
+    niveau = _un(r"Niveau\*?\|\(([\d.]+)\)", t)
     detail = t[t.find("Détails du Rapport"):t.find("Liste des Scouts")] if "Détails du Rapport" in t else ""
     return {"nom": nom, "club": _un(r"\|Club ([^|]+)", t), "poste": _un(r"PFp ([A-Z]+)", t), "age": _un(r"Age ([\d.]+)", t),
             "taille": int(taille) if taille else None, "agi": _un(r"\|Agi\|(\d/4)", t), "pha": _un(r"\|Pha\|(\d/4)", t),
@@ -34,11 +44,13 @@ def lire_fiche(texte: str):
             "att": _un(r"Attaque : ([^|]+)", t), "bloom": _un(r"Bloom : ([^|]+)", t), "pro": note("Professionnalisme"),
             "lead": note("Leadership"), "perso": note("Personnalité"), "sante": note("Santé"),
             "rapports": re.findall(r"\|([^|]+)\|[\d.]+\|/25\|Age:", detail),
-            "programme": _un(r"Entraînement\|Type[^|]*\|(?:Actions\|)?([^|]+?\(\d+%\))", t)}
+            "programme": _un(r"Entraînement\|Type[^|]*\|(?:Actions\|)?([^|]+?\(\d+%\)(?: Généraliste)?)", t),
+            "niveau": float(niveau) if niveau else None, "capacites": capacites(t)}
 
 
 GROUPES = (("Chomelix", ("Chomelix Cows", "Chomelix Calf")), ("Ben Ahmed", ("Ben Ahmed Donkey", "Ben Ahmed Filly")))
 TRES_FORT, A_DEVELOPPER = 17, 15  # seuils choisis (17 = « bon » dans le manuel)
+ASSEZ = 4  # à partir de 4 scouts différents, on arrête (un scout = un joueur par jour)
 
 
 def _age(j: dict) -> int:
@@ -63,14 +75,17 @@ def _domaine(poste: str):
 
 
 def a_envoyer(j: dict, scouts: list) -> list:
-    """Scouts qui manquent sur un très fort potentiel (ou un jeune sans rapport) : le meilleur en développement, mental, domaine du poste
-    et physique, moins ceux dont le rapport est déjà là."""
+    """Scouts qui manquent. ≥ 17 : meilleur en développement, mental, domaine du poste et physique. 15 à 17, ou jeune sans rapport :
+    développement et mental seulement. Rien à partir de 4 rapports."""
     p = j["potentiel"]
-    if not scouts or (p is not None and p < TRES_FORT) or (p is None and _age(j) >= 30):
+    faits = set(j.get("rapports", []))
+    if not scouts or len(faits) >= ASSEZ or (p is not None and p < A_DEVELOPPER) or (p is None and _age(j) >= 30):
         return []
-    cles = ["blo", "psy"] + ([_domaine(j["poste"])] if _domaine(j["poste"]) else []) + ["phy"]
-    noms = [max(scouts, key=lambda s: s[c])["name"] for c in (cles if p is not None else cles[:2])]
-    return [n for n in dict.fromkeys(noms) if n not in j.get("rapports", [])]
+    cles = ["blo", "psy"]
+    if p is not None and p >= TRES_FORT:
+        cles += ([_domaine(j["poste"])] if _domaine(j["poste"]) else []) + ["phy"]
+    noms = [max(scouts, key=lambda s: s[c])["name"] for c in cles]
+    return [n for n in dict.fromkeys(noms) if n not in faits]
 
 
 def _court(noms) -> str:

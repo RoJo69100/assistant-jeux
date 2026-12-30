@@ -137,10 +137,25 @@ def lire_academie(texte: str) -> list:
     return [{"note": float(n), "nom": nom, "age": age, "poste": poste, "qi": int(qi)} for n, nom, age, poste, qi in re.findall(motif, t)]
 
 
+def lire_scouts(texte: str) -> list:
+    """Scouts de la page Académie, avec leur disponibilité du moment."""
+    t = "|".join(x for x in (" ".join(l.split()) for l in texte.splitlines()) if x)
+    motif = (r"Virer\|([^|]+)\|Age (\d+)\.\d+\|Salaire [^|\d]*([\d,]+)x Semaine\|Statut ([^|]+)\|Phy Psy Blo Déf Mil Att\|"
+             r"(\d+) (\d+) (\d+) (\d+) (\d+) (\d+)")
+    out = []
+    for nom, age, salaire, statut, *notes in re.findall(motif, t):
+        s = {"name": nom, "age": {"years": int(age)}, "wage": int(salaire.replace(",", "")), "libre": "Actuellement disponible" in statut}
+        s.update({k: int(x) / 10 for k, x in zip(("phy", "psy", "blo", "def", "mid", "att"), notes)})
+        out.append(s)
+    return out
+
+
 ENGAGER = 15  # note de l'académie à partir de laquelle je propose d'engager (seuil choisi)
 
 
 def academie_section(nom: str, jeunes: list) -> list:
+    if jeunes is None:
+        return [f"## {nom} — académie", "", "Page Académie reçue mais non lue : envoie-moi une capture d'écran des jeunes proposés.", ""]
     if not jeunes:
         return [f"## {nom} — académie", "", "Aucun jeune proposé.", ""]
     out = [f"## {nom} — académie ({len(jeunes)} jeunes proposés)", "",
@@ -179,7 +194,14 @@ def lire(club: int, u23: int) -> dict:
                         f"and payload->>'text' like '%{nom}%' and payload->>'text' like '%Niveau actuel%' order by captured_at desc limit 1")
     if v:
         _, x = sql.executer(f"select bronze.payload_at({int(v[0][0])}, array['text']::text[]) as valeur")
-        out["recrues"], out["dates"]["academie"] = lire_academie(x[0][0]), v[0][1]
+        page = x[0][0]
+        lus = lire_academie(page)
+        # un bouton « Engager » sans jeune lu = page mal lue, jamais « 0 jeune » (30/12)
+        out["recrues"] = lus if lus or not re.search(r"(?m)^\s*Engager\s*$", page) else None
+        out["dates"]["academie"] = v[0][1]
+        vus = lire_scouts(page)
+        if vus:
+            out["scouts"], out["dates"]["scouts"] = vus, v[0][1]
 
     for cle, page, motif in (("stade", "economy_stadium", f'^\\{{"teamID": ?{club},'),
                              ("structures", "economy_structures", f'"#Under23": ?{u23}'),

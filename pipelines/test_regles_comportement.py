@@ -2651,6 +2651,26 @@ def test_2026_12_30_fmp_jeunes_de_l_academie():
     t.test_les_jeunes_de_l_academie_sont_lus_et_tries()
 
 
+@regle("2026-12-30", "corrige le fait que tu n'es pas vu l'academie")
+def test_2026_12_30_fmp_jamais_zero_jeune_sans_la_page():
+    import test_fiche_fmp_jeunes as t
+    t.test_l_academie_est_lue_sur_la_page_et_pas_sur_une_reponse_vide()
+    t.test_des_jeunes_non_lus_ne_deviennent_jamais_zero()
+
+
+@regle("2026-12-30", "les scouts peuvent scouter une fois tous les jours")
+def test_2026_12_30_fmp_un_scout_un_joueur_par_jour():
+    import test_fiche_fmp_jeunes as t
+    t.test_un_scout_libre_une_seule_fois_par_jour()
+    t.test_assez_de_rapports_on_ne_scoute_plus()
+
+
+@regle("2026-12-30", "quels entrainements leur mettre")
+def test_2026_12_30_fmp_jeunes_a_suivre_avec_controle():
+    import test_fiche_fmp_jeunes as t
+    t.test_entrainement_compo_et_controle()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
