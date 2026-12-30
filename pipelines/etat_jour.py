@@ -7,6 +7,8 @@ de joueur, de match ou d'adversaire : chaque consigne est un gabarit par état, 
 Chaque événement des 48 h, et chaque match joué non analysé, reçoit exactement UNE ligne : la prochaine transition manquante
 (échéance, consigne exacte, âge des données). Fonctions pures ; la lecture de la base est isolée dans `lire_evenements`.
 """
+import copy
+import functools
 import datetime as dt
 import sys
 from pathlib import Path
@@ -727,18 +729,29 @@ def matchs_adversaire(donnees, cfg, maintenant, base=None) -> list:
 MARCHE = "Marché (enchères)"
 
 
+@functools.lru_cache(maxsize=8)
+def _analyser_yaml(texte: str):
+    import yaml
+    return yaml.safe_load(texte)
+
+
+def _lire_config(jeu: str, chemin=None) -> dict:
+    """docs/attentes/jeux/<jeu>.yaml, relu des centaines de fois par plan : analysé une fois par contenu (30/12, sous `python -I`
+    PyYAML n'a pas son chargeur C et la porte de tests dépassait son délai). Copie : l'appelant peut modifier le résultat."""
+    texte = Path(chemin or CONFIG / f"{jeu}.yaml").read_text(encoding="utf-8")
+    return copy.deepcopy(_analyser_yaml(texte))
+
+
 def charger_offres(jeu: str = "basketvibe", chemin=None) -> dict:
     """Section `offres` de docs/attentes/jeux/<jeu>.yaml (seuils de l'utilisateur) et `domaines.transferts.minimum_effectif`."""
-    import yaml
-    y = yaml.safe_load(Path(chemin or CONFIG / f"{jeu}.yaml").read_text(encoding="utf-8"))
+    y = _lire_config(jeu, chemin)
     return dict(y["offres"], minimum_effectif=y["domaines"]["transferts"]["minimum_effectif"],
                 cout_test=y["etat_jour"]["evenements"]["academie"]["cout_test"])
 
 
 def charger_personnel(jeu: str = "basketvibe", chemin=None) -> dict:
     """Section `personnel_propose` du yaml (règle proposée, à valider) ; {} si absente."""
-    import yaml
-    return yaml.safe_load(Path(chemin or CONFIG / f"{jeu}.yaml").read_text(encoding="utf-8")).get("personnel_propose") or {}
+    return _lire_config(jeu, chemin).get("personnel_propose") or {}
 
 
 def texte_personnel(p: dict, actuel=()) -> str:
