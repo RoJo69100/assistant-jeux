@@ -19,9 +19,8 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 LISTE = Path(__file__).resolve().parent / "tests_rouges_connus.txt"
 PREFIXES_BASE = ("SUPABASE", "DATABASE", "PG", "POSTGRES")
-# 30/12 : le fichier des règles rejoue un test par règle (266), 200 s seul sur un conteneur à 4 cœurs : il a son propre délai
-# 30/12 : test_suivi_hockeynation prend 150 s seul (calcul pur) et dépasse 180 s quand quatre fichiers tournent ensemble
-DELAIS = {"test_regles_comportement": 480, "test_suivi_hockeynation": 480}
+# Délai propre à un fichier, si un jour un test légitime dépasse le délai commun (30/12 : plus aucun après la mise en cache).
+DELAIS = {}
 
 
 def rouges_connus(chemin: Path = LISTE) -> dict[str, str]:
