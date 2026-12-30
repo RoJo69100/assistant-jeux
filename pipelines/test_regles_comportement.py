@@ -2725,6 +2725,13 @@ def main() -> int:
     return 1 if ko else 0
 
 
+
+@regle("2026-12-30", "« je t'ai dit c'est fait pourquoi tu recommences")
+def test_2026_12_30_saisie_declaree_jamais_redemandee():
+    import test_fiche_du_jour_basketvibe as t
+    _cas_28_12_ok(t.saisie_declaree())
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
