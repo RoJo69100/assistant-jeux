@@ -1,9 +1,9 @@
 J2 : Wrzos Zmigrod (30/12)
 Verrou : mer. 30/12 19:45 (match 20:00, à l'extérieur) — preset de l'adversaire d'abord, puis saisie et sauvegarde du match ; à saisir aujourd'hui 30/12
-Adversaire : Wrzos Zmigrod (aperçu du 30/12 11:06 : 17 joueurs) — Intense sur Petravičius (plus gros volume de tirs), Normal ailleurs
-<!-- généré le 2026-12-30 13:00 Paris ; effectif capturé 30/12 08:42 ; aperçu adverse 30/12 11:06 -->
+Adversaire : Wrzos Zmigrod (aperçu du 30/12 14:46 : 17 joueurs) — Intense sur Petravičius (plus gros volume de tirs), Normal ailleurs
+<!-- généré le 2026-12-30 14:59 Paris ; effectif capturé 30/12 08:42 ; aperçu adverse 30/12 14:46 -->
 Preset « League Tactic » : Q2 SG : Richard remplace Bonnet (36 min au plus) ; Q2 SF : Lefebvre remplace Gimenez (36 min au plus) ; Q2 PF : Bourdon remplace Legrand (jeune, fit perdu -3,4) ; Q3 SG : Bourdon remplace Bonnet (jeune, fit perdu -1,1) ; Q3 C : Bernard remplace Fournier (jeune, fit perdu 3,4) ; Rôle : Bernard 2 → 1, Gimenez 3 → 5  ; Tir : Gimenez 3 → 1, Richard 3 → 1, Boyer 3 → 1 (+1,8 points par match attendus, sur nos tirs)
-<!-- base : preset League Tactic, page du 30/12 11:06 -->
+<!-- base : preset League Tactic, page du 30/12 14:46 -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
