@@ -218,6 +218,12 @@ def bloc(decision, nom, jeux, releves, mesure, maintenant, lien):
     noms, cases, c = decision["noms"], decision["cases"], decision.get("constat")
     jour = dt.date.fromisoformat(decision["date"])
     out, titre = [f"### {nom} : échange L3/L4", ""], f"Échange L3/L4 décidé le {jour:%d/%m}"
+    if decision.get("verdict") == "annuler" and saisie_le(releves, cases) is None:  # annulé avant toute saisie : ne rien faire saisir
+        juge = dt.date.fromisoformat(decision["juge_le"])
+        if (maintenant.date() - juge).days > RAPPEL_VERDICT:
+            return []
+        return [*out, f"{titre}, annulé le {juge:%d/%m} avant saisie : {decision.get('motif', 'l’écart ne tient pas')}. "
+                f"Ne le saisis pas, {noms['L4']} reste en L3.", ""]
     if decision.get("verdict") and decision["juge_le"] != maintenant.date().isoformat():
         juge = dt.date.fromisoformat(decision["juge_le"])
         suite = "l'échange reste" if decision["verdict"] == "garder" else f"remets {noms['L4']} en L3 et {noms['L3']} en L4, la fiche le redonne"

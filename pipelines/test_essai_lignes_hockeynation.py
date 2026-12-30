@@ -127,6 +127,8 @@ def apres_le_verdict():
     yield "le premier verdict reste, le reste du fichier aussi", (ecrit["HUA"]["verdict"], ecrit["HUA"]["juge_le"], ecrit["PRO"]) == ("annuler", "2027-01-07", {"date": "x"})
     juge = lambda v, jour: "\n".join(el.bloc({**DECISION, "verdict": v, "juge_le": "2027-01-07"}, "Huaraz Lamas", joue(6), SAISIE, m, dt.datetime(2027, 1, jour, 9), LIEN))  # noqa: E731
     yield "le lendemain : le même verdict, en une ligne", "Jugé le 07/01 : annuler" in juge("annuler", 8) and "|" not in juge("annuler", 8)
+    t = "\n".join(el.bloc({**DECISION, "verdict": "annuler", "juge_le": "2027-01-07", "motif": "rien de prouvé"}, "Huaraz Lamas", joue(6), [], None, dt.datetime(2027, 1, 7, 9), LIEN))
+    yield "annulé avant saisie : le jour même, rien à saisir et le motif", "Ne le saisis pas" in t and "rien de prouvé" in t and "🟧" not in t
     yield "trois jours après : le bloc disparaît", juge("garder", 10) == ""
     yield "annulé : la fiche ne force plus l'échange ; gardé : elle le garde", hn.ft.active({**DECISION, "verdict": "annuler"}) is None \
         and hn.ft.active({**DECISION, "verdict": "garder"}) and hn.ft.active(DECISION) and hn.ft.active(None) is None

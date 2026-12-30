@@ -10,13 +10,58 @@
    "L4 C": "6209c94f-6dcc-44df-885c-3e38edb5a3b1",
    "L4 RW": "3123d48f-c746-47ec-a057-5b22c1c3d905"
   },
-  "noms": {"L3": "Stepanova - Peralta - Jansone", "L4": "Tillmann - Bazarbaev - Hammer"},
+  "noms": {
+   "L3": "Stepanova - Peralta - Jansone",
+   "L4": "Tillmann - Bazarbaev - Hammer"
+  },
   "a_juger": 5,
   "constat": {
    "matchs": 11,
-   "L3": {"tirs": [38, 31], "buts": [5, 7]},
-   "L4": {"tirs": [40, 57], "buts": [7, 13]},
-   "autres": [{"tirs": [86, 66], "buts": [9, 8]}, {"tirs": [67, 57], "buts": [9, 10]}]
-  }
+   "L3": {
+    "tirs": [
+     38,
+     31
+    ],
+    "buts": [
+     5,
+     7
+    ]
+   },
+   "L4": {
+    "tirs": [
+     40,
+     57
+    ],
+    "buts": [
+     7,
+     13
+    ]
+   },
+   "autres": [
+    {
+     "tirs": [
+      86,
+      66
+     ],
+     "buts": [
+      9,
+      8
+     ]
+    },
+    {
+     "tirs": [
+      67,
+      57
+     ],
+     "buts": [
+      9,
+      10
+     ]
+    }
+   ]
+  },
+  "verdict": "annuler",
+  "juge_le": "2026-12-30",
+  "motif": "vérification demandée par toi : sur les 4 matchs suivants le même trio fait 31-19 aux tirs (buts 4-1), et sur 15 matchs un pire trio aussi bas arrive 44 fois sur 100 par hasard"
  }
 }
