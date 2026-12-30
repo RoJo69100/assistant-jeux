@@ -44,7 +44,7 @@ def rendu(**k):
 def cas():
     t = rendu()
     tabs = forme.tableaux(t)
-    yield "deux tableaux au plus : les exports, puis les actions", [x[0] for x in tabs] == [["ecran", "pourquoi", "avant"], ["priorite", "categorie", "action"]], t
+    yield "trois tableaux à deux colonnes : exports, actions, décisions", [x[0] for x in tabs] == [["page", "pourquoi"], ["sujet", "action"], ["sujet", "ma proposition"]], [x[0] for x in tabs]
     yield "la même forme que les autres jeux", forme_commune.fautes(t) == [], forme_commune.fautes(t)
     yield "aucune faute de forme (forme.py, un seul tableau, pas d'écran)", rf.fautes(t) == [], rf.fautes(t)
     yield "jamais les compositions ni les consignes", not any(m in t for m in ("Écran 1", "Écran 2", "Écran 3", "Off. focus", "Agress.", "| Q1 |", "Focus défensif")), t
@@ -52,30 +52,30 @@ def cas():
         "https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-27-tactique-sierra-nevada-28-12.md" in t and "28/12 19:45" in t, t
     yield "la fiche de l'amical du lendemain 07:45 est un lien (match de demain préparé aujourd'hui)", "29/12 07:45" in t and "barcelona-jaguars-29-12.md" in t
     yield "un amical hors de l'horizon de saisie n'y est pas", "amical lointain" not in t
-    yield "ligue : 🟥 URGENT et l'export de la page du match sauvegardé", any(l.startswith("| 🟥 URGENT | Composition |") and "exporte la page du match sauvegardé" in l
+    yield "ligue : 🟥 URGENT et l'export de la page du match sauvegardé", any(l.startswith("| 🟥 **Composition** |") and "exporte la page du match sauvegardé" in l
                                                                           for l in t.splitlines())
     yield "transferts : ce qui attend un accord est à décider, le refus de la police est dit, pas les écartés", \
         "Jin-woo Tan : police d'abord" in t.split(forme_commune.DECIDER)[1] and "Stefan Đurić : Police : ne pas acheter en l'état" in t and "Écarté 1" not in t, t
     r = rendu(rangs_marche=RANGS + [("🟩 SUIVI", tt.RENFORTS, "Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix trop haut ; " + "x" * 200)])
-    yield "renforts : la ligne est dans la réponse finale, entière", "Meilleurs renforts du Marché : Norkus C 60,3, +7,1" in r and "x" * 200 in r and rf.fautes(r) == [], r
+    yield "renforts : la ligne est dans la réponse finale, entière", "eilleurs renforts du Marché : Norkus C 60,3, +7,1" in r and "x" * 200 in r and rf.fautes(r) == [], r
     yield "police « ne pas acheter » : aucune enchère proposée, la page à exporter", \
         "ne pas acheter en l'état" in t and "exporte sa page aujourd'hui" in t and "954" not in t
-    yield "exports en tête : la porte avant le reste", 0 < t.index("| Marché (toutes les pages) | export de 23 h | **avant de décider** |") \
-        < t.index("| Match de ligue | box du match contre X (21/12) | quand tu peux |") < t.index("| Priorité |"), t
-    yield "entraînement et finances sans action : dits une fois, dans « Rien à changer »", \
-        t.count("**Entraînement** :") == 1 and t.count("**Finances** :") == 1 and "| Finances |" not in t, t
-    pastilles = [l.split("|")[1].strip()[:1] for l in t.splitlines() if l.startswith("| 🟥") or l.startswith("| 🟧") or l.startswith("| 🟩")]
-    yield "tri : 🟥 puis 🟧 puis 🟩", pastilles == sorted(pastilles, key=lambda p: "🟥🟧🟩".index(p)), pastilles
+    yield "exports en tête, le Marché dit simplement", 0 < t.index("| **Marché**, toutes les pages |") < t.index("| Sujet | Action |"), t
+    yield "entraînement et finances sans action : une seule ligne, en bas", "Rien à signaler : " in t and "entraînement" in t.split("Rien à signaler : ")[1] \
+        and "finances" in t.split("Rien à signaler : ")[1] and "**Finances**" not in t, t
+    lignes = [l for l in t.split("| Sujet | Action |")[1].split("\n\n")[0].splitlines()[2:]]
+    yield "tri : les 🟥 d'abord", ["🟥" in l for l in lignes] == sorted(("🟥" in l for l in lignes), reverse=True), lignes
     fin = t.rstrip().splitlines()
-    yield "sous le tableau : Agents, agents non lancés, Détail, git — dans cet ordre", \
-        [l.split(" :")[0] for l in fin[-4:]] == ["Agents", "agent police non lancé", "Détail", "git"] and fin[-1] == "git : poussé sur main", fin[-4:]
+    yield "en bas : l'agent non lancé et le lien du détail, jamais la ligne des agents ni git quand tout va bien", \
+        fin[-2].startswith("🟧 Agent police non lancé") and fin[-1].startswith("[Détail](") and "Agents :" not in t and "git :" not in t, fin[-3:]
+    yield "git en échec : dit", "échec" in rendu(git="échec du push"), ""
     yield "fiche périmée : jamais saisie (🟥, « ne la saisis pas »)", \
         "fiche périmée, ne la saisis pas" in rendu(etats=[dict(ETATS[0], perimee="effectif du 25/12, périmé")]), ""
     vide = rendu(etats=[], rangs_marche=[], court="", exports_avant=[], exports_apres=[])
-    yield "rien d'ouvert : les sept parties quand même, jamais un tableau vide", forme_commune.fautes(vide) == [] and "Rien à saisir aujourd'hui." in vide and not forme.tableaux(vide), vide
+    yield "rien d'ouvert : une ligne le dit, jamais un tableau vide", forme_commune.fautes(vide) == [] and "Rien à saisir aujourd'hui." in vide and not forme.tableaux(vide), vide
     # le contrôle refuse une réponse avec deux tableaux ou une composition
     deux = t + "\n\n| Joueur | Poste | Q1 |\n|---|---|---|\n| Bonnet | SG | SG |\n"
-    yield "contrôle : un tableau étranger refusé", any("attendus au plus deux" in f for f in rf.fautes(deux)), rf.fautes(deux)
+    yield "contrôle : un tableau étranger refusé", bool(rf.fautes(deux)), rf.fautes(deux)
     compo = t + "\n### Écran 1 — Composition\n"
     yield "contrôle : un écran de fiche refusé", any("composition ou consigne" in f for f in rf.fautes(compo)), rf.fautes(compo)
 

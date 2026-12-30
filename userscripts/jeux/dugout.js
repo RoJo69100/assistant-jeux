@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dugout-Online → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.2
+// @version      1.1.3
 // @description  Capture passive de la page ouverte (Dugout-Online) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers dugout-online.com.
 // @match        *://dugout-online.com/*
 // @match        *://*.dugout-online.com/*

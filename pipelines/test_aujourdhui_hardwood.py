@@ -92,20 +92,57 @@ def test_base_vide_demande_le_minimum_et_ne_decide_rien():
     assert not actions(p, "Composition") and not actions(p, "Tactique") and p["fiche"] is None
 
 
-def test_match_joue_depuis_l_export_redemande_et_fige_le_depth_chart():
-    """Après un match, les blessures ne sont pas connues : pas de depth chart sur une page d'avant."""
+def test_match_joue_alerts_et_page_du_match_jamais_schedule():
+    """u 30/12 : « schedule […] apres plus besoin » ; « il faut que tu me demandes les alerts » ; Roster inutile avec Alerts."""
     soir = MAINTENANT.replace(hour=19)  # le match de 18:00 est passé
     p = plan(maintenant=soir)
-    for page in ("Schedule", "Roster", "la page du dernier match joué", "Recruiting"):
+    for page in ("Alerts : les blessés du dernier match", "la page du match contre Wartburg, le 28/12", "Recruiting"):
         assert f"Exporte {page}" in texte(p, "Export"), (page, texte(p, "Export"))
-    assert not debut(p, "Depth Chart") and "j'attends Roster et Schedule" in texte(p, "Question")
+    assert not debut(p, "Exporte Schedule") and not debut(p, "Exporte Roster"), texte(p, "Export")
+    assert not debut(p, "Depth Chart") and "j'attends Alerts d'après le dernier match" in texte(p, "Question")
     assert not debut(p, "Recruiting : dépense") and "attendent l'export Recruiting" in notes(p)
-    assert all(prio == hw.URGENT for prio, a in debut(p, "Exporte Schedule") + debut(p, "Exporte Roster"))
+    assert all(prio == hw.URGENT for prio, a in debut(p, "Exporte Alerts"))
+    # sans Schedule frais, le reste suit l'heure : le match suivant est Coe, la défaite d'hier reste lue
+    assert "Prochain match : chez Coe" in notes(p) and debut(p, "Défaite chez Western")
+
+
+def test_score_lu_sur_la_page_du_match():
+    """u 30/12 : sans Schedule, le résultat vient de la page du match (dernier match, analyse, bilan du réglage)."""
+    soir, d = MAINTENANT.replace(hour=20), donnees()
+    d["saison"].append(dict(d["saison"][-1], game_id=7006, game_day="2054-12-28", opponent="Wartburg", my_result="L", my_margin=-9))
+    assert "page du match" not in texte(plan(d, soir), "Export"), texte(plan(d, soir), "Export")
+    assert debut(plan(d, soir), "Défaite contre Wartburg de 9 points")
+    g = hw.a_l_heure(d, soir)["calendrier"][6]
+    assert g["my_result"] == "L" and hw.joue(g) and d["calendrier"][6]["my_result"] is None  # les données lues ne sont pas touchées
+    # un match joué sans page compte dans les matchs attendus : trois feuilles sur cinq ne suffisent pas à juger le plan
+    sans = hw.a_l_heure(dict(donnees(), saison=[]), soir)
+    assert sum(hw.joue(g) for g in sans["calendrier"]) == 7
+
+
+def test_chaque_match_recent_sans_page_est_nomme():
+    """u 30/12 : « un match tu devrais savoir l'equipe »."""
+    apres = MAINTENANT + dt.timedelta(days=4)
+    seuls = [x[2] for x in hw.exports(donnees(), apres) if "match" in x[2]]
+    assert seuls == ["la page du match chez Coe, le 29/12", "la page du match contre Wartburg, le 28/12"], seuls
+    d = dict(donnees(), pannes=["saison"])
+    assert not [x for x in hw.exports(d, apres) if "match" in x[2]]          # pages illisibles : on ne redemande pas ce qu'on a
+    # registre : « page du match » vaut pour un match d'avant aujourd'hui ; le nom de l'équipe vaut toujours
+    fait = "- [00:30] exports : alerts, page du match\n"
+    assert [x for x in hw.exports(donnees(), MAINTENANT.replace(hour=19), fait) if "Wartburg" in x[2]]
+    assert not [x for x in hw.exports(donnees(), MAINTENANT + dt.timedelta(hours=22), fait) if "Wartburg" in x[2]]
+    assert not [x for x in hw.exports(donnees(), apres, "- exports : page wartburg\n") if "Wartburg" in x[2]]
+
+
+def test_exports_courts_et_sans_jargon():
+    """u 30/12 : un pourquoi se lit d'un coup d'œil, huit mots au plus."""
+    for d, quand in ((donnees(), MAINTENANT.replace(hour=19)), (donnees(), MAINTENANT + dt.timedelta(days=30)), ({k: [] for k in hw.REQUETES}, MAINTENANT)):
+        for _, _, page, pourquoi, _ in hw.exports(d, quand):
+            assert len(pourquoi.split()) <= 8, (page, pourquoi)
 
 
 def test_avant_le_coup_d_envoi_rien_n_est_perime():
     """Le match est simulé à 9 h Pacifique (18 h à Paris l'hiver) : à 17 h 59 les pages valent encore."""
-    assert not [x for x in hw.exports(donnees(), MAINTENANT.replace(hour=17, minute=59)) if x[2] in ("Schedule", "Roster")]
+    assert not [x for x in hw.exports(donnees(), MAINTENANT.replace(hour=17, minute=59)) if x[2] in ("Schedule", "Roster", "Alerts")]
     assert hw.dernier_sim(MAINTENANT).astimezone(PARIS) == dt.datetime(2026, 12, 27, 18, 0, tzinfo=PARIS)
 
 
@@ -142,10 +179,9 @@ def test_coachs_demandes_seulement_quand_on_peut_les_changer():
 def test_page_du_dernier_match_demandee_si_recente_et_absente():
     d = donnees()
     d["saison"] = [s for s in d["saison"] if s["game_id"] != 7005]
-    assert "Exporte la page du dernier match joué" in texte(plan(d), "Export")
-    assert "chez Western" in texte(plan(d), "Export")
+    assert "Exporte la page du match chez Western, le 27/12 : pour l'analyser" in texte(plan(d), "Export"), texte(plan(d), "Export")
     plus_tard = MAINTENANT + dt.timedelta(days=10)
-    assert not [x for x in hw.exports(d, plus_tard) if "dernier match" in x[2] and "Western" in x[3]]
+    assert not [x for x in hw.exports(d, plus_tard) if "Western" in x[2]]    # score connu, plus de trois jours : inutile
 
 
 def test_export_declare_au_registre_pas_redemande():
@@ -155,12 +191,203 @@ def test_export_declare_au_registre_pas_redemande():
     assert "Depth Chart" not in texte(plan(d, fait="- [09:00] exports depth chart, roster — vérifié en base\n"), "Export")
 
 
-def test_saison_finie_redemande_le_calendrier_une_fois_par_semaine():
+def test_calendrier_demande_en_debut_de_saison_seulement():
+    """u 30/12 : « schedule oki pour cette fois mais apres plus besoin, redemander au debut de saison »."""
+    schedule = lambda d, quand: [x for x in hw.exports(d, quand) if x[2] == "Schedule"]  # noqa: E731
     d = donnees()
+    vieillir(d, "schedule_id", jours=40)
+    assert not schedule(d, MAINTENANT) and not schedule(d, MAINTENANT + dt.timedelta(days=1))
+    assert schedule(d, MAINTENANT + dt.timedelta(days=2))              # dernier match connu joué : tournoi ou nouvelle saison ?
     d["calendrier"] = [g for g in d["calendrier"] if not g["not_played"]]
-    assert not [x for x in hw.exports(d, MAINTENANT) if x[2] == "Schedule"]
+    vieillir(d, "schedule_id", jours=1)
+    assert not schedule(d, MAINTENANT)                                 # vu fini : une fois par semaine, pas chaque jour
     vieillir(d, "schedule_id", jours=8)
-    assert [x for x in hw.exports(d, MAINTENANT) if x[2] == "Schedule"]
+    assert schedule(d, MAINTENANT)
+    assert schedule(dict(d, calendrier=[]), MAINTENANT)
+
+
+# ---- Blessés : Alerts --------------------------------------------------------------------------------------------------------
+
+SOIR = MAINTENANT.replace(hour=20)
+JOUR = "December 28th, 2054"
+
+
+def le_soir(*phrases, page=None, **autres):
+    """Données de 20 h : match de 18 h joué, Alerts pris à 19 h."""
+    d = donnees()
+    d["alertes"] = [page or essai.alerte(SOIR, *phrases, **autres)]
+    return d
+
+
+def test_blesse_d_alerts_sort_du_depth_chart_sans_roster():
+    """u 30/12 : « les alerts, c'est la qu'il y a les joueurs blessés » ; le depth chart et la fiche en tiennent compte."""
+    p = plan(le_soir(f"{JOUR} Gus Howell was injured during the game (9 days)"), SOIR)
+    a = debut(p, "Depth Chart :")[0][1]
+    assert "C titulaire : Ian McCleary (au lieu de G. Howell (blessé)) ; C 2e : Ned Chance" in a, a
+    assert "Gus Howell" not in section(p, "Depth Chart") and "Max McDowell" in section(p, "Depth Chart")
+    assert "Blessés, d'après Alerts du 28/12 19:00 : Jay Adkins (7 jours), Gus Howell (9 jours)." in notes(p), notes(p)
+    assert not debut(p, "Exporte Roster") and not debut(p, "Exporte Alerts"), texte(p, "Export")
+
+
+def test_remplacant_d_un_poste_vide_pris_ailleurs():
+    """Un poste sans joueur prend un remplaçant d'un autre poste s'il le maîtrise, jamais un walk-on."""
+    p = plan(le_soir("Max McDowell is out for 2 weeks"), SOIR)
+    assert [l[1] for l in rangees(p, "Depth Chart")][1] == "**Kit Wilkerson**", section(p, "Depth Chart")
+    p = plan(le_soir("Max McDowell is out for 2 weeks", "Kit Wilkerson is out for 1 week"), SOIR)
+    assert "aucun boursier disponible qui maîtrise SG" in texte(p, "Composition") and "Joe Doe" not in tout(p)
+
+
+def test_alerts_lu_sous_plusieurs_formes():
+    """La vraie page n'a jamais été vue : tableau, phrase, nom abrégé, lien du joueur, « +7 »."""
+    lu = lambda **k: hw.alertes.lire([essai.alerte(SOIR, **k)], donnees()["roster"], dt.date(2054, 12, 30))  # noqa: E731
+    formes = [dict(rangs=[("Dec 28", "Gus Howell", "Injured: sprained ankle, 9 days")]), dict(rangs=[("Gus Howell +9", "C", "ok")]),
+              dict(code='<ul><li><a href="/player/111">Howell</a> is <b>injured</b> (9 days)</li></ul>'),
+              dict(code='<p><a href="/player/111" title="Injured: 9 days">G. Howell</a></p>')]
+    for f in formes:
+        res = lu(**f)
+        assert res["comprise"] and res["blesses"] == {"Gus Howell": "9 jours", "Jay Adkins": "7 jours"}, (f, res)
+    for phrase, attendu in (("G. Howell suffered a hamstring injury and will miss 2 weeks", "2 semaines"),
+                            ("Howell, Gus: day-to-day", ""), ("Gus Howell is out for 3 games", "3 matchs")):
+        res = hw.alertes.lire([essai.alerte(SOIR, phrase)], donnees()["roster"])
+        assert res["comprise"] and res["blesses"] == {"Gus Howell": attendu}, (phrase, res)
+    # deux joueurs sur une ligne : chacun avec ce qui suit son nom ; sinon la page est incomprise
+    for phrase, attendu in (("Gus Howell replaced Jay Adkins (injured, 7 days)", {"Jay Adkins": "7 jours"}),
+                            ("Injuries: Jay Adkins (7 days), Gus Howell (2 days)", {"Jay Adkins": "7 jours", "Gus Howell": "2 jours"}),
+                            ("Injured players: Jay Adkins, Gus Howell", None)):
+        res = hw.alertes.lire([essai.alerte(SOIR, phrase)], donnees()["roster"])
+        assert (res["blesses"] if res["comprise"] else None) == attendu, (phrase, res)
+
+
+def test_alerts_vieille_ligne_ou_joueur_remis():
+    lu = lambda *l: hw.alertes.lire([essai.alerte(SOIR, *l)], donnees()["roster"], dt.date(2054, 12, 30))  # noqa: E731
+    assert lu("December 10th, 2054 Gus Howell was injured (9 days)")["blesses"] == {}
+    assert lu("December 10th, 2054 Gus Howell was injured (9 days)", "December 28th, 2054 Gus Howell was injured (4 days)")["blesses"] \
+        == {"Gus Howell": "4 jours"}
+    assert lu("December 28th, 2054 Gus Howell was injured (2 days)")["blesses"] == {}       # revenu avant le prochain match, le 30
+    res = lu("December 27th, 2054 Gus Howell has recovered from his injury", "December 20th, 2054 Gus Howell was injured (9 days)")
+    assert res["blesses"] == {} and res["remis"] == {"Gus Howell"} and res["comprise"], res
+    assert lu("Al Corey fouled out in 12 minutes", "Al Corey scored 30 points")["blesses"] == {}
+
+
+def test_alerts_incomprise_jamais_aucun_blesse():
+    """Au moindre doute : une phrase le dit et Roster est redemandé ; la composition attend."""
+    for phrase in ("An injury was reported: starter out for 9 days", "Gus Howell was injured\nGus Howell has recovered", ""):
+        p = plan(le_soir(page=dict(essai.alerte(SOIR), texte="Alerts\n" + phrase)), SOIR)
+        assert "Exporte Roster : Alerts pas comprise" in texte(p, "Export"), (phrase, texte(p, "Export"), notes(p))
+        assert "je n'ai pas compris Alerts" in notes(p) and not debut(p, "Depth Chart :"), notes(p)
+        assert "aucun" not in notes(p).split("Blessés")[1].split(".")[0]
+
+
+def test_alerts_sans_blessure_ne_dit_que_ce_qu_elle_montre():
+    d = le_soir("Al Corey was named player of the game")
+    for r in d["roster"]:
+        r.update(injured=False, injury_days=0)
+    p = plan(d, SOIR)
+    assert "Alerts du 28/12 19:00 n'en cite aucun parmi tes boursiers" in notes(p) and not debut(p, "Exporte Roster"), notes(p)
+    # la page du match nomme un blessé qu'Alerts ne montre pas : notre lecture d'Alerts est fausse, Roster tranche
+    d["saison"].append(dict(d["saison"][-1], game_id=7006, game_day="2054-12-28", opponent="Wartburg"))
+    d["fatigue"].append({"game_id": 7006, "noms": "none", "blesses": "Gus Howell (9 days)"})
+    p = plan(d, SOIR)
+    assert "Exporte Roster : Alerts pas comprise" in texte(p, "Export") and "Gus Howell, blessé au dernier match" in notes(p), notes(p)
+
+
+def test_roster_seulement_quand_il_sert():
+    """u 30/12 : « roster je pense pas interessant s'il y a news » : changement d'effectif, joueur remis, ou une fois par semaine."""
+    roster = lambda d, quand=SOIR: [x[3] for x in hw.exports(d, quand) if x[2] == "Roster"]  # noqa: E731
+    calme = f"{JOUR} Jay Adkins was injured (7 days)"
+    assert roster(le_soir(calme)) == []
+    assert roster(le_soir(calme, "Abe Rush has left the team")) == ["Alerts annonce un changement d'effectif"]
+    assert roster(le_soir(calme, "Jo Junior has joined the team")) == ["Alerts annonce un changement d'effectif"]
+    assert roster(le_soir(calme, "Coach Bob Schmidt has joined your staff")) == []
+    assert roster(le_soir("Jay Adkins has recovered from his injury")) == ["Jay Adkins n'est plus blessé"]
+    d = le_soir(calme)
+    vieillir(d, "roster_id", jours=8)
+    assert roster(d) == ["une fois par semaine"]
+    assert roster(dict(donnees(), pannes=["alertes"])) == ["les blessés du dernier match"]
+
+
+# ---- Player Development ------------------------------------------------------------------------------------------------------
+
+def test_development_apres_chaque_mise_a_jour_du_coaching():
+    """Règles du jeu : jeudi et dimanche matin, heure du Pacifique (sûr à midi, 21 h à Paris l'hiver)."""
+    demande = lambda quand: any(x[2] == "Player Development" for x in hw.exports(donnees(), quand))  # noqa: E731
+    jeudi = dt.datetime(2026, 12, 31, 20, 59, tzinfo=PARIS)
+    assert not demande(MAINTENANT) and not demande(jeudi) and demande(jeudi + dt.timedelta(minutes=2))
+    e = hw.entrainement
+    assert e.dernier_coaching(MAINTENANT).astimezone(PARIS) == dt.datetime(2026, 12, 27, 21, 0, tzinfo=PARIS)
+    assert e.prochain_coaching(MAINTENANT).astimezone(PARIS) == dt.datetime(2026, 12, 31, 9, 0, tzinfo=PARIS)
+
+
+def test_reglages_d_entrainement_seulement_ceux_qui_changent():
+    """u 30/12 : « player development nouvelle chose a faire ». Une compétence clé du poste sous 13, sinon la suivante."""
+    p = plan()
+    (prio, a), = debut(p, "Player Development")
+    assert prio == hw.IMPORTANT and "6 joueurs avant jeudi 31/12 09:00" in a, a
+    rangs = {l[0]: l[1:] for l in rangees(p, "Player Development")}
+    assert rangs["Cal Young"] == ["Fitness", "Ball Handling & Passing", "PG : passe/dribble à 9"], rangs
+    assert rangs["Ben McCormick"][0] == "aucun" and rangs["Kit Wilkerson"][1] == "Shooting"
+    assert rangs["Jay Adkins"][1:] == ["Defense", "SG : défense extérieure à 8"]             # tir extérieur à 15 : compétence suivante
+    assert not {"Al Corey", "Max McDowell", "Abe Rush", "Sam Wallace", "Joe Doe"} & set(rangs)  # déjà bons, et walk-ons
+    assert p["details"]["faire"][0] == "| Joueur | Réglage actuel | À mettre | Pourquoi |" and len(p["details"]["faire"]) == 8
+    assert all(len(l[2].replace(" :", "").split()) <= 5 for l in rangs.values()), rangs
+    assert not forme.fautes_tableaux(p["fiche"], "hardwood")
+
+
+def test_reglage_actuel_illisible_dit_et_cible_donnee():
+    d = donnees()
+    d["reglages"] = [{"captured_at": d["pages"][0]["captured_at"], "champs": [], "code": "<table></table>"}]
+    p = plan(d)
+    a = debut(p, "Player Development")[0][1]
+    assert "la page ne montre pas ton réglage actuel" in a and "13 joueurs" in a, a
+    assert {l[1] for l in rangees(p, "Player Development")} == {"?"}
+    d["developpement"] = []
+    p = plan(d)
+    assert not debut(p, "Player Development") and "il me manque Player Development" in notes(p)
+
+
+def test_reglage_actuel_lu_dans_le_html_ou_sans_numero():
+    """Les menus de Hardwood n'ont pas toujours de nom : le HTML, puis l'ordre des lignes ; un second menu ne trompe pas."""
+    e, equipe = hw.entrainement, hw.entrainement.joueurs(essai.rangs_developpement(0))
+    ids = {str(p): n for p, n in essai.NOMS.items()}
+    attendu = {essai.NOMS[p]: "" if t == "None" else t for p, t in essai.REGLE.items()}
+    lu = lambda page: {n: o for n, (o, _) in e.reglages(page, equipe, ids)[0].items()}  # noqa: E731
+    assert lu({"champs": essai.champs_entrainement()}) == attendu
+    assert lu({"champs": [], "code": essai.html_entrainement()}) == attendu
+    assert lu({"champs": [{"name": "training", "text": t} for t in essai.REGLE.values()]}) == attendu
+    focus = [{"key": f"primary_focus_{p}", "text": "Defense"} for p in essai.REGLE]
+    page = {"champs": focus + essai.champs_entrainement()}
+    assert lu(page) == attendu and e.reglages(page, equipe, ids)[1] == ["primary focus"]
+    assert e.reglages({"champs": focus[:4]}, equipe, {})[0] == {}                        # moins de menus que de joueurs : on n'invente pas
+
+
+def test_entrainement_declare_saisi_pas_redit():
+    for fait in ("- entraînement saisi\n", "- player development : réglé\n"):
+        p = plan(fait=fait)
+        assert not debut(p, "Player Development") and "déjà saisi (registre), vérifié au prochain export" in notes(p), notes(p)
+    vu = hw.instant(donnees()["developpement"][0]["captured_at"])
+    p = hw.construire(donnees(), MAINTENANT, "", entraine=vu + dt.timedelta(hours=1))      # saisi un jour d'avant, après l'export
+    assert not [a for _, c, a in p["lignes"] if c == "Entraînement"]
+    p = hw.construire(donnees(), MAINTENANT, "", entraine=vu - dt.timedelta(hours=1))      # export plus récent : on relit la page
+    assert [a for _, c, a in p["lignes"] if c == "Entraînement"]
+
+
+def test_evolution_des_joueurs():
+    """u 30/12 : « voir l'evolution des joueurs aussi » ; une baisse affichée n'est pas forcément réelle (±20 %)."""
+    p = plan()
+    assert p["etude"][0] == "Progression depuis le 24/12 : 3 en hausse, 9 sans changement, 1 en baisse affichée.", p["etude"]
+    assert "| Cal Young | 90 | +2 | +5 | IQ +2 |" in p["details"]["etude"], p["details"]["etude"]
+    assert p["details"]["etude"][0] == "| Joueur | SI | Depuis le 24/12 | Depuis le 10/12 | Sur quoi |"
+    assert any("Tom Harkins (-1) ; pas forcément réelle" in x for x in p["etude"]) and "Doe" not in " ".join(p["etude"])
+    d = donnees()
+    d["developpement"] = d["developpement"][:1]
+    p = plan(d)
+    assert p["etude"][0].startswith("Player Development : première mesure, l'évolution au prochain export.") and not p["details"]["etude"]
+    # deux exports entre deux mises à jour du coaching sont la même mesure ; une autre saison (classes changées) ne se compare pas
+    d["developpement"] = [d["developpement"][0], dict(donnees()["developpement"][1], captured_at=essai.utc(MAINTENANT - dt.timedelta(hours=5)))]
+    assert "première mesure" in plan(d)["etude"][0]
+    ancien = donnees()["developpement"][2]
+    d["developpement"] = [d["developpement"][0], dict(ancien, rangs=[["HS SR", *l[1:]] for l in ancien["rangs"]])]
+    assert "première mesure" in plan(d)["etude"][0]
 
 
 # ---- Depth chart ------------------------------------------------------------------------------------------------------------
@@ -551,8 +778,8 @@ def test_forme_commune_et_le_lien():
     """u 29/12 : la même forme que les autres jeux, avec le lien de la fiche, jamais les compositions."""
     import forme_commune
     r = plan()["rendu"]
-    assert forme_commune.fautes(r) == [] and "| Priorité | Catégorie | Action |" in r and "lien" in r, forme_commune.fautes(r)
-    suite = r.split(forme_commune.DEMAIN)[1].split("## ")[0]
+    assert forme_commune.fautes(r) == [] and "| Sujet | Action |" in r and "lien" in r, forme_commune.fautes(r)
+    suite = r.split(f"### {forme_commune.DEMAIN}")[1].split("### ")[0]
     assert suite.count("- **") >= 1 and "18:00" in suite, suite
     assert "Depth Chart (boursiers" not in r
 
@@ -596,14 +823,14 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             code = hw.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
         r = sortie.getvalue()
-        assert code == 0 and r.startswith("# Que faire — Hardwood — lundi 28/12/2026, 12:00"), r[:200]
-        assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8") == r
+        assert code == 0 and r.startswith("## 🎓 Hardwood · lundi 28 décembre\n"), r[:200]
+        assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8").startswith(r.rstrip())
         assert "## Recrues" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
         assert "outputs/hardwood/fiche-2026-12-28.md" in r
         sortie.seek(0), sortie.truncate()
         with contextlib.redirect_stdout(sortie):
             hw.main(["--exports", "--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
-        assert "Exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
+        assert "« fait »" in sortie.getvalue() and "Composition" not in sortie.getvalue()
 
 
 if __name__ == "__main__":

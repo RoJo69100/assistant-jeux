@@ -55,7 +55,7 @@ def verifier(jeu: str, tache: dict, maintenant, racine=RACINE) -> tuple:
             fautes.append("pas la forme commune : " + ", ".join(manque))
         return ("probleme", " ; ".join(dict.fromkeys(fautes))) if fautes else ("ok", "plan du jour écrit, à la forme commune")
     if "exports" in la:
-        n = len(re.findall(r"^\| (?!Écran|-)", la["exports"], re.M))
+        n = len(re.findall(r"^\| (?!Page \||-)", la["exports"], re.M))
         return "exports", f"liste donnée ({n} export{'s' if n > 1 else ''}) : le plan sort quand tu dis « fait »"
     return "probleme", "la base ne répondait pas au passage : relance « que faire »"
 

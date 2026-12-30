@@ -144,7 +144,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
     for a in parts[:L["plus_gros_volumes"]]:
         if (niv.get(a["nom"]) or 3) <= L["niveau_max"]:
             ecart("light_gros_volume", f"Écran 3 {a['nom']}", f"focus {niv[a['nom']]} ({a['part_tirs']} % des tirs)", f"> {L['niveau_max']}")
-    if adv:
+    if adv and "1er PG" not in niv:  # 30/12 : fiche d'amical par place dans la liste, écrite avant que les noms arrivent
         noms_adv = [a["nom"] for a in adv]
         for n in niv:
             if n not in noms_adv:
@@ -220,7 +220,7 @@ def verifier(fiche, donnees: dict, regles: dict) -> list:
             ecart("ordre_joueurs", "Écran 2", ", ".join(vus), ", ".join(n for n in ordre if n in vus))
         if len(lignes2) != len(ordre):
             ecart("nombre_lignes", "Écran 2", len(lignes2), len(ordre))
-    if adv:
+    if adv and "1er PG" not in niv:
         vus = [l["Adversaire"].strip() for l in lignes3]
         ordre = [a["nom"] for a in adv]
         if [n for n in vus if n in ordre] != [n for n in ordre if n in vus]:

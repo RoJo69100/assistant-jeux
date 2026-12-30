@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hardwood → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.2
+// @version      1.1.3
 // @description  Hardwood (onlinecollegebasketball.org) : chaque page que tu ouvres est copiée (texte, tableaux, réglages, HTML) dans une file gardée entre les pages et envoyée automatiquement dans bronze.raw_pages. Aucune requête supplémentaire vers le site du jeu.
 // @match        *://onlinecollegebasketball.org/*
 // @match        *://*.onlinecollegebasketball.org/*
@@ -63,7 +63,7 @@ const JEU = {
 if (window.top !== window.self) return;   // pas dans les iframes
 
 const GAME = JEU.game;
-const CLIENT = GAME + '.user.js@1.1.2';
+const CLIENT = GAME + '.user.js@1.1.3';
 const O = Object.assign({
   autoCount: 20,            // envoi dès 20 captures en attente
   idleMs: 60000,            // ... ou 60 s après la dernière capture
@@ -83,6 +83,13 @@ const CLOUDFLARE_TITLE = /Just a moment|Un instant/i;
 const CLOUDFLARE_TEXT = /Ray ID:[\s\S]*Cloudflare/i;
 
 const page = unsafeWindow;
+// 30/12 (Six Zero League cassé sous Firefox) : quand la sécurité d'un site interdit l'injection dans sa page, Firefox lance le script
+// à part. Une fonction posée telle quelle y est interdite au site (« Permission denied ») : ses chargements et ses liens cassent.
+// exportFunction la rend appelable ; Reflect.apply lit nos arguments de notre côté ; une capture ratée ne gêne jamais le site.
+const isolated = typeof exportFunction === 'function';
+const share = (fn) => (isolated ? exportFunction(fn, page) : fn);
+const callPage = (fn, self, args) => Reflect.apply(fn, self, args);
+const hook = (install) => { try { install(); } catch (e) { console.warn('[assistant-jeux] page laissée intacte :', e && e.message); } };
 let ui = null;
 
 // ---------- Configuration (menu Tampermonkey) ----------
@@ -211,35 +218,49 @@ function record(url, method, status, text) {
 }
 
 const isJson = (ct) => /json/i.test(ct || '');
-const origFetch = page.fetch;
-if (origFetch) {
-  page.fetch = function (input, init) {
-    const p = origFetch.apply(this, arguments);
-    p.then((res) => {
-      if (!isJson(res.headers.get('content-type'))) return;
-      const url = typeof input === 'string' ? input : (input && input.url) || String(input);
-      const method = (init && init.method) || (input && input.method) || 'GET';
-      res.clone().text().then((t) => record(url, method, res.status, t)).catch(() => {});
-    }).catch(() => {});
+hook(() => {
+  const origFetch = page.fetch;
+  if (!origFetch) return;
+  page.fetch = share(function (input, init) {
+    const p = callPage(origFetch, isolated ? page : this, arguments);
+    try {
+      p.then(share((res) => {
+        try {
+          if (!isJson(res.headers.get('content-type'))) return;
+          const url = typeof input === 'string' ? input : (input && input.url) || String(input);
+          const method = (init && init.method) || (input && input.method) || 'GET';
+          res.clone().text().then(share((t) => record(url, method, res.status, t)), share(() => {}));
+        } catch (_) { /* ignoré */ }
+      }), share(() => {}));
+    } catch (_) { /* capture ratée : la page garde sa réponse */ }
     return p;
-  };
-}
-const XHR = page.XMLHttpRequest && page.XMLHttpRequest.prototype;
-if (XHR) {
+  });
+});
+hook(() => {
+  const XHR = page.XMLHttpRequest && page.XMLHttpRequest.prototype;
+  if (!XHR) return;
   const origOpen = XHR.open;
   const origSend = XHR.send;
-  XHR.open = function (method, url) { this.__cap = { method, url }; return origOpen.apply(this, arguments); };
-  XHR.send = function () {
-    this.addEventListener('load', function () {
-      try {
-        if (!this.__cap || !isJson(this.getResponseHeader('content-type'))) return;
-        const t = this.responseType === '' || this.responseType === 'text' ? this.responseText : JSON.stringify(this.response);
-        record(this.__cap.url, this.__cap.method, this.status, t);
-      } catch (_) { /* ignoré */ }
-    });
-    return origSend.apply(this, arguments);
-  };
-}
+  const asked = new WeakMap();
+  XHR.open = share(function (method, url) {
+    try { asked.set(this, { method, url: String(url) }); } catch (_) { /* ignoré */ }
+    return callPage(origOpen, this, arguments);
+  });
+  XHR.send = share(function () {
+    const xhr = this;
+    try {
+      const q = asked.get(xhr);
+      xhr.addEventListener('load', share(() => {
+        try {
+          if (!q || !isJson(xhr.getResponseHeader('content-type'))) return;
+          const t = xhr.responseType === '' || xhr.responseType === 'text' ? xhr.responseText : JSON.stringify(xhr.response);
+          record(q.url, q.method, xhr.status, t);
+        } catch (_) { /* ignoré */ }
+      }));
+    } catch (_) { /* ignoré */ }
+    return callPage(origSend, xhr, arguments);
+  });
+});
 
 // ---------- Capture passive : page affichée (mode dom) ----------
 const inPath = (rule, path) => rule === true || (rule instanceof RegExp && rule.test(path));
@@ -342,15 +363,17 @@ function watchDom() {
     scheduleDom();
   }).observe(document, { childList: true, subtree: true, characterData: true });
   for (const m of ['pushState', 'replaceState']) {
-    const orig = page.history[m];
-    page.history[m] = function () {
-      const r = orig.apply(this, arguments);
-      setTimeout(refresh, 0);
-      scheduleDom();
-      return r;
-    };
+    hook(() => {
+      const orig = page.history[m];
+      page.history[m] = share(function () {
+        const r = callPage(orig, this, arguments);
+        setTimeout(refresh, 0);
+        scheduleDom();
+        return r;
+      });
+    });
   }
-  page.addEventListener('popstate', () => { refresh(); scheduleDom(); });
+  page.addEventListener('popstate', share(() => { refresh(); scheduleDom(); }));
   scheduleDom();
 }
 
@@ -518,7 +541,7 @@ function leaving() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
 // La page s'en va : le bail est rendu, l'envoi coupé sera repris par la suivante (doublons ignorés par la RPC).
-page.addEventListener('pagehide', () => { leaving(); releaseLease(); });
+page.addEventListener('pagehide', share(() => { leaving(); releaseLease(); }));
 
 // ---------- Interface ----------
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : 'jamais');

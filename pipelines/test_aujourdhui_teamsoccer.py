@@ -104,7 +104,7 @@ def test_format_accepte_par_le_controle_commun():
 def test_les_deux_clubs_toujours():
     """T1, R-3 : un seul tableau, les deux clubs ; chaque domaine a sa ligne pour chacun (u 15/12)."""
     p = plan()
-    assert p["rendu"].count("|---|---|---|") == 1
+    assert p["rendu"].count("| Sujet | Action |") == 1 and "|---|---|---|" not in p["rendu"]
     for club in ("Cows", "Donkey"):
         cats = {c for _, c, a in p["lignes"] if a.startswith(club)}
         assert {"Composition", "Entraînement", "Transferts", "Académie/Draft", "Finances"} <= cats, (club, cats)
@@ -127,7 +127,7 @@ def test_reponse_sans_composition_ni_consignes():
 def test_aujourdhui_seulement_sans_si_sans_jargon():
     """R-1, R-5 : ni « demain » comme étape, ni « si », ni nom de table, de fichier, de conseil ou d'agent."""
     for p in (plan(), plan(ts_vide())):
-        t = p["rendu"].split("## 🗓️ Demain et après")[0] + (p["fiche"] or "")  # u 29/12 : la partie « Demain » est demandée
+        t = p["rendu"].split("### Ensuite")[0] + (p["fiche"] or "")  # u 29/12 : la partie « Demain » est demandée
         for interdit in (r"\bsi\b", r"(?i)demain", r"après le prochain", r"\bplus tard\b", r"gold\.", r"silver\.", r"\bts_",
                          r"\bC-0\d\d", r"(?i)\bagent\b", r"\.py\b", r"\bNone\b", r"\bnan\b"):
             assert not re.search(interdit, t), (interdit, re.search(interdit, t).group(0), t[:200])
@@ -393,7 +393,7 @@ def test_marche_chaque_jour_par_club():
     d["cibles"] = [cible()]
     p = plan(d)
     assert [a for a in actions(p, "Export") if a.startswith("Exporte Transferts")] == \
-        ["Exporte Transferts — Chomelix Cows : le marché se regarde chaque jour"]
+        ["Exporte Transferts, Chomelix Cows : le marché se regarde chaque jour"]
     assert "en attente" in texte(p, "Transferts", "Cows") and "Cible Une" not in p["rendu"]
 
 
@@ -414,7 +414,7 @@ def test_effectif_redemande_seulement_apres_un_changement():
     assert ts.effectif_perime(donnees(), COWS, MAINTENANT) is None
     d = donnees()
     capture(d, "players", MAINTENANT - dt.timedelta(days=3), team=COWS)  # avant le match de samedi
-    assert "match a été joué" in ts.effectif_perime(d, COWS, MAINTENANT)
+    assert ts.effectif_perime(d, COWS, MAINTENANT) == "Rival FC joué le 26/12 : blessés et forme"
     d = donnees()
     d["matchs"] = []
     capture(d, "players", dt.datetime(2026, 12, 24, 12, 0, tzinfo=PARIS), team=COWS)
@@ -426,7 +426,7 @@ def test_effectif_perime_arrete_ce_club_seulement():
     d = donnees()
     capture(d, "players", None, team=COWS)
     p = plan(d)
-    assert "Exporte Effectif — Chomelix Cows : jamais reçu" in texte(p, "Export")
+    assert "Exporte Effectif, Chomelix Cows : jamais reçu" in texte(p, "Export")
     assert "j'attends les exports" in texte(p, "Question", "Chomelix Cows")
     assert section(p["fiche"], "Cows – ") is None and compo(p, "Donkey")
 
@@ -460,7 +460,7 @@ def test_page_de_match_manquante_nommee():
     for m in d["matchs"]:
         if m["match_id"] == 8002:
             m["home_score"], m["away_score"] = 3, 1  # Cows à l'extérieur : défaite
-    assert "Exporte Page du match — Chomelix Cows : Rival FC du 26/12 : sans elle, pas d'analyse" in texte(plan(d), "Export")
+    assert "Exporte Page du match, Chomelix Cows : Rival FC (26/12)" in texte(plan(d), "Export")
 
 
 def pages_demandees(p):
@@ -474,19 +474,32 @@ def test_une_page_par_match_joue_cinq_par_jour():
     d["detailles"] = []
     p = plan(d)
     assert pages_demandees(p) == [
-        "Exporte Pages de match — Chomelix Cows : Rival FC du 26/12, Rival FC du 23/12 : sans elles, pas d'analyse ni d'étude du moteur",
-        "Exporte Pages de match — Ben Ahmed Donkey : BOT du 26/12, BOT du 24/12 : sans elles, pas d'analyse ni d'étude du moteur"], pages_demandees(p)
+        "Exporte Pages de match, Chomelix Cows : Rival FC (26/12), Rival FC (23/12)",
+        "Exporte Pages de match, Ben Ahmed Donkey : BOT (26/12), BOT (24/12)"], pages_demandees(p)
     assert all(x == ts.IMPORTANT for x, c, a in p["lignes"] if a in pages_demandees(p))
     modele = next(m for m in d["matchs"] if m["match_id"] == 8001)
     d["matchs"] += [dict(modele, match_id=7000 + i, competition="amical", away_team=f"Ancien {i}",
                          match_date=essai.utc(MAINTENANT - dt.timedelta(days=10 + i))) for i in range(9)]
     t = pages_demandees(plan(d))
-    assert len(t) == 2 and "Ancien 0 du 18/12" in t[0] and "Ancien 1" not in t[0] and "encore 8 ensuite, 5 par jour" in t[0], t
+    assert len(t) == 2 and "Ancien 0 (18/12)" in t[0] and "Ancien 1" not in t[0] and "encore 8 les jours suivants" in t[0], t
     d["detailles"] = [{"match_id": i, "quand": essai.utc(MAINTENANT)} for i in (8001, 8002, 9001, 9002, 7000)]
     assert pages_demandees(plan(d)) == [], "cinq pages reçues aujourd'hui : rien de plus"
     d["matchs"].append(dict(modele, match_id=8100, away_team="Tout Frais", match_date=essai.utc(MAINTENANT - dt.timedelta(hours=9))))
     capture(d, "players", MAINTENANT)
-    assert "Tout Frais du 28/12" in pages_demandees(plan(d))[0]
+    assert "Tout Frais (28/12)" in pages_demandees(plan(d))[0]
+
+
+def test_match_joue_que_la_base_ne_sait_pas_encore_fini():
+    """u 30/12 : « un match a été joué, tu devrais savoir lequel, ça aurait dû être SO Marseille » : l'heure du match suffit."""
+    d = donnees()
+    modele = next(m for m in d["matchs"] if m["match_id"] == 8001)
+    hier = dict(modele, match_id=8200, status="scheduled", home_score=None, away_score=None, away_team="SO Marseille")
+    d["matchs"].append(dict(hier, match_date=essai.utc(MAINTENANT - dt.timedelta(hours=10))))
+    assert pages_demandees(plan(d))[0].startswith("Exporte Page du match, Chomelix Cows : SO Marseille (28/12)"), pages_demandees(plan(d))
+    d["matchs"][-1]["match_date"] = essai.utc(MAINTENANT - dt.timedelta(hours=1))
+    assert not any("SO Marseille" in a for a in pages_demandees(plan(d))), "match en cours"
+    d["matchs"][-1].update(status="cancelled", match_date=essai.utc(MAINTENANT - dt.timedelta(hours=10)))
+    assert not any("SO Marseille" in a for a in pages_demandees(plan(d))), "match annulé"
 
 
 def test_page_recue_deux_jours_sans_deroule_n_est_plus_demandee():
@@ -494,7 +507,7 @@ def test_page_recue_deux_jours_sans_deroule_n_est_plus_demandee():
     d = donnees()
     d["detailles"] = [x for x in d["detailles"] if x["match_id"] != 8002]
     d["pages"] = [{"match_id": 8002, "quand": essai.utc(MAINTENANT - dt.timedelta(days=j))} for j in (3, 0)]  # l'une d'avant le match
-    assert "Rival FC du 26/12" in texte(plan(d), "Export")
+    assert "Rival FC (26/12)" in texte(plan(d), "Export")
     d["pages"].append({"match_id": 8002, "quand": essai.utc(MAINTENANT - dt.timedelta(days=1))})
     p = plan(d)
     assert pages_demandees(p) == [] and ts.compte_pages(d, MAINTENANT)["illisibles"] == 1
@@ -884,8 +897,8 @@ def test_demain_annonce_les_matchs_et_les_routines():
     """u 29/12 : « demain je dois faire quoi ? important dans le que faire »."""
     p = plan()
     t = ts.rendre(p, MAINTENANT)
-    t = t.split("## 🗓️ Demain et après")[1].split("## ")[0]
-    assert "- **mardi 29/12, " in t and "Export Transferts" in t, t
+    t = t.split("### Ensuite")[1].split("### ")[0]
+    assert "- **mardi 29/12** : 13:50 " in t and "Export Transferts" in t, t
     assert any("composition avant" in q for _, q in p["demain"]), p["demain"]
 
 
@@ -899,7 +912,7 @@ def test_transferts_chaque_jour_et_gymnase_le_jeudi():
     assert any("chaque jour" in x for x in (e[3] for e in ts.exports(d, MAINTENANT)))
     jeudi = MAINTENANT + dt.timedelta(days=3)
     assert jeudi.weekday() == 3
-    assert any("mise à jour du vendredi" in e[3] for e in ts.exports(essai.vues(jeudi - dt.timedelta(days=1)), jeudi))
+    assert any("entraînement de vendredi" in e[3] for e in ts.exports(essai.vues(jeudi - dt.timedelta(days=1)), jeudi))
 
 
 def test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee():
@@ -952,11 +965,11 @@ def test_moteur_de_match_au_calendrier():
         with tempfile.TemporaryDirectory() as tmp:
             ts.AGENDA = Path(tmp) / "a.txt"
             ts.AGENDA.write_text("2026-12-29 Moteur de match : choisir quoi mesurer\n", encoding="utf-8")
-            assert "choisir quoi mesurer" in plan()["rendu"].split("## 🗓️ Demain et après")[1]
+            assert "choisir quoi mesurer" in plan()["rendu"].split("### Ensuite")[1]
             mardi = MAINTENANT + dt.timedelta(days=1)
             assert "choisir quoi mesurer" in texte(plan(essai.vues(mardi), mardi), "Analyse")
             samedi = MAINTENANT + dt.timedelta(days=5)
-            assert "bilan de la semaine" in plan(essai.vues(samedi), samedi)["rendu"].split("## 🗓️ Demain et après")[1]
+            assert "bilan de la semaine" in plan(essai.vues(samedi), samedi)["rendu"].split("### Ensuite")[1]
             dimanche = MAINTENANT + dt.timedelta(days=6)
             assert "bilan de la semaine" in texte(plan(essai.vues(dimanche), dimanche), "Analyse")
     finally:
@@ -973,11 +986,11 @@ def test_question_ouverte_reste_jusqu_a_sa_reponse():
             ts.AGENDA.write_text("2026-12-29 ? [cowdef6|vente du surplus] Vendre CowDef6 ou le garder ?\n"
                                  "2026-12-29 ? [manual hpc] Page Manual HPC à exporter\n2026-12-29 Rappel simple\n", encoding="utf-8")
             questions = lambda n, fait="": actions(plan(essai.vues(jour(n)), jour(n), fait), "Question")  # noqa: E731
-            assert questions(0) == [] and "Vendre CowDef6 ou le garder ?" in plan()["rendu"].split("## 🗓️ Demain et après")[1].split("## ")[0]
+            assert questions(0) == [] and "Vendre CowDef6 ou le garder ?" in plan()["rendu"].split("### Ensuite")[1].split("### ")[0]
             for n in (1, 2, 9):  # le jour même, le lendemain et la semaine d'après
                 assert questions(n) == ["Vendre CowDef6 ou le garder ?", "Page Manual HPC à exporter"], (n, questions(n))
             p = plan(essai.vues(jour(1)), jour(1))
-            assert "Rappel simple" in texte(p, "Analyse") and "Vendre CowDef6" not in p["rendu"].split("## 🗓️ Demain et après")[1].split("## ")[0]
+            assert "Rappel simple" in texte(p, "Analyse") and "Vendre CowDef6" not in p["rendu"].split("### Ensuite")[1].split("### ")[0]
             assert "Rappel simple" not in texte(plan(essai.vues(jour(2)), jour(2)))
             assert "[" not in "".join(questions(1)), "les mots de la réponse ne s'affichent pas"
             # réponses : aujourd'hui, puis au registre d'un jour passé
@@ -1056,7 +1069,7 @@ def test_etude_illisible_le_plan_sort_en_entier():
         p = plan(dict(d, etude=etude_))
         assert p["lignes"] == attendu["lignes"] and len(p["etude"]) == 1, p["etude"]
         assert p["etude"][0].startswith("étude : lecture impossible aujourd'hui"), p["etude"]
-        appris = p["rendu"].split("## 🧠 Ce que j'apprends")[1].split("## ")[0]
+        appris = p["rendu"].split("### Ce que j'apprends")[1].split("### ")[0]
         assert "lecture impossible aujourd'hui" in appris and "lecture impossible" not in p["rendu"].replace(appris, ""), p["rendu"]
 
     def executer(sql):  # tout répond sauf l'étude
@@ -1138,7 +1151,7 @@ def test_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             ts.main(["--exports", "--jour", "2026-12-28", "--heure", "15:00"],
                     executer=lambda sql: (["v"], []), base=Path(tmp))
-        assert "Exports à faire" in sortie.getvalue() and "| Effectif" in sortie.getvalue(), sortie.getvalue()
+        assert "à exporter**" in sortie.getvalue() and "| **Effectif**" in sortie.getvalue(), sortie.getvalue()
 
 
 def test_la_documentation_dit_la_meme_chose_que_le_code():

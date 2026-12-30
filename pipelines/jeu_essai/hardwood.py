@@ -78,7 +78,8 @@ def matchs(maintenant):
 
 def pages_types():
     return ("team", "roster_id", "schedule_id", "statistics_id", "conference_id", "recruiting_id", "prospect_results",
-            "depth_chart_id", "game_tactics_id", "management", "game_id", "player_id", "coaches_id", "coach_results")
+            "depth_chart_id", "game_tactics_id", "management", "game_id", "player_id", "coaches_id", "coach_results", "alerts",
+            "development_id")
 
 
 # Liste de recrutement : (nom, classe, poste, taille, État, SI, pot, étoiles, équipes, offerte, suivie)
@@ -129,9 +130,9 @@ def vues(maintenant):
                            "my_pace": 0, "my_emphasis": "o", "my_zone_pct": 65, "my_pressure_pct": 15, "my_extend": 0,
                            "rim_pct": 62 if nous > eux else 50, "three_pct": 39 if nous > eux else 30,
                            "opp_rim_pct": 66 if nous > eux else 84, "opp_three_pct": 31 if nous > eux else 45})
-    roster = [{"player_id": p, "name": f"{pr} {n}", "pos": pos, "class": cl, "height_m": h, "si": si, "pot": pot,
-               "scholarship": b, "injured": bl > 0, "injury_days": bl, "captured_at": exporte}
-              for p, pr, n, pos, _, cl, h, si, pot, b, bl, _, _ in JOUEURS]
+    roster = [{"player_id": p, "name": f"{pr} {n}", "pos": pos, "positions": positions, "class": cl, "height_m": h, "si": si,
+               "pot": pot, "scholarship": b, "injured": bl > 0, "injury_days": bl, "game_date_txt": date_du_jeu(jour),
+               "captured_at": exporte} for p, pr, n, pos, positions, cl, h, si, pot, b, bl, _, _ in JOUEURS]
     depth = []
     for poste, rangs in PROPOSE.items():
         for k, pid in enumerate(rangs, 1):
@@ -169,7 +170,7 @@ def vues(maintenant):
         "roster": roster,
         "calendrier": calendrier,
         "saison": saison,
-        "fatigue": [{"game_id": s["game_id"], "noms": "none"} for s in saison],
+        "fatigue": [{"game_id": s["game_id"], "noms": "none", "blesses": "Jay Adkins (7 days)"} for s in saison],
         "depth": depth,
         "tactique": [{"pace": "0", "emphasis": "o", "zone_pct": 65, "pressure_pct": 15, "man_pct": 20, "extend": "-2",
                       "sub_mode": "Staggered C"}],
@@ -182,7 +183,65 @@ def vues(maintenant):
         "classement": [{"team": "Wartburg", "rank": 2, "conf_w": 4, "conf_l": 1, "pf": 80.5, "pa": 72.0, "streak": "W2"}],
         "coachs": coachs,
         "ajustements": [],
+        "alertes": [alerte(maintenant)],
+        "developpement": [{"jour": str((maintenant - dt.timedelta(days=j)).date()), "captured_at": utc(q),
+                           "rangs": [[str(c) for c in rang] for rang in rangs_developpement(j)]} for j, q in exports_developpement(maintenant)],
+        "reglages": [{"captured_at": exporte, "champs": champs_entrainement(), "code": ""}],
     }
+
+
+# ---------------------------------------------------------------------------
+# Alerts et Player Development
+# ---------------------------------------------------------------------------
+def alerte(maintenant, *phrases, rangs=(), code="", il_y_a_h=1, page_type="alerts"):
+    """Une page Alerts telle que alertes_hardwood la lit. Structure inventée : la vraie page n'avait jamais été vue le 30/12."""
+    phrases = phrases or (f"{date_du_jeu(maintenant.date() - dt.timedelta(days=1))} Jay Adkins was injured (7 days)",)
+    return {"page_type": page_type, "page_url": f"{BASE_URL}/{page_type}", "captured_at": utc(maintenant - dt.timedelta(hours=il_y_a_h)),
+            "texte": _entete(maintenant) + "HomeNewsTeamMailForumHelpSearch\nTeam Alerts\n" + "\n".join(phrases),
+            "tableaux": [_table(rangs, ("Date", "Player", "Alert"))] if rangs else [], "code": code}
+
+
+def exports_developpement(maintenant):
+    """[(jours en arrière, instant)] : aujourd'hui, la mise à jour du coaching d'avant, le début de saison."""
+    return [(0, maintenant - dt.timedelta(hours=1)), (4, maintenant - dt.timedelta(days=4)), (18, maintenant - dt.timedelta(days=18))]
+
+
+# hausse affichée de la compétence clé à la dernière mise à jour ; une valeur négative = baisse affichée
+PROGRES = {103: 2, 105: 1, 111: 1, 107: -1}
+
+
+def rangs_developpement(jours):
+    """Lignes de /development/<id>, colonnes de silver.hw_development : classe, poste, nom, âge, taille, puis valeur et flèche des
+    14 compétences, SI et sa flèche, potentiel."""
+    rangs = []
+    for p, pr, n, pos, _, cl, h, si, pot, _, _, cle, _ in JOUEURS:
+        notes, plus = notes_affichees(pos, cle), PROGRES.get(p, 0)
+        cles = CLES.get(pos, ("ins", "reb"))
+        if jours:
+            notes[cles[0]] -= plus
+            si -= plus + (3 if jours > 7 else 0)
+        cellules = [x for c in REGLAGES for x in (notes[c], "↑" if not jours and plus > 0 and c == cles[0] else "")]
+        rangs.append([cl, pos, f"{pr} {n}", 20, h, *cellules, si, "↑" if not jours and plus > 0 else "", pot])
+    return rangs
+
+
+ENTRAINEMENTS = ("None", "Post Moves", "Shooting", "Foul Shooting", "Ball Handling & Passing", "Video / Film Work", "Defense", "Fitness",
+                 "Strength Training")
+REGLE = {101: "Ball Handling & Passing", 102: "None", 103: "Fitness", 104: "Shooting", 105: "Shooting", 106: "Post Moves",
+         107: "Shooting", 108: "Shooting", 109: "Post Moves", 110: "Defense", 111: "Post Moves", 112: "Post Moves", 113: "Post Moves",
+         114: "None", 115: "None"}
+
+
+def champs_entrainement():
+    return [{"name": "additional_training", "key": f"additional_training_{p}", "value": str(ENTRAINEMENTS.index(t)), "text": t}
+            for p, t in REGLE.items()]
+
+
+def html_entrainement():
+    menu = lambda choix: "".join(f'<option value="{i}"{" selected=" + chr(34) * 2 if o == choix else ""}>{o.replace("&", "&amp;")}</option>'  # noqa: E731
+                                 for i, o in enumerate(ENTRAINEMENTS))
+    return "".join(f'<tr><td><a href="/player/{p}">{NOMS[p]}</a></td><td><span id="additional_training_{p}"><select>{menu(t)}</select></span></td></tr>'
+                   for p, t in REGLE.items())
 
 
 # ---------------------------------------------------------------------------
@@ -199,12 +258,17 @@ def _entete(maintenant) -> str:
     return f"Game Date: {date_du_jeu(maintenant.date())}\n"
 
 
+CLES = {"PG": ("iq", "pass", "hnd", "spd"), "SG": ("os", "spd"), "SF": ("os", "idef", "pdef", "spd")}
+
+
+def notes_affichees(pos, cle) -> dict:
+    return {**{r: 8 for r in REGLAGES}, **{c: cle for c in CLES.get(pos, ("ins", "reb"))}}
+
+
 def page_effectif(maintenant):
     rows, liens = [], []
     for p, pr, n, pos, positions, cl, h, si, pot, boursier, blesse, cle, _ in JOUEURS:
-        notes = {r: 8 for r in REGLAGES}
-        notes.update({"PG": {"iq": cle, "pass": cle, "hnd": cle, "spd": cle}, "SG": {"os": cle, "spd": cle},
-                      "SF": {"os": cle, "idef": cle, "pdef": cle, "spd": cle}}.get(pos, {"ins": cle, "reb": cle}))
+        notes = notes_affichees(pos, cle)
         nom = f"{pr} {n}" + (f" +{blesse}" if blesse else "")
         rows.append([pos, "", p - 100, nom, h] + [notes[r] for r in REGLAGES] + [positions, si, pot, 3, cl, "✔" if boursier else ""])
         liens.append(f'<a href="/player/{p}">{pr} {n}</a>')
@@ -360,4 +424,10 @@ def captures(maintenant, habituels=HABITUELS, enregistre=ENREGISTRE):
                                                      "Can be a skilled passer."))
     ajoute("coaches_id", f"/coaches/{TEAM_ID}", page_coachs())
     ajoute("coach_results", "/coach_results", page_marche_coachs())
+    a = alerte(maintenant)
+    ajoute("alerts", "/alerts", {"text": a["texte"], "tables": a["tableaux"], "html": "<p>Team Alerts</p>"})
+    for jours, q in exports_developpement(maintenant):
+        res.append(("development_id", f"{BASE_URL}/development/{TEAM_ID}", None,
+                    {"title": "OCB", "text": "Player Development", "tables": [_table(rangs_developpement(jours))],
+                     "fields": champs_entrainement(), "html": html_entrainement()}, utc(q)))
     return res

@@ -986,8 +986,8 @@ def test_2026_12_21_page_du_dernier_match_de_ligue():
 @regle("2026-12-21", "« J'veux avoir l'export à faire, c'est la première chose à faire")
 def test_2026_12_21_exports_d_abord():
     t = pq.page_exports(dt.date(2026, 12, 21), dt.datetime(2026, 12, 21, 10, 40), ["le Marché (toutes les pages)"], [])
-    lignes = [l for l in t.splitlines() if l.startswith("| ") and "Écran" not in l]
-    assert "1 export à faire avant le plan" in t and len(lignes) == 1 and "Marché" in lignes[0], t
+    lignes = [l for l in t.splitlines() if l.startswith("| ") and "| Page |" not in l]
+    assert "**1 page à exporter**" in t and len(lignes) == 1 and "Marché" in lignes[0], t
     assert not re.search(r"Composition|Tactique|Transferts|Entraînement|Finances", t), t
 
 
@@ -1851,7 +1851,9 @@ def test_2026_12_29_sixzero_refus_d_installation_explique():
 @regle("2026-12-29", "tu fais plus les testes de la defense")
 def test_2026_12_29_le_test_de_defense_des_amicaux_ne_disparait_pas():
     import test_exports_adversaire as t
-    _cas_28_12_ok(t.cas_adversaires_amical())
+    import test_fiche_amical_basketvibe as fiche
+    _cas_28_12_ok(t.cas_amical_du_matin())
+    _cas_28_12_ok(fiche.cas_test_defense())
 
 
 @regle("2026-12-29", "tu m'as pas donne l'amical de demain")
@@ -2067,6 +2069,75 @@ def test_2026_12_30_verification_de_nuit():
     with tempfile.TemporaryDirectory() as d:
         etat = v.verifier("teamsoccer", v.taches()["teamsoccer"], dt.datetime(2026, 12, 30, 0, 55), d)
     assert etat[0] == "probleme", etat
+
+
+@regle("2026-12-30", "fais quelque chose de très lisible, épuré et simple à lire")
+def test_2026_12_30_presentation_epuree():
+    import test_forme_commune as t
+    import test_reponse_finale as fin
+    assert [nom for nom, ok, _ in t.cas() if not ok] == []
+    assert [c[0] for c in fin.cas() if not c[1]] == []
+
+
+@regle("2026-12-30", "envoie le résultat de l'amical du matin qui arrive")
+def test_2026_12_30_basketvibe_exports_de_la_nuit():
+    import test_exports_adversaire as t
+    import test_exports_basketvibe as mots
+    _cas_28_12_ok(t.cas_amical_du_matin())
+    _cas_28_12_ok(mots.cas())
+
+
+@regle("2026-12-30", "un match a été joué, tu devrais savoir quel match a été joué")
+def test_2026_12_30_teamsoccer_dernier_match_nomme():
+    import test_aujourdhui_teamsoccer as t
+    t.test_match_joue_que_la_base_ne_sait_pas_encore_fini()
+
+
+@regle("2026-12-30", "League OK une fois, après tu as plus besoin de me demander")
+def test_2026_12_30_sixzeroleague_calendrier_une_fois():
+    import test_aujourdhui_sixzeroleague as t
+    for f in (t.test_calendrier_demande_une_seule_fois_par_saison, t.test_saison_finie_le_nouveau_calendrier_est_demande,
+              t.test_dernier_match_nomme_meme_sans_score):
+        f()
+
+
+@regle("2026-12-30", "problème sur Firefox pour sixzeroleague")
+def test_2026_12_30_firefox_le_site_reste_intact():
+    """Le scénario tourne dans test_userscripts (node) ; ici, sans node : rien n'est posé sur la page sans passer par share()."""
+    noyau = (RACINE / "userscripts/core.js").read_text(encoding="utf-8")
+    poses = re.findall(r"(?:page\.fetch|XHR\.open|XHR\.send|page\.history\[m\]) = (\w+)\(", noyau)
+    assert poses == ["share"] * 4 and ".apply(this, arguments)" not in noyau, poses
+    assert "mondeIsole" in (RACINE / "userscripts/test/scenarios.js").read_text(encoding="utf-8")
+
+
+@regle("2026-12-30", "schedule oki pour cette fois mais apres plus besoin")
+def test_2026_12_30_hardwood_calendrier_au_debut_de_saison():
+    import test_aujourdhui_hardwood as t
+    t.test_calendrier_demande_en_debut_de_saison_seulement()
+    t.test_score_lu_sur_la_page_du_match()
+
+
+@regle("2026-12-30", "un match tu devrais savoir l'equipe")
+def test_2026_12_30_hardwood_match_nomme():
+    import test_aujourdhui_hardwood as t
+    t.test_chaque_match_recent_sans_page_est_nomme()
+    t.test_exports_courts_et_sans_jargon()
+
+
+@regle("2026-12-30", "il faut que tu me demandes les alerts")
+def test_2026_12_30_hardwood_blesses_d_alerts():
+    import test_aujourdhui_hardwood as t
+    for f in (t.test_match_joue_alerts_et_page_du_match_jamais_schedule, t.test_blesse_d_alerts_sort_du_depth_chart_sans_roster,
+              t.test_alerts_incomprise_jamais_aucun_blesse, t.test_roster_seulement_quand_il_sert):
+        f()
+
+
+@regle("2026-12-30", "on a jamais parler du player development")
+def test_2026_12_30_hardwood_entrainement_et_evolution():
+    import test_aujourdhui_hardwood as t
+    for f in (t.test_development_apres_chaque_mise_a_jour_du_coaching, t.test_reglages_d_entrainement_seulement_ceux_qui_changent,
+              t.test_reglage_actuel_illisible_dit_et_cible_donnee, t.test_evolution_des_joueurs):
+        f()
 
 
 def test_couverture_de_toutes_les_regles():

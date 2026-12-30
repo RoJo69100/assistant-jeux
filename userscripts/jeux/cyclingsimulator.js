@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cycling Simulator → Supabase (export bronze)
 // @namespace    assistant-jeux
-// @version      1.1.2
+// @version      1.1.3
 // @description  Capture passive de la page ouverte (Cycling Simulator) et envoi dans bronze.raw_pages (file persistante, envoi automatique). Aucune requête supplémentaire vers cyclingsimulator.com.
 // @match        *://cyclingsimulator.com/*
 // @match        *://*.cyclingsimulator.com/*

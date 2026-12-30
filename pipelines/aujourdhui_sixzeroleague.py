@@ -57,7 +57,8 @@ NOMS = {"reflexes": "Réflexes", "oneonone": "Un contre un", "positioning": "Pla
         "anticipation": "Anticipation", "duels": "Duels", "recovery": "Récupération"}
 NOMS_GROUPES = {"physical": "Physique", "attack": "Attaque", "defense": "Défense", "goalkeeping": "Gardien"}
 
-CALENDRIER_MAX_H = 12                       # règle du 02/11
+CALENDRIER_FINI_H = 72                      # saison finie : League redemandée tous les 3 jours, jusqu'au nouveau calendrier
+SCORE_INCONNU_H = 24 * 14                   # match passé sans score en base : sa page est demandée pendant 14 jours
 FRAIS_H = {"effectif": 72, "tactique": 72, "transferts": 12, "finances": 24, "entrainement": 48, "u18": 72,
            "infrastructure": 24 * 7}        # 12/24/48/72 h : gold.sz_exports_state ; le reste choisi par Claude
 ANALYSE_H = 48
@@ -156,11 +157,13 @@ def fin_du_dernier_match(d, maintenant):
 
 
 def calendrier_perime(d, maintenant) -> bool:
+    """30/12, utilisateur : « League OK une fois, après tu n'as plus besoin de me demander » (remplace les 12 h du 02/11).
+    Les dates de la saison ne bougent pas : la page n'est redemandée que sans calendrier, ou quand la saison est finie."""
     vus = [instant(s["captured_at"]) for s in d["calendrier"] if s.get("captured_at")]
     if not vus:
         return True
-    fin = fin_du_dernier_match(d, maintenant)
-    return age_h(max(vus), maintenant) > CALENDRIER_MAX_H or (fin is not None and max(vus) < fin)
+    reste = any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d))
+    return not reste and age_h(max(vus), maintenant) > CALENDRIER_FINI_H
 
 
 def etiquette(s) -> str:
@@ -190,23 +193,27 @@ def vu_le(d, motif: str):
 
 
 def score_de(d, s):
-    """(nos buts, leurs buts) d'un match de ligue d'après la page compétition, ou None."""
+    """(nos buts, leurs buts) d'un match de ligue : page compétition, sinon page du match ; None si aucune ne le dit."""
     moi = (d["equipe"] or [{}])[0].get("team_id")
     for r in d["rencontres"]:
         if r.get("round") == s["round"] and r.get("home_score") is not None and r.get("away_score") is not None:
             dom = r.get("home_team_id") == moi
             return (r["home_score"], r["away_score"]) if dom else (r["away_score"], r["home_score"])
-    return None
+    m = next((m for m in d["matchs"] if s.get("match_id") and m.get("match_id") == s["match_id"] and m.get("goals") is not None), None)
+    return (m["goals"], m["opp_goals"]) if m else None
 
 
 def pages_de_match(d, maintenant):
-    """(matchs de ligue joués avec leur score, forfaits exclus ; ceux dont la page manque ou a été prise pendant le match)."""
+    """(matchs de ligue joués avec leur score, forfaits exclus ; ceux dont la page manque ou a été prise pendant le match).
+    Un match passé dont la base ignore encore le score manque aussi (30/12) : l'heure du calendrier suffit pour le savoir."""
     lues = {f["match_id"] for f in d["feuilles"]}
     chiffres = {m["match_id"]: m for m in d["matchs"]}
     finis = [{**s, "score": score} for s in joues(d, maintenant)
              if s["competition"] == "league" and (score := score_de(d, s)) and 0 not in score]
+    sans_score = [s for s in joues(d, maintenant) if s["competition"] == "league" and not score_de(d, s)
+                  and age_h(s["scheduled_at"], maintenant) <= SCORE_INCONNU_H]
     return finis, [s for s in finis if s.get("match_id") not in lues
-                   or s["match_id"] in chiffres and etude_me.prise_pendant_le_match(s, chiffres[s["match_id"]])]
+                   or s["match_id"] in chiffres and etude_me.prise_pendant_le_match(s, chiffres[s["match_id"]])] + sans_score
 
 
 def plages(etapes) -> str:
@@ -235,11 +242,7 @@ def exports(d, maintenant, fait=""):
     en_saison = any(s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant for s in mes_matchs(d))
 
     if calendrier_perime(d, maintenant):
-        ajoute(URGENT, "League", "le calendrier : sans lui je ne sais pas quel match préparer", True)
-    else:
-        competition = vu_le(d, r"^/seasons/current/my-competition$")
-        if competition is None or (fin and competition < fin):
-            ajoute(IMPORTANT, "League", "les résultats et le classement après le dernier match")
+        ajoute(URGENT, "League", "le calendrier de la saison, une seule fois", True)
 
     effectif = vu_le(d, r"^/teams/mine/players$")
     if not d["equipe"] or not d["joueurs"] or effectif is None:
@@ -277,12 +280,15 @@ def exports(d, maintenant, fait=""):
         ajoute(SUIVI, "Infrastructure", "les niveaux et les coûts")
 
     finis, manquantes = pages_de_match(d, maintenant)
-    if manquantes:                              # une seule ligne, qui se vide match par match
+    if manquantes:                              # une seule ligne, qui se vide match par match : le dernier joué d'abord
+        joue = max(manquantes, key=lambda s: instant(s["scheduled_at"]))
+        dernier = fin and instant(joue["scheduled_at"]) + dt.timedelta(hours=1) >= fin
         actuelles = [s for s in manquantes if etude_me.moteur(s["scheduled_at"]) == "actuel"]
-        debut = (f" ; commence par {plages(actuelles)}, jouées avec le moteur actuel"
-                 if 0 < len(actuelles) < len(manquantes) else "")
-        ajoute(IMPORTANT, PAGES, f"{plages(manquantes)}, il en manque {len(manquantes)} sur {len(finis)} (League, icône à droite "
-                                 "de chaque match), pour l'étude de la tactique : ce qui fait gagner, quel réglage changer" + debut)
+        tete = (f"{etiquette(joue)} contre {joue.get('opponent') or '?'} ({local(joue['scheduled_at']):%d/%m}) d'abord ; " if dernier else "")
+        debut = f", {plages(actuelles)} avant les autres (moteur actuel)" if 0 < len(actuelles) < len(manquantes) else ""
+        connus = {s["round"] for s in finis} | {s["round"] for s in manquantes}
+        ajoute(IMPORTANT, PAGES, f"{tete}{plages(manquantes)}, il en manque {len(manquantes)} sur {len(connus)}{debut}. League, icône à "
+                                 "droite du match : pour l'étude de la tactique")
     return sorted(res, key=lambda x: (RANG[x[0]], x[2] == PAGES))   # rien n'expire là : après les autres lignes IMPORTANT
 
 
@@ -762,7 +768,7 @@ def contexte_etude(d, maintenant) -> dict:
     d = {k: (d.get(k) or []) for k in REQUETES}
     finis, manquantes = pages_de_match(d, maintenant)
     absents = {s.get("match_id") for s in manquantes}
-    a_venir = [] if calendrier_perime(d, maintenant) else [    # règle du 02/11 : aucun match d'après un vieux calendrier
+    a_venir = [] if calendrier_perime(d, maintenant) else [    # aucun match d'après le calendrier d'une saison finie
         f"{s.get('opponent') or '?'} ({etiquette(s)})" for s in mes_matchs(d)
         if s["competition"] == "league" and instant(s["scheduled_at"]) > maintenant]
     return {"attendus": finis, "a_venir": a_venir, "recues": [s["match_id"] for s in finis if s.get("match_id") not in absents],
@@ -808,8 +814,8 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude):
     projet = None if deja(fait, "Infrastructure", "infrastructure", "Arena", "Fan Shop") else chantier(d, reste)
     marche, projet_marche = [], projet
     if perime:
-        lignes.append((URGENT, "Question", "Aucun match ni composition avant le calendrier (League) : celui de la base est "
-                                           "trop vieux"))
+        lignes.append((URGENT, "Question", "Aucun match ni composition avant le calendrier (League) : la base n'a pas celui "
+                                           "de la saison"))
     elif bloque & {"Équipe → Players", "Équipe → Tactique"}:
         lignes.append((URGENT, "Question", "Composition : j'attends Équipe → Players et Tactique"))
     else:
@@ -837,7 +843,7 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude):
     if not argent and d["finances"] and d["finances"][0].get("balance") is not None:
         notes.append(f"Finances : solde {euros(d['finances'][0]['balance'])}, rien à faire.")
     lignes += academie(d, fait)
-    if not perime:                              # règle du 02/11 : aucun match dit d'après un vieux calendrier
+    if not perime:                              # aucun match dit d'après le calendrier d'une saison finie
         bilan = serie(d, maintenant) + analyse(d, maintenant)
         lignes += bilan
         if not bilan:

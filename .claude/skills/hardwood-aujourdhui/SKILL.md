@@ -21,10 +21,12 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 - **Recrues** : 4 lignes `Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2`, départs d'abord, au moins un grand d'au moins 2,02 m, jamais de niveau « High », une recrue sortie de la liste disparaît. Points à dépenser et offres de bourse nommés ; pages de recrues à ouvrir quand la note manque.
 - **Points de recrutement** : redonnés seulement avec une capture Recruiting d'après la dernière mise à jour du jeu et d'après les points placés au registre.
 - **Coachs** : un assistant nommé seulement avant la conférence ou après la saison ; jamais le head coach.
-- **Exports** : seulement s'ils servent (Schedule et Roster après un match, Recruiting après la mise à jour du jour, réglages quand ils sont vieux) ; aucune page de walk-on.
+- **Exports** (30/12) : après un match, Alerts et la page de chaque match, nommée (adversaire, date) ; Recruiting après la mise à jour du jour ; Player Development après jeudi et dimanche ; Schedule en début de saison seulement ; Roster une fois par semaine ou si Alerts ne suffit pas ; réglages quand ils sont vieux ; aucune page de walk-on.
+- **Blessés** (`pipelines/alertes_hardwood.py`) : lus dans Alerts et la page du match, retirés du depth chart comme si Roster le disait ; page mal comprise = le plan le dit et redemande Roster.
+- **Entraînement** (`pipelines/entrainement_hardwood.py`) : réglages à changer (une compétence clé du poste sous 13, sinon la suivante) et évolution entre deux mises à jour du coaching.
 
 ## Choisi par Claude, à changer si l'utilisateur dit autre chose
-Points de recrutement répartis à parts égales sur les quatre cibles dès 10 points (urgent à 40) ; assistant remplacé à partir de +8 sur le total des six notes ; pages redemandées après 3 jours (Conference), 7 (Depth Chart, Statistics, Prospect Search, Coaches) ou 14 (Game Tactics, Game Management) ; un grand parmi les 4 lignes même sans départ.
+Points de recrutement répartis à parts égales sur les quatre cibles dès 10 points (urgent à 40) ; assistant remplacé à partir de +8 sur le total des six notes ; pages redemandées après 3 jours (Conference), 7 (Roster, Depth Chart, Statistics, Prospect Search, Coaches) ou 14 (Game Tactics, Game Management) ; un grand parmi les 4 lignes même sans départ.
 
 ## Pas encore fait
-Les réglages d'entraînement (focus) ne sont pas lus ; les ajustements de mi-temps ne sont pas comparés ; les joueurs adverses ne sont pas analysés (leur page Statistics n'est pas demandée).
+La vraie page Alerts n'a jamais été vue (30/12) : à la première capture, vérifier la ligne « Blessés » du plan. Un focus principal ou secondaire vu sur Player Development est signalé, pas conseillé ; les ajustements de mi-temps ne sont pas comparés ; les joueurs adverses ne sont pas analysés (leur page Statistics n'est pas demandée).

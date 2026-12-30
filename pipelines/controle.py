@@ -223,7 +223,7 @@ def rappel_deja_demande(ents: list[dict]) -> bool:
 
 def tableau_plan(text: str) -> bool:
     """17/11 : un tableau de plan = colonnes Priorité | Catégorie | Action (les trois)."""
-    return any(c[:3] == ["priorite", "categorie", "action"] for c, _ in forme.tableaux(text))
+    return forme_commune.est_plan(text) or any(c[:3] == ["priorite", "categorie", "action"] for c, _ in forme.tableaux(text))
 
 
 ABSENCE = ["pas en base", "absente de la base", "absent de la base", "pas dans la base", "aucune source", "il me manque"]
@@ -300,7 +300,7 @@ def plan_incomplet(text: str, ops_tour: list[tuple[str, dict]], plan: str) -> li
             manque.append(f"match contre {adv} absent")
     m = re.search(r"^Exports à faire : (.+)$", plan, re.M)
     lignes = [forme.norm(l[1]) for cols, ls in forme.tableaux(text) if cols[:2] == ["priorite", "categorie"] for l in ls if len(l) > 1]
-    if m and m.group(1).strip() != "aucun" and "export" not in lignes and f"## {forme_commune.EXPORTS}" not in text:
+    if m and m.group(1).strip() != "aucun" and "export" not in lignes and f"### {forme_commune.EXPORTS}" not in text:
         manque.append("le plan demande des exports, aucune ligne Export")
     return manque
 
@@ -311,7 +311,7 @@ COMMANDE_JEU = re.compile(r"aujourdhui(?:_\w+)?\.py|passage_quotidien\.py")
 def hors_forme(text: str, ops_tour: list[tuple[str, dict]]) -> list[str]:
     """29/12 (« TOUS les que faire doivent être sous la même forme ») : la commande du jeu a tourné et la réponse n'en a pas la forme.
     La liste d'exports seule (première étape d'un passage) a son propre titre."""
-    if not any(COMMANDE_JEU.search(str(inp.get("command", ""))) for _, inp in ops_tour) or "# Exports d'abord" in text:
+    if not any(COMMANDE_JEU.search(str(inp.get("command", ""))) for _, inp in ops_tour) or forme_commune.est_liste_exports(text):
         return []
     return forme_commune.fautes(text)
 
@@ -339,7 +339,7 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
     if chiffre(text) and not lance and not source(ops_tour):
         f.append("c : tableau chiffré sans requête SQL, fichier lu ou `synthese` dans ce tour")
     f += [f"d : phrase fermée « {p} » — tranche (« fais X »), doute en une demi-ligne après" for p in FERMEES if p in n]
-    if forme.a_plan(text) and reports(text):
+    if (forme.a_plan(text) or forme_commune.est_plan(text)) and reports(text):
         f.append("f : action reportée (" + ", ".join(reports(text)) + ") — horizon = aujourd'hui seulement, "
                  "ce qui n'est pas faisable ce soir n'est pas écrit")
     if any(p in n for p in NE_PEUT_PAS) and not any(p in n for p in ISSUE):

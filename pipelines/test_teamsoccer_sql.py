@@ -43,7 +43,7 @@ def cas(connexion, executer):
     yield "base vide : aucune requête en échec", erreurs == {}, erreurs
     p = ts.construire(donnees, maintenant)
     actions = " | ".join(a for _, _, a in p["lignes"])
-    yield "base vide : exports des deux clubs", "Exporte Effectif — Chomelix Cows et Ben Ahmed Donkey" in actions, actions
+    yield "base vide : exports des deux clubs", "Exporte Effectif, Chomelix Cows et Ben Ahmed Donkey" in actions, actions
 
     # 2. exports d'il y a une heure
     charger(connexion, essai.captures(maintenant))
@@ -145,7 +145,7 @@ def cas(connexion, executer):
     donnees, erreurs = ts.lire(executer)
     demandes = [a for _, c, a in ts.construire(donnees, maintenant)["lignes"] if c == "Export"]
     yield "une défaite : sa page de match est demandée", erreurs == {} and len(demandes) == 1 \
-        and demandes[0].startswith("Exporte Page du match — Chomelix Cows : Rival FC"), demandes
+        and demandes[0].startswith("Exporte Page du match, Chomelix Cows : Rival FC"), demandes
     yield "format commun", forme.fautes_de(rendu, "teamsoccer") == [] and forme.fautes_de(p["fiche"], "teamsoccer") == [], \
         forme.fautes_de(rendu, "teamsoccer") + forme.fautes_de(p["fiche"], "teamsoccer")
 

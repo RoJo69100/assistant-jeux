@@ -64,6 +64,8 @@ def cas_regle():
         fp.perimee(frais(be, apercu="absent"), "amical", M, VERROU_BE, apercu_base=APERCU_AG) is None
     yield "(c) amical : liste des adversaires arrivée après la fiche → périmée (test de défense absent)", \
         "défense" in str(fp.perimee(frais(be, apercu="absent"), "amical", M, VERROU_BE, adversaires=True))
+    yield "(c) amical : test de défense par place (30/12) → la fiche reste bonne quand les noms arrivent", \
+        fp.perimee(frais(be, apercu="absent") + "\n| 1er PG | PG | 3 | Rim (5) |\n", "amical", M, VERROU_BE, adversaires=True) is None
     yield "(c) amical : la fiche a déjà les adversaires → pas périmée par eux", \
         fp.perimee(frais(be), "amical", M, VERROU_BE, adversaires=True) is None
     r = fp.perimee(be, "amical", M, VERROU_BE, test_attendu=("E3", "A"))

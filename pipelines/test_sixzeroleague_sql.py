@@ -51,7 +51,7 @@ def cas(connexion, executer):
     p = sz.construire(donnees, maintenant)
     texte = tout(p, maintenant)
     yield "base vide : League, Players et Tactique demandés", all(
-        x in texte for x in ("| League", "| Équipe → Players", "| Équipe → Tactique")), texte
+        x in texte for x in ("| **League", "| **Équipe → Players", "| **Équipe → Tactique")), texte
 
     # 2. appels d'il y a une heure
     charger(connexion, essai.captures(maintenant))
@@ -80,7 +80,7 @@ def cas(connexion, executer):
     texte = tout(p, maintenant)
     demandes = [a for _, c, a in p["lignes"] if c == "Export"]  # u 29/12 : J6 lue en base, J1 à J5 demandées
     yield "tout est frais : seules les pages de match manquantes", len(demandes) == 1 and demandes[0].startswith(
-        "Exporte les pages de match : J1 à J5, il en manque 5 sur 6 "), demandes
+        "Exporte les pages de match : J1 à J5, il en manque 5 sur 6."), demandes
     premiere = p["lignes"][0][2]
     yield "première ligne : la composition de J7", premiere.startswith("J7 contre Bravo HC") and premiere.endswith(
         "Leo Releve en LB (Art Canon blessé) ; remplaçant LB : aucun"), premiere
@@ -89,7 +89,7 @@ def cas(connexion, executer):
     yield "vente du troisième ailier droit", "vendre Lem Trois" in texte, texte
     yield "défaite de J6 chiffrée depuis la feuille", "Défaite 24-31 contre Alpha HB" in texte and "pertes de balle 18" in texte, texte
     yield "agrandissement non rentable tu", "agrandir" not in texte, texte
-    yield "dernière capture dite", "Dernière capture il y a 1 h." in texte, texte
+    yield "dernière capture dite, sous le trait du fichier", "Dernière capture il y a 1 h." in " ".join(p["notes"]), p["notes"]
     fautes = forme.fautes_tableaux(sz.rendre(p, maintenant, "lien"), "sixzeroleague") + forme.fautes_tableaux(p["fiche"], "sixzeroleague")
     yield "forme des tableaux", not fautes, fautes
 

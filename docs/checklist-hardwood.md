@@ -24,7 +24,7 @@ Périmètre tiré de `docs/chose-a-faire-hardwood.txt` (liste de l'utilisateur, 
 
 ## Entraînement
 - [ ] T1 Focus principal / secondaire et entraînement additionnel par joueur (critère : brief Entraînement daté, appliqué).
-- [ ] T2 Suivi des progrès : historique des pages Development (critère : deux exports Development comparés dans une vue gold).
+- [ ] T2 Suivi des progrès : `pipelines/entrainement_hardwood.py` compare deux exports Player Development (30/12) ; à cocher au premier plan réel qui les compare.
 
 ## Tactique
 - [x] K1 Composition poste par poste : `gold.hw_depth_suggest` (2026-10-30).

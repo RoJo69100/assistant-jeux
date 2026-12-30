@@ -17,8 +17,8 @@ import test_essai_lignes_hockeynation as tl  # noqa: E402
 import test_recruteurs_hockeynation as tr  # noqa: E402
 
 SOIR = dt.datetime(2026, 11, 6, 18, 0)  # jour du relevé figé
-TITRES = ("### Huaraz Lamas : échange L3/L4", "### Recruteurs", "### Échanges demandés")
-AUTRES = ("News : ", "Finances", "**exports de demain**", "Détail : ")  # dans la forme commune à tous les jeux (forme_hockeynation)
+TITRES = ("Huaraz Lamas : ", "Recruteurs", "Échanges demandés")
+AUTRES = ("News : ", "Finances", "À exporter pour demain : ", "[Détail](")  # dans la forme commune à tous les jeux (forme_hockeynation)
 
 
 @contextlib.contextmanager
@@ -69,7 +69,7 @@ def lectures_en_echec():
             yield f"base {nom}, temps {temps} : les autres blocs du plan sont tous là", all(x in q for x in AUTRES) and forme_commune.fautes(q) == []
             yield f"base {nom}, temps {temps} : chaque bloc nouveau est là et dit ce qui manque", all(x in q for x in TITRES) and \
                 sum(q.count(x) for x in ("non lu à ce passage", "non lue à ce passage", "pas calculé à ce passage")) == 3
-            yield f"base {nom}, temps {temps} : l'échange L3/L4 reste rappelé (ou son échec dit)", "pas encore saisi" in q or base is bizarre
+            yield f"base {nom}, temps {temps} : l'échange L3/L4 reste rappelé (ou son échec dit)", "À saisir dès maintenant" in q or base is bizarre
             yield f"base {nom}, temps {temps} : pas d'attente ({s:.1f} s)", s < 10
     essais = []
 

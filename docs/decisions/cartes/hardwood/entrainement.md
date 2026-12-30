@@ -19,8 +19,8 @@ Sources lues : commit d0cfdca (2026-11-02)
 |---|---|---|---|---|---|
 | 1 | Compétences et plafond | `select name, pos, class, si, pot, si_cap_min, si_cap_max, marge_max, best_pos, progres_derniere_maj from gold.hw_effectif where not walk_on order by marge_max desc limit 20` | Plafond ≈ 14 × potentiel à +13 ; travailler une compétence clé du poste ; valeurs affichées ±20 % | v-recrutement § 4 ; `resume.md` § Pièges | |
 | 2 | Compétences clés | fiche académie § Règles 1 | PG = IQ, Pass, Hnd, Spd ; SG = OS, Spd ; SF = OS, défense, Spd ; Grand = IS, Reb ; vitesse et IQ grandissent peu | v-joueurs § 1 | |
-| 3 | Réglage actuel | `silver.hw_development` | Focus principal / secondaire, entraînements additionnels ; Overwork à surveiller | skill règles | |
-| 4 | Progrès | `progres_derniere_maj` ; `silver.hw_development` | Une baisse affichée n'est pas une vraie baisse (±20 %) ; les valeurs convergent avec les matchs joués | v-joueurs § 1 | |
+| 3 | Réglage actuel | page Player Development (`pipelines/entrainement_hardwood.py`, 30/12) | Focus principal / secondaire, entraînements additionnels ; Overwork à surveiller | skill règles | |
+| 4 | Progrès | `pipelines/entrainement_hardwood.py` (deux derniers exports et début de saison) ; `progres_derniere_maj` | Une baisse affichée n'est pas une vraie baisse (±20 %) ; les valeurs convergent avec les matchs joués | v-joueurs § 1 | |
 | 5 | Expérience de poste | graphe de développement | 0-3 par poste, s'acquiert en jouant (exhibitions comprises) | v-joueurs § 1 | |
 | 6 | Coachs | carte `finances` var. 1 | Compétences de développement des coachs | skill règles § Coachs | |
 | 7 | Avis des amis | v-joueurs § 1 | Force lente au lycée puis plus rapide | v-joueurs § 1 | |

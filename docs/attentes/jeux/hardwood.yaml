@@ -60,9 +60,14 @@ ecrans:
 options_a_tester: [Pace, "Foul Trouble Hook (slow pour boursiers, quick pour walk-ons, naph7777)", "Extend après la mise à jour du 2026-08-23"]
 
 exports:                          # walk-ons : jamais de page joueur (décision de l'utilisateur, 2026-10-30)
-  - { page: "Roster, Schedule, Statistics, Conference, Recruiting", quand: "chaque jour", evenement: export_roster }
-  - { page: "/game/<id> du dernier match", quand: "après chaque match", evenement: export_match }
-  - { page: "Development", quand: "après jeudi et dimanche", evenement: export_entrainement }
+  # règles du 30/12 (docs/regles-utilisateur.md), appliquées par pipelines/aujourdhui_hardwood.py
+  - { page: "Schedule", quand: "début de saison, ou plus aucun match à venir en base", evenement: export_roster }
+  - { page: "Alerts (blessés)", quand: "après chaque match", evenement: export_roster }
+  - { page: "/game/<id> de chaque match joué, nommé par le plan", quand: "après chaque match", evenement: export_match }
+  - { page: "Recruiting", quand: "après la mise à jour du jour", evenement: export_academie }
+  - { page: "Player Development", quand: "après jeudi et dimanche matin (Pacifique)", evenement: export_entrainement }
+  - { page: "Roster", quand: "Alerts annonce un changement, un joueur remis, Alerts pas comprise, ou une fois par semaine", evenement: export_roster }
+  - { page: "Statistics (7 jours), Conference (3 jours)", quand: "quand elles sont vieilles", evenement: export_roster }
   - { page: "Prospect Search (région USA Central), Rankings", quand: "tous les 3 jours", evenement: export_academie }
   - { page: "Coaches, Coach Search", quand: "chaque semaine ou avant un recrutement de coach", evenement: export_finances }
   - { page: "Depth Chart, Game Tactics, Game Management", quand: "après chaque changement", evenement: export_roster }

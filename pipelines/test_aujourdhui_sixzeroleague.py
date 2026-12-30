@@ -90,20 +90,31 @@ def test_base_vide_demande_le_minimum_et_ne_decide_rien():
     assert not actions(p, "Composition") and not actions(p, "Transferts") and p["fiche"] is None, p["lignes"]
 
 
-def test_calendrier_de_plus_de_12_h_aucun_match_ni_compo():   # u 02/11 (règle apprise 69)
+def test_calendrier_demande_une_seule_fois_par_saison():       # u 30/12 : « League OK une fois, après tu n'as plus besoin de me demander »
     d = donnees()
-    calendrier_vu(d, MAINTENANT - dt.timedelta(hours=13))
+    calendrier_vu(d, MAINTENANT - dt.timedelta(days=12))
+    assert "Exporte League" not in texte(plan(d), "Export") and actions(plan(d), "Composition"), plan(d)["lignes"]
+    apres = MAINTENANT.replace(hour=15)                       # J7 (13:00) est jouée : le score viendra de sa page
+    assert "Exporte League" not in texte(plan(d, apres), "Export")
+
+
+def test_saison_finie_le_nouveau_calendrier_est_demande():
+    d = donnees()
+    d["calendrier"] = [s for s in d["calendrier"] if sz.instant(s["scheduled_at"]) < MAINTENANT]
+    calendrier_vu(d, MAINTENANT - dt.timedelta(days=4))
     p = plan(d)
     assert p["lignes"][0][1] == "Export" and "League" in p["lignes"][0][2], p["lignes"]
     assert not actions(p, "Composition") and "avant le calendrier" in texte(p, "Question")
-    assert not re.search(r"J\d|Défaite", texte(p)) and "## Les sept" not in (p["fiche"] or ""), p["rendu"]
+    assert not re.search(r"J\d contre|Défaite", texte(p, "Analyse")) and "## Les sept" not in (p["fiche"] or ""), p["rendu"]
+    calendrier_vu(d, MAINTENANT - dt.timedelta(days=1))       # exporté hier, le jeu n'a pas encore publié la suite : pas chaque jour
+    assert "Exporte League" not in texte(plan(d), "Export")
 
 
-def test_calendrier_d_avant_le_dernier_match_redemande():     # u 02/11
-    apres = MAINTENANT.replace(hour=15)                       # J7 (13:00) est jouée
+def test_dernier_match_nomme_meme_sans_score():               # u 30/12 : la page League n'est plus reprise après chaque match
+    apres = MAINTENANT.replace(hour=15)
     d = donnees()
-    calendrier_vu(d, MAINTENANT.replace(hour=13, minute=30))
-    assert "Exporte League" in texte(plan(d, apres), "Export")
+    a = pages(plan(d, apres))[0][1]
+    assert a.startswith("Exporte les pages de match : J7 contre Bravo HC (28/12) d'abord"), a
 
 
 def test_effectif_d_avant_le_dernier_match_la_compo_attend():  # A-10 : pas de compo sur un effectif d'avant le match
@@ -136,9 +147,8 @@ def pages(p):
 def test_feuille_de_chaque_match_joue_demandee():              # u 29/12 : étudier la tactique, victoires comprises
     d = donnees()
     d["feuilles"], d["matchs"] = [], []
-    assert pages(plan(d)) == [("🟧 IMPORTANT", "Exporte les pages de match : J1 à J6, il en manque 6 sur 6 (League, icône à "
-                              "droite de chaque match), pour l'étude de la tactique : ce qui fait gagner, quel réglage "
-                              "changer")], pages(plan(d))
+    assert pages(plan(d)) == [("🟧 IMPORTANT", "Exporte les pages de match : J6 contre Alpha HB (27/12) d'abord ; J1 à J6, il en manque 6 "
+                              "sur 6. League, icône à droite du match : pour l'étude de la tactique")], pages(plan(d))
     d["feuilles"] = [{"match_id": s["match_id"]} for s in d["calendrier"] if s.get("match_id")]
     assert not pages(plan(d))
 
@@ -150,10 +160,10 @@ def test_pages_de_match_demain_dans_le_que_faire():            # u 29/12 « dis-
     p = plan(d, demain)
     assert len(pages(p)) == 1 and pages(p)[0][0] == "🟧 IMPORTANT", p["lignes"]
     a = pages(p)[0][1]
-    assert "J1 à J12, il en manque 12 sur 12" in a and "commence par J7 à J12, jouées avec le moteur actuel" in a, a
+    assert "J1 à J12, il en manque 12 sur 12" in a and "J7 à J12 avant les autres (moteur actuel)" in a, a
     d["feuilles"] = [{"match_id": essai.id_saison(j)} for j in (1, 2, 3, 4, 5, 6, 7, 9)]
     a = pages(plan(d, demain))[0][1]
-    assert "J8, J10 à J12, il en manque 4 sur 12" in a and "commence par" not in a, a   # match par match
+    assert "J8, J10 à J12, il en manque 4 sur 12" in a and "avant les autres" not in a, a   # match par match
 
 
 def test_pages_de_match_apres_ce_qui_a_une_heure_limite():     # u 29/12 : elles n'expirent pas
@@ -580,9 +590,9 @@ def test_etude_ne_compte_pas_sur_un_calendrier_illisible():   # sinon elle dirai
 def test_forme_commune_et_le_lien():                          # u 29/12 : la même forme que les autres jeux
     import forme_commune
     r = plan()["rendu"]
-    assert r.startswith("# Que faire — Six Zero League — lundi 28/12/2026, 12:00"), r[:120]
-    assert forme_commune.fautes(r) == [] and "cases à changer en rouge : lien" in r, forme_commune.fautes(r)
-    assert "Dernière capture il y a 1 h." in r
+    assert r.startswith("## 🤾 Six Zero League · lundi 28 décembre\n"), r[:120]
+    assert forme_commune.fautes(r) == [] and "cases à changer en rouge : [ouvrir la fiche](lien)" in r, forme_commune.fautes(r)
+    assert "- **lundi 28/12** : " in r and r.count("- **lundi 28/12") == 1, r     # « Ensuite » : une ligne par jour
 
 
 def test_controle_de_forme_sur_tous_les_scenarios():          # hook forme.py
@@ -655,7 +665,7 @@ def test_fiche_complete():                                    # u 29/12 « une f
 def test_la_documentation_dit_la_meme_chose_que_le_code():
     skill = (RACINE / ".claude/skills/sixzeroleague-aujourdhui/SKILL.md").read_text(encoding="utf-8")
     assert "pipelines/aujourdhui_sixzeroleague.py" in skill
-    assert f"plus de {sz.CALENDRIER_MAX_H} h" in skill and f"+{sz.GAIN_ACHAT} " in skill
+    assert "une seule fois par saison" in skill and f"tous les {sz.CALENDRIER_FINI_H // 24} jours" in skill and f"+{sz.GAIN_ACHAT} " in skill
     assert f"{sz.AGE_MAX_ACHAT} ans au plus" in skill
     etude = sz.etude_me
     assert f"{etude.MATCHS_MIN} matchs dont {etude.COTE_MIN} de chaque côté, {etude.TIRS_MIN} tirs" in skill
@@ -676,14 +686,14 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         with contextlib.redirect_stdout(sortie):
             code = sz.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
         r = sortie.getvalue()
-        assert code == 0 and r.startswith("# Que faire — Six Zero League — lundi 28/12/2026, 12:00"), r[:200]
-        assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8") == r
+        assert code == 0 and r.startswith("## 🤾 Six Zero League · lundi 28 décembre\n"), r[:200]
+        assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8").startswith(r.rstrip())
         assert "## Les sept" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
         assert "outputs/sixzeroleague/fiche-2026-12-28.md" in r
         sortie.seek(0), sortie.truncate()
         with contextlib.redirect_stdout(sortie):
             sz.main(["--exports", "--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
-        assert "Exports à faire" in sortie.getvalue() and "Composition" not in sortie.getvalue()
+        assert "« fait »" in sortie.getvalue() and "Composition" not in sortie.getvalue()
 
 
 def test_vente_declaree_la_veille_pas_reproposee():            # u 29/12 : ne jamais redemander (R-7)

@@ -471,14 +471,25 @@ def generer(donnees: dict, cfg: dict, fichier_experiences=None) -> tuple:
     return 0, rendre(donnees, cfg, test, reg, cinq, prim, avert, reels, tir5, defense)
 
 
+GENERIQUE = re.compile(r"^(?:1er|[23]e) (?:PG|SG|SF|PF|C)$")
+
+
+def adversaires_generiques(n: int = 3) -> list:
+    """30/12 (utilisateur : « l'amical de demain ? on n'a pas besoin d'export ») : sans les noms adverses, le test de défense se saisit par place
+    dans la liste du jeu, à chaque poste : « 1er PG », « 2e PG », « 3e PG »."""
+    return [{"nom": f"{'1er' if i == 1 else f'{i}e'} {p}", "poste": p, "export": None} for p in POSTES for i in range(1, n + 1)]
+
+
 def test_defense(donnees: dict, fichier=None):
     """28/12 (utilisateur : « tu ne peux pas faire 2 tests en même temps ? ») : {"id", "zones": {adversaire: zone}, "noms": les deux zones, "amicaux"} du test
-    de défense (yaml des expériences, `test_defense`), joué en plus du test d'attaque ; None sans aperçu de l'adversaire ou sans la clé."""
+    de défense (yaml des expériences, `test_defense`), joué en plus du test d'attaque ; sans les noms adverses, par place dans la liste (30/12) ;
+    None sans la clé."""
     import yaml
     T = (yaml.safe_load(Path(fichier or xd.FICHIER_EXPERIENCES).read_text(encoding="utf-8")) or {}).get("test_defense")
-    if not T or not donnees.get("apercu"):
+    if not T:
         return None
-    return {**T, "noms": T["zones"], "zones": cr.zones_alternees(donnees["apercu"], T["zones"], _d(donnees["match"]["day"]))}
+    adv = donnees.get("apercu") or adversaires_generiques()
+    return {**T, "noms": T["zones"], "zones": cr.zones_alternees(adv, T["zones"], _d(donnees["match"]["day"]))}
 
 
 def par_zone(defense: dict, F: dict) -> str:
@@ -538,20 +549,21 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     m, maintenant = donnees["match"], _dt(donnees["maintenant"])
     jour, d, ce = _d(donnees["jour"]), _d(m["day"]), _dt(m["coup_envoi"])
     verrou = _dt(m.get("verrou")) or ce - dt.timedelta(minutes=15)
+    adv = donnees["apercu"]
+    places = adversaires_generiques() if defense and not adv else []  # 30/12 : pas de nom adverse, une ligne par place dans la liste
     zone_txt = f"{reg['zone']} ({F['zones_ecran'][reg['zone']]})"
     if reels and not reg.get("zone_test"):  # 28/12 : zone de chaque adversaire ; une seule valeur = citée telle quelle
         defaut = cfg["reglages_ligue"]["zone"]["neutre"]
         zone_de = lambda n: (lambda z: f"{z} ({F['zones_ecran'][z]})")(reels["zones"].get(n, defaut))  # noqa: E731
-        zone_txt = " ou ".join(sorted({zone_de(a["nom"]) for a in donnees["apercu"]})) or zone_de(None)
+        zone_txt = " ou ".join(sorted({zone_de(a["nom"]) for a in adv or places})) or zone_de(None)
     else:
         zone_de = lambda n: zone_txt  # noqa: E731
     trio0 = lambda nom: reels["joueurs"][nom] if reels else (off(nom), reg["role"], reg["tir"])  # noqa: E731
     trio = lambda nom: (*trio0(nom)[:2], 5) if nom in noms_t else trio0(nom)  # noqa: E731
     joueurs = ordre_ecran(donnees["joueurs"])
     n = len(joueurs)
-    adv = donnees["apercu"]
     apercu = f"aperçu du {_hm(adv[0]['export'])} : {len(adv)} joueurs" if adv else "aucun aperçu en base" + (
-        " : test de défense absent, exporte la page du match avant de saisir" if reels else "")
+        " : défense par place dans la liste, aucun export à faire" if places else "")
     t_txt = (f"test {test[0]['id']} niveau {test[1]} : {test[0]['niveaux'].get(test[1], test[1])}"
              + (f" ({' et '.join(noms_t)})" if noms_t else "") + (", le reste = nos réglages de ligue" if reels else "") if test
              else "réglages de ligue par joueur, aucun test" if reels else "aucun test en cours : réglage neutre")
@@ -576,7 +588,7 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
         L.append(f"| {va.echapper(j['nom'])} | {j['poste']} | " + " | ".join(cases) + f" | {mins[j['nom']]} | "
                  + " | ".join(map(str, trio(j["nom"]))) + f" | {reg['agress']} |")
     L += ["### Écran 3 — Adversaires", "| Adversaire | Poste | Focus défensif (1-5) | Zone |", "|---|---|---|---|"]
-    L += ([f"| {va.echapper(a['nom'])} | {a['poste']} | {reg['focus']} | {zone_de(a['nom'])} |" for a in adv] if adv
+    L += ([f"| {va.echapper(a['nom'])} | {a['poste']} | {reg['focus']} | {zone_de(a['nom'])} |" for a in adv or places] if adv or places
           else [f"| Tous les joueurs de {va.echapper(m['opponent'])} | tous | {reg['focus']} | {zone_txt} |"])
     L += ["## Après sauvegarde, vérifie",
           f"- [ ] Min : {_minutes_groupees(mins)}",
@@ -629,6 +641,8 @@ def rendre(donnees, cfg, test, reg, cinq, prim=None, avertissement=None, reels=N
     L += ["", "### Adversaires",
           (f"Aperçu exporté le {_hm(adv[0]['export'])} (`gold.bv_saisie_adversaires`) : {len(adv)} joueurs, dans l'ordre de l'écran ; "
            f"focus {reg['focus']} et zone {zone_txt} pour tous." if adv else
+           "Aucun aperçu en base avant la génération : à chaque poste, une ligne par place dans la liste du jeu, de haut en bas ; un 4e joueur au "
+           "même poste prend la zone du 2e." if places else
            f"Aucun aperçu en base avant la génération : ligne « Tous les joueurs de {m['opponent']} » ; focus {reg['focus']}, zone {zone_txt}."),
           "Aucun achat, vente ni enchère."]
     return "\n".join(L) + "\n"

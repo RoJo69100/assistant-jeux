@@ -43,6 +43,22 @@ function creerEnv(opts) {
     history: { pushState() {}, replaceState() {} },
     addEventListener: (t, f) => { (handlers.window[t] = handlers.window[t] || []).push(f); },
   };
+  // 30/12 : Firefox, script lancé à part de la page. La page ne peut ni appeler une fonction du script qui n'est pas exportée, ni lire
+  // une liste d'arguments du script (orig.apply(this, arguments) échoue) : mêmes refus que le navigateur.
+  const exportees = new Set();
+  const refus = () => { throw new Error('Permission denied to access object'); };
+  const recu = [];
+  if (opts.mondeIsole) {
+    const dePage = (nom, rendu) => { const f = function (...a) { recu.push([nom, this === undefined ? 'undefined' : 'objet', a.length]); return rendu(...a); }; f.apply = refus; f.call = refus; return f; };
+    const promesse = (v) => ({ then: (ok, ko) => { if (!exportees.has(ok) || !exportees.has(ko)) refus(); Promise.resolve().then(() => ok(v)); } });
+    const reponseFetch = { headers: { get: () => 'application/json' }, clone() { return this; }, text: () => promesse('{"i":"fetch"}'), status: 200 };
+    unsafeWindow.fetch = dePage('fetch', () => promesse(reponseFetch));
+    unsafeWindow.XMLHttpRequest.prototype = { open: dePage('open', () => 'ouvert'), send: dePage('send', () => 'parti') };
+    unsafeWindow.history = { pushState: dePage('pushState', () => 'ok'), replaceState: dePage('replaceState', () => 'ok') };
+    const ecouter = unsafeWindow.addEventListener;
+    unsafeWindow.addEventListener = (t, f) => { if (!exportees.has(f)) refus(); ecouter(t, f); };
+  }
+  const duSite = (f) => { if (opts.mondeIsole && !exportees.has(f)) refus(); return f; };   // appel fait par le code du site
   const windowFaux = { top: null, self: null };
   windowFaux.top = windowFaux; windowFaux.self = windowFaux;
 
@@ -75,6 +91,7 @@ function creerEnv(opts) {
     },
     __TEST_EXPORT__: {},
   };
+  if (opts.mondeIsole) sandbox.exportFunction = (f) => { const g = function (...a) { return f.apply(this, a); }; exportees.add(g); return g; };
   if (!store.has('supabaseUrl') && opts.configurer !== false) {
     store.set('supabaseUrl', 'https://exemple.supabase.co');
     store.set('supabaseKey', 'sb_publishable_test');
@@ -86,7 +103,7 @@ function creerEnv(opts) {
 
   const settle = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
   return {
-    core: sandbox.__TEST_EXPORT__, store, calls, document, body, handlers, settle,
+    page: unsafeWindow, duSite, exportees, recu, core: sandbox.__TEST_EXPORT__, store, calls, document, body, handlers, settle,
     bouton: () => sandbox.__TEST_EXPORT__.ui().btn,
     async advance(ms) {
       const fin = now + ms;

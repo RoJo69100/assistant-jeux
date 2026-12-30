@@ -10,7 +10,8 @@ import forme_hockeynation as fh  # noqa: E402
 
 M = dt.datetime(2026, 12, 29, 15, 45)
 VRAI = Path(__file__).resolve().parent / "jeu_essai" / "hockeynation" / "que-faire-2026-12-29.md"  # copie du plan réel du 29/12
-TITRES_REMPLACES = ("Que faire — Hockey Nation", "À saisir aujourd'hui", "Décisions : à toi", "Début de saison", "Prochain match :", "À exporter pour demain :")
+TITRES_REMPLACES = ("Que faire — Hockey Nation", "À saisir aujourd'hui", "Décisions : à toi", "Début de saison", "Prochain match :", "À exporter pour demain :",
+                    "Écran", "Fiche de saison", "Détail", "🟥 5 offre(s) refusée(s)")  # 30/12 : dits autrement, liens sur une ligne
 
 
 def norme(x):
@@ -25,32 +26,41 @@ def perdus(source, rendu) -> list:
 
 
 def partie(t, titre):
-    return t.split(f"## {titre}")[1].split("\n## ")[0]
+    return t.split(f"### {titre}\n")[1].split("\n### ")[0] if f"### {titre}\n" in t else ""
 
 
 def cas():
     s = VRAI.read_text(encoding="utf-8")
-    t = fh.rendre(s, M)
-    yield "sept parties, même forme que les autres jeux", fc.fautes(t) == [], fc.fautes(t)
-    yield "rien n'est perdu", perdus(s, t) == [], perdus(s, t)
-    yield "exports : même tableau, avec le dernier relevé", "| Free Agent Center | onglet de tes offres, et les places libres (dernier relevé 28/12 22:54) | **20:00** |" in t, partie(t, fc.EXPORTS)
+    t, tout = fh.rendre(s, M), fh.fichier(s, M)
+    yield "même forme que les autres jeux", fc.fautes(t) == [] and t.startswith("## 🏒 Hockey Nation · mardi 29 décembre\n"), fc.fautes(t)
+    yield "rien n'est perdu : affiché, ou sous le trait du fichier", perdus(s, tout) == [], perdus(s, tout)
+    yield "exports : la page et pourquoi, l'heure limite avec la page", "| **Free Agent Center**, avant 20:00 | onglet de tes offres, et les places libres |" in t \
+        and "dernier relevé" not in t and "Free Agent Center : dernier relevé 28/12 22:54" in tout, partie(t, fc.EXPORTS)
     f = partie(t, fc.FAIRE)
-    yield "lineup à moins de 24 h : 🟥, avec sa page, et les cases dessous", re.search(r"\| 🟥 URGENT \| Composition \| Huaraz Lamas contre Miami Lightning.*claude\.ai/artifact", f) \
-        and "| L3 LW | Paulina Tillmann | Nina Stepanova |" in f, f[:600]
-    yield "la lineup sans changement est en bas", "PRO contre Forest Hills Rangers" in partie(t, fc.RIEN) and "Forest Hills" not in f, f[:400]
+    yield "lineup à moins de 24 h : 🟥, avec sa page, et les cases dessous", re.search(r"\| 🟥 \*\*Composition\*\* \| Huaraz Lamas contre Miami Lightning.*claude\.ai/artifact", f) \
+        and "| L3 LW | Paulina Tillmann | Nina Stepanova |\n" in f, f[:600]
+    yield "la lineup sans changement n'est pas une action", "Forest Hills" not in f and "PRO contre Forest Hills Rangers" in tout.split(fc.SEPARATION)[1], f[:400]
     d = partie(t, fc.DECIDER)
-    yield "offres, coachs, prolongations et joueurs en trop sont à décider", all(x in d for x in ("Agents libres : 5 offres", "Coachs (relevé", "Prolongations (relevé", "Offres refusées", "En trop en PRO")), d[:900]
-    yield "les 7 jours de Huaraz sont dans « Derniers matchs »", "3 V, 4 D sur 7 jours" in partie(t, fc.MATCHS), partie(t, fc.MATCHS)[:300]
-    yield "demain : les deux prochains matchs", "**30/12 01:15** : Huaraz Lamas" in partie(t, fc.DEMAIN) and "**03/01 17:15** : PRO" in partie(t, fc.DEMAIN), partie(t, fc.DEMAIN)
+    yield "à décider : les prolongations et les joueurs en trop", all(x in d for x in ("Prolongations (relevé", "En trop en PRO")), d[:900]
+    yield "une offre déjà faite n'est plus à décider : on attend la réponse", "Simo Kangassalo" in partie(t, fc.DEMAIN) and "Schmidt" in partie(t, fc.DEMAIN) \
+        and "Kangassalo" not in d and "Offres refusées" not in t and "🟥 5 offres refusées : Bradtke, Bříza, Mader, Hansen, Corvi." in t, partie(t, fc.DEMAIN)
+    non = s.replace("| Dustin Bradtke |", "| Simo Kangassalo | Head coach des Chomelix Cows | Ireland Football Club |\n| Dennis Black | Joueur des ? | ? |\n| Dustin Bradtke |", 1)
+    x = partie(fh.rendre(non, M), fc.DEMAIN)
+    yield "un refus reçu après le relevé des offres : plus « attendu », la marge « si tout signe » disparaît (30/12)", "- **coachs** : Simo Kangassalo a refusé" in x \
+        and "- **agents libres** : Black a refusé" in x and "réponses attendues** : coachs Jürg Hasler" in x and "si tout signe" not in x, x
+    yield "les 7 jours de Huaraz : le match et pourquoi, en trois colonnes", "3 V, 4 D sur 7 jours" in partie(t, fc.MATCHS) \
+        and "| 23/12 | Brest Puck Bunnies : défaite 2-4 | dominés aux tirs (tirs 24-41) |" in t, partie(t, fc.MATCHS)[:300]
+    yield "ensuite : les deux prochains matchs", "**30/12** : 01:15 Huaraz Lamas" in partie(t, fc.DEMAIN) and "**03/01** : 17:15 PRO" in partie(t, fc.DEMAIN), partie(t, fc.DEMAIN)
     e = fh.exports_seuls(s, M)
-    yield "étape 1 : les exports seuls", "Free Agent Center" in e and "Coachs" not in e and "Réponds « fait »" in e, e
+    yield "étape 1 : les exports seuls", "Free Agent Center" in e and "Coachs" not in e and e.rstrip().endswith(fc.FIN_EXPORTS) and fc.est_liste_exports(e), e
     neuf = s.replace("### Prolongations", "### Bloc jamais vu\n\nUne ligne neuve.\n\n### Recruteurs : la meilleure équipe\n\nGarde les six.\n\n### Trio L3/L4 : 2 matchs sur 5\n\nPas encore jugé.\n\n### Prolongations", 1)
     t = fh.rendre(neuf, M)
-    yield "un bloc inconnu reste visible ; recruteurs à décider, trio dans l'apprentissage", perdus(neuf, t) == [] and "Garde les six." in partie(t, fc.DECIDER) \
-        and "Pas encore jugé." in partie(t, fc.ETUDE) and "Rien de neuf mesuré" not in t, partie(t, fc.ETUDE)
-    bloc = "### Huaraz Lamas : échange L3/L4\n\n🟧 Échange L3/L4 décidé le 29/12, pas encore saisi : trios. [Lineup](https://x)\nÀ saisir avant le 31/12 18:00.\n\n---\n"
+    yield "un bloc inconnu reste visible ; recruteurs à décider, trio dans l'apprentissage", "Une ligne neuve." in t and "Garde les six." in partie(t, fc.DECIDER) \
+        and "Pas encore jugé." in partie(t, fc.ETUDE), partie(t, fc.ETUDE)
+    bloc = "### Huaraz Lamas : échange L3/L4\n\n🟧 Échange L3/L4 décidé le 29/12, pas encore saisi : Stepanova - Peralta - Jansone en L3. [Lineup](https://x)\nÀ saisir avant le 30/12 12:00.\nConstat de départ, 11 matchs : trio dominé.\n\n---\n"
     t = fh.rendre(s.replace("---\n", bloc, 1), M)
-    yield "l'échange décidé : une action, une seule pastille", "| 🟧 IMPORTANT | Composition | Échange L3/L4 décidé le 29/12, pas encore saisi" in t and "À saisir avant le 31/12 18:00." in partie(t, fc.FAIRE), partie(t, fc.FAIRE)[:900]
+    yield "l'échange décidé : une seule ligne, quoi, avant quand, le lien ; le constat au détail", "| 🟥 **Composition** | Huaraz Lamas : Stepanova - Peralta - Jansone en L3. À saisir avant le 30/12 12:00. [Lineup](https://x) |" in t \
+        and "Constat de départ" not in t, partie(t, fc.FAIRE)[:900]
     t = fh.rendre(s.replace("---\n", bloc.replace("pas encore saisi", "2 matchs sur 5 avant le jugement"), 1), M)
     yield "une fois saisi : dans ce que j'apprends", "2 matchs sur 5" in partie(t, fc.ETUDE) and "échange L3/L4 :" not in partie(t, fc.FAIRE), partie(t, fc.ETUDE)
     yield "base muette : le message passe tel quel", fh.rendre("# Que faire — Hockey Nation\n\n🟥 Plan non fiable", M).startswith("# Que faire — Hockey Nation\n\n🟥 Plan non fiable"), ""

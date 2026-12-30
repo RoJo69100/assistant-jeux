@@ -125,19 +125,31 @@ def lignes_exports(liste) -> list:
         groupes.setdefault((prio, page, pourquoi), []).append(equipe)
     res = []
     for (prio, page, pourquoi), equipes in groupes.items():
-        qui = "" if equipes == [None] else " — " + " et ".join(e for e in equipes if e)
+        qui = "" if equipes == [None] else ", " + " et ".join(e for e in equipes if e)
         res.append((prio, "Export", f"Exporte {page}{qui} : {pourquoi}"))
     return res
 
 
+A_DIRE = re.compile(r"^(?:🟥|🟧|⚠)|illisible|pas lu|en échec|https?://", re.I)  # une note qui reste affichée ; les autres vont au détail
+
+
+def parties(plan: dict, maintenant, jeu: str, qui: str = "", lien_fiche=None) -> dict:
+    """Le plan d'un jeu rangé pour forme_commune. plan : lignes [(priorité, catégorie, action)] ; notes, demain [(heure, rendez-vous)],
+    etude [phrases], details {"faire" | "etude" | "matchs" | "decider": [lignes markdown]} si le jeu en a."""
+    titres = {"faire": forme_commune.FAIRE, "decider": forme_commune.DECIDER, "matchs": forme_commune.MATCHS, "etude": forme_commune.ETUDE}
+    notes = [str(n) for n in plan.get("notes") or [] if n]
+    return {"jeu": jeu, "qui": qui, "maintenant": local(maintenant), "lien": lien_fiche, "demain": plan.get("demain"), "etude": plan.get("etude"),
+            "notes": [n for n in notes if A_DIRE.search(n)], "cache": [n for n in notes if not A_DIRE.search(n)],
+            "details": {titres[k]: v for k, v in (plan.get("details") or {}).items() if v}, **forme_commune.trier(plan["lignes"])}
+
+
 def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_seuls=False,
-           tout_a_jour="Tout est à jour : dis « fait » pour le que-faire") -> str:
-    """La forme commune à tous les jeux (forme_commune, 29/12) : jamais les compositions ici, le lien de la fiche seulement.
-    plan : lignes [(priorité, catégorie, action)] ; notes, demain [(heure, rendez-vous)], etude [phrases] si le jeu en a."""
-    p = {"jeu": jeu, "qui": qui, "maintenant": local(maintenant), "lien": lien_fiche, "notes": plan.get("notes"),
-         "demain": plan.get("demain"), "etude": plan.get("etude"), **forme_commune.trier(plan["lignes"])}
-    return forme_commune.rendre_exports(p, tout_a_jour if not p["exports"] else "Réponds « fait » : le plan sort ensuite.") if exports_seuls \
-        else forme_commune.rendre(p)
+           tout_a_jour="Rien à exporter. Écris « fait » : je te donne le plan.") -> str:
+    """La forme commune à tous les jeux : jamais les compositions ici, le lien de la fiche seulement."""
+    p = parties(plan, maintenant, jeu, qui, lien_fiche)
+    if exports_seuls:
+        return forme_commune.rendre_exports(p, forme_commune.FIN_EXPORTS if p["exports"] else tout_a_jour)
+    return forme_commune.rendre(p)
 
 
 def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None, page=None) -> int:
@@ -179,7 +191,7 @@ def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu,
             if consigne:
                 print(consigne, file=sys.stderr)
     texte = rendre_jeu(plan, maintenant, lien)
-    (base / f"que-faire-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")
+    forme_commune.ecrire(base / f"que-faire-{jour.isoformat()}.md", texte, forme_commune.details(parties(plan, maintenant, jeu)))
     print(texte, end="")
     for nom, err in erreurs.items():
         print(f"lecture {nom} : {err}", file=sys.stderr)

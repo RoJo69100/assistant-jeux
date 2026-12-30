@@ -1183,7 +1183,7 @@ def main() -> int:
     fichier.parent.mkdir(parents=True, exist_ok=True)
     fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
     # 16/12 : que-faire du jour, celui que compte la porte P (avancement.porte_plan)
-    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(forme_hockeynation.rendre(res["que_faire"], donnees["maintenant"]), encoding="utf-8")
+    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(forme_hockeynation.fichier(res["que_faire"], donnees["maintenant"]), encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:

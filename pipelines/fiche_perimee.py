@@ -87,7 +87,7 @@ def perimee(texte, genre, maintenant, verrou, roster_capture=None, matchs=(), ap
     ap = _minute(apercu_base)
     if genre in ("ligue", "coupe") and ap is not None and (e["apercu"] is None or e["apercu"] < ap):
         raisons.append(f"aperçu adverse du {e['apercu_txt']} dans la fiche, du {ap:%d/%m %H:%M} en base")
-    if genre == "amical" and adversaires and e["apercu"] is None:  # 29/12 : fiche écrite avant l'export de la page du match
+    if genre == "amical" and adversaires and e["apercu"] is None and "| 1er PG |" not in texte:  # 30/12 : le test par place suffit
         raisons.append("liste des adversaires en base, la fiche n'en a aucun : test de défense absent")
     if genre == "amical" and test_attendu is not INCONNU:
         ecrit = test_ecrit(texte)

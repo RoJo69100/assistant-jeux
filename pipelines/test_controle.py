@@ -210,7 +210,7 @@ CAS_PLAN_ENTIER = [
      [demande("que faire"), LANCE, BV_SQL], False),
     ("m plan pas relancé dans le tour", commun(), [demande("que faire"), BV_SQL], False),
     ("q ancien tableau unique après la commande", ENTIER, [demande("que faire"), LANCE, BV_SQL], False),
-    ("q une partie retirée par la session", commun().replace(f"## {forme_commune.DEMAIN}", "## Autre"), [demande("que faire"), LANCE, BV_SQL], False),
+    ("q une partie retirée par la session", commun().replace(f"### {forme_commune.FAIRE}", "### Autre"), [demande("que faire"), LANCE, BV_SQL], False),
     ("q un autre jeu : la même règle", commun("Hardwood"), [demande("que faire"), LANCE_HW], True),
     ("q un autre jeu récrit à la main", ENTIER.replace("BasketVibe", "Hardwood"), [demande("fait"), LANCE_HW, BV_SQL], False),
     ("q la liste d'exports seule", "# Exports d'abord — BasketVibe\n\n" + EXPORTS_SEULS.replace("Export |", "Composition |"),

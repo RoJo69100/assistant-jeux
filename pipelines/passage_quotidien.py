@@ -887,11 +887,11 @@ def avec_marche(avant: list) -> list:
 
 
 def page_exports(jour, maintenant, avant, facultatifs) -> str:
-    """Première étape : la partie « Exports » de la forme commune, seule. MARQUE_EXPORTS est lue par la tâche planifiée."""
+    """Première étape : la liste d'exports de la forme commune, seule."""
+    import exports_basketvibe
     import forme_commune as fc
-    p = {"jeu": "BasketVibe", "maintenant": maintenant, "exports": [fc.export("🟥", e) for e in avant] + [fc.export("🟩", e) for e in facultatifs]}
-    n = len(avant)
-    return fc.rendre_exports(p, marque=f"{MARQUE_EXPORTS} : {n} export{'s' if n > 1 else ''} à faire avant le plan.")
+    return fc.rendre_exports({"jeu": "BasketVibe", "maintenant": maintenant,
+                              "exports": exports_basketvibe.liste([("🟥", e) for e in avant] + [("🟩", e) for e in facultatifs])})
 
 
 def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None) -> int:
@@ -900,7 +900,7 @@ def sortie_exports(jour, maintenant, avant, facultatifs, base=None, commit=None)
     f = Path(BASE if base is None else base) / f"exports-{jour.isoformat()}.md"
     texte = liens.lier(page_exports(jour, maintenant, avant, facultatifs))
     f.write_text(texte, encoding="utf-8")
-    print(texte)
+    print(f"{MARQUE_EXPORTS} (réponse finale : ce qui suit, sans cette ligne ni la ligne git)\n\n{texte}")  # lue par la tâche planifiée
     if not commit:
         return 0
     d = f.parent  # 26/12 : tout le dossier (instantané, étiquettes) — un fichier laissé non suivi déclenche le contrôle de session
@@ -1121,6 +1121,7 @@ def main() -> int:
         code = code or (0 if ok else 1)
     if a_publier:
         print("AVANT LA RÉPONSE FINALE, pour chaque page (à exécuter, ne pas afficher) :\n" + "\n".join(a_publier))
+    print(f"{statut_agents(res)}\ngit : {git_txt}\n")  # pour la session, avant la réponse finale (30/12 : plus rien de technique dedans)
     print(finale(git_txt))
     return code
 

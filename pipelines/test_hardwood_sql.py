@@ -43,8 +43,8 @@ def cas(connexion, executer):
     yield "base vide : aucune requête en échec", erreurs == {}, erreurs
     p = hw.construire(donnees, maintenant)
     texte = tout(p, maintenant)
-    yield "base vide : Team, Schedule et Roster demandés", all(x in texte for x in ("| Team (", "| Schedule |",
-                                                                                  "| Roster |")), texte
+    yield "base vide : Team, Schedule et Roster demandés", all(x in texte for x in ("| **Team (", "| **Schedule** |",
+                                                                                  "| **Roster** |")), texte
 
     # 2. pages d'il y a une heure
     charger(connexion, essai.captures(maintenant))
@@ -136,14 +136,27 @@ def cas(connexion, executer):
     yield "deux recherches de prospects le même jour sont gardées toutes les deux", classes.get("HS JR", 0) >= 1 \
         and classes.get("HS SR", 0) >= 5, classes
 
+    # 3 quater. 30/12 : Player Development, une copie par mise à jour du coaching, réglages lus ; Alerts lue dans bronze
+    charger(connexion, essai.captures(maintenant))
+    donnees, erreurs = hw.lire(executer)
+    yield "Player Development : trois exports gardés, 15 joueurs, réglage lu", len(donnees["developpement"]) == 3 and \
+        len(hw.entrainement.joueurs(donnees["developpement"][0]["rangs"])) == 15 and len(donnees["reglages"][0]["champs"]) == 15, \
+        (len(donnees["developpement"]), donnees["reglages"])
+    p = hw.construire(donnees, maintenant)
+    yield "Player Development : tableau des réglages et évolution", \
+        any(l.startswith("| Cal Young | Fitness | Ball Handling & Passing |") for l in p["details"]["faire"]) \
+        and any(l.startswith("| Cal Young | 90 | +2 | +5 |") for l in p["details"]["etude"]), p["details"]
+    a = hw.blessures(donnees, maintenant)
+    yield "Alerts : lue, Adkins blessé", a["vu"] is not None and a["blesses"] == {"Jay Adkins": "7 jours"}, a
+
     # 4. pages de trois jours : un match a été joué depuis, on le dit et on ne touche pas au depth chart
     charger(connexion, essai.captures(maintenant - dt.timedelta(days=3)))
     donnees, erreurs = hw.lire(executer)
     p = hw.construire(donnees, maintenant)
     actions = [a for _, _, a in p["lignes"]]
-    yield "pages anciennes : Schedule et Roster redemandés, depth chart en attente", \
-        erreurs == {} and any(a.startswith("Exporte Schedule") for a in actions) \
-        and any(a.startswith("Exporte Roster") for a in actions) and not any(a.startswith("Depth Chart") for a in actions), \
+    yield "pages anciennes : Alerts et chaque match demandés, depth chart en attente", \
+        erreurs == {} and any(a.startswith("Exporte Alerts") for a in actions) \
+        and any(a.startswith("Exporte la page du match contre Wartburg") for a in actions) and not any(a.startswith("Depth Chart") for a in actions), \
         actions
 
 

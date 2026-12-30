@@ -755,16 +755,12 @@ def _fin_de_demain(maintenant) -> dt.datetime:
     return dt.datetime.combine(maintenant.date() + dt.timedelta(days=1), dt.time(23, 59))
 
 
-def exports_adversaires_amicaux(donnees, maintenant) -> list:
-    """29/12 (utilisateur : « l'amical tu fais plus les tests de la défense ?? ») : le test de défense a besoin des noms adverses, lus
-    sur la page de l'amical ; un amical d'aujourd'hui ou de demain sans eux est demandé avant la saisie, jamais perdu en silence."""
-    if (donnees or {}).get("adversaires_connus") is None:
-        return []
-    connus = {str(r.get("fixture_id")) for r in _rows(donnees, "adversaires_connus")}
-    return [f"la page de l'amical contre {m['adv']} ({m['quand']:%d/%m %H:%M}), onglet tactique, avant de saisir — sans la liste "
-            "des adversaires, pas de test de défense"
-            for m in matchs_a_venir(donnees, maintenant)
-            if m["kind"] == "amical" and m["quand"] <= _fin_de_demain(maintenant) and str(m["fixture_id"]) not in connus]
+def exports_amical_du_matin(donnees, maintenant, heures: int = 12) -> list:
+    """30/12 (utilisateur : « à minuit tu dis : envoie le résultat de l'amical du matin qui arrive ») : l'amical qui se joue dans les `heures`
+    est demandé dès la liste de la nuit, à exporter quand il est fini. La page d'un amical n'est jamais demandée avant qu'il soit joué :
+    le test de défense se saisit par poste (fiche_amical_basketvibe.adversaires_generiques)."""
+    return [f"la page du match : l'amical contre {m['adv']} ({m['quand']:%d/%m %H:%M}), après le match"
+            for m in matchs_a_venir(donnees, maintenant, heures=heures) if m["kind"] == "amical" and m["coup_envoi"] is not None]
 
 
 def fusionner_apercus(portes: list, autres: list) -> tuple:
@@ -804,8 +800,8 @@ def liste_exports(res, donnees, jour, maintenant, base=None, S=None) -> tuple:
         except Exception as x:  # noqa: BLE001
             exports.append(f"liste d'exports du plan détaillé non relue ({type(x).__name__})")
     joues = exports_matchs_joues(donnees, maintenant, portes) if donnees else []
-    adverses = exports_adversaires_amicaux(donnees, maintenant) if donnees else []
-    return fusionner_apercus(joues + adverses + portes, exports[len(portes):])
+    matin = exports_amical_du_matin(donnees, maintenant) if donnees else []
+    return fusionner_apercus(joues + matin + portes, exports[len(portes):])
 
 
 def tableau_transferts(res, jour, maintenant, avec_police=True) -> tuple:

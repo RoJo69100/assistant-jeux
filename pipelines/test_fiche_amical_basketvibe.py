@@ -380,7 +380,14 @@ def cas_test_defense():
     r = reglage_073(tactique_jouee(txt), "e6", h["match"]["day"][:10], h["match"]["opponent"])
     comptes = xd.compter([r], yaml.safe_load(YAML_REEL.read_text(encoding="utf-8")))[0]["comptes"]
     yield "E6 : le test d'attaque E2 A reste compté quand les zones alternent", ("E2", "A") in comptes
-    yield "E6 : sans aperçu de l'adversaire, pas de test de défense", fa.test_defense(dict(h, apercu=[]), YAML_REEL) is None
+    code, txt = fa.generer(dict(h, apercu=[]), CFG, YAML_REEL)  # 30/12 : aucun export demandé avant l'amical, le test se saisit par place
+    lignes = [l for l in txt.splitlines() if l.startswith(tuple(f"| {n} |" for n in ("1er PG", "2e PG", "3e PG", "1er C")))]
+    yield "E6 : sans les noms adverses, une ligne par place et les deux zones à chaque poste", code == 0 and len(lignes) == 4 \
+        and len({l.split("|")[4].strip() for l in lignes[:3]}) == 2 and "Tous les joueurs" not in txt.split("## Annexe")[0]
+    yield "E6 : la fiche ne demande aucun export avant de saisir", "aucun export à faire" in txt and "avant de saisir" not in txt
+    d = dict(donnees_validateur(dict(h, apercu=[]), txt), test_attendu={"id": "E2", "niveau": "A"}, adversaires=[{"nom": "Un Nom", "poste": "PG", "part_tirs": None}])
+    ko = [e["regle"] for e in vf.verifier(txt, vf.completer_test(d, REGLES), REGLES) if e["bloquante"]]
+    yield f"E6 : fiche par place conforme même si les noms arrivent après ({ko})", ko == [] and qfb.controle_forme_fiche(txt) == []
 
 
 def _case(texte, nom, colonne, valeur):

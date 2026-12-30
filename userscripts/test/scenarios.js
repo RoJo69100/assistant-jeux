@@ -223,6 +223,24 @@ async function main() {
     controle('hockeynation : page de match non copiée automatiquement', r.join() === '0,1,1,1', `match auto ${r[0]}, match bouton ${r[1]}, game-center ${r[2]}, roster ${r[3]}`);
   }
 
+  // 18. Firefox, site qui interdit l'injection (30/12, Six Zero League) : le site garde ses chargements et ses liens, et la capture marche
+  for (const mondeIsole of [true, false]) {
+    const e = creerEnv({ jeu: 'sixzeroleague', url: 'https://sixzeroleague.com/team', mondeIsole, store: new Map([['auto', false]]), respond: () => ({ status: 500, text: 'x' }) });
+    let faute = '';
+    try {
+      e.duSite(e.page.fetch).call(undefined, 'https://sixzeroleague.com/api/teams/mine');
+      const xhr = { ecoute: null, addEventListener(t, f) { e.duSite(f); this.ecoute = f; }, getResponseHeader: () => 'application/json', responseType: '', responseText: '{"i":"xhr"}', status: 200 };
+      e.duSite(e.page.XMLHttpRequest.prototype.open).call(xhr, 'GET', 'https://sixzeroleague.com/api/matches/1');
+      e.duSite(e.page.XMLHttpRequest.prototype.send).call(xhr);
+      if (xhr.ecoute) xhr.ecoute.call(xhr);
+      e.duSite(e.page.history.pushState).call(e.page.history, {}, '', '/league');
+    } catch (x) { faute = String(x && x.message); }
+    await e.settle();
+    const corps = [...e.store.entries()].filter(([k]) => k.startsWith('cap:')).map(([, v]) => JSON.parse(v).payload.body.i).sort();
+    const attendu = mondeIsole ? 'fetch,xhr' : 'xhr,';   // hors Firefox, la réponse factice de fetch est vide
+    controle(`site intact et réponses captées, ${mondeIsole ? 'Firefox à part' : 'dans la page'}`, !faute && corps.join() === attendu, faute || `captures : ${corps.join() || 'aucune'}`);
+  }
+
   for (const s of sorties) console.log(JSON.stringify(s));
 }
 

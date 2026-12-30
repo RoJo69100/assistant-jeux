@@ -19,7 +19,7 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
    (demande le rafraîchissement des vues si des pages sont en attente et l'attend, 540 s au plus ; si la dernière ligne n'est
    pas « à jour : … », relance la même commande une fois ; puis passe à l'étape 1 quoi qu'il arrive)
 1. python -I pipelines/passage_quotidien.py
-   Si la sortie contient « EXPORTS D'ABORD » : réponse finale = cette page seule (titre, phrase, tableau), telle quelle, puis arrête-toi et
+   Si la sortie contient « EXPORTS D'ABORD » : réponse finale = ce qui suit cette ligne (titre, tableau, « Écris fait »), tel quel, puis arrête-toi et
    attends l'utilisateur ; aucun plan, aucune action. Quand il répond « fait » (ou qu'il ne fera pas un export), passe à l'étape 1 bis.
    Sinon les exports sont à jour et le plan est écrit : passe à l'étape 2.
 1 bis. python -I pipelines/rafraichir_avant_aujourdhui.py --passage --repli --attendre   (délai d'outil : 600 s ; si la dernière réponse n'est
@@ -31,10 +31,12 @@ Plafond : 15 appels d'outil. Aucun texte entre les appels d'outil.
 3. Interdits : aucun achat, aucune vente, aucune enchère (règle 2) ; aucune somme au-dessus de 250 000 sans `python pipelines/dossier.py
    basketvibe achat` puis l'agent police ; ne lance aucun agent hors du script ; ne modifie aucun fichier à la main.
 
-Réponse finale : la sortie du script après la ligne « RÉPONSE FINALE », recopiée telle quelle (29/12 : la forme commune à
-tous les jeux, sept parties, les fiches en liens ; jamais les compositions ni les consignes ; puis « Agents : … », chaque
-ligne « agent X non lancé : raison », « Détail : … » et « git : … »). Le tableau Transferts à 10 colonnes est dans le que-faire.
+Réponse finale : la sortie du script après la ligne « RÉPONSE FINALE », recopiée telle quelle (30/12 : la forme commune à
+tous les jeux, les fiches en liens ; jamais les compositions ni les consignes ; un agent non lancé ou git en échec y est dit).
 ```
+
+30/12 : présentation épurée (une partie vide n'est plus affichée ; la ligne des agents et celle de git ne sortent dans la réponse qu'en cas d'échec).
+Le prompt déjà collé reste valable tel quel.
 
 28/12 (soir) : la sortie peut porter, avant « RÉPONSE FINALE », un bloc « AVANT LA RÉPONSE FINALE » : publier chaque page à cases rouges, puis lancer la
 commande `--publiee` donnée, qui rend la ligne de lien à ajouter à la fin de la réponse. Rien à changer dans le prompt collé.

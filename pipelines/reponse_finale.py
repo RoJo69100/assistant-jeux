@@ -15,6 +15,12 @@ from table_transferts import RENFORTS
 CATEGORIES = {c.lower(): c for c in ("Composition", "Tactique", "Entraînement", "Transferts", "Académie/Draft", "Finances", "Export", "Question", "Analyse")}
 LIGNES_DOMAINE = (("Entraînement", re.compile(r"^Entraînement : ")), ("Finances", re.compile(r"^Finances : ")), ("Finances", re.compile(r"^Sponsor : ")))
 MAX_ACTION = 260
+GIT_BON = re.compile(r"pouss|rien à commiter|non demandé", re.I)
+TABLEAUX = (["sujet", "action"], ["sujet", "ma proposition"], ["page", "pourquoi"], ["page"])
+
+
+def _maj(t) -> str:
+    return t[:1].upper() + t[1:]
 
 
 def _cel(t) -> str:
@@ -73,25 +79,27 @@ def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
                a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None, etude=(), question=None) -> str:
-    """Réponse finale complète, dans la forme commune à tous les jeux (forme_commune.py, 29/12), puis les lignes Agents, agents non lancés, Détail et git. `exports_avant` : exports
-    qui ferment une porte du plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf."""
+    """Réponse finale complète, dans la forme commune à tous les jeux (forme_commune.py). `exports_avant` : exports qui ferment une porte du
+    plan (🟥) ; `exports_apres` : les autres (🟩). `appris` (28/12) : ce que les mesures du jour établissent de neuf. 30/12 (« épuré et simple à
+    lire ») : agents et git ne s'affichent que s'ils ont échoué ; le reste est dans le fichier du jour (lien « Détail »)."""
     lignes = rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page)
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
-    p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", _court(e)) for e in exports_avant] + [("🟩", _court(e)) for e in exports_apres])
+    p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
     p["etude"] += [f"Appris : {' ; '.join(appris)}".replace("Off. focus", "focus offensif")] if appris else []
     p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
     p["decider"] += [("Question", question)] if question else []
-    p["notes"] = [agents.strip(), *non_lances] + ([f"Détail : {lien_plan}"] if lien_plan else []) + [f"git : {git}"]
+    p["notes"] = [f"🟧 {_maj(x)}" for x in non_lances] + ([] if GIT_BON.search(git) else [f"🟥 Pas envoyé sur main : {git}"]) \
+        + ([f"Détail : {lien_plan}"] if lien_plan else [])
     return forme_commune.rendre(p)
 
 
 def fautes(texte: str) -> list:
-    """Contrôle de la réponse finale : un seul tableau (Priorité | Catégorie | Action), aucun écran de fiche, aucune consigne de joueur."""
+    """Contrôle de la réponse finale : les tableaux de la forme commune seulement, aucun écran de fiche, aucune consigne de joueur."""
     f = []
     tabs = forme.tableaux(texte)
-    if any(x[0][:3] not in (["priorite", "categorie", "action"], ["ecran", "pourquoi", "avant"]) for x in tabs) or len(tabs) > 2:
-        f.append(f"réponse finale : {len(tabs)} tableaux, attendus au plus deux (exports, actions)")
+    if any(x[0] not in TABLEAUX for x in tabs) or len(tabs) > 3:
+        f.append(f"réponse finale : {len(tabs)} tableaux, attendus au plus trois (exports, à faire, à décider)")
     f += [f"réponse finale : manque {x}" for x in forme_commune.fautes(texte)]  # 29/12 : même forme que les autres jeux
     if re.search(r"Écran [123]|^\| *Joueur *\|.*Min|Off\. focus|Focus défensif", texte, re.M):
         f.append("réponse finale : composition ou consigne dans la réponse (liens seulement)")

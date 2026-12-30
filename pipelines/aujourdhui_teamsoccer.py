@@ -162,15 +162,21 @@ def joue(m) -> bool:
     return m["status"] in ("finished", "played") and m["home_score"] is not None
 
 
+def fini(m, maintenant) -> bool:
+    """Match joué, même si la page Matchs en base date d'avant (30/12, utilisateur : « un match a été joué, tu devrais savoir lequel ») :
+    l'heure suffit. Au-delà de 7 jours sans score, le match n'a pas eu lieu ou n'est plus lisible."""
+    return joue(m) or m["status"] not in ("cancelled", "postponed", "forfeit") and 2 <= age_h(m["match_date"], maintenant) <= 24 * 7
+
+
 def effectif_perime(d, team_id, maintenant) -> str | None:
     """Raison d'un nouvel export de l'effectif, ou None : seulement si quelque chose a pu changer depuis (R : jamais sans besoin)."""
     vu = capture(d, "players", team_id)
     if vu is None:
         return "jamais reçu"
-    joues = [instant(m["match_date"]) for m in d["matchs"] or []
-             if m["my_team_id"] == team_id and instant(m["match_date"]) + dt.timedelta(hours=2) <= instant(maintenant)]
-    if joues and vu < max(joues) + dt.timedelta(hours=2):
-        return f"un match a été joué depuis (le {local(max(joues)):%d/%m})"
+    joues = [m for m in d["matchs"] or [] if m["my_team_id"] == team_id and instant(m["match_date"]) + dt.timedelta(hours=2) <= instant(maintenant)]
+    dernier_joue = max(joues, key=lambda m: instant(m["match_date"]), default=None)
+    if dernier_joue and vu < instant(dernier_joue["match_date"]) + dt.timedelta(hours=2):
+        return f"{adversaire_de(dernier_joue)} joué le {local(dernier_joue['match_date']):%d/%m} : blessés et forme"
     if vu < dernier(maintenant, 4, 3):  # entraînement du vendredi (≈ 00:00-01:00 UTC) : Forme et compétences changent
         return "l'entraînement du vendredi est passé depuis"
     if age_h(vu, maintenant) > 24 * EFFECTIF_MAX_J:
@@ -192,7 +198,7 @@ def sans_deroule(d, m) -> bool:
 def matchs_sans_page(d, team_id, maintenant) -> list:
     """Matchs joués sans déroulé en base, du plus récent au plus ancien, sauf ceux dont la page n'existe pas ou ne donne rien."""
     vus = {x["match_id"] for x in d["detailles"] or []}
-    return sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["match_id"] not in vus
+    return sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and fini(m, maintenant) and m["match_id"] not in vus
                    and not introuvable(m) and not sans_deroule(d, m)), key=lambda m: instant(m["match_date"]), reverse=True)
 
 
@@ -240,7 +246,7 @@ def exports(d, maintenant, fait=""):
         res.append((prio, nom, page, pourquoi, bloquant))
 
     if age_h(capture(d, "matches"), maintenant) > MATCHS_MAX_H:
-        ajoute(URGENT, None, "Matchs", "dates, adversaires et résultats", True)
+        ajoute(URGENT, None, "Matchs", "dates, adversaires, résultats", True)
     pages = {t: (matchs, reste) for t, matchs, reste in pages_du_jour(d, maintenant)}
     for team_id, _, _, marche in CLUBS:
         raison = effectif_perime(d, team_id, maintenant)
@@ -248,15 +254,14 @@ def exports(d, maintenant, fait=""):
             ajoute(URGENT, team_id, "Effectif", raison, True)
         a_lire, reste = pages[team_id]
         if a_lire:
-            liste = ", ".join(f"{adversaire_de(m)} du {local(m['match_date']):%d/%m}" for m in a_lire)
+            liste = ", ".join(f"{adversaire_de(m)} ({local(m['match_date']):%d/%m})" for m in a_lire)
             ajoute(IMPORTANT, team_id, "Page du match" if len(a_lire) == 1 else "Pages de match",
-                   f"{liste} : sans {'elle' if len(a_lire) == 1 else 'elles'}, pas d'analyse ni d'étude du moteur"
-                   + (f" (encore {reste} ensuite, {PAGES_MATCH_PAR_JOUR} par jour)" if reste else ""))
+                   liste + (f" ; encore {reste} les jours suivants" if reste else ""))
         if not any(c["team_id"] == team_id for c in d["compos"] or []):
             ajoute(IMPORTANT, team_id, "Composition", "pour ne te donner que les changements")
         finances = releve_finances(d, team_id)
         if finances is None or finances < lundi:
-            ajoute(IMPORTANT, team_id, "Finances", "une fois par semaine, après la clôture du lundi")
+            ajoute(IMPORTANT, team_id, "Finances", "une fois par semaine, après lundi")
         if capture(d, "stadiums", team_id) is None:
             ajoute(IMPORTANT, team_id, "Stade", "jamais reçu : places et entretien")
         if age_h(capture(d, "youth_academies", team_id), maintenant) > ACADEMIE_MAX_H \
@@ -269,11 +274,11 @@ def exports(d, maintenant, fait=""):
     jeudi = local(maintenant).weekday() == 3
     if gym is None or gym < vendredi or (jeudi and local(gym).date() < local(maintenant).date()):
         ajoute(IMPORTANT, None, "Gymnase (entraînement)",
-               "dernier jour avant la mise à jour du vendredi vers 01:00" if jeudi else "réglages actuels, les deux clubs")
+               "dernier jour avant l'entraînement de vendredi" if jeudi else "réglages actuels, les deux clubs")
     classement = capture(d, "series")
     ligue = [instant(m["match_date"]) for m in d["matchs"] or [] if m["competition"] == "ligue" and joue(m)]
     if classement is None or (ligue and classement < max(ligue)):
-        ajoute(SUIVI, None, "Ligue", "classement et rang (affluence du stade)")
+        ajoute(SUIVI, None, "Ligue", "le classement")
     if age_h(capture(d, "forum_posts"), maintenant) > 24 * FORUM_MAX_J:
         ajoute(SUIVI, None, "Forum", "règles changées (une fois par semaine)")
     return res
@@ -1266,8 +1271,7 @@ def agenda_demain(d, maintenant) -> list:
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
     jour = local(maintenant).date() + dt.timedelta(days=1)
     plan = {**plan, "demain": [(f"{heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}, {h}", t) for h, t in plan.get("demain") or ()]}
-    return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls,
-                              "Tout est à jour pour les deux clubs : dis « fait » pour le que-faire")
+    return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls)
 
 
 def main(argv=None, executer=None, base=BASE) -> int:

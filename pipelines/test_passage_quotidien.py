@@ -867,16 +867,17 @@ def cas_exports_dabord():
     yield "exports d'abord : un export manque → la liste seule, code 0, ni plan ni agent ni que-faire", \
         code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == []
     yield "exports d'abord : la page porte la marque lue par la routine, 🟥 avant 🟩", \
-        pq.MARQUE_EXPORTS in sortie and sortie.index("| Marché") < sortie.index("| Classement")
+        pq.MARQUE_EXPORTS in sortie and "| **Marché**" in sortie and "Quand tu as le temps : Classement" in sortie
     # 28/12 (utilisateur) : le passage de 00:01 ne donne QUE la liste des exports, le Marché y est toujours ; le plan sort à « fait »
     yield "00:01 : passage en liste seule (passages.yaml, liste_seule)", pq.liste_seule() is True
     code, fichiers, atteint, sortie = passer([])
     yield "00:01 : rien ne manque → la liste seule quand même (le Marché y est toujours), ni plan ni agent ni que-faire", \
-        code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == [] and "| Marché (toutes les pages) | à exporter juste avant ton « fait »" in sortie
-    yield "00:01 : le Marché est 🟥 en tête de la liste, avec le seuil de 6 h vérifié à « fait »", \
-        "| Marché (toutes les pages) |" in sortie and "**avant de décider**" in sortie and "périmé après 6 h, vérifié à ton « fait »" in sortie
+        code == 0 and fichiers == ["exports-2026-12-22.md"] and atteint == [] and "| **Marché**, toutes les pages | juste avant ton « fait »" in sortie
+    yield "00:01 : la réponse finale suit la marque : le titre, le nombre de pages, le tableau, « fait »", \
+        sortie.split(pq.MARQUE_EXPORTS)[1].index("## 🏀 BasketVibe · mardi 22 décembre") < sortie.split(pq.MARQUE_EXPORTS)[1].index("**1 page à exporter**") \
+        and sortie.rstrip().endswith(__import__("forme_commune").FIN_EXPORTS)
     code, fichiers, atteint, sortie = passer(["le Marché (toutes les pages) : export de 23 h (capture du 27/12 11:28), seuil 6 h"])
-    yield "00:01 : le Marché déjà listé par la porte n'est pas répété", sortie.count("Marché (toutes les pages)") == 1 and "à exporter juste avant" not in sortie
+    yield "00:01 : le Marché déjà listé par la porte n'est pas répété", sortie.count("**Marché**") == 1
     yield "« fait » : le seuil du Marché reste 6 h et se vérifie à ce moment (5,9 h passe, 6,1 h refuse)", (lambda f: (
         f.porte("basketvibe", "transferts")["marche"]["max_h"] == 6 and not f.depasse(5.9, f.porte("basketvibe", "transferts")["marche"])
         and f.depasse(6.1, f.porte("basketvibe", "transferts")["marche"])))(__import__("fraicheur"))

@@ -22,7 +22,7 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md` et `docs/atte
 1. **Depth Chart** : PG, SG, SF, PF, C × titulaire / 2e / 3e (le moteur remplit PG, C, PF, SF, SG ; un joueur peut doubler deux postes).
 2. **Game Tactics** : Pace (−5..+5), Emphasis (I i ~ o O), Zone %, Pressure % (reste = individuelle), Extend (−5..+5), Substitution Mode (Mass, Staggered A/B/C) ; 5 ajustements de mi-temps (seul le premier déclenché s'applique).
 3. **Game Management** par joueur : Green Light, Offensive Positioning, Playing Time (titulaire ≥ 15, moyen 32, redshirt 0), Foul Trouble Hook, Red Shirt.
-4. Development (focus principal, secondaire, entraînements additionnels), Recruiting (contacts, offres), Coaches.
+4. Player Development (entraînement additionnel ; réglages et évolution : `pipelines/entrainement_hardwood.py`), Alerts (blessés : `pipelines/alertes_hardwood.py`), Recruiting (contacts, offres), Coaches.
 
 ## Vues prêtes (lis-les avant de calculer ; colonnes choisies, `LIMIT`)
 - **Routine** : `python -I pipelines/aujourdhui_hardwood.py` (skill `hardwood-aujourdhui`) : plan et fiche depuis la base, sans agent.
