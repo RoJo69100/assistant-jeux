@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_discord as imp  # noqa: E402
 
 TZ = ZoneInfo("Europe/Paris")
-MAINTENANT = datetime(2026, 12, 11, 15, 0, tzinfo=TZ)
+MAINTENANT = datetime(2027, 3, 1, 15, 0, tzinfo=TZ)
 
 
 def export(dossier: Path) -> Path:
@@ -29,8 +29,13 @@ def export(dossier: Path) -> Path:
 def cas():
     yield "yaml : hockeynation garde 35 jours", imp.garder_jours("hockeynation") == 35
     yield "yaml : basketvibe sans clé = tout garder", imp.garder_jours("basketvibe") is None
+    yield "30/12 : un jeu purgé ne renvoie rien d'avant la purge, sauf --depuis", \
+        imp.date_limite("basketvibe", None, MAINTENANT) == imp.PURGE_30_12 and imp.date_limite("basketvibe", "2026-01-01", MAINTENANT, TZ).year == 2026 \
+        and imp.date_limite("basketvibe", "2026-01-01", MAINTENANT, TZ).month == 1
+    yield "30/12 : la date de purge prime sur une fenêtre glissante plus ancienne", \
+        imp.date_limite("hockeynation", None, datetime(2026, 12, 11, tzinfo=TZ)) == imp.PURGE_30_12
     yield "limite : maintenant − 35 jours pour hockeynation", imp.date_limite("hockeynation", None, MAINTENANT) == MAINTENANT - timedelta(days=35)
-    yield "limite : aucune pour basketvibe", imp.date_limite("basketvibe", None, MAINTENANT) is None
+    yield "limite : aucune pour un jeu non purgé", imp.date_limite("teamsoccer", None, MAINTENANT) is None
     yield "limite : --depuis prime (00:00 du jour, fuseau de l'export)", \
         imp.date_limite("hockeynation", "2026-12-01", MAINTENANT, TZ) == datetime(2026, 12, 1, tzinfo=TZ)
     with tempfile.TemporaryDirectory() as t:
@@ -40,7 +45,7 @@ def cas():
         textes = sorted(i["payload"]["content"] for i in envoyes)
         yield "export avec messages anciens : seuls les récents partent", textes == ["hier", "juste après la limite"]
         tout = []
-        imp.importer("basketvibe", [f], TZ, imp.date_limite("basketvibe", None, MAINTENANT), False, tout.extend)
+        imp.importer("teamsoccer", [f], TZ, imp.date_limite("teamsoccer", None, MAINTENANT), False, tout.extend)
         yield "jeu sans clé : tout part", len(tout) == 4
         rien = []
         imp.importer("hockeynation", [f], TZ, imp.date_limite("hockeynation", None, MAINTENANT), True, rien.extend)

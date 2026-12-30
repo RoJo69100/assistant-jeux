@@ -29,7 +29,7 @@ LOT = 100
 JOURS_ALERTE = 10
 # Lignes supprimées de la base APRÈS avoir été sauvegardées : (date, nombre). La sauvegarde les garde ; la base ne les a plus.
 # Toute purge à la main ajoute une ligne ici ; la purge mensuelle (sql/bronze/014) est lue dans bronze.purge_journal.
-PURGES = {"discord_messages": [("2026-12-11", 155938), ("2026-12-30", 4025)], "raw_pages": [("2026-12-26", 6083), ("2026-12-29", 2424), ("2026-12-29", 2713)]}
+PURGES = {"discord_messages": [("2026-12-11", 155938), ("2026-12-30", 4025), ("2026-12-30", 35843)], "raw_pages": [("2026-12-26", 6083), ("2026-12-29", 2424), ("2026-12-29", 2713)]}
 
 
 class ErreurExport(Exception):
