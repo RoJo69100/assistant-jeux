@@ -174,8 +174,25 @@ def classe(titre: str) -> str | None:
     return next((c for c in ("amical", "coupe", "ligue") if f"({c}," in titre), None)
 
 
+NOMS_ONGLETS = {"Finances et sponsor": "Finances et infra", "Match Engine": "Moteur du jeu", "Exports de la semaine": "Exports"}
+CSS_ONGLETS = ("nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;"
+               "background:var(--card);color:inherit;text-decoration:none}h2{scroll-margin-top:8px}")
+
+
 def rendre_page(texte: str) -> tuple:
-    return moteur.page(texte, "Fiche BasketVibe", DESCRIPTION, classe=classe)
+    """Le rendu commun, puis une barre d'onglets en haut comme la fiche Hockey Nation (30/12) : un par partie."""
+    brut, n = moteur.page(texte, "Fiche BasketVibe", DESCRIPTION, classe=classe, css=CSS_ONGLETS)
+    tete, *parts = brut.split("<h2")
+    fin = "\n</main></body></html>\n"
+    if not parts:
+        return brut, n
+    parts[-1] = parts[-1].removesuffix(fin)
+    menu, sections = [], []
+    for i, part in enumerate(parts):
+        titre = re.sub(r"<[^>]+>", "", part.split(">", 1)[1].split("</h2>")[0]).split(" (")[0]
+        menu.append(f'<a href="#p{i}">{NOMS_ONGLETS.get(titre, titre)}</a>')
+        sections.append(f'<section id="p{i}"><h2{part}</section>')
+    return tete + "<nav>" + "".join(menu) + "</nav>\n" + "\n".join(sections) + fin, n
 
 
 def ecrire(texte: str, maintenant: dt.datetime, base=BASE) -> tuple:

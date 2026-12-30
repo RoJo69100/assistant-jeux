@@ -228,9 +228,23 @@ def reponse_une_seule_page():
     yield "composition : aucun lien par match quand la page du jour existe", "https://" not in ligne and "briefs" not in ligne and "avant 30/12 19:45" in ligne, ligne
 
 
+def onglets():
+    texte = "\n\n".join(["# BasketVibe — fiche", "## À faire", "rien", "## Wrzos Zmigrod (ligue, aujourd'hui 20:00, à l'extérieur)", "x",
+                         "## Boston Mustangs (amical, demain 08:00, à domicile)", "x", "## Entraînement", "x", "## Transferts", "x",
+                         "## Finances et sponsor", "x", "## Exports de la semaine", "x"]) + "\n"
+    html, _ = fj.rendre_page(texte)
+    nav = html.split("<nav>")[1].split("</nav>")[0] if "<nav>" in html else ""
+    noms = [x.split("<")[0] for x in nav.split('">')[1:]]
+    voulu = ["À faire", "Wrzos Zmigrod", "Boston Mustangs", "Entraînement", "Transferts", "Finances et infra", "Exports"]
+    yield "onglets en haut : un par match, puis les domaines", noms == voulu, noms
+    yield "chaque onglet mène à sa partie, avant la première", all(f'href="#p{i}"' in nav and f'<section id="p{i}">' in html for i in range(len(voulu))) \
+        and html.index("<nav>") < html.index("<section"), nav
+    yield "les couleurs de match restent", '<h2 class="ligue">' in html and '<h2 class="amical">' in html, html[:200]
+
+
 def main() -> int:
     ko = 0
-    for nom, ok, *detail in [*cas(), *parties(), *reponse_une_seule_page()]:
+    for nom, ok, *detail in [*cas(), *parties(), *reponse_une_seule_page(), *onglets()]:
         print(("OK   " if ok else "ECHEC"), nom, *([] if ok else detail))
         ko += not ok
     return 1 if ko else 0
