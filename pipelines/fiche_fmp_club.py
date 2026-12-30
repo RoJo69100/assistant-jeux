@@ -79,8 +79,8 @@ def structures(nom: str, d: dict) -> list:
     niveaux, detail = d.get("structures") or {}, d.get("structuresData") or {}
     out = [f"## {nom} — infrastructures", "", "| Bâtiment | Niveau | Entretien / semaine | Niveau suivant |", "|---|---|---|---|"]
     for cle, libelle, donnee in noms:
-        x = detail.get(donnee) or {}
-        out.append(f"| {libelle} | {niveaux.get(cle, '?')} | {_nb(x.get('maintainCost', 0))} | {_nb(x.get('levelCostNext', 0))} |")
+        x = detail.get(f"#{donnee}") or detail.get(donnee) or {}
+        out.append(f"| {libelle} | {niveaux.get(cle, '?')} | {_nb(x.get('maintainCost', 0))} | {'max' if niveaux.get(cle) == 15 else _nb(x.get('levelCostNext', 0))} |")
     return out + [""]
 
 

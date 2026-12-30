@@ -2563,6 +2563,13 @@ def test_2026_12_30_teamsoccer_page_tsc_donnee_a_lire():
     assert "page_hpc(executer" in (ICI / "aujourdhui_teamsoccer.py").read_text(encoding="utf-8")
 
 
+@regle("2026-12-30", "me mettre en avant les meilleurs joueurs avec leur potentiel")
+def test_2026_12_30_fmp_potentiel_et_talents():
+    import test_fiche_fmp_joueur as t
+    t.test_une_fiche_lue_potentiel_et_talents()
+    t.test_les_meilleurs_potentiels_en_tete_et_les_inconnus_a_la_fin()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

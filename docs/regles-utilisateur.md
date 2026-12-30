@@ -7,6 +7,7 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-30 | FMP, potentiel et talents | « je vais t'exporter aussi chaque joueur car ils ont des potentiels, et ca c'est tres important » ; « me mettre en avant les meilleurs joueurs avec leur potentiel » : chaque fiche joueur reçue est lue (potentiel, bloom, talents visibles et cachés), meilleurs potentiels en tête ; sans rapport de scout, « inconnu ». | — |
 | 2026-12-30 | FMP, fiche complète | « il me faut tous les joueurs, tous les jeunes, tous les scouts » ; « stade finance aussi calendrier » ; « il faudra que tu fasses la compo pour Chomelix Cows et Chomelix Cows U23 pareil pour Ben Ahmed » : la fiche porte les 4 équipes (effectifs, scouts, stade, finances, calendrier, 4 compositions), et dit ce qui n'est pas reçu ou ancien. | — |
 | 2026-12-30 | Tous les jeux, nouveau jeu | « code ca comme processus pour un nouveau jeu » : conditions du jeu d'abord, userscript, exports, fiche de règles, équipes, calendrier, fiche à cases rouges, que faire ; chaque étape mesurée (pipelines/nouveau_jeu.py), la prochaine action est dite. | — |
 | 2026-12-30 | FMP, fiche | « fais des fiches dans l'autre qui change en rouge hein, tres ressemblant aux autres » : fiche des deux équipes en page, cases à changer en rouge, même rendu que les autres jeux (pipelines/fiche_fmp.py). | — |

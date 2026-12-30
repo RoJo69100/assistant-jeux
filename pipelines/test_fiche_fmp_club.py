@@ -58,6 +58,14 @@ def test_un_releve_ancien_est_dit_ancien():
     assert "joueurs (ancien : 20/12)" in t
 
 
+def test_infrastructures_entretien_lu_et_niveau_15_au_maximum():
+    d = {"structures": {"academy": 15, "physio": 9},
+         "structuresData": {"#Academy": {"maintainCost": 1046500, "levelCostNext": 17168000},
+                            "#Physio": {"maintainCost": 75900, "levelCostNext": 1363100}}}
+    t = "\n".join(c.structures("Chomelix Cows", d))
+    assert "| Académie | 15 | 1 046 500 | max |" in t and "| Kinésithérapie | 9 | 75 900 | 1 363 100 |" in t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cas = [v for k, v in list(globals().items()) if k.startswith("test_")]
