@@ -33,7 +33,22 @@ def test_sans_rapport_le_potentiel_reste_inconnu():
 def test_les_meilleurs_potentiels_en_tete_et_les_inconnus_a_la_fin():
     t = "\n".join(fj.section([fj.lire_fiche(page(n, p)) for n, p in (("Moyen", "14.5"), ("Inconnu", None), ("Star", "22.0"))]))
     assert t.index("Star") < t.index("Moyen") < t.index("Inconnu")
-    assert "excellent" in t and "moyen" in t and "envoyer un scout" in t
+    assert "excellent" in t and "moyen" in t and "| ? | inconnu |" in t
+
+
+def test_les_deux_clubs_sont_toujours_dits_et_jamais_d_u18():
+    t = "\n".join(fj.section([fj.lire_fiche(page("Un", "14.5"))]))
+    assert "## Chomelix — potentiel" in t and "Aucune fiche joueur reçue pour Ben Ahmed." in t and "U18" not in t
+
+
+def test_qui_scouter_avec_quoi():
+    s = [{"name": "A Dev", "blo": 23, "psy": 10, "def": 10, "mid": 10, "att": 10},
+         {"name": "B Mental", "blo": 10, "psy": 22, "def": 10, "mid": 10, "att": 10},
+         {"name": "C Mur", "blo": 10, "psy": 10, "def": 24, "mid": 10, "att": 10}]
+    j = dict(fj.lire_fiche(page("Star", "19.6")), poste="DCDMRR")
+    assert fj.a_envoyer(j, s) == ["A Dev", "B Mental", "C Mur"] and fj.verdict(j) == "très fort potentiel"
+    assert fj.a_envoyer(dict(j, potentiel=14.0), s) == [] and fj.verdict(dict(j, potentiel=14.0)) == "remplaçable"
+    assert fj.a_envoyer(dict(j, potentiel=None, age="34.01"), s) == []
 
 
 def test_une_page_qui_n_est_pas_un_joueur_est_ignoree():

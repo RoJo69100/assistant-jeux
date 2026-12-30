@@ -190,7 +190,8 @@ def main() -> None:
     manuelles = list({(t["jour"], str(t["heure"]), t["quoi"]): t for t in manuelles}.values())
     clubs = {nom: club.lire(main_, u23) for nom, main_, _, u23 in club.CLUBS}
     suite = club.sections(clubs, {n for n, v in compos.items() if v}, rythme, manuelles, jour)
-    suite = joueurs.section(joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2])))) + suite
+    scouts = {nom.rsplit(" ", 1)[0]: d.get("scouts") or [] for nom, d in clubs.items()}
+    suite = joueurs.section(joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2]))), scouts) + suite
     texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite)
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")

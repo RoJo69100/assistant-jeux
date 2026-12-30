@@ -2582,6 +2582,13 @@ def test_2026_12_30_fmp_potentiel_et_talents():
     t.test_les_meilleurs_potentiels_en_tete_et_les_inconnus_a_la_fin()
 
 
+@regle("2026-12-30", "il faut parler de ben ahmed")
+def test_2026_12_30_fmp_les_deux_clubs_et_qui_scouter():
+    import test_fiche_fmp_joueur as t
+    t.test_les_deux_clubs_sont_toujours_dits_et_jamais_d_u18()
+    t.test_qui_scouter_avec_quoi()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
