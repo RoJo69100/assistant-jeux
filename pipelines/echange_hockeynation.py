@@ -5,6 +5,7 @@ Ne juge que les joueurs que l'utilisateur demande : outputs/hockeynation/cibles-
 "statut": "clos". Aucun échange n'est envoyé : l'utilisateur décide. Lecture seule. Clés d'une entrée :
 - nom ; club (ville de l'autre club, pour écarter un homonyme) ; fiche (relevée à la main, ou null : lue en base puis gardée ici) ;
 - ce que l'autre club demande : tour_demande (choix de draft) ou demande {"postes": ["LW", "RW"], "equipe": "U21"} (un de nos joueurs) ;
+- statut « repéré » (30/12) : vu au Trade Center, rien de demandé : une ligne avec le choix à donner au plus, précédée des postes à renforcer ;
 - statut (30/12, utilisateur) : « on attend » (il l'intéresse, rien à proposer pour l'instant) ; « réponse attendue » (il a demandé quel joueur l'autre
   club veut), puis joueur_voulu quand il donne le nom : le plan répond oui ou non, avec la contre-proposition. Une seule ligne au plan, le reste au détail.
 
@@ -419,6 +420,26 @@ def dossier(c, lus, classe, choix, joueurs, annees, R, cache, nos=None):
     return ligne, suite, f"{c['nom']}, ils demandent ton {demande} : {court}."
 
 
+def postes_a_renforcer(annees, R):
+    """Places PRO sous le niveau visé, cette saison puis dans SAISONS saisons, le besoin le plus fort d'abord."""
+    dits = [f"{p} {v[0]} sur {ph.QUOTA[p]} aujourd'hui, {v[-1]} dans {SAISONS} saisons" for p, v in ph.besoins(annees, R) if v[-1]]
+    return "Postes à renforcer (places PRO sous le niveau) : " + (" ; ".join(dits) or "aucun") + "."
+
+
+def repere(c, lus, classe, choix, joueurs, annees, R, cache):
+    """« repéré » : vu au Trade Center, rien de demandé : ce qu'on donnerait au plus."""
+    f = fiche(c, lus) or {}
+    if f.get("pot_max") is None:
+        return f"{c['nom']} : repéré, ouvre sa page de joueur et je le juge."
+    e = etudier(c, lus, classe, choix, joueurs, annees, R, cache)
+    qui = f"{c['nom']} ({f['poste']}, {f['age']} ans, {f['note']}, potentiel {f['pot_min']}-{f['pot_max']})"
+    haut = e["au_plus"]
+    if not haut:
+        return f"{qui} : ne donne aucun de tes choix pour lui."
+    debut = f", commence par le {_ordre(e['proposer']['tour'])}" if e["proposer"] is not haut else ""
+    return f"{qui} : au plus ton {_ordre(haut['tour'])} tour (n° {haut['rang']}){debut}."
+
+
 def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None, rangs=None):
     """Lignes du plan. 30/12 : une ligne « - » par joueur visé ; tableau et pourquoi seulement pour ceux qui n'attendent rien (statut absent), mis au
     détail par la forme. lus ou classe None : base non lue. nos : lignes de Q_NOS ; rangs : hypothèse de fin de saison (rangs_probables)."""
@@ -426,6 +447,8 @@ def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None, rangs=N
     if not cibles:
         return []
     cache, courtes, tableau, suite = {}, [], [], []
+    if annees and any(c.get("statut") == "repéré" for c in cibles):
+        courtes.append(postes_a_renforcer(annees, R))
     for c in cibles:
         statut = c.get("statut")
         if statut == "réponse attendue":
@@ -433,6 +456,8 @@ def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None, rangs=N
         elif annees is None or classe is None and not c.get("demande"):
             courtes.append(f"{c['nom']} : on attend, il t'intéresse." if statut == "on attend" else
                            f"{c['nom']} : classe de draft ou effectifs, base non lue à ce passage, aucune réponse à donner aujourd'hui.")
+        elif statut == "repéré":
+            courtes.append(repere(c, lus, classe, rangs_probables(choix, rangs), joueurs, annees, R, cache))
         elif statut == "on attend":
             courtes.append(on_attend(c, lus, classe, choix, joueurs, annees, R, cache, rangs) if (fiche(c, lus) or {}).get("pot_max") is not None else f"{c['nom']} : on attend, il t'intéresse.")
         else:

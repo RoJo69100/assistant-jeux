@@ -49,9 +49,12 @@ _VALEURS = ", ".join(f"('{i}', '{e}')" for i, e in EQUIPES_ID.items())
 _SELECT = """
 select game_id, team_level, game_type, jour, my_result, bn, bo,"""
 Q_MATCHS_M = """
-with m as (select g.game_id, g.team_level, g.game_type, g.scheduled_at::date as jour, g.my_result,
+with m as (select g.game_id, g.team_level, g.game_type, g.scheduled_at::date as jour,
+ coalesce(g.my_result, case when ((d.result->>'homeScore')::int > (d.result->>'awayScore')::int) = coalesce(g.home_is_mine, false) then 'W'
+  when d.result ? 'homeScore' then 'L' end) as my_result,
  case when g.home_is_mine then 'home' else 'away' end as cote, case when g.home_is_mine then 'away' else 'home' end as autre,
- case when g.home_is_mine then g.home_score else g.away_score end as bn, case when g.home_is_mine then g.away_score else g.home_score end as bo,
+ case when g.home_is_mine then coalesce(g.home_score, (d.result->>'homeScore')::int) else coalesce(g.away_score, (d.result->>'awayScore')::int) end as bn,
+ case when g.home_is_mine then coalesce(g.away_score, (d.result->>'awayScore')::int) else coalesce(g.home_score, (d.result->>'homeScore')::int) end as bo,
  d.teams, d.periods, d.summary, d.boxscore, d.players from silver.hn_games g join silver.hn_game_detail d using (game_id)
  where g.home_is_mine or g.away_is_mine)"""
 # 25/11 (consigne de l'utilisateur) : registre sur TOUS les matchs en base, toutes équipes, toutes saisons, autres clubs inclus.

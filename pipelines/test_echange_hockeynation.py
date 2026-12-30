@@ -89,10 +89,17 @@ def rendu():
     yield "lecture en échec : dit, la demande reste rappelée", "non lue à ce passage" in "\n".join(ec.bloc([CIBLE], None, None, CHOIX, JOUEURS, ANNEES, R, JOUR))
     yield "aucune cible : rien", ec.bloc([], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR) == []
     yield "cible close : rien", ec.bloc([{**CIBLE, "statut": "clos"}], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR) == []
+    # 30/12 : « qu'est-ce qu'on pourrait négocier, quels postes nous manquent ? repond dans le que faire »
+    vu = {**CIBLE, "statut": "repéré", "tour_demande": None}
+    lignes = [x for x in ec.bloc([vu], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR) if x.startswith("- ")]
+    yield "repéré : postes à renforcer en première ligne", lignes[0].startswith("- Postes à renforcer") and "LD" in lignes[0]
+    yield "repéré : une ligne avec le choix au plus", len(lignes) == 2 and "au plus ton 2e tour (n° 22)" in lignes[1] and "potentiel 59-77" in lignes[1]
+    faible = {**vu, "fiche": {**CIBLE["fiche"], "note": 40, "pot_min": 41, "pot_max": 45}}
+    yield "repéré sans choix à donner : dit", "aucun de tes choix" in "\n".join(ec.bloc([faible], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR))
     star = {**CIBLE, "fiche": {**CIBLE["fiche"], "note": 74, "pot_min": 78, "pot_max": 95}}
     yield "demande juste : accepter", "| accepte |" in "\n".join(ec.bloc([star], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR))
     yield "le fichier des joueurs visés se lit : une demande et une fiche (ou null, lue en base)", all(
-        c["nom"] and (c.get("tour_demande") or {"postes", "equipe"} <= set(c["demande"])) and (c["fiche"] is None or {"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]))
+        c["nom"] and (c.get("statut") == "repéré" or c.get("tour_demande") or {"postes", "equipe"} <= set(c["demande"])) and (c.get("fiche") is None or {"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]))
         for c in ec.lire_cibles())
     yield "30/12 : ce qui ferait donner le choix demandé, en une phrase chiffrée", sum(x.startswith("Pour donner ton 1er tour (n° 2) contre Þórsson, il faudrait que") for x in b) == 1 \
         and "il en faut 55" in t

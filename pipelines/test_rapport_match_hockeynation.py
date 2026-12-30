@@ -82,9 +82,15 @@ def fichiers():
             and "C-063" not in texte and co.charger(f)[0]["statut"] == "ouvert"
 
 
+def score_du_detail():
+    """30/12 : match de tournoi joué mais score vide dans la liste des matchs : le plan plantait ; le score vient alors de la page du match."""
+    q = rmh.me.Q_MATCHS
+    yield "score lu sur la page du match quand la liste ne l a pas", all(f"d.result->>'{c}Score'" in q for c in ("home", "away"))
+
+
 def main():
     ok = ko = 0
-    for gen in (parite, fichiers):
+    for gen in (parite, fichiers, score_du_detail):
         for nom, res in gen():
             ok, ko = ok + bool(res), ko + (not res)
             print(("OK  " if res else "ÉCHEC ") + nom)

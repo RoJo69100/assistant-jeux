@@ -1,15 +1,13 @@
-<!-- généré le 2026-12-30 22:23 -->
+<!-- généré le 2026-12-30 22:44 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
 Dernière capture il y a moins d'1 h
 
-Base : 259 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
+Base : 260 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟧 IMPORTANT | Export | Exporte la page du match Huaraz Lamas contre Little Egypt Eclipse (30/12) : résultat et analyse |
+Aucun export au-delà de son seuil.
 
 ## 2. Scouts
 
@@ -36,20 +34,25 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 31/12 17:30 contre Jessup Baldos ; 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 17:00, programme relevé le 2026-12-30 16:56 | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 2 joué(s) depuis le 28/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
-| HUA | match de tournoi n° 7 du 2026-12-30 contre Miami Lightning | Victoire | mérité, sur 6 matchs | aucune règle concernée |
+| HUA | match de tournoi n° 6 du 2026-12-30 contre Miami Lightning | Victoire | mérité, sur 6 matchs | aucune règle concernée |
+| HUA | match de tournoi n° 7 du 2026-12-30 contre Little Egypt Eclipse | Défaite | mérité, sur 6 matchs | mises au jeu sans lien avec le résultat : pour |
+
+| Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
+|---|---|---|---|---|
+| HUA | match de tournoi n° 7 du 2026-12-30 contre Little Egypt Eclipse | force relative : xG 2.85 contre 5.66 · hasard : écart non décelable · tactique non mesurable | non : xG 2.85 contre 5.66, tirs 29 contre 44 | oui : volume contre nous dans 4 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 305 sur 610 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 305 sur 610 équipes-matchs ; D 50.0 % ; V 50.0 %)
-- PK plus bas en défaite : confirmé (n = 287 sur 610 équipes-matchs ; PK D 76.0 % (1251 sup. adverses) ; PK V 87.4 % ; 36 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 305 sur 610 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 306 sur 612 équipes-matchs ; D : nous 8.2 %, eux 13.1 % ; V : nous 13.1 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 306 sur 612 équipes-matchs ; D 50.0 % ; V 50.0 %)
+- PK plus bas en défaite : confirmé (n = 288 sur 612 équipes-matchs ; PK D 76.0 % (1252 sup. adverses) ; PK V 87.4 % ; 36 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 306 sur 612 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : page du match Huaraz Lamas contre Little Egypt Eclipse (30/12)
+Exports à faire aujourd'hui : aucun
 
 # Hockey Nation — temps 2 : Agir (2026-12-30)
 
@@ -71,7 +74,7 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 31/12 17:30 contre Jessup Baldos ; 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 17:00, programme relevé le 2026-12-30 16:56 | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 2 joué(s) depuis le 28/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
 
@@ -125,4 +128,84 @@ Après l'échange, en U21 : il reste 6 LW pour 4 places.
 
 Pas échangeable : Kosuke Kaneda.
 
-Exports à faire aujourd'hui : page du match Huaraz Lamas contre Little Egypt Eclipse (30/12)
+Joueur visé par un échange
+
+Gaillard : note 65.5 dans 3 saisons, s'arrête vers 71.3, entre en PRO 100 %.
+
+| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
+|---|---|---|---|---|---|
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 88 % | 82 % | 85 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 97 % | 94 % | 39 % |
+| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 98 % | 98 % | 5 % |
+| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 99 % | 32 % |
+| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 98 % | 0 % |
+
+Gaillard, pour : meilleur LD de l'U21 (59 contre 47), 1er poste à renforcer (LD), défense 8, note 66 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : tir 2, passe 2, 1 compétence déjà au plafond (fiche du 30/12).
+
+Change d'avis si un joueur de la classe noté 61 ou plus reste à prendre au n° 5 : garde ce choix.
+
+Joueur visé par un échange
+
+Barmettler : note 68.2 dans 3 saisons, s'arrête vers 68.5, entre en PRO 100 %.
+
+| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
+|---|---|---|---|---|---|
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 100 % | 69 % | 85 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 100 % | 89 % | 39 % |
+| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 100 % | 96 % | 5 % |
+| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 98 % | 32 % |
+| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 97 % | 0 % |
+
+Barmettler, pour : meilleur LD de l'U21 (64 contre 47), 1er poste à renforcer (LD), passe 10, note 68 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : endurance 2, 4 compétences déjà au plafond, il s'arrête vers 68, sous un titulaire PRO (70) (fiche du 30/12).
+
+Change d'avis si un joueur de la classe noté 64 ou plus reste à prendre au n° 5 : garde ce choix.
+
+Joueur visé par un échange
+
+Houška : note 73.6 dans 3 saisons, s'arrête vers 73.6, entre en PRO 100 %.
+
+| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
+|---|---|---|---|---|---|
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 100 % | 94 % | 85 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 100 % | 99 % | 39 % |
+| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 100 % | 100 % | 5 % |
+| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 100 % | 32 % |
+| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 100 % | 0 % |
+
+Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, discipline 8, note 74 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : 6 compétences déjà au plafond (fiche du 30/12).
+
+Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
+
+Joueur visé par un échange
+
+Terpstra : note 65.2 dans 3 saisons, s'arrête vers 65.4, entre en PRO 100 %.
+
+| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
+|---|---|---|---|---|---|
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 93 % | 46 % | 85 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 99 % | 68 % | 39 % |
+| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 99 % | 84 % | 5 % |
+| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 94 % | 32 % |
+| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 93 % | 0 % |
+
+Terpstra, pour : meilleur G de l'U21 (62 contre 42), 2e poste à renforcer (G), endurance 9, note 65 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : 4 compétences déjà au plafond, il s'arrête vers 65, sous un titulaire PRO (70) (fiche du 30/12).
+
+Change d'avis si un joueur de la classe noté 61 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 61 au n° 5 : ce choix se donne aussi.
+
+Joueur visé par un échange
+
+Kaasenbrood : note 60.4 dans 3 saisons, s'arrête vers 64.7, entre en PRO 100 %.
+
+| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
+|---|---|---|---|---|---|
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 34 % | 38 % | 85 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 69 % | 56 % | 39 % |
+| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 81 % | 78 % | 5 % |
+| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 91 % | 32 % |
+| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 88 % | 0 % |
+
+Kaasenbrood, pour : meilleur G de l'U21 (54 contre 42), 2e poste à renforcer (G), jambières 8, note 60 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : réflexes 2, bloqueur 2, 2 compétences déjà au plafond, il s'arrête vers 65, sous un titulaire PRO (70) (fiche du 30/12).
+
+Change d'avis si un joueur de la classe noté 56 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 56 au n° 5 : ce choix se donne aussi.
+
+Exports à faire aujourd'hui : aucun

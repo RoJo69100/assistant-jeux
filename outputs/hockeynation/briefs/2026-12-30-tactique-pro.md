@@ -2,9 +2,9 @@
 
 **Classement (relevé du 30/12 16:49)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
 
-Prochain match : inconnu (aucune page de calendrier de l'équipe exportée depuis 3 jours).
+Prochain match : **03/01/2027 17:15 (heure de Paris)**, League, contre Forest Hills Rangers. Verrouillage : **03/01/2027 16:15** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
-Lineup A lue dans l'export Lineups du 30/12 22:12. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 30/12 22:32. 🔁 = case à changer.
 
 **Rien ne change** : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu.
 
@@ -94,7 +94,7 @@ Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par typ
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 26 exports Lineups.
+Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 27 exports Lineups.
 
 **(a) Gardiens**
 
@@ -148,7 +148,7 @@ Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace
 | Conte | 67 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
-Réglages d'équipe sur 26 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
+Réglages d'équipe sur 27 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
 
 ## Annexe — composition idéale d'après le fit des postes (HYPOTHÈSE, non saisie)
 
