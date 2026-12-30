@@ -21,7 +21,8 @@ tr.chg td{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}
 code{font-size:12px}
 td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{background:#fff}.ligue h2,h2.ligue{border-left:10px solid #2e7d32;padding-left:8px;background:#c8e6c9;color:#101418;border-radius:4px}.ligue th{background:#c8e6c9;color:#101418;border-color:#2e7d32}.coupe h2,h2.coupe{border-left:10px solid #1565c0;padding-left:8px;background:#bbdefb;color:#101418;border-radius:4px}.coupe th{background:#bbdefb;color:#101418;border-color:#1565c0}.consolation h2,h2.consolation{border-left:10px solid #6a1b9a;padding-left:8px;background:#e1bee7;color:#101418;border-radius:4px}.consolation th{background:#e1bee7;color:#101418;border-color:#6a1b9a}.amical h2,h2.amical{border-left:10px solid #f9a825;padding-left:8px;background:#fff3b0;color:#101418;border-radius:4px}.amical th{background:#fff3b0;color:#101418;border-color:#f9a825}</style></head>
 <body><main><p class="legend">En rouge : 48 cases à changer</p>
-<h1>BasketVibe — fiche du 30/12 12:59</h1>
+<h1>BasketVibe — fiche du 30/12 14:42</h1>
+<p>Couleurs : vert = ligue, bleu = coupe, jaune = amical. En rouge : à changer dans le jeu.</p>
 <h2>À faire</h2>
 <div class="tw "><table><thead><tr><th>Sujet</th><th>Action</th></tr></thead><tbody>
 <tr><td>🟥 <strong>Composition</strong></td><td>Saisis et sauvegarde ligue contre Wrzos Zmigrod, 30/12 avant 30/12 19:45 ; après la saisie, exporte la page du match sauvegardé</td></tr>
@@ -172,6 +173,50 @@ td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{back
 <tr><td>Bernard</td><td>C</td><td>2 points</td><td>Athlétisme</td></tr>
 <tr><td>Fournier</td><td>C</td><td>Rebond</td><td>Défense</td></tr>
 </tbody></table></div>
+<h2>Transferts</h2>
+<p>⬜ Marché non évalué : inconnu : export de 6 h, à refaire (Marché périmé dès 6 h). Exporte le Marché puis dis « fait ».</p>
+<h2>Académie</h2>
+<p>- Rapport du 24/12 : Gaspard Allard (PF, 17 ans, TSP 266-426) : ne pas tester</p>
+<p>- Rapport du 24/12 : Léo Besson (PG, 17 ans, TSP 309-469) : ignorer</p>
+<p>- Rapport du 24/12 : Joachim Morin (PG, 16 ans, TSP 223-383) : ne pas tester</p>
+<p>Prochain rapport à lire : jeudi 31/12 (limite 09:00).</p>
+<h2>Personnel</h2>
+<div class="tw "><table><thead><tr><th>Rôle</th><th>En poste</th><th>Conseillé</th><th>Coût d&#x27;un par semaine</th></tr></thead><tbody>
+<tr><td>médecin</td><td>2</td><td>2</td><td>10 000</td></tr>
+<tr><td>kinésithérapeute</td><td>4</td><td>4</td><td>5 000</td></tr>
+<tr><td>psychologue</td><td>2</td><td>2</td><td>10 000</td></tr>
+<tr><td>marketing</td><td>0</td><td>0</td><td>12 500</td></tr>
+</tbody></table></div>
+<p>En rouge : à embaucher ou licencier. Sinon rien à changer.</p>
+<h2>Finances et sponsor</h2>
+<p>- Finances : rien — résultat hebdomadaire estimé +160 676 (réduction de charges proposée seulement sous 0), solde projeté au 15/02 2 614 658 (alerte sous une semaine de salaires, 255 482), capacité d&#x27;investissement restante 1 681 249</p>
+<p>Infrastructure : aucune page de ce type dans les exports ; quand le jeu l&#x27;ajoute, exporte-la une fois et je l&#x27;ajoute ici.</p>
+<h2>Match Engine (le moteur du jeu)</h2>
+<p>Oui, j&#x27;y travaille à chaque plan. Dernière étude : 28/12. 699 matchs en base.</p>
+<p><strong>Ce qui est sûr</strong> (mesuré sur nos matchs et ceux des autres clubs) :</p>
+<div class="tw "><table><thead><tr><th>+10 points de</th><th>Au poste</th><th>Donne en plus</th></tr></thead><tbody>
+<tr><td>Deux points</td><td>arrières</td><td>+2,63 points par 36 minutes</td></tr>
+<tr><td>Deux points</td><td>ailiers</td><td>+2,91 points par 36 minutes</td></tr>
+<tr><td>Deux points</td><td>intérieurs</td><td>+2,13 points par 36 minutes</td></tr>
+<tr><td>Passe</td><td>arrières</td><td>+1,70 passes par 36 minutes</td></tr>
+<tr><td>Dribble</td><td>arrières</td><td>+1,62 passes par 36 minutes</td></tr>
+<tr><td>Passe</td><td>intérieurs</td><td>+0,31 passes par 36 minutes</td></tr>
+<tr><td>Rebond</td><td>arrières</td><td>+0,56 rebonds par 36 minutes</td></tr>
+<tr><td>Rebond</td><td>ailiers</td><td>+0,80 rebonds par 36 minutes</td></tr>
+</tbody></table></div>
+<p>Ces chiffres viennent de l&#x27;ancien moteur (v5) ; le jeu est passé au v6 : à revérifier quand des matchs de ligue v6 seront en base.</p>
+<p><strong>Tests sur les amicaux</strong></p>
+<div class="tw "><table><thead><tr><th>Test</th><th>Ce qu&#x27;on mesure</th><th>Matchs comptés</th><th>Où ça en est</th></tr></thead><tbody>
+<tr><td>E1</td><td>agressivité défensive, uniforme sur nos cinq</td><td>2 sur 352</td><td>trop long pour les amicaux : je ne le pousse plus</td></tr>
+<tr><td>E5</td><td>zone défensive (Perimeter, Middle, Rim), alternée par match</td><td>1 sur plus de 1000</td><td>trop long pour les amicaux : je ne le pousse plus</td></tr>
+<tr><td>E2</td><td>focus de tir de deux tireurs</td><td>2 sur 31</td><td>en cours</td></tr>
+<tr><td>E3</td><td>focus offensif Primary à chaque quart-temps</td><td>2 sur 28</td><td>en cours</td></tr>
+<tr><td>E4</td><td>aucun (réglage habituel)</td><td>2 sur 16</td><td>en cours</td></tr>
+</tbody></table></div>
+<p>Prochain test, à l&#x27;amical du 31/12 : E2, focus de tir 3 à l&#x27;écran (cran 2, référence, déjà en base).</p>
+<p><strong>Ce qu&#x27;il me faut de toi</strong></p>
+<p>- Exporte les pages de match de ligue de la saison 3, journée du 28/12 comprise (box par quart, play-by-play, et page tactique pour nos matchs)</p>
+<p>- Exporte la page du jeu qui date l&#x27;activation du v6 en ligue (ticket de développement ou message du développeur)</p>
 <h2>Exports de la semaine</h2>
 <p>Chaque jour : le Marché (toutes les pages), l&#x27;historique global des transferts, la page Équipe.</p>
 <div class="tw "><table><thead><tr><th>Jour</th><th>Matchs</th><th>Ce que je te demanderai</th></tr></thead><tbody>

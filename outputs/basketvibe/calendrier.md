@@ -1,4 +1,4 @@
-# BasketVibe — calendrier du 30/12 au 06/01 (généré le 30/12 13:07, heure de Paris)
+# BasketVibe — calendrier du 30/12 au 06/01 (généré le 30/12 14:43, heure de Paris)
 
 Chaque jour, sans exception : le Marché (toutes les pages), l'historique global des transferts, la page Équipe.
 
