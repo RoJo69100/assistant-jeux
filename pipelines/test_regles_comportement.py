@@ -2729,6 +2729,31 @@ def test_jamais_dans_les_rouges_connus():
     assert "test_regles_comportement" not in porte_tests.rouges_connus()
 
 
+@regle("2026-12-30", "pense toujours a mettre des couleurs", partiel="appliqué à la fiche FMP ; les autres jeux à leur prochaine session")
+def test_2026_12_30_couleurs_pour_voir_vite():
+    import test_fiche_fmp_vue as t
+    t.test_couleurs_en_cases()
+
+
+@regle("2026-12-30", "le meme ordre que dans la ligne entrainement", partiel="appliqué à la fiche FMP ; les autres jeux à leur prochaine session")
+def test_2026_12_30_ordre_de_la_page_entrainement():
+    import test_fiche_fmp_vue as t
+    t.test_ordre_de_la_page_entrainement()
+
+
+@regle("2026-12-30", "tu dois mettre les 3 trucs")
+def test_2026_12_30_fmp_trois_reglages_d_entrainement():
+    import test_fiche_fmp_vue as t
+    t.test_les_trois_reglages_d_entrainement()
+
+
+@regle("2026-12-30", "composition avec tous les aspects tactiques")
+def test_2026_12_30_fmp_compos_sans_doublons():
+    import test_fiche_fmp_vue as t
+    t.test_compos_avec_la_tactique_sans_tableaux_inutiles()
+    t.test_un_joueur_change_d_equipe_est_dans_la_bonne_compo()
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0

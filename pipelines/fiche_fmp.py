@@ -228,32 +228,47 @@ def lire_compos() -> dict:
     return out
 
 
+def lire_entrainement() -> tuple:
+    """(dernières données de la page Entraînement, noms dans l'ordre affiché par le jeu)."""
+    import fiche_fmp_vue as vue  # noqa: PLC0415
+    import sql  # noqa: PLC0415
+
+    def derniers(motif: str, cle: str, n: int) -> list:
+        _, ids = sql.executer("select id::text from bronze.raw_pages where game='fmp' and page_type='team_training' "
+                              f"and payload->>'{cle}' like '%{motif}%' order by captured_at desc limit {n}")
+        return [sql.executer(f"select bronze.payload_at({int(i)}, array['{cle}']::text[]) as valeur")[1][0][0] for (i,) in ids]
+
+    corps = derniers('"gkList"', "body", 1)[0]
+    ordres = [vue.ordre_entrainement(t) for t in derniers("Planning", "text", 4)]
+    return (json.loads(corps) if isinstance(corps, str) else corps), max(ordres, key=len)
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) == 3 and sys.argv[1] == "--publiee":
         print(commun.publiee(sys.argv[2], BASE))
         return
     from zoneinfo import ZoneInfo  # noqa: PLC0415
+
+    import fiche_fmp_vue as vue  # noqa: PLC0415
     maintenant = dt.datetime.now(ZoneInfo("Europe/Paris"))
+    jour = maintenant.date()
     compos = lire_compos()
     reg = jeux_lite.charger(jeux_lite.REGISTRE)
     rythme = next(j for j in reg["jeux"] if j["slug"] == "fmp")["rythme"]
-    jour = maintenant.date()
     manuelles = [t for d in (jour, jour + dt.timedelta(days=6))
                  for t in jeux_lite.lire_semaine(jeux_lite.RACINE / "data" / "manual" / "semaine" / f"{jeux_lite.semaine_de(d)}.yaml")
                  if t.get("jeu") == "fmp"]
     manuelles = list({(t["jour"], str(t["heure"]), t["quoi"]): t for t in manuelles}.values())
-    clubs = {nom: club.lire(main_, u23) for nom, main_, _, u23 in club.CLUBS}
-    suite = club.sections(clubs, {n for n, v in compos.items() if v}, rythme, manuelles, jour)
-    scouts = {nom.rsplit(" ", 1)[0]: d.get("scouts") or [] for nom, d in clubs.items()}
-    liste = joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2])))
-    effectifs = {g: [p["info"]["name"] for c in (eq[0],) for k in ("joueurs", "jeunes") for p in (clubs.get(c) or {}).get(k) or []]
-                 for g, eq in joueurs.GROUPES}
-    suite = suivi.a_faire(liste, scouts) + suivi.sections(liste, scouts, effectifs) + joueurs.section(liste, scouts) + suite
-    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite, actions_jeunes(clubs, liste, scouts) + suivi.actions(liste, scouts))
+    nom, main_, _, u23 = club.CLUBS[0]
+    train, ordre = lire_entrainement()
+    donnees = {"compos": {9054: compos["Chomelix Cows"][0], 11567: compos["Chomelix Calf"][0]}, "train": train, "ordre": ordre,
+               "fiches": {j["nom"]: j for j in joueurs.lire((nom, "Chomelix Calf"))}, "club": club.lire(main_, u23),
+               "jour": jour.isoformat(), "calendrier": club.calendrier(rythme, manuelles, jour)}
+    texte = vue.fiche(donnees, f"{maintenant:%d/%m %H:%M}")
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
-    lien, consigne = commun.ecrire(texte, BASE, page, "fiche_fmp.py")
+    lien, consigne = commun.ecrire(texte, BASE, vue.page, "fiche_fmp.py")
     print(texte)
     print(lien or consigne)
 

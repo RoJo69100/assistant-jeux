@@ -43,6 +43,8 @@ def lire_fiche(texte: str):
             "phy": _un(r"Physique : ([^|]+)", t), "def": _un(r"Défense : ([^|]+)", t), "mil": _un(r"Milieu : ([^|]+)", t),
             "att": _un(r"Attaque : ([^|]+)", t), "bloom": _un(r"Bloom : ([^|]+)", t), "pro": note("Professionnalisme"),
             "lead": note("Leadership"), "perso": note("Personnalité"), "sante": note("Santé"),
+            "salaire": int((_un(r"Salaire[^\d]{0,6}([\d,]+)x Semaine", t) or "0").replace(",", "")),
+            "dates": dict(re.findall(r"\|([^|]+)\|[\d.]+\|/25\|Age: [\d.]+\|Date: ([\d-]+)", detail)),
             "rapports": re.findall(r"\|([^|]+)\|[\d.]+\|/25\|Age:", detail),
             "programme": _un(r"Entraînement\|Type[^|]*\|(?:Actions\|)?([^|]+?\(\d+%\)(?: Généraliste)?)", t),
             "niveau": float(niveau) if niveau else None, "capacites": capacites(t)}
