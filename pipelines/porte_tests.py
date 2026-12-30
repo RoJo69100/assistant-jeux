@@ -19,6 +19,8 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 LISTE = Path(__file__).resolve().parent / "tests_rouges_connus.txt"
 PREFIXES_BASE = ("SUPABASE", "DATABASE", "PG", "POSTGRES")
+# 30/12 : le fichier des règles rejoue un test par règle (266), 200 s seul sur un conteneur à 4 cœurs : il a son propre délai
+DELAIS = {"test_regles_comportement": 480}
 
 
 def rouges_connus(chemin: Path = LISTE) -> dict[str, str]:
@@ -93,7 +95,7 @@ def main(argv=None) -> int:
     fichiers = sorted((RACINE / "pipelines").glob("test_*.py"))
     debut = time.monotonic()
     with ThreadPoolExecutor(a.jobs) as ex:
-        sorties = list(ex.map(lambda f: lancer(f, a.delai), fichiers))
+        sorties = list(ex.map(lambda f: lancer(f, max(a.delai, DELAIS.get(f.stem, 0))), fichiers))
     resultats = {f.stem: s for f, s in zip(fichiers, sorties)}
     classes = classer(resultats, connus)
     texte = rapport(resultats, classes, connus, time.monotonic() - debut, a.mesure)
