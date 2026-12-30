@@ -2,13 +2,12 @@
 
 Saison 2055 : 16 feuilles de match, dont 13 officielles (10 V, 3 D). Échantillon petit : aucune mesure de résultat ci-dessous n'est une preuve.
 
-## Ce que ça change
+## En clair
 
-- Ajustement n° 1 (écart ≥ -10) appliqué comme la règle le dit sur 16 matchs sur 16 : « seul le premier rempli s'applique », donc le n° 2 (≥ 20) ne part jamais. Il aurait eu à partir 1 fois cette saison. Inverser les deux.
-- Le « 9 V, 3 D » du plan ne décrit que la 1re mi-temps : la 2e se joue le plus souvent en Zone 55, Pressure 30, Extend -2.
-- Non mesurable : l'effet de nos réglages (un seul plan joué), de Green Light et des minutes (jamais variés).
-- Signal à tester, un réglage à la fois : Green Light selon le rendement de la section 6.
-- Données à ajouter : des feuilles de matchs d'autres équipes (elles entrent dans silver.hw_game_teams d'après le SQL ; jamais essayé).
+- À la mi-temps, le jeu prend le premier ajustement dont la condition est vraie et ignore les suivants : vérifié sur 16 matchs. Celui prévu quand on mène de 20 points ou plus, placé trop loin, n'a donc jamais servi ; il aurait dû servir 1 fois cette saison.
+- Tous les matchs de la saison ont commencé avec le même réglage : on ne peut pas encore dire s'il en existe un meilleur.
+
+Pas mesuré ici : Green Light et les minutes de chacun, et les matchs entre deux autres équipes.
 
 ## 1. Ajustement de mi-temps réellement appliqué
 

@@ -22,6 +22,7 @@ sys.path.insert(0, str(ICI / "jeu_essai"))
 import aujourdhui_hardwood as hw  # noqa: E402
 import forme  # noqa: E402
 import hardwood as essai  # noqa: E402
+import hardwood_30_decembre as j30  # noqa: E402
 
 PARIS = ZoneInfo("Europe/Paris")
 MAINTENANT = dt.datetime(2026, 12, 28, 12, 0, tzinfo=PARIS)  # lundi : match ce soir 18:00, le précédent hier
@@ -31,10 +32,15 @@ def donnees(maintenant=MAINTENANT):
     return essai.vues(maintenant)
 
 
-def plan(d=None, maintenant=MAINTENANT, fait="", erreurs=None):
-    p = hw.construire(d if d is not None else donnees(), maintenant, fait, erreurs)
+def plan(d=None, maintenant=MAINTENANT, fait="", erreurs=None, **registres):
+    p = hw.construire(d if d is not None else donnees(), maintenant, fait, erreurs, **registres)
     p["rendu"] = hw.rendre(p, maintenant, "lien" if p["fiche"] else None)
     return p
+
+
+def le_30(d=None, fait="", **registres):
+    """Le plan du 30/12 à 10:46, la journée commentée par l'utilisateur (jeu_essai/hardwood_30_decembre.py)."""
+    return plan(d if d is not None else j30.vues(), j30.MAINTENANT, fait, **{"declare": j30.DECLARE, **registres})
 
 
 def actions(p, categorie=None):
@@ -100,7 +106,7 @@ def test_match_joue_alerts_et_page_du_match_jamais_schedule():
         assert f"Exporte {page}" in texte(p, "Export"), (page, texte(p, "Export"))
     assert not debut(p, "Exporte Schedule") and not debut(p, "Exporte Roster"), texte(p, "Export")
     assert not debut(p, "Depth Chart") and "j'attends Alerts d'après le dernier match" in texte(p, "Question")
-    assert not debut(p, "Recruiting : dépense") and "attendent l'export Recruiting" in notes(p)
+    assert not debut(p, "Recruiting : place") and "attendent l'export Recruiting" in notes(p)
     assert all(prio == hw.URGENT for prio, a in debut(p, "Exporte Alerts"))
     # sans Schedule frais, le reste suit l'heure : le match suivant est Coe, la défaite d'hier reste lue
     assert "Prochain match : chez Coe" in notes(p) and debut(p, "Défaite chez Western")
@@ -151,7 +157,7 @@ def test_recrutement_d_avant_la_mise_a_jour_du_jour_redemande():
     d = donnees()
     vieillir(d, "recruiting_id", heures=20)  # avant le 9 h Pacifique d'hier
     p = plan(d)
-    assert "Exporte Recruiting" in texte(p, "Export") and not debut(p, "Recruiting : dépense")
+    assert "Exporte Recruiting" in texte(p, "Export") and not debut(p, "Recruiting : place")
 
 
 def test_reglages_demandes_seulement_quand_ils_sont_vieux():
@@ -232,7 +238,7 @@ def test_blesse_d_alerts_sort_du_depth_chart_sans_roster():
 def test_remplacant_d_un_poste_vide_pris_ailleurs():
     """Un poste sans joueur prend un remplaçant d'un autre poste s'il le maîtrise, jamais un walk-on."""
     p = plan(le_soir("Max McDowell is out for 2 weeks"), SOIR)
-    assert [l[1] for l in rangees(p, "Depth Chart")][1] == "**Kit Wilkerson**", section(p, "Depth Chart")
+    assert [l[1] for l in rangees(p, "Depth Chart")][1] == "Kit Wilkerson (2) 🔁", section(p, "Depth Chart")
     p = plan(le_soir("Max McDowell is out for 2 weeks", "Kit Wilkerson is out for 1 week"), SOIR)
     assert "aucun boursier disponible qui maîtrise SG" in texte(p, "Composition") and "Joe Doe" not in tout(p)
 
@@ -318,76 +324,107 @@ def test_development_apres_chaque_mise_a_jour_du_coaching():
     assert e.prochain_coaching(MAINTENANT).astimezone(PARIS) == dt.datetime(2026, 12, 31, 9, 0, tzinfo=PARIS)
 
 
-def test_reglages_d_entrainement_seulement_ceux_qui_changent():
-    """u 30/12 : « player development nouvelle chose a faire ». Une compétence clé du poste sous 13, sinon la suivante."""
+def test_un_seul_entrainement_pour_l_equipe():
+    """u 30/12 : « malheuresement il n'y a qu'un additional training qu'on peut faire, la actuelelment shooting » : un réglage pour toute
+    l'équipe, jamais un par joueur ; case rouge seulement s'il change."""
     p = plan()
     (prio, a), = debut(p, "Player Development")
-    assert prio == hw.IMPORTANT and "6 joueurs avant jeudi 31/12 09:00" in a, a
-    rangs = {l[0]: l[1:] for l in rangees(p, "Player Development")}
-    assert rangs["Cal Young"] == ["Fitness", "Ball Handling & Passing", "PG : passe/dribble à 9"], rangs
-    assert rangs["Ben McCormick"][0] == "aucun" and rangs["Kit Wilkerson"][1] == "Shooting"
-    assert rangs["Jay Adkins"][1:] == ["Defense", "SG : défense extérieure à 8"]             # tir extérieur à 15 : compétence suivante
-    assert not {"Al Corey", "Max McDowell", "Abe Rush", "Sam Wallace", "Joe Doe"} & set(rangs)  # déjà bons, et walk-ons
-    assert p["details"]["faire"][0] == "| Joueur | Réglage actuel | À mettre | Pourquoi |" and len(p["details"]["faire"]) == 8
-    assert all(len(l[2].replace(" :", "").split()) <= 5 for l in rangs.values()), rangs
-    assert not forme.fautes_tableaux(p["fiche"], "hardwood")
+    assert prio == hw.IMPORTANT and "passe Additional Training de Shooting à Post Moves avant jeudi 31/12 09:00" in a, a
+    assert "Ned Chance (tir intérieur 9)" in a, a
+    s = section(p, "Entraînement supplémentaire")
+    assert s.count("🔁") == 1 and "| Additional Training | Post Moves 🔁 | C'est ce qui manque" in s, s
+    assert "Un seul réglage pour toute l'équipe. En ce moment : Shooting, lu sur la page du 28/12." in s, s
+    assert "| Joueur |" not in p["rendu"] and "Wallace" not in s and "Doe" not in s                  # ni tableau par joueur, ni walk-on
+    d = donnees()                                                                                    # déjà le bon : rien à faire, rien en rouge
+    d["reglages"][0]["champs"] = essai.champs_entrainement("Post Moves")
+    p = plan(d)
+    assert not debut(p, "Player Development") and "garde Post Moves" in notes(p) and "🔁" not in section(p, "Entraînement"), notes(p)
 
 
-def test_reglage_actuel_illisible_dit_et_cible_donnee():
+def test_entrainement_choisi_pour_ceux_qui_jouent():
+    """Le besoin est pesé par les minutes ; à moins d'une fois et demie de mieux, on garde ; un joueur à son plafond ne compte plus."""
+    e = hw.entrainement
+    j = lambda nom, pos, si=100, **notes: {"name": nom, "pos": pos, "si": si, "pot": 11, "scholarship": True, **{c: 13 for c in e.COLONNES}, **notes}  # noqa: E731
+    equipe = [j("Al Tir", "SG", os=9), j("Bo Pivot", "C", ins=5), j("Cy Plafond", "C", si=154, ins=1)]
+    liste = e.besoins(equipe, {"Al Tir": 300, "Bo Pivot": 20, "Cy Plafond": 300})
+    assert liste[0][:2] == ("Shooting", 1200) and dict((o, u) for o, u, _ in liste)["Post Moves"] == 160, liste
+    assert e.choisir("Shooting", liste)[0] == "Shooting" and e.choisir("Post Moves", liste)[0] == "Shooting"
+    presque = [("Post Moves", 140.0, [("Bo Pivot", "tir intérieur", 5)]), ("Shooting", 100.0, [("Al Tir", "tir extérieur", 9)])]
+    opt, raison = e.choisir("Shooting", presque)
+    assert opt == "Shooting" and "à peine mieux" in raison, raison
+    assert e.choisir("Fitness", presque) == ("Post Moves", "c'est ce qui manque le plus à ceux qui jouent : Bo Pivot (tir intérieur 5) ; Fitness n'aide aucun d'eux")
+    # sans la page Statistics, les minutes viennent du depth chart
+    assert e.minutes(equipe, [], [{"propose": "Al Tir", "depth": 1}]) == {"Al Tir": 32.0, "Bo Pivot": 0.0, "Cy Plafond": 0.0}
+    assert e.minutes(equipe, [{"name": "A. Tir", "g": 10, "min": 30}], [])["Al Tir"] == 300
+
+
+def test_reglage_actuel_lu_puis_declare():
+    """« actuellement shooting, tu as du le voir dans l'export » : la page si elle le montre, sinon ce que l'utilisateur a dit."""
+    e = hw.entrainement
+    vu = essai.utc(MAINTENANT)
+    for page in ({"champs": essai.champs_entrainement("Defense")}, {"code": essai.html_entrainement("Defense")},
+                 {"champs": [{"name": "x", "key": "x", "text": "Defense"}, {"name": "sort", "text": "Name"}]},
+                 {"texte": "Player Development\nAdditional Training: Defense\nSave"}):
+        assert e.reglage_lu(page) == "Defense", page
+        assert e.actuel(dict(page, captured_at=vu), ("Shooting", dt.date(2026, 12, 27), "déclaré par toi"), lambda q: "28/12") == ("Defense", "lu sur la page du 28/12")
+    assert e.reglage_lu({"champs": essai.champs_entrainement("None")}) == ""
+    assert e.actuel({"champs": [], "texte": "Post Moves Shooting Defense", "captured_at": vu}, j30.DECLARE, str) == ("Shooting", "déclaré par toi le 30/12")
+    assert e.actuel(None, None, str)[0] is None
+    # le fichier du dépôt porte la déclaration du 30/12, un registre plus récent la remplace
+    assert e.reglage_declare(hw.BASE)[0] in e.OPTIONS
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "entrainement.json").write_text('{"reglage": "Shooting", "le": "2026-12-30"}', encoding="utf-8")
+        assert e.reglage_declare(tmp) == ("Shooting", dt.date(2026, 12, 30), "déclaré par toi")
+        (Path(tmp) / "fait-2026-12-31.md").write_text("- [08:00 UTC] Entraînement : de Shooting à Post Moves — source : déclaré\n", encoding="utf-8")
+        assert e.reglage_declare(tmp)[:2] == ("Post Moves", dt.date(2026, 12, 31))
+        (Path(tmp) / "fait-2027-01-02.md").write_text("- export Player Development fait, Defense à voir\n", encoding="utf-8")
+        assert e.reglage_declare(tmp)[0] == "Post Moves"
+
+
+def test_reglage_inconnu_dit_et_cible_donnee():
     d = donnees()
-    d["reglages"] = [{"captured_at": d["pages"][0]["captured_at"], "champs": [], "code": "<table></table>"}]
+    d["reglages"] = []
     p = plan(d)
-    a = debut(p, "Player Development")[0][1]
-    assert "la page ne montre pas ton réglage actuel" in a and "13 joueurs" in a, a
-    assert {l[1] for l in rangees(p, "Player Development")} == {"?"}
-    d["developpement"] = []
-    p = plan(d)
-    assert not debut(p, "Player Development") and "il me manque Player Development" in notes(p)
-
-
-def test_reglage_actuel_lu_dans_le_html_ou_sans_numero():
-    """Les menus de Hardwood n'ont pas toujours de nom : le HTML, puis l'ordre des lignes ; un second menu ne trompe pas."""
-    e, equipe = hw.entrainement, hw.entrainement.joueurs(essai.rangs_developpement(0))
-    ids = {str(p): n for p, n in essai.NOMS.items()}
-    attendu = {essai.NOMS[p]: "" if t == "None" else t for p, t in essai.REGLE.items()}
-    lu = lambda page: {n: o for n, (o, _) in e.reglages(page, equipe, ids)[0].items()}  # noqa: E731
-    assert lu({"champs": essai.champs_entrainement()}) == attendu
-    assert lu({"champs": [], "code": essai.html_entrainement()}) == attendu
-    assert lu({"champs": [{"name": "training", "text": t} for t in essai.REGLE.values()]}) == attendu
-    focus = [{"key": f"primary_focus_{p}", "text": "Defense"} for p in essai.REGLE]
-    page = {"champs": focus + essai.champs_entrainement()}
-    assert lu(page) == attendu and e.reglages(page, equipe, ids)[1] == ["primary focus"]
-    assert e.reglages({"champs": focus[:4]}, equipe, {})[0] == {}                        # moins de menus que de joueurs : on n'invente pas
+    assert "règle Additional Training sur Post Moves" in debut(p, "Player Development")[0][1]
+    assert "En ce moment : pas connu, la page exportée ne le montre pas." in section(p, "Entraînement")
+    d["developpement"] = []                               # le choix vient de l'effectif et des minutes : il ne dépend pas de cette page
+    assert debut(plan(d), "Player Development") and not section(plan(d), "Progression")
 
 
 def test_entrainement_declare_saisi_pas_redit():
     for fait in ("- entraînement saisi\n", "- player development : réglé\n"):
         p = plan(fait=fait)
-        assert not debut(p, "Player Development") and "déjà saisi (registre), vérifié au prochain export" in notes(p), notes(p)
-    vu = hw.instant(donnees()["developpement"][0]["captured_at"])
-    p = hw.construire(donnees(), MAINTENANT, "", entraine=vu + dt.timedelta(hours=1))      # saisi un jour d'avant, après l'export
-    assert not [a for _, c, a in p["lignes"] if c == "Entraînement"]
-    p = hw.construire(donnees(), MAINTENANT, "", entraine=vu - dt.timedelta(hours=1))      # export plus récent : on relit la page
-    assert [a for _, c, a in p["lignes"] if c == "Entraînement"]
+        assert not debut(p, "Player Development") and "saisi aujourd’hui (registre)" in notes(p), notes(p)
+        assert "Post Moves |" in section(p, "Entraînement") and "🔁" not in section(p, "Entraînement")
 
 
-def test_evolution_des_joueurs():
-    """u 30/12 : « voir l'evolution des joueurs aussi » ; une baisse affichée n'est pas forcément réelle (±20 %)."""
+def test_boursier_mal_lu_sur_la_page_reste_lu():
+    """30/12 : six boursiers sur treize seulement étaient lus ; une case comme « 13 ↑ » ne fait plus disparaître le joueur."""
+    e = hw.entrainement
+    rangs = essai.rangs_developpement(0)
+    rangs[0][e.COLONNES["os"]], rangs[1][e.SI], rangs[2][e.COLONNES["iq"]] = "13 ↑", "100 (+2)", "-"
+    lus = e.joueurs([[str(c) for c in r] for r in rangs])
+    assert len(lus) == 15 and lus["Al Corey"]["notes"]["os"] == 13 and lus["Ben McCormick"]["si"] == 100 and lus["Cal Young"]["notes"]["iq"] is None
+    assert e.non_lus([["", "", "Al Corey", "x"]], ["Al Corey", "Bo Absent"]) == ["Al Corey (ligne de 4 cases)", "Bo Absent (pas dans le tableau)"]
+
+
+def test_progression_dit_a_quoi_elle_sert():
+    """u 30/12 : « pas compris ton joueur a quoi ca sert cette section » : plus dans la réponse ; dans la fiche, elle le dit d'abord."""
     p = plan()
-    assert p["etude"][0] == "Progression depuis le 24/12 : 3 en hausse, 9 sans changement, 1 en baisse affichée.", p["etude"]
-    assert "| Cal Young | 90 | +2 | +5 | IQ +2 |" in p["details"]["etude"], p["details"]["etude"]
-    assert p["details"]["etude"][0] == "| Joueur | SI | Depuis le 24/12 | Depuis le 10/12 | Sur quoi |"
-    assert any("Tom Harkins (-1) ; pas forcément réelle" in x for x in p["etude"]) and "Doe" not in " ".join(p["etude"])
+    s = section(p, "Progression des joueurs")
+    assert "À quoi ça sert : voir si l'entraînement choisi fait monter la bonne compétence. Avec Shooting, on regarde : tir extérieur." in s, s
+    assert "| Cal Young | 90 | +2 | +5 | IQ +2 |" in s and "Depuis le 10/12" in s, s
+    assert "Tom Harkins (-1) ; pas forcément réelle" in s and "Doe" not in s
+    assert "| SI" not in p["rendu"] and "Cal Young" not in p["rendu"] and not p.get("details")
     d = donnees()
     d["developpement"] = d["developpement"][:1]
-    p = plan(d)
-    assert p["etude"][0].startswith("Player Development : première mesure, l'évolution au prochain export.") and not p["details"]["etude"]
+    assert not section(plan(d), "Progression")                          # une seule mesure : pas de section vide
     # deux exports entre deux mises à jour du coaching sont la même mesure ; une autre saison (classes changées) ne se compare pas
     d["developpement"] = [d["developpement"][0], dict(donnees()["developpement"][1], captured_at=essai.utc(MAINTENANT - dt.timedelta(hours=5)))]
-    assert "première mesure" in plan(d)["etude"][0]
+    assert not section(plan(d), "Progression")
     ancien = donnees()["developpement"][2]
     d["developpement"] = [d["developpement"][0], dict(ancien, rangs=[["HS SR", *l[1:]] for l in ancien["rangs"]])]
-    assert "première mesure" in plan(d)["etude"][0]
+    assert not section(plan(d), "Progression")
 
 
 # ---- Depth chart ------------------------------------------------------------------------------------------------------------
@@ -441,7 +478,8 @@ def test_poste_sans_boursier_disponible_dit():
 def test_fiche_cinq_postes_trois_rangs():
     lignes = rangees(plan(), "Depth Chart")
     assert [l[0] for l in lignes] == ["PG", "SG", "SF", "PF", "C"] and all(len(l) == 4 for l in lignes)
-    assert lignes[1][1] == "**Max McDowell**" and lignes[0][1] == "Al Corey"
+    assert lignes[1][1:] == ["Max McDowell (3) 🔁", "Kit Wilkerson (2) 🔁", "—"] and lignes[0][1] == "Al Corey (4,5)", lignes
+    assert "🔁" not in section(plan(fait="- depth chart saisi\n"), "Depth Chart")        # déjà saisi : plus rien en rouge
 
 
 def test_walk_ons_jamais_alignes():
@@ -478,6 +516,14 @@ def test_game_management_conforme_se_dit():
     assert "Game Management : rien" in notes(plan())
 
 
+def test_game_management_joueur_par_joueur():
+    d = donnees()
+    next(g for g in d["gestion"] if g["name"] == "Gus Howell").update(max_minutes=10, green_light=5, off_positioning=1)
+    lignes = {l[0]: l[1:] for l in rangees(plan(d), "Game Management")}
+    assert lignes["Gus Howell"] == ["++", "I", "32 au lieu de 10 🔁", "average", "non cochée"] and len(lignes) == 13, lignes
+    assert lignes["Al Corey"] == ["neutre", "neutre", "32", "average", "non cochée"]
+
+
 # ---- Tactique ---------------------------------------------------------------------------------------------------------------
 
 def test_tactique_seulement_ce_qui_differe_du_plan_valide():
@@ -499,9 +545,11 @@ def test_emphasis_majuscule_differente_et_mode_court_accepte():
 
 
 def test_fiche_tactique_dans_l_ordre_de_l_ecran():
-    """u : Réglage | Actuel | À mettre, ordre Pace, Inside/Outside, Zone, Pressure, Extend."""
-    lignes = rangees(plan(), "Game Tactics")
+    """u : ordre Pace, Inside/Outside, Zone, Pressure, Extend ; u 30/12 « tout est colle, dur a lire » : un réglage par ligne, « o » expliqué."""
+    lignes = rangees(plan(), "Game Tactics : Game Start")
     assert [l[0] for l in lignes][:5] == ["Pace", "Inside/Outside Emphasis", "Zone %", "Pressure %", "Extend"]
+    assert [l[1] for l in lignes][:5] == ["0", "o (extérieur)", "65 %", "15 %", "0 au lieu de -2 🔁"], lignes
+    assert all(l[2] for l in lignes) and "🔁" not in section(plan(fait="- tactique saisie\n"), "Game Tactics : Game Start")
     assert not forme.fautes_tableaux(plan()["fiche"], "hardwood")
 
 
@@ -550,7 +598,7 @@ def test_tactique_saisie_au_registre():
 
 def test_quatre_lignes_departs_d_abord():
     """u : toujours 4 lignes Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2."""
-    lignes = rangees(plan(), "Recrues")
+    lignes = rangees(plan(), "Recrutement : les recrues")
     assert [l[1] for l in lignes] == ["PG (Al Corey part)", "SF (Tom Harkins part)", "Grand (Ugo Barbieri part)", "SG (renfort)"]
     assert lignes[0][0] == hw.URGENT and lignes[3][0] == hw.SUIVI
     assert not forme.fautes_tableaux(plan()["fiche"], "hardwood")
@@ -591,28 +639,28 @@ def test_recrue_prise_ailleurs_ou_non_engageable_retiree():
 
 
 def test_chaque_recrue_une_seule_fois():
-    noms = [c.split(" (")[0] for l in rangees(plan(), "Recrues") for c in l[2:] if c != "aucune en base"]
+    noms = [c.split(" (")[0] for l in rangees(plan(), "Recrutement : les recrues") for c in l[2:] if c != "aucune en base"]
     assert len(noms) == len(set(noms)), noms
 
 
 def test_note_de_la_page_joueur_ou_page_a_ouvrir():
     d = donnees()
     p = plan(d)
-    assert "Lyle Tolliver (HS SR, Ohio, 1,9 m, note 2,5 → 4,5, 2 éq., offerte)" in section(p, "Recrues")
+    assert "Lyle Tolliver (HS SR, Ohio, 1,9 m, note 2,5 → 4,5, 2 éq., offerte)" in section(p, "Recrutement : les recrues")
     ouvrir = debut(p, "Recruiting : ouvre la page joueur")[0][1]
     assert "Vic Norris" in ouvrir and "Lyle Tolliver" not in ouvrir and "Don Woodling" not in ouvrir
 
 
 def test_points_repartis_sur_les_cibles():
     """Plafond 45 : urgent à 40, sans rien sous 10."""
-    (prio, a), = debut(plan(), "Recruiting : dépense tes 42 points")
-    assert prio == hw.URGENT and sum(int(x) for x in re.findall(r" (\d+)(?: ·|$)", a)) == 42, a
+    (prio, a), = debut(plan(), "Recruiting : place 42 points sur 4 recrues pour 2055")
+    assert prio == hw.URGENT and sum(int(x) for x in re.findall(r" \+(\d+)(?: ·|$)", a)) == 42, a
     d = donnees()
     d["recrutement"][0]["points"] = 20
-    assert debut(plan(d), "Recruiting : dépense tes 20 points")[0][0] == hw.IMPORTANT
+    assert debut(plan(d), "Recruiting : place 20 points")[0][0] == hw.IMPORTANT
     d["recrutement"][0]["points"] = 9
     p = plan(d)
-    assert not debut(p, "Recruiting : dépense") and "points gardés (9" in notes(p)
+    assert not debut(p, "Recruiting : place") and "On attend d'en avoir 10" in section(p, "Recrutement : les points")
 
 
 def test_points_pas_redonnes_sur_une_capture_perimee():
@@ -620,7 +668,7 @@ def test_points_pas_redonnes_sur_une_capture_perimee():
     d = donnees()
     vieillir(d, "recruiting_id", heures=20)  # avant le 9 h Pacifique d'hier
     p = plan(d, fait="- export recruiting\n")
-    assert not debut(p, "Recruiting : dépense") and "attendent l'export Recruiting" in notes(p), texte(p)
+    assert not debut(p, "Recruiting : place") and "attendent l'export Recruiting" in notes(p), texte(p)
 
 
 def test_points_places_un_jour_d_avant_pas_redonnes_avant_nouvelle_capture():
@@ -634,33 +682,58 @@ def test_points_places_un_jour_d_avant_pas_redonnes_avant_nouvelle_capture():
         place = hw.dernier_placement(Path(tmp), MAINTENANT)
         assert place == apres.replace(second=0, microsecond=0), (place, apres)
         p = hw.construire(donnees(), MAINTENANT, "", placement=place)
-        assert not [a for _, _, a in p["lignes"] if a.startswith("Recruiting : dépense")], p["lignes"]
+        assert not [a for _, _, a in p["lignes"] if a.startswith("Recruiting : place")], p["lignes"]
         assert any("après le dernier export Recruiting" in n for n in p["notes"]), p["notes"]
     # une capture plus récente que le placement redonne les points
     p = hw.construire(donnees(), MAINTENANT, "", placement=capture - dt.timedelta(hours=1))
-    assert [a for _, _, a in p["lignes"] if a.startswith("Recruiting : dépense")], p["lignes"]
+    assert [a for _, _, a in p["lignes"] if a.startswith("Recruiting : place")], p["lignes"]
 
 
-AJUSTEMENTS = [  # écran réel du 28/12
-    {"block": 1, "trigger": "Point differential", "lower_threshold": ">=  -10", "upper_threshold": "none"},
-    {"block": 2, "trigger": "Point differential", "lower_threshold": ">=  20", "upper_threshold": "none"},
-    {"block": 3, "trigger": "Inactive", "lower_threshold": ">=  0", "upper_threshold": "<=  0"},
-]
+AJUSTEMENTS = j30.AJUSTEMENTS       # n° 1 et condition du n° 2 : écran réel du 28/12 ; réglages du n° 2 inventés
 
 
 def test_ajustement_de_mi_temps_qui_ne_peut_jamais_partir():
     """u 29/12, étude ME : seul le premier ajustement rempli s'applique, donc « ≥ 20 » après « ≥ -10 » ne part jamais."""
-    assert hw.ajustements_morts(AJUSTEMENTS) == [(AJUSTEMENTS[1], AJUSTEMENTS[0])]
-    assert hw.ajustements_morts([dict(AJUSTEMENTS[1], block=1), dict(AJUSTEMENTS[0], block=2)]) == []  # bon ordre
+    morts, voulu = hw.jeu.ajustements_morts, hw.jeu.ordre_voulu
+    assert morts(AJUSTEMENTS) == [(AJUSTEMENTS[1], AJUSTEMENTS[0])] and voulu(AJUSTEMENTS) == [AJUSTEMENTS[1], AJUSTEMENTS[0]]
+    assert morts([dict(AJUSTEMENTS[1], block=1), dict(AJUSTEMENTS[0], block=2)]) == []                       # bon ordre
+    pareils = [AJUSTEMENTS[0], dict(AJUSTEMENTS[0], block=2)]
+    assert voulu(pareils) == pareils                                                                         # rien ne les sépare : on n'échange pas
     d = donnees()
     d["ajustements"] = AJUSTEMENTS
-    (prio, a), = debut(plan(d), "Game Tactics, ajustements")
-    assert prio == hw.URGENT and "≥ 20" in a and "≥ -10" in a, a
-    assert not debut(plan(d, fait="- ajustements de mi-temps inversés\n"), "Game Tactics, ajustements")
+    (prio, a), = debut(plan(d), "Game Tactics, Half Time")
+    assert prio == hw.URGENT and "mets « ≥ 20 » en n° 1 et « ≥ -10 » en n° 2" in a, a
     vu = hw.instant(next(x["captured_at"] for x in d["pages"] if x["page_type"] == "game_tactics_id"))
-    p = hw.construire(d, MAINTENANT, "", ajustes=vu + dt.timedelta(hours=1))  # saisi un jour d'avant, pas réexporté
-    assert not [x for _, _, x in p["lignes"] if x.startswith("Game Tactics, ajustements")]
+    # saisi aujourd'hui, ou un jour d'avant sans nouvel export : plus d'action, plus de rouge, et la fiche montre le bon ordre
+    for p in (plan(d, fait="- ajustements de mi-temps inversés\n"), plan(d, ajustes=vu + dt.timedelta(hours=1))):
+        s = section(p, "Game Tactics : Half Time")
+        assert not debut(p, "Game Tactics, Half Time") and "🔁" not in s and "| Lower Threshold | ≥ 20 | ≥ -10 |" in s, s
     assert any("exporte Game Tactics" in n for n in p["notes"]), p["notes"]
+
+
+def test_mi_temps_recopiee_dans_la_fiche():
+    """u 30/12 : « tu devrais reproduire les games start half time adjustement avec les parametres et si tu veux les changer tu les changes dans
+    la fiche » ; « j'ai rien compris au changement » : cases rouges, et une seule phrase qui dit pourquoi."""
+    s = section(le_30(), "Game Tactics : Half Time Adjustments")
+    lignes = {l[0].strip("*"): l[1:] for l in rangees(le_30(), "Game Tactics : Half Time")}
+    assert list(lignes) == ["Il s'applique si", "Threshold Type", "Lower Threshold", "Upper Threshold", "Pace", "Inside/Outside Emphasis", "Zone %", "Pressure %",
+                            "Extend", "Man % (reste, calculé par le jeu)", "Substitution Mode"], lignes
+    assert lignes["Il s'applique si"] == ["on mène de 20 points ou plus", "sinon, si on mène, ou on perd de 10 points au plus"]
+    assert lignes["Lower Threshold"] == ["≥ 20 au lieu de ≥ -10 🔁", "≥ -10 au lieu de ≥ 20 🔁"] and lignes["Upper Threshold"] == ["none", "none"]
+    assert lignes["Zone %"][1] == "55 % au lieu de 65 % 🔁" and lignes["Inside/Outside Emphasis"] == ["o (extérieur)"] * 2
+    assert s.count("Pourquoi") == 1 and "« ≥ 20 » ne sert jamais." in s and "n° 3, 4, 5 : Inactive." in s, s
+    d = j30.vues()                                        # un réglage que la base n'a pas : case blanche, jamais inventé
+    d["ajustements"] = [dict(a, zone_pct=None) if a["block"] == 1 else a for a in d["ajustements"]]
+    assert "| Zone % | 65 % 🔁 |" in section(le_30(d), "Game Tactics : Half Time") and "⬜" in section(le_30(d), "Game Tactics : Half Time")
+    d["ajustements"] = []
+    assert "⬜ Pas lus" in section(le_30(d), "Game Tactics : Half Time") and not debut(le_30(d), "Game Tactics, Half Time")
+
+
+def test_conditions_de_mi_temps_en_francais():
+    q = lambda bas, haut="none", t="Point differential": hw.jeu.quand({"trigger": t, "lower_threshold": bas, "upper_threshold": haut})  # noqa: E731
+    assert q("none", "<=  -5") == "on perd de 5 points ou plus" and q(">=  0") == "on mène ou on est à égalité"
+    assert q(">=  -19", "<=  -1") == "on est entre derrière de 19 et derrière de 1"
+    assert q(">=  6", t="Opponent 3-pointers made") == "tirs à 3 points de l'adversaire : ≥ 6"
 
 
 def test_offres_seulement_aux_cibles_non_offertes():
@@ -674,50 +747,88 @@ def test_aucune_bourse_prochaine_les_points_vont_aux_juniors():
     d["board"] = [b for b in d["board"] if b["class"] not in ("HS JR", "JC FR")]
     p = plan(d)
     (a,) = actions(p, "Académie/Draft")
-    assert "42 points" in a and "next year only" in a and "Class Jr puis JC Fr" in a and "1 - 10" in a, a
-    assert "offre de bourse" not in a and rangees(p, "Recrues")
+    assert "next year only" in a and "Class Jr puis JC Fr" in a and "aucune recrue en base" in a, a
+    assert "offre de bourse" not in a
 
     def junior(nom, etat="Ohio", pot=12, si=100, classe="HS JR", **autres):
-        return dict(d["board"][0], prospect=nom, **{"class": classe}, pot=pot, si=si, state=etat,
+        return dict(d["board"][0], prospect=nom, **{"class": classe}, pot=pot, si=si, state=etat, contacts=None,
                     **{"stars": 2, "teams_interested": 1, "pos": "SG", "height_m": 1.9, **autres})
 
-    d["board"] += [junior("Jo Junior", si=103), junior("Al Juco", classe="JC FR", si=102)]
-    (a,) = actions(plan(d), "Académie/Draft")
-    assert "Jo Junior 16" in a and "Al Juco 16" in a and "garde 10" in a, a
-    # 28/12 : USA Central d'abord ; 4-5 étoiles hors de portée ; plus de 2 équipes dessus = pas jouable ; un PF/C de moins
-    # de 2,02 m jamais ; « le nombre de recrutement est lié au nombre de joueurs qui part » : autant de cibles que de places,
-    # à 7 contacts chacune (32 points dépensables = 4 cibles), grands d'abord
-    d["board"] += [junior("Tex Loin", etat="Texas", pot=16), junior("Sam Star", pot=16, stars=5),
-                   junior("Dick Couru", pot=14, si=120, teams_interested=9), junior("Kit Bas", pot=13, si=81),
-                   junior("Petit Pivot", pot=14, si=130, pos="C", height_m=1.98),
+    # 28/12 : USA Central d'abord ; 4-5 étoiles hors de portée ; plus de 2 équipes dessus = pas jouable ; un PF/C de moins de 2,02 m jamais ;
+    # « le nombre de recrutement est lié au nombre de joueurs qui part » : trois places (SG, SF, grand), trois noms
+    d["board"] += [junior("Jo Junior", si=103), junior("Al Juco", classe="JC FR", si=102), junior("Tex Loin", etat="Texas", pot=16), junior("Sam Star", pot=16, stars=5),
+                   junior("Dick Couru", pot=14, si=120, teams_interested=9), junior("Petit Pivot", pot=14, si=130, pos="C", height_m=1.98),
                    junior("Big Indiana", etat="Indiana", pot=11, si=109, pos="C", height_m=2.04)]
-    (a,) = actions(plan(d), "Académie/Draft")
-    assert all(n not in a for n in ("Tex Loin", "Sam Star", "Dick Couru", "Petit Pivot")), a
-    assert all(f"{n} 8" in a for n in ("Big Indiana", "Jo Junior", "Al Juco", "Kit Bas")), a
-    assert a.count(" · ") == 3, a
+    (a,) = actions(plan(d), "Académie/Draft")              # recherche faite il y a une heure : la fiche dit le trou, on ne redemande pas
+    assert "Big Indiana +" in a and "Jo Junior +" in a and "Il manque encore un nom pour : SF (1)." in section(plan(d), "Recrutement : les recrues"), a
+    assert sum(int(x) for x in re.findall(r" \+(\d+)", a)) == 42, a
+    assert all(n not in a for n in ("Tex Loin", "Sam Star", "Dick Couru", "Petit Pivot", "Al Juco")), a
+    vieillir(d, "prospect_results", heures=30)
+    assert "aucune recrue en base pour SF" in actions(plan(d), "Académie/Draft")[1]
+    assert len(actions(plan(d, fait="- prospect search refaite\n"), "Académie/Draft")) == 1
     # un boursier JR redshirté reste : une place de moins
     avant = t_places(d)
-    jr = next(r for r in d["roster"] if r["scholarship"] and str(r["class"]).endswith("JR"))
-    d["gestion"] = [g for g in d["gestion"] if g["name"] != jr["name"]] + [{"name": jr["name"], "red_shirt": "oui",
-                                                                           "max_minutes": 0}]
-    assert t_places(d) == avant - 1, (avant, t_places(d))
+    d["gestion"] = [dict(g, red_shirt="oui", max_minutes=0) if g["name"] == "Abe Rush" else g for g in d["gestion"]]
+    assert (avant, t_places(d)) == (3, 2)
 
 
 def t_places(d):
-    import aujourdhui_hardwood as hw
-    return hw.places_saison_suivante(d)
+    return hw.recrues.plan_par_saison(d)[1]["places"]
+
+
+def test_points_sur_toutes_les_recrues_utiles():
+    """u 30/12 : « pk tu m'as parler simplement de tanner riggins et kaminski […] il me reste 26 points, ne doit on pas les mettre pour nos
+    futur recrues ?? » : tous les points, dans l'ordre, sept par recrue ; les neuf recrues visées sont dans la fiche, avec la raison."""
+    p = le_30()
+    (a,) = actions(p, "Académie/Draft")
+    mises = {n: int(x) for n, x in re.findall(r"([A-Z][\w ]+) \+(\d+)", a.split(" : ", 2)[2])}
+    assert "place 26 points sur 4 des 9 recrues visées pour 2057" in a and sum(mises.values()) == 26 and max(mises.values()) == 7, a
+    lignes = rangees(p, "Recrutement : les recrues de 2057")
+    assert len(lignes) == 9 and [l[0] for l in lignes[:3]] == ["Curt Kaminski", "Mario Ochoa", "Tanner Riggins"], lignes
+    assert all(l[3] == "7" and l[4] == "0" and l[5].startswith("déjà suivie") for l in lignes[:3]), lignes
+    assert sum(l[4].endswith("🔁") for l in lignes) == 4 and all("potentiel" in l[5] for l in lignes)
+    s = section(p, "Recrutement : les points")
+    assert "| 26 sur 45 | 0 | 26 | 2 |" in s and "Rien à garder" in s and "Ça suffit." in s, s
+    fini = j30.vues()
+    fini["recrutement"] = [dict(fini["recrutement"][0], tour=51)]                    # deux mises à jour avant la fin : 6 + 4 = les 10 qui passent
+    assert "| 26 sur 45 | 6 | 20 | 2 |" in section(le_30(fini), "Recrutement : les points")
+
+
+def test_plan_de_recrutement_etale_sur_les_saisons():
+    """u 30/12 : « est ce que tu as garder le plan de faire en sorte qu'on lisse les recrutements et pas 0 ou 9 ? »"""
+    d = j30.vues()
+    plan6 = hw.recrues.plan_par_saison(d)
+    assert [l["places"] for l in plan6] == [0, 9, 1, 3, 3, 3], plan6
+    assert plan6[1]["types"] == {"lycéen": 3, "lycéen redshirté": 3, "JC": 3}        # le même partage que le plan écrit le 28/12
+    s = section(le_30(d), "Recrutement : le plan par saison")
+    assert "| 2056 (la prochaine) | personne | 0 | 0 |" in s and "9 : 3 JC FR, 6 HS JR (dont 3 à mettre en redshirt à l'arrivée)" in s, s
+    assert "| 2058 | K.J. Simon | 1 | 1 |" in s and "Pourquoi 0 puis 9" in s and "ni vente ni coupe" in s and "1 à 3 par an" in s, s
+    # un JR remplaçant pas encore redshirté peut l'être : la fiche le dit ; un effectif déjà étalé : pas d'explication
+    d["gestion"] = [dict(g, red_shirt="non") if g["name"] == "Larry Chance" else g for g in d["gestion"]]
+    assert "cocher Red Shirt pour Larry Chance" in section(le_30(d), "Recrutement : le plan par saison")
+    assert "à peu près le même nombre de recrues chaque année" in section(plan(), "Recrutement : le plan par saison")
+
+
+def test_reserve_seulement_en_fin_de_saison():
+    r = hw.recrues.reserve
+    assert [r({"tour": t, "tours": 53}) for t in (11, 47, 48, 50, 53)] == [0, 0, 0, 4, 10] and r({}) == 0
+    assert hw.recrues.repartir(26, [{"prospect": n} for n in "ABCDEFGHI"]) == {"A": 7, "B": 7, "C": 7, "D": 5}
+    assert hw.recrues.repartir(11, [{"prospect": "A", "contacts": 7}, {"prospect": "B", "contacts": 6}, {"prospect": "C"}]) == {"A": 1, "B": 2, "C": 8}
+    assert hw.recrues.repartir(0, [{"prospect": "A"}]) == {}
 
 
 def test_points_et_offres_faits_au_registre():
     p = plan(fait="- points de recrutement dépensés\n- offre de bourse faite à norris\n")
-    assert not debut(p, "Recruiting : dépense") and not debut(p, "Recruiting : offre")
+    assert not debut(p, "Recruiting : place") and not debut(p, "Recruiting : offre")
 
 
 # ---- Coachs -----------------------------------------------------------------------------------------------------------------
 
 def test_coachs_figes_pendant_la_conference():
     p = plan()
-    assert not actions(p, "Finances") and "figés pendant la conférence" in notes(p)
+    assert not actions(p, "Coachs") and "figés pendant la conférence" in notes(p)
+    lignes = {l[1]: l[-1] for l in rangees(p, "Coachs")}
+    assert lignes["Brady"] == "garde : ne se change pas pendant la conférence" and "intérêt des recrues" in lignes["McNair"], lignes
 
 
 def test_assistant_nomme_contre_un_meilleur_libre():
@@ -725,11 +836,34 @@ def test_assistant_nomme_contre_un_meilleur_libre():
     d = donnees()
     for g in d["calendrier"]:
         g["game_type"] = "Non-Conference"
-    (_, a), = [(p, a) for p, c, a in plan(d)["lignes"] if c == "Finances"]
+    p = plan(d)
+    (a,) = actions(p, "Coachs")
     assert "remplace Brady (total 25) par Schmidt (total 44" in a and "McNair" not in a
+    assert "remplace par Schmidt (total 44) 🔁" in section(p, "Coachs")
     next(c for c in d["coachs"] if c["coach"] == "Schmidt")["total"] = 30
     p = plan(d)
-    assert not actions(p, "Finances") and "meilleur libre à +5" in notes(p)
+    assert not actions(p, "Coachs") and "meilleur libre à +5" in notes(p)
+
+
+def test_quand_chaque_decision_est_prise():
+    """u 30/12 : « Composition/finances et analyse ok ? quand est ce que tu decides ? […] entraineur et entraineur adjoint quand est ce que tu
+    decides ? » : une ligne par décision, sa prochaine date, ce qui est regardé et l'export demandé."""
+    lignes = {l[0]: l[1:] for l in rangees(le_30(), "Calendrier des contrôles")}
+    for nom in ("Composition et minutes", "Tactique (début du match, mi-temps)", "Analyse", "Entraînement supplémentaire", "Points de recrutement",
+                "Entraîneurs adjoints", "Entraîneur principal", "Étude du moteur", "Finances"):
+        assert nom in lignes and all(lignes[nom]), (nom, lignes)
+    assert lignes["Composition et minutes"][0] == "avant le match de mercredi 30/12 18:00, puis avant chaque match"
+    assert lignes["Entraînement supplémentaire"][0].startswith("avant jeudi 31/12 09:00") and "03/01" in lignes["Points de recrutement"][0]
+    assert "après la saison" in lignes["Entraîneurs adjoints"][0] and lignes["Finances"][0] == "jamais", lignes
+    d = donnees()
+    d["recrutement"][0]["points"] = 6                                       # 10 points deux mises à jour après celle d'hier
+    assert "le 29/12 (10 points)" in section(plan(d), "Calendrier"), section(plan(d), "Calendrier")
+
+
+def test_jamais_transferts_ni_finances():
+    """u 30/12 : « rien a signalir transferts, il n'y a pas de transferts dans ce jeu c'est seulment des drafts »."""
+    for p in (plan(), le_30(), plan(maintenant=MAINTENANT.replace(hour=19)), plan({})):
+        assert "transfert" not in p["rendu"].lower() and "finance" not in p["rendu"].lower(), p["rendu"]
 
 
 # ---- Analyse ----------------------------------------------------------------------------------------------------------------
@@ -781,7 +915,45 @@ def test_forme_commune_et_le_lien():
     assert forme_commune.fautes(r) == [] and "| Sujet | Action |" in r and "lien" in r, forme_commune.fautes(r)
     suite = r.split(f"### {forme_commune.DEMAIN}")[1].split("### ")[0]
     assert suite.count("- **") >= 1 and "18:00" in suite, suite
-    assert "Depth Chart (boursiers" not in r
+    assert "Depth Chart |" not in r and "| Titulaire |" not in r
+
+
+def test_que_faire_court_et_clair():
+    """u 30/12 : une ligne par action, le lien de la fiche, ce qu'on apprend en deux phrases au plus que quelqu'un qui ne connaît pas le code comprend."""
+    import forme_commune
+    r = le_30()["rendu"]
+    actions_ = [l for l in r.split("### Ensuite")[0].splitlines() if l.startswith("| 🟥") or l.startswith("| 🟧")]
+    assert len(actions_) == 3 and len(r.splitlines()) < 32 and r.count("|---|") == 1, r
+    appris = r.split(f"### {forme_commune.ETUDE}")[1]
+    assert not re.search(r"silver|gold|SQL|L-0|section \d|n° ?\d|SI pondéré", appris), appris
+    assert [l for l in appris.splitlines() if "Étude du moteur du" in l and "](http" in l], appris
+
+
+def test_etude_en_clair_deux_phrases_et_le_lien():
+    with tempfile.TemporaryDirectory() as tmp:
+        assert hw.etude(tmp) == []
+        (Path(tmp) / "etude-me.md").write_text("# Hardwood — étude du moteur, 30/12/2026\n\n## En clair\n\n- Un.\n- Deux.\n- Trois.\n\n## 1. Suite\n\n- Quatre.\n", encoding="utf-8")
+        e = hw.etude(tmp)
+        assert e[:2] == ["Un.", "Deux."] and len(e) == 3 and e[2].startswith("Étude du moteur du 30/12 : http"), e
+
+
+ORDRE = ("À faire", "Prochains matchs", "Depth Chart", "Game Tactics : Game Start", "Game Tactics : Half Time Adjustments", "Game Management",
+         "Entraînement supplémentaire", "Progression des joueurs", "Recrutement : les points", "Recrutement : le plan par saison", "Recrutement : les recrues",
+         "Coachs", "Calendrier des contrôles")
+
+
+def test_fiche_complete_dans_l_ordre():
+    """u 30/12 : « la fiche est mauvaise, il faut la retravailler pour qu'elle fasse comme sixzero » : tout ce qui se recopie, écran par écran."""
+    for p in (plan(), le_30()):
+        titres = re.findall(r"(?m)^## (.+)$", p["fiche"])
+        assert len(titres) == len(ORDRE) and all(t.startswith(o) for t, o in zip(titres, ORDRE)), titres
+        a_faire = [l[1:] for l in rangees(p, "À faire")]
+        assert len(a_faire) == len([x for x in p["lignes"] if x[1] != "Analyse"]) and all(len(l) == 2 for l in a_faire), a_faire
+    # une saisie déclarée ne laisse rien en rouge
+    p = le_30(fait="- ajustements inversés\n- entraînement réglé\n- points placés\n")
+    assert "🔁" not in p["fiche"], [l for l in p["fiche"].splitlines() if "🔁" in l]
+    # en attente des blessés : le depth chart le dit au lieu de manquer
+    assert "⬜ En attente : Alerts" in section(plan(maintenant=MAINTENANT.replace(hour=19)), "Depth Chart")
 
 
 def test_controle_de_forme_sur_tous_les_scenarios():
@@ -818,14 +990,16 @@ def test_la_commande_ecrit_le_plan_et_la_fiche():
         return ["v"], [(v,) for v in d[nom]]
 
     with tempfile.TemporaryDirectory() as tmp:
-        sortie = io.StringIO()
+        sortie, consigne = io.StringIO(), io.StringIO()
         sortie.reconfigure = lambda **_: None
-        with contextlib.redirect_stdout(sortie):
+        with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(consigne):
             code = hw.main(["--jour", "2026-12-28", "--heure", "12:00"], executer=executer, base=Path(tmp))
+        assert "Page à publier : " in consigne.getvalue() and "fiche_html_hardwood.py --publiee" in consigne.getvalue(), consigne.getvalue()
         r = sortie.getvalue()
         assert code == 0 and r.startswith("## 🎓 Hardwood · lundi 28 décembre\n"), r[:200]
         assert (Path(tmp) / "que-faire-2026-12-28.md").read_text(encoding="utf-8").startswith(r.rstrip())
-        assert "## Recrues" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
+        assert "## Recrutement : les recrues de 2055" in (Path(tmp) / "fiche-2026-12-28.md").read_text(encoding="utf-8")
+        assert '<td class="chg">' in (Path(tmp) / "pages" / "fiche.html").read_text(encoding="utf-8")
         assert "outputs/hardwood/fiche-2026-12-28.md" in r
         sortie.seek(0), sortie.truncate()
         with contextlib.redirect_stdout(sortie):

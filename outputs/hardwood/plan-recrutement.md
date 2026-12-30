@@ -1,5 +1,7 @@
 # Hardwood — étaler les départs (écrit le 28/12/2026)
 
+30/12 : ce plan est maintenant recalculé à chaque passage et montré dans la fiche (« Recrutement : le plan par saison ») ; ce document reste pour mémoire.
+
 N = saison en cours. Fin N : aucun boursier ne part (aucun SR). Fin N+1 : 9 partent, c'est inévitable (8 JR non
 redshirtables et Wallace, RS JR).
 

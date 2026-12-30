@@ -22,10 +22,10 @@ Lu par chaque agent **à la place** de `docs/attentes/attentes.md` et `docs/atte
 1. **Depth Chart** : PG, SG, SF, PF, C × titulaire / 2e / 3e (le moteur remplit PG, C, PF, SF, SG ; un joueur peut doubler deux postes).
 2. **Game Tactics** : Pace (−5..+5), Emphasis (I i ~ o O), Zone %, Pressure % (reste = individuelle), Extend (−5..+5), Substitution Mode (Mass, Staggered A/B/C) ; 5 ajustements de mi-temps (seul le premier déclenché s'applique).
 3. **Game Management** par joueur : Green Light, Offensive Positioning, Playing Time (titulaire ≥ 15, moyen 32, redshirt 0), Foul Trouble Hook, Red Shirt.
-4. Player Development (entraînement additionnel ; réglages et évolution : `pipelines/entrainement_hardwood.py`), Alerts (blessés : `pipelines/alertes_hardwood.py`), Recruiting (contacts, offres), Coaches.
+4. Player Development (UN entraînement additionnel pour toute l'équipe, utilisateur 30/12 : `pipelines/entrainement_hardwood.py`), Alerts (blessés : `pipelines/alertes_hardwood.py`), Recruiting (contacts, offres), Coaches.
 
 ## Vues prêtes (lis-les avant de calculer ; colonnes choisies, `LIMIT`)
-- **Routine** : `python -I pipelines/aujourdhui_hardwood.py` (skill `hardwood-aujourdhui`) : plan et fiche depuis la base, sans agent.
+- **Routine** : `python -I pipelines/aujourdhui_hardwood.py` (skill `hardwood-aujourdhui`) : plan, fiche et page à cases rouges depuis la base, sans agent.
 - **Effectif** : `gold.hw_effectif` (tout : compétences, poste, potentiel et plafond de SI, stats, blessure, redshirt, départ en fin de saison, progression, évaluation du scout, walk_on), `gold.hw_player_fit`, `gold.hw_player_pos_scores` (note par poste = 0,6 × compétences clés + 0,4 × SI/14 [H]).
 - **Composition** : `gold.hw_depth_suggest` (proposé contre enregistré, `controle`, `walk_on_meilleur`), `silver.hw_depth_chart`, `silver.hw_tactics`, `silver.hw_management`.
 - **Adversaires** : `gold.hw_adversaires` (3 prochains matchs, rang de conférence, bilans, PF/PA, série, RPI/SOS, nos résultats et écarts contre lui).
@@ -39,8 +39,8 @@ Veille → Match → Effectif (moi, vues gold, sans agent depuis le 2026-11-02) 
 
 ## Ce que l'utilisateur attend (condensé ; → source : `docs/attentes/attentes.md`)
 - **Horizon : aujourd'hui seulement**. Le match de demain se prépare aujourd'hui.
-- **Rendu recrues [U]** : TOUJOURS 4 lignes, colonnes Priorité · Poste (qui part) · Cible · Remplaçant 1 · Remplaçant 2 ; sans High ; grand ≥ 2,02 m (vérifier height_m) ; recrues déjà prises retirées.
-- **Rendu tactique [U]** : tableau Réglage | Actuel | À mettre dans l ordre de l écran : Pace, Inside/Outside Emphasis, Zone %, Pressure %, Extend (Man % = reste).
+- **Rendu recrues [U]** (celles qui signent pour la saison prochaine ; sans bourse libre, autant de lignes que de places de la saison d'après, 30/12) : TOUJOURS 4 lignes, colonnes Priorité · Poste (qui part) · Cible · Remplaçant 1 · Remplaçant 2 ; sans High ; grand ≥ 2,02 m (vérifier height_m) ; recrues déjà prises retirées.
+- **Rendu tactique [U]** (30/12) : l'écran recopié, Game Start puis Half Time Adjustments, un réglage par ligne, cases à changer en rouge, dans l ordre de l écran : Pace, Inside/Outside Emphasis, Zone %, Pressure %, Extend (Man % = reste).
 - **Rendu** : tableau 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI · catégorie · action « fais X » ; saisie complète dans l'ordre de l'écran (depth chart poste par poste, puis Game Tactics, puis Game Management joueur par joueur) ; aucun « si » ; donnée manquante = « il me manque X, fais l'export Y » ; registre `outputs/hardwood/fait-AAAA-MM-JJ.md`.
 - **Décider** : chaque rendu contient un levier (recrue nommée, coach nommé, changement de poste) ou la raison chiffrée de n'en faire aucun ; défaite = analyse chiffrée contre toute la saison (`gold.hw_vd_compare`) ; conseils `C-nnn` → `L-nnn` dans `outputs/hardwood/learnings.md`.
 - **Amical (exhibition)** : compo de test, pas le cinq de ligue.

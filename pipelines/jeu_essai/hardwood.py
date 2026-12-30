@@ -98,7 +98,17 @@ RECRUES = [
 ]
 VERDICTS = {("HS SR", True): "cible", ("JC SO", True): "cible"}
 REGION = ("Illinois", "Indiana", "Missouri", "Ohio", "West Virginia")
-POINTS, BOURSES = 42, 3
+POINTS, BOURSES, TOUR, TOURS, CONTACTS = 42, 3, 11, 53, 4
+# Half Time Adjustments par défaut : un seul réglé, comme le n° 1 de l'écran réel du 28/12 (les quatre autres : Inactive)
+AJUSTEMENT = {"trigger": "Point differential", "lower_threshold": ">=  -10", "upper_threshold": "none", "pace": "0", "emphasis": "o", "zone_pct": "55",
+              "pressure_pct": "30", "extend": "-2", "sub_mode": "Staggered B"}
+INACTIF = {"trigger": "Inactive", "lower_threshold": ">=  0", "upper_threshold": "<=  0", "pace": "0", "emphasis": "~", "zone_pct": "0", "pressure_pct": "0",
+           "extend": "NC", "sub_mode": "Staggered A"}
+
+
+def ajustements(*actifs) -> list:
+    """Les cinq blocs de l'écran : ceux donnés, puis Inactive."""
+    return [dict({**INACTIF, **a}, block=i) for i, a in enumerate((list(actifs) + [{}] * 5)[:5], 1)]
 
 
 def verdict(classe, etoiles, pot, etat) -> str:
@@ -132,7 +142,7 @@ def vues(maintenant):
                            "opp_rim_pct": 66 if nous > eux else 84, "opp_three_pct": 31 if nous > eux else 45})
     roster = [{"player_id": p, "name": f"{pr} {n}", "pos": pos, "positions": positions, "class": cl, "height_m": h, "si": si,
                "pot": pot, "scholarship": b, "injured": bl > 0, "injury_days": bl, "game_date_txt": date_du_jeu(jour),
-               "captured_at": exporte} for p, pr, n, pos, positions, cl, h, si, pot, b, bl, _, _ in JOUEURS]
+               "captured_at": exporte, **notes_affichees(pos, cle)} for p, pr, n, pos, positions, cl, h, si, pot, b, bl, cle, _ in JOUEURS]
     depth = []
     for poste, rangs in PROPOSE.items():
         for k, pid in enumerate(rangs, 1):
@@ -148,8 +158,8 @@ def vues(maintenant):
              for p, pr, n, pos, _, cl, _, _, _, b, _, _, _ in JOUEURS if b]
     board = [{"verdict": verdict(cl, et, pot, etat), "rang": i, "prospect": nom, "class": cl, "pos": pos, "height_m": h,
               "state": etat, "si": si, "pot": pot, "teams_interested": eq, "we_offered": off,
-              "engageable_cette_saison": cl in ("HS SR", "JC SO")}
-             for i, (nom, cl, pos, h, etat, si, pot, et, eq, off, _) in enumerate(RECRUES, 1)]
+              "contacts": CONTACTS if suivie else None, "engageable_cette_saison": cl in ("HS SR", "JC SO")}
+             for i, (nom, cl, pos, h, etat, si, pot, et, eq, off, suivie) in enumerate(RECRUES, 1)]
 
     def fiche(nom, v, poste, now, plafond, taille):
         r = next((r for r in board if r["prospect"] == nom), {})
@@ -161,9 +171,9 @@ def vues(maintenant):
               fiche("Pat Junk", "— rejeter (plafond < 3,5)", "SF", 1.0, 1.5, 1.96),
               fiche("Gone Guy", "🟥 offrir", "PG", 4.0, 5.0, 1.90)]   # pris ailleurs : plus dans la liste
     total = {"McNair": 45, "Alpha": 30, "Brady": 25, "Gamma": 33}
-    coachs = [{"groupe": "nous", "role": "Head Coach" if n == "McNair" else "Assistant Coach", "coach": n, "total": t,
+    coachs = [{"groupe": "nous", "role": "Head Coach" if n == "McNair" else "Assistant Coach", "coach": n, "age": 50, "total": t,
                "rec": 3 if n == "McNair" else 8} for n, t in total.items()]
-    coachs += [{"groupe": "libre (meilleur total, < 55 ans)", "role": "Libre", "coach": "Schmidt", "total": 44, "rec": 14}]
+    coachs += [{"groupe": "libre (meilleur total, < 55 ans)", "role": "Libre", "coach": "Schmidt", "age": 41, "total": 44, "rec": 14}]
     return {
         "own": [{"team_id": TEAM_ID, "team_name": CLUB, "conference": "VI.26", "captured_at": exporte}],
         "pages": [{"page_type": p, "captured_at": exporte} for p in pages_types()],
@@ -174,19 +184,20 @@ def vues(maintenant):
         "depth": depth,
         "tactique": [{"pace": "0", "emphasis": "o", "zone_pct": 65, "pressure_pct": 15, "man_pct": 20, "extend": "-2",
                       "sub_mode": "Staggered C"}],
-        "gestion": [{"name": f"{pr} {n}", "max_minutes": 0 if p == 114 else 32, "red_shirt": "oui" if p == 114 else "non"}
+        "stats": [{"name": abrege(j[0]), "g": 5, "min": 30} for j in JOUEURS if j[0] <= 113],
+        "gestion": [{"name": f"{pr} {n}", "green_light": 3, "off_positioning": 3, "foul_hook": "average", "max_minutes": 0 if p == 114 else 32, "red_shirt": "oui" if p == 114 else "non"}
                     for p, pr, n, *_ in JOUEURS],
-        "recrutement": [{"points": POINTS, "bourses": BOURSES, "suivante": "1 - 10"}],
+        "recrutement": [{"points": POINTS, "bourses": BOURSES, "suivante": "1 - 10", "tour": TOUR, "tours": TOURS}],
         "board": board,
         "notes": notes,
         "fiches": fiches,
         "classement": [{"team": "Wartburg", "rank": 2, "conf_w": 4, "conf_l": 1, "pf": 80.5, "pa": 72.0, "streak": "W2"}],
         "coachs": coachs,
-        "ajustements": [],
+        "ajustements": ajustements(AJUSTEMENT),
         "alertes": [alerte(maintenant)],
         "developpement": [{"jour": str((maintenant - dt.timedelta(days=j)).date()), "captured_at": utc(q),
                            "rangs": [[str(c) for c in rang] for rang in rangs_developpement(j)]} for j, q in exports_developpement(maintenant)],
-        "reglages": [{"captured_at": exporte, "champs": champs_entrainement(), "code": ""}],
+        "reglages": [{"captured_at": exporte, "champs": champs_entrainement(), "code": "", "texte": "Player Development"}],
     }
 
 
@@ -227,21 +238,16 @@ def rangs_developpement(jours):
 
 ENTRAINEMENTS = ("None", "Post Moves", "Shooting", "Foul Shooting", "Ball Handling & Passing", "Video / Film Work", "Defense", "Fitness",
                  "Strength Training")
-REGLE = {101: "Ball Handling & Passing", 102: "None", 103: "Fitness", 104: "Shooting", 105: "Shooting", 106: "Post Moves",
-         107: "Shooting", 108: "Shooting", 109: "Post Moves", 110: "Defense", 111: "Post Moves", 112: "Post Moves", 113: "Post Moves",
-         114: "None", 115: "None"}
+REGLE = "Shooting"   # 30/12 : un seul réglage pour toute l'équipe (déclaré par l'utilisateur ; le nom du champ est inventé)
 
 
-def champs_entrainement():
-    return [{"name": "additional_training", "key": f"additional_training_{p}", "value": str(ENTRAINEMENTS.index(t)), "text": t}
-            for p, t in REGLE.items()]
+def champs_entrainement(option=REGLE):
+    return [{"name": "additional_training", "key": "additional_training", "value": str(ENTRAINEMENTS.index(option)), "text": option}]
 
 
-def html_entrainement():
-    menu = lambda choix: "".join(f'<option value="{i}"{" selected=" + chr(34) * 2 if o == choix else ""}>{o.replace("&", "&amp;")}</option>'  # noqa: E731
-                                 for i, o in enumerate(ENTRAINEMENTS))
-    return "".join(f'<tr><td><a href="/player/{p}">{NOMS[p]}</a></td><td><span id="additional_training_{p}"><select>{menu(t)}</select></span></td></tr>'
-                   for p, t in REGLE.items())
+def html_entrainement(option=REGLE):
+    return "<select>" + "".join(f'<option value="{i}"{" selected=" + chr(34) * 2 if o == option else ""}>{o.replace("&", "&amp;")}</option>'
+                                for i, o in enumerate(ENTRAINEMENTS)) + "</select>"
 
 
 # ---------------------------------------------------------------------------
@@ -324,17 +330,22 @@ def page_depth(enregistre=ENREGISTRE):
     return {"text": "Depth Chart", "tables": [_table(rows)]}
 
 
-def page_tactique(extend="-2"):
-    valeurs = {"pace-0": "0", "emphasis-0": "o", "zone-0": "65", "pressure-0": "15", "extended-0": extend}
-    champs = [{"name": n, "value": v} for n, v in valeurs.items()] + [{"name": "sub_mode-0", "value": "3", "text": "Staggered C"}]
-    return {"text": "Game Tactics", "fields": champs, "tables": []}
+def page_tactique(extend="-2", mi_temps=None):
+    valeurs = {"pace-0": "0", "emphasis-0": "o", "zone-0": "65", "pressure-0": "15", "extended-0": extend, "sub_mode-0": "Staggered C"}
+    noms = {"trigger": "ttype-{}", "lower_threshold": "threshold-{}l", "upper_threshold": "threshold-{}u", "pace": "pace-{}", "emphasis": "emphasis-{}",
+            "zone_pct": "zone-{}", "pressure_pct": "pressure-{}", "extend": "extended-{}", "sub_mode": "sub_mode-{}"}
+    for a in mi_temps or ajustements(AJUSTEMENT):
+        valeurs.update({nom.format(a["block"]): a[cle] for cle, nom in noms.items()})
+    return {"text": "Game Tactics", "fields": [{"name": n, "value": "3", "text": v} for n, v in valeurs.items()], "tables": []}
 
 
 def page_gestion():
     html = ""
     for p, *_ in JOUEURS:
         minutes, coche = (0, ' checked=""') if p == 114 else (32, "")
-        html += (f'<span id="playing_time_{p}"><select><option value="{minutes}" selected="">{minutes}</option></select></span>'
+        html += (f'<span id="green_light_{p}"><select><option value="3" selected=""></option></select></span>'
+                 f'<span id="offensive_positioning_{p}"><select><option value="3" selected=""></option></select></span>'
+                 f'<span id="playing_time_{p}"><select><option value="{minutes}" selected="">{minutes}</option></select></span>'
                  f'<span id="foul_hook_{p}"><select><option selected="">average</option></select></span>'
                  f'<span id="red_shirt_select_{p}"><input type="checkbox"{coche}></span>')
     return {"text": "Game Management", "html": html, "tables": []}
@@ -347,9 +358,9 @@ def page_statistiques(habituels=HABITUELS):
 
 
 def page_recrutement(maintenant):
-    rows = [[cl, "", nom, h, pos, f"Town, {etat}", 4, si, pot, et, "Passing", "12 ppg", "✔" if off else "", "High",
+    rows = [[cl, "", nom, h, pos, f"Town, {etat}", CONTACTS, si, pot, et, "Passing", "12 ppg", "✔" if off else "", "High",
              f"{eq} Team(s)"] for nom, cl, pos, h, etat, si, pot, et, eq, off, suivie in RECRUES if suivie]
-    texte = (_entete(maintenant) + "Recruiting Round #11 / 53\n"
+    texte = (_entete(maintenant) + f"Recruiting Round #{TOUR} / {TOURS}\n"
              f"Recruiting Point(s): {POINTS} / 45 Max\n{BOURSES} / 13 Scholarships Available For Prospects Next Season Following Season: 1 - 10\n")
     entetes = ["Class", "", "Prospect", "Ht", "Pos", "Hometown", "Contacts", "SI", "Pot", "Stars", "Top Skills", "HS Stats",
                "Offer", "Interest", "Competition"]

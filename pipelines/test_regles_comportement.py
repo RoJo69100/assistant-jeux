@@ -2139,8 +2139,8 @@ def test_2026_12_30_hardwood_blesses_d_alerts():
 @regle("2026-12-30", "on a jamais parler du player development")
 def test_2026_12_30_hardwood_entrainement_et_evolution():
     import test_aujourdhui_hardwood as t
-    for f in (t.test_development_apres_chaque_mise_a_jour_du_coaching, t.test_reglages_d_entrainement_seulement_ceux_qui_changent,
-              t.test_reglage_actuel_illisible_dit_et_cible_donnee, t.test_evolution_des_joueurs):
+    for f in (t.test_development_apres_chaque_mise_a_jour_du_coaching, t.test_un_seul_entrainement_pour_l_equipe,
+              t.test_reglage_inconnu_dit_et_cible_donnee, t.test_progression_dit_a_quoi_elle_sert):
         f()
 
 
@@ -2354,6 +2354,72 @@ def test_2026_12_30_teamsoccer_une_seule_commande():
     import test_aujourdhui_teamsoccer as t
     for f in (t.test_commande_ecrit_le_plan_et_la_fiche, t.test_la_documentation_dit_la_meme_chose_que_le_code):
         f()
+
+
+@regle("2026-12-30", "la fiche est mauvaise, il faut la retravailler")
+def test_2026_12_30_hardwood_fiche_comme_sixzero():
+    import test_aujourdhui_hardwood as h
+    import test_fiche_html_hardwood as p
+    h.test_fiche_complete_dans_l_ordre()
+    p.test_seules_les_cases_a_changer_sont_rouges()
+    p.test_donnee_inconnue_en_blanc()
+    p.test_lien_seulement_si_la_page_montre_la_fiche()
+
+
+@regle("2026-12-30", "reproduire les games start half time adjustement")
+def test_2026_12_30_hardwood_game_start_et_mi_temps_recopies():
+    import test_aujourdhui_hardwood as h
+    h.test_mi_temps_recopiee_dans_la_fiche()
+    h.test_fiche_tactique_dans_l_ordre_de_l_ecran()
+    h.test_conditions_de_mi_temps_en_francais()
+
+
+@regle("2026-12-30", "qu'on lisse les recrutements et pas 0 ou 9")
+def test_2026_12_30_hardwood_recrutement_lisse():
+    import test_aujourdhui_hardwood as h
+    h.test_plan_de_recrutement_etale_sur_les_saisons()
+
+
+@regle("2026-12-30", "il me reste 26 points, ne doit on pas les mettre")
+def test_2026_12_30_hardwood_tous_les_points_places():
+    import test_aujourdhui_hardwood as h
+    h.test_points_sur_toutes_les_recrues_utiles()
+    h.test_reserve_seulement_en_fin_de_saison()
+
+
+@regle("2026-12-30", "il n'y a qu'un additional training")
+def test_2026_12_30_hardwood_un_seul_entrainement():
+    import test_aujourdhui_hardwood as h
+    h.test_un_seul_entrainement_pour_l_equipe()
+    h.test_entrainement_choisi_pour_ceux_qui_jouent()
+    h.test_reglage_actuel_lu_puis_declare()
+
+
+@regle("2026-12-30", "pas compris ton joueur a quoi ca sert")
+def test_2026_12_30_hardwood_progression_dans_la_fiche():
+    import test_aujourdhui_hardwood as h
+    h.test_progression_dit_a_quoi_elle_sert()
+
+
+@regle("2026-12-30", "il n'y a pas de transferts dans ce jeu")
+def test_2026_12_30_hardwood_jamais_transferts():
+    import test_aujourdhui_hardwood as h
+    h.test_jamais_transferts_ni_finances()
+
+
+@regle("2026-12-30", "entraineur et entraineur adjoint quand est ce que tu decides")
+def test_2026_12_30_hardwood_calendrier_des_controles():
+    import test_aujourdhui_hardwood as h
+    h.test_quand_chaque_decision_est_prise()
+
+
+@regle("2026-12-30", "une ligne par action, le lien de la fiche, et ce qu'on apprend")
+def test_2026_12_30_hardwood_que_faire_court():
+    import test_aujourdhui_hardwood as h
+    import test_etude_me_hardwood as e
+    h.test_que_faire_court_et_clair()
+    h.test_etude_en_clair_deux_phrases_et_le_lien()
+    e.test_rapport_commence_par_le_clair()
 
 
 def test_couverture_de_toutes_les_regles():

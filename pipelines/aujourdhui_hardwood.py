@@ -5,10 +5,11 @@ fiche à saisir, affiche le tableau d'actions.
 Usage : python -I pipelines/aujourdhui_hardwood.py [--exports] [--jour AAAA-MM-JJ] [--heure HH:MM]
 
 Règles appliquées (docs/regles-utilisateur.md, docs/fiches/hardwood/resume.md) :
-- un tableau d'actions et le lien de la fiche ; depth chart, Game Tactics et recrues sont en tableaux dans la fiche ;
+- un tableau d'actions et le lien de la fiche ; tout ce qui se recopie est dans la fiche, écran par écran, cases à changer en rouge
+  (30/12 : fiche_hardwood.py, tactique_hardwood.py, entrainement_hardwood.py, recrutement_hardwood.py, page : fiche_html_hardwood.py) ;
 - un export n'est demandé que s'il sert ; rien n'est redemandé après « fait » (registre du jour) ;
 - la composition et les réglages enregistrés sont gardés : seuls les changements sont donnés ;
-- walk-ons jamais exportés ni alignés ; recrues sur 4 lignes, sans niveau « High », un grand d'au moins 2,02 m ;
+- walk-ons jamais exportés ni alignés ; recrues sans niveau « High », un grand d'au moins 2,02 m ;
 - Game Tactics : le plan validé par les résultats (outputs/hardwood/learnings.md L-004, L-005), changé seulement si les
   matchs en base le condamnent et qu'un autre réglage fait nettement mieux ;
 - 30/12 : le calendrier n'est demandé qu'au début de la saison (le score d'un match vient de sa page, nommée par le plan) ; les
@@ -24,9 +25,16 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute pas le dossier du script
 import alertes_hardwood as alertes  # noqa: E402
 import entrainement_hardwood as entrainement  # noqa: E402
+import fiche_hardwood as fiche_md  # noqa: E402
+import fiche_html_hardwood  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
+import recrutement_hardwood as recrues  # noqa: E402
+import tactique_hardwood as jeu  # noqa: E402
 from alertes_hardwood import mois_jour  # noqa: E402
+from recrutement_hardwood import GRAND_MIN_M, groupe  # noqa: E402,F401
+from recrutement_hardwood import s as nb  # noqa: E402
+from tactique_hardwood import entier, mode, montre  # noqa: E402
 from plan_commun import IMPORTANT, RANG, SUIVI, URGENT, age_h, instant, lignes_exports, local  # noqa: E402,F401
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -38,8 +46,7 @@ REFERENCE = (0, "o", 65, 15, 0)               # Pace, Emphasis, Zone %, Pressure
 MODE_REFERENCE = "Staggered C"
 MATCHS_POUR_JUGER = 3                         # seuil de confirmation du journal des enseignements
 MINUTES_TITULAIRE_MIN, MINUTES_MOYEN = 15, 32  # écran Game Management
-POINTS_URGENT, POINTS_UTILES = 40, 10         # plafond 45 ; sous 10 points on garde (choisi par Claude)
-GRAND_MIN_M = 2.02                            # règle utilisateur
+POINTS_URGENT, POINTS_UTILES = 40, 10         # plafond 45 ; on place par paquet de 10 ou plus (choisi par Claude)
 GRAND_JOUABLE_M = 1.95                        # gold.hw_player_group_notes.height_ok
 GAIN_COACH = 8                                # choisi par Claude : total des six notes
 JOURS_FRAIS = {"statistics_id": 7, "conference_id": 3, "depth_chart_id": 7, "game_tactics_id": 14, "management": 14,
@@ -49,19 +56,21 @@ PAGES_MATCH_MAX = 5                           # pages de match demandées par pa
 POSTES = ("PG", "SG", "SF", "PF", "C")
 GROUPES = ("PG", "SG", "SF", "Grand")
 RANGS = {1: "titulaire", 2: "2e", 3: "3e"}
+COMPETITIONS = {"Conference": "conférence", "Non-Conference": "hors conférence", "Exhibition": "exhibition"}
 ENGAGEABLES = ("HS SR", "JC SO")
 OPTIONNELLES = ("saison", "fatigue", "fiches", "classement", "coachs", "ajustements", "alertes", "developpement",
-                "reglages")  # leur échec n'empêche pas de décider le reste
-MOTS_ENTRAINEMENT = ("entraînement", "entrainement", "player development", "additional training")
+                "reglages", "stats")  # leur échec n'empêche pas de décider le reste
 MOTS_EXPORT = {"Team (la page de ton équipe)": ("team",), "Alerts": ("alert",), "Player Development": ("development",),
-               "Coaches puis Coach Search": ("coach",), "Prospect Search (USA Central, bouton Search)": ("prospect search",)}
+               "Coaches puis Coach Search": ("coach",)}
+SANS = ("Transferts", "Finances")             # n'existent pas dans ce jeu (u 30/12) : jamais nommés dans le que-faire
 
 _sql = plan_commun.sql_json
 REQUETES = {
     "own": _sql("select team_id, team_name, conference, captured_at from silver.hw_own"),
     "pages": _sql("select page_type, max(captured_at) as captured_at from silver.hw_pages group by page_type"),
     "roster": _sql("select player_id, name, pos, positions, class, height_m, si, pot, scholarship, injured, injury_days, "
-                   "game_date_txt, captured_at from silver.hw_roster"),
+                   "game_date_txt, captured_at, ins, os, rng, fin, reb, idef, pdef, iq, pass, hnd, drv, str, spd, sta from silver.hw_roster"),
+    "stats": _sql("select name, g, min from silver.hw_player_stats"),
     "calendrier": _sql("select game_no, sim_time, game_date, game_type, visitor, home, is_home, my_result, visitor_pts, "
                        "home_pts, not_played, captured_at from silver.hw_schedule"),
     "saison": _sql("select game_id, game_day, game_type, opponent, my_result, my_margin, my_pace, my_emphasis, my_zone_pct, "
@@ -70,21 +79,21 @@ REQUETES = {
     "depth": _sql("select depth, pos, propose, actuel, controle from gold.hw_depth_suggest"),
     "tactique": _sql("select pace, emphasis, zone_pct, pressure_pct, man_pct, extend, sub_mode from silver.hw_tactics "
                      "where block = 0"),
-    "gestion": _sql("select name, max_minutes, red_shirt from silver.hw_management"),
-    "ajustements": _sql("select block, trigger, lower_threshold, upper_threshold from silver.hw_tactics where block > 0 "
-                        "order by block"),
+    "gestion": _sql("select name, green_light, off_positioning, max_minutes, foul_hook, red_shirt from silver.hw_management"),
+    "ajustements": _sql(jeu.SQL_AJUSTEMENTS),
     "recrutement": _sql(
         r"select substring(p.text from 'Recruiting Point\(s\): (\d+)')::int as points, "
         r"substring(p.text from '(\d+) / \d+ Scholarships Available For Prospects Next Season')::int as bourses, "
-        r"substring(p.text from 'Following Season:\s*(\d+(?:\s*-\s*\d+)?)') as suivante "
+        r"substring(p.text from 'Following Season:\s*(\d+(?:\s*-\s*\d+)?)') as suivante, "
+        r"substring(p.text from 'Recruiting Round #(\d+)')::int as tour, substring(p.text from 'Recruiting Round #\d+ / (\d+)')::int as tours "
         "from silver.hw_pages p join silver.hw_own o on p.url_id = o.team_id where p.page_type = 'recruiting_id'"),
     "board": _sql("select verdict, rang, prospect, class, pos, height_m, state, si, pot, stars, teams_interested, we_offered, "
-                  "engageable_cette_saison from gold.hw_recruit_board"),
+                  "contacts, engageable_cette_saison from gold.hw_recruit_board"),
     "notes": _sql("select groupe, name, note, part_fin_saison from gold.hw_roster_notes"),
     "fiches": _sql("select verdict, name, poste, class, state, height_m, si, pot, note_now, note_plafond, teams_interested, "
                    "we_offered from gold.hw_recrue_fiches"),
     "classement": _sql("select team, rank, conf_w, conf_l, pf, pa, streak from silver.hw_standings"),
-    "coachs": _sql("select groupe, role, coach, total, rec from gold.hw_coach_board"),
+    "coachs": _sql("select groupe, role, coach, age, total, rec from gold.hw_coach_board"),
     "alertes": _sql(alertes.SQL),
     "developpement": _sql(entrainement.SQL_EXPORTS),
     "reglages": _sql(entrainement.SQL_REGLAGES),
@@ -219,6 +228,17 @@ def feuille(d, g):
 # ---------------------------------------------------------------------------
 # Exports
 # ---------------------------------------------------------------------------
+def bourses_suivantes(d):
+    """Bourses libres la saison prochaine : la page Recruiting, sinon l'effectif ; None sans effectif."""
+    lu = (d["recrutement"] or [{}])[0].get("bourses")
+    return lu if lu is not None else recrues.plan_par_saison(d, 1)[0]["places"] if d["roster"] else None
+
+
+def recherche(bourses) -> str:
+    """L'écran et ses cases : sans bourse la saison prochaine, on cherche les juniors, que la case « next year only » cache."""
+    return "Prospect Search, USA Central, " + ("Class Jr puis JC Fr, case « next year only » décochée" if bourses == 0 else "bouton Search")
+
+
 def exports(d, maintenant, fait=""):
     """[(priorité, None, page, pourquoi, bloquant)] : chaque ligne a un usage dans le plan du jour."""
     d, res = a_l_heure(d, maintenant), []
@@ -262,7 +282,7 @@ def exports(d, maintenant, fait=""):
     if not finie and (dev is None or dev < entrainement.dernier_coaching(maintenant)):
         ajoute(IMPORTANT, "Player Development", "les progrès de la dernière mise à jour")
     if perimee("prospect_results"):
-        ajoute(SUIVI, "Prospect Search (USA Central, bouton Search)", "les nouvelles recrues à noter")
+        ajoute(SUIVI, recherche(bourses_suivantes(d)), "les nouvelles recrues à noter", mots=("prospect search",))
     if perimee("depth_chart_id"):
         ajoute(IMPORTANT, "Depth Chart", "pour ne donner que les changements")
     if not d["tactique"] or perimee("game_tactics_id"):
@@ -454,16 +474,7 @@ def composition(d, fait):
         lignes.append((URGENT, "Composition", "Depth Chart : saisis celui de la fiche (PG à C : titulaire, 2e, 3e)"))
     else:
         lignes.append((URGENT if chez_les_titulaires else IMPORTANT, "Composition", "Depth Chart : " + " ; ".join(changements)))
-    tableau = ["## Depth Chart (boursiers disponibles seulement)", "", "| Poste | Titulaire | 2e | 3e |", "|---|---|---|---|"]
-    for p in POSTES:
-        cellules = []
-        for k in RANGS:
-            r = rangs.get((p, k)) or {}
-            nom = r.get("propose") or "—"
-            cellules.append(f"**{nom}**" if r.get("propose") and str(r.get("controle")).startswith("🟧") else nom)
-        tableau.append(f"| {p} | {' | '.join(cellules)} |")
-    tableau += ["", "En gras : à changer dans le jeu."]
-    return lignes, "\n".join(tableau), note
+    return lignes, fiche_md.depth_chart(d["depth"], {n["name"]: n.get("note") for n in d["notes"]}, not deja(fait, "depth chart", "composition")), note
 
 
 def exhibition(d, g):
@@ -478,38 +489,31 @@ def exhibition(d, g):
 
 
 def gestion(d, fait):
-    """(lignes, note) : seulement ce qui contredit une règle de l'écran."""
+    """(lignes, tableau de la fiche, note) : une ligne seulement pour ce qui contredit une règle de l'écran."""
     if not d["gestion"]:
-        return [], None
+        return [], "", None
     titulaires = {r["propose"] for r in d["depth"] if int(r["depth"]) == 1 and r.get("propose")}
-    fautes = []
+    fautes, voulus = [], {}
     for g in d["gestion"]:
         minutes = g.get("max_minutes")
         if g.get("red_shirt") == "oui" and minutes:
+            voulus[g["name"]] = 0
             fautes.append(f"{g['name']} (redshirt) : Playing Time 0 (actuel {minutes})")
         elif g.get("name") in titulaires and minutes is not None and minutes < MINUTES_TITULAIRE_MIN:
+            voulus[g["name"]] = MINUTES_MOYEN
             fautes.append(f"{g['name']} (titulaire) : Playing Time {MINUTES_MOYEN} (actuel {minutes})")
+    saisi = deja(fait, "game management")
+    tableau = fiche_md.game_management(d["gestion"], d["roster"], voulus, not saisi)
     if not fautes:
-        return [], "Game Management : rien (titulaires à 15 min ou plus, redshirts à 0)."
-    if deja(fait, "game management"):
-        return [], "Game Management : rien (saisi aujourd'hui, registre)."
-    return [(IMPORTANT, "Composition", "Game Management : " + " ; ".join(fautes))], None
+        return [], tableau, "Game Management : rien (titulaires à 15 min ou plus, redshirts à 0)."
+    if saisi:
+        return [], tableau, "Game Management : rien (saisi aujourd'hui, registre)."
+    return [(IMPORTANT, "Composition", "Game Management : " + " ; ".join(fautes))], tableau, None
 
 
 # ---------------------------------------------------------------------------
 # Tactique
 # ---------------------------------------------------------------------------
-def entier(v):
-    try:
-        return int(str(v).replace("+", "").strip())
-    except ValueError:
-        return None
-
-
-def mode(v) -> str:
-    return re.sub(r"staggered|\s", "", str(v or "").lower())
-
-
 def reglage_joue(s):
     return (entier(s.get("my_pace")), s.get("my_emphasis"), entier(s.get("my_zone_pct")), entier(s.get("my_pressure_pct")),
             entier(s.get("my_extend")))
@@ -543,18 +547,14 @@ def plan_reference(d):
                 bons.append((w / (w + l), w + l, r, w, l))
         if bons:
             _, _, r, w, l = max(bons, key=lambda x: (x[0], x[1]))
-            return r, f"{w} V, {l} D avec lui cette saison, contre {v} V, {def_} D avec l'ancien plan"
+            return r, f"{w} V, {l} D avec lui cette saison, contre {v} V, {def_} D avec l'ancien réglage"
     if v + def_ == 0:
-        return REFERENCE, "plan validé par 6 victoires de suite au 07/11"
-    return REFERENCE, f"{v} V, {def_} D avec ce réglage sur les feuilles en base"
-
-
-def montre(v) -> str:
-    return "?" if v is None else (f"+{v}" if isinstance(v, int) and v > 0 else str(v))
+        return REFERENCE, "ce réglage a fait 6 victoires de suite au 07/11"
+    return REFERENCE, f"{nb(v, 'victoire')} et {nb(def_, 'défaite')} avec ce réglage cette saison"
 
 
 def tactique(d, fait):
-    """(lignes, tableau de la fiche, note) : Game Tactics, départ du match, dans l'ordre de l'écran."""
+    """(lignes, section « Game Start » de la fiche, note) : le début du match, dans l'ordre de l'écran."""
     if not d["tactique"]:
         return [], None, None
     a = d["tactique"][0]
@@ -565,73 +565,36 @@ def tactique(d, fait):
              ("Zone %", zone, ref[2]), ("Pressure %", pression, ref[3]), ("Extend", entier(a.get("extend")), ref[4]),
              ("Man % (reste)", None if None in (zone, pression) else 100 - zone - pression, 100 - ref[2] - ref[3]),
              ("Substitution Mode", a.get("sub_mode"), mode_voulu)]
-    montrer = {"Zone %": str, "Pressure %": str, "Man % (reste)": str}
-    changements, tableau = [], ["## Game Tactics", "", "| Réglage | Actuel | À mettre |", "|---|---|---|"]
-    for nom, actuel, voulu in rangs:
-        change = mode(actuel) != mode(voulu) if nom == "Substitution Mode" else actuel != voulu
-        f = montrer.get(nom, montre)
-        tableau.append(f"| {nom} | {f(actuel) if actuel is not None else '?'} | {f'**{f(voulu)}**' if change else f(voulu)} |")
-        if change and nom != "Man % (reste)":
-            changements.append(f"{nom} {f(voulu)} (actuel {f(actuel) if actuel is not None else '?'})")
-    tableau += ["", f"Pourquoi ce réglage : {motif}."]
-    lignes, note = [], None
+    rangs = [(nom, actuel, voulu, mode(actuel) != mode(voulu) if nom == "Substitution Mode" else actuel != voulu) for nom, actuel, voulu in rangs]
+    f = lambda nom, v: "?" if v is None else str(v) if "%" in nom else montre(v)  # noqa: E731
+    changements = [f"{nom} {f(nom, voulu)} (actuel {f(nom, actuel)})" for nom, actuel, voulu, change in rangs if change and nom != "Man % (reste)"]
+    saisi = deja(fait, "tactique", "game tactics")
+    section = jeu.game_start(rangs, motif, not saisi)
     if not changements:
-        note = f"Tactique : rien (réglage enregistré = plan à tenir ; {motif})."
-    elif deja(fait, "tactique", "game tactics"):
-        note = "Tactique : rien (saisie aujourd'hui, registre)."
-    else:
-        lignes.append((URGENT, "Tactique", "Game Tactics : mets " + ", ".join(changements) + f" — {motif}"))
-    return lignes, "\n".join(tableau), note
-
-
-def bornes(a) -> tuple:
-    """(bas, haut) d'un ajustement de mi-temps : « >=  -10 » / « none » -> (-10, inf)."""
-    bas, haut = (re.search(r"-?\d+", str(a.get(k) or "")) for k in ("lower_threshold", "upper_threshold"))
-    return (int(bas[0]) if bas else float("-inf"), int(haut[0]) if haut else float("inf"))
-
-
-def ajustements_morts(ajustements) -> list:
-    """[(ajustement qui ne part jamais, celui qui passe avant)] : « seul le premier qui remplit son critère s'applique »
-    (hardwood-tactique, 02) ; même déclencheur et intervalle contenu dans un précédent."""
-    res, vus = [], []
-    for a in sorted(ajustements, key=lambda x: x.get("block") or 0):
-        if a.get("trigger") == "Inactive":
-            continue
-        bas, haut = bornes(a)
-        avant = next((v for v in vus if v["trigger"] == a["trigger"] and bornes(v)[0] <= bas and haut <= bornes(v)[1]), None)
-        if avant:
-            res.append((a, avant))
-        vus.append(a)
-    return res
-
-
-def seuil(a) -> str:
-    bas, haut = bornes(a)
-    return " ".join(x for x in (f"≥ {bas}" if bas != float("-inf") else "", f"≤ {haut}" if haut != float("inf") else "") if x)
+        return [], section, f"Tactique : rien (réglage enregistré = plan à tenir ; {motif})."
+    if saisi:
+        return [], section, "Tactique : rien (saisie aujourd'hui, registre)."
+    return [(URGENT, "Tactique", "Game Tactics, Game Start : mets " + ", ".join(changements) + f" — {motif}")], section, None
 
 
 def mi_temps(d, fait, ajustes=None):
-    """(lignes, note) : un ajustement de mi-temps mort se corrige en le plaçant avant celui qui le masque."""
-    morts = ajustements_morts(d["ajustements"])
-    if not morts:
-        return [], None
+    """(lignes, section « Half Time Adjustments » de la fiche, note) : un ajustement qui ne peut jamais servir remonte avant celui qui le masque."""
+    if "ajustements" in d.get("pannes", ()):
+        return [], None, "Ajustements de mi-temps illisibles, au prochain passage."
+    phrase = jeu.phrase_mi_temps(d["ajustements"])
     vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "game_tactics_id"), None)
-    if deja(fait, "ajustements") or (ajustes and vu and vu < ajustes):
-        return [], "Ajustements de mi-temps : saisis après le dernier export ; exporte Game Tactics pour le vérifier."
-    mort, avant = morts[0]
-    return [(URGENT, "Tactique", (
-        f"Game Tactics, ajustements de mi-temps : le n° {mort['block']} ({mort['trigger']} {seuil(mort)}) ne s'applique "
-        f"jamais, le n° {avant['block']} ({seuil(avant)}) passe avant. Mets celui « {seuil(mort)} » en {avant['block']} et "
-        f"celui « {seuil(avant)} » en {mort['block']}, sans changer leurs réglages"))], None
+    saisi = deja(fait, "ajustements", "half time") or bool(ajustes and vu and vu < ajustes)
+    section = jeu.half_time(d["ajustements"], not saisi)
+    if not phrase:
+        return [], section, None
+    if saisi:
+        return [], section, "Ajustements de mi-temps : saisis après le dernier export ; exporte Game Tactics pour le vérifier."
+    return [(URGENT, "Tactique", phrase)], section, None
 
 
 # ---------------------------------------------------------------------------
 # Recrutement
 # ---------------------------------------------------------------------------
-def groupe(pos: str) -> str:
-    return "Grand" if pos in ("PF", "C") else pos
-
-
 def emplacements(d) -> list:
     """4 lignes (groupe, qui) : les départs d'abord (le mieux noté en premier), puis les postes les plus faibles."""
     notes = [n for n in d["notes"] if n.get("groupe") in GROUPES]
@@ -665,7 +628,7 @@ def candidats(d) -> list:
         res.append({"nom": f["name"], "groupe": f["poste"], "classe": b["class"], "etat": b.get("state"),
                     "taille": f.get("height_m") or b.get("height_m"), "fiche": True, "now": f.get("note_now"),
                     "plafond": f.get("note_plafond"), "equipes": b.get("teams_interested"), "offerte": bool(b.get("we_offered")),
-                    "cle": (rang, -float(f.get("note_plafond") or 0), -float(f.get("note_now") or 0),
+                    "cle": (not b.get("contacts"), rang, -float(f.get("note_plafond") or 0), -float(f.get("note_now") or 0),
                             b.get("teams_interested") or 0, f["name"])})
     rangs_board = {"cible": 1, "cible hors région": 3, "secondaire": 4}
     for nom, b in board.items():
@@ -674,7 +637,7 @@ def candidats(d) -> list:
         res.append({"nom": nom, "groupe": groupe(b["pos"]), "classe": b["class"], "etat": b.get("state"),
                     "taille": b.get("height_m"), "fiche": False, "si": b.get("si"), "pot": b.get("pot"),
                     "equipes": b.get("teams_interested"), "offerte": bool(b.get("we_offered")),
-                    "cle": (rangs_board[b["verdict"]], -(b.get("pot") or 0), -(b.get("si") or 0),
+                    "cle": (not b.get("contacts"), rangs_board[b["verdict"]], -(b.get("pot") or 0), -(b.get("si") or 0),
                             b.get("teams_interested") or 0, nom)})
     res = [c for c in res if c["groupe"] != "Grand" or float(c["taille"] or 0) >= GRAND_MIN_M]
     return sorted(res, key=lambda c: c["cle"])
@@ -706,125 +669,120 @@ def cellule(c) -> str:
     return f"{c['nom']} ({', '.join(infos)})"
 
 
-def fiche_recrues(lignes) -> str:
-    t = ["## Recrues", "", "| Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2 |", "|---|---|---|---|---|"]
+def fiche_recrues(lignes, saison: str, mises=None) -> str:
+    """Les 4 lignes de recrues qui peuvent signer pour la saison prochaine ; les points du jour sont dans la case de la cible."""
+    t = [f"## Recrutement : les recrues de {saison}", "", "| Priorité | Poste (qui part) | Cible | Remplaçant 1 | Remplaçant 2 |", "|---|---|---|---|---|"]
     for i, ligne in enumerate(lignes):
         prio = SUIVI if ligne["qui"] == "renfort" else (URGENT if i < 2 else IMPORTANT)
         choix = [cellule(ligne["choix"][k] if k < len(ligne["choix"]) else None) for k in range(3)]
+        if ligne["choix"] and (n := (mises or {}).get(ligne["choix"][0]["nom"])):
+            choix[0] += f" : +{nb(n, 'point')} 🔁"
         t.append(f"| {prio} | {ligne['groupe']} ({ligne['qui']}) | {' | '.join(choix)} |")
     return "\n".join(t)
 
 
-REGION_PROCHE = ("Illinois", "Indiana", "Missouri", "Ohio", "West Virginia")   # USA Central, comme gold.hw_recruit_board
-EQUIPES_MAX = 2      # hardwood-recrutement, 08 : dans la région, jouable si 2 équipes au plus sont sur la recrue
-RESERVE_POINTS = 10  # même source : points gardés, reportés entiers
-CONTACTS_JUNIOR = 7  # haut de la fourchette « Low » dans la région (hardwood-recrutement, 02)
-GRANDS_CIBLES = 2    # choisi par Claude
-BOURSES_MAX = 13
-
-
-def places_saison_suivante(d):
-    """Bourses libres la saison d'après : 13 moins les boursiers encore là (un JR redshirté cette saison reste)."""
-    redshirts = {g["name"] for g in d["gestion"] if g.get("red_shirt") == "oui"}
-    restent = [r for r in d["roster"] if r.get("scholarship") and not str(r.get("class")).endswith("SR")
-               and (not str(r.get("class")).endswith("JR") or r["name"] in redshirts)]
-    return max(BOURSES_MAX - len(restent), 0)
-
-
-def points_sans_bourse(d, fait, points, suivante, fiche, places_depuis=False):
-    """Aucune bourse la saison prochaine (28/12 : « j'ai beaucoup de recrutements, il faut que je les utilise ») : les points
-    vont aux HS JR et JC FR, qui arrivent la saison d'après."""
-    note = "Recrutement : aucune bourse la saison prochaine ; les HS SR et JC SO de la fiche ne peuvent pas signer."
-    if points is None or points <= RESERVE_POINTS:
-        return [], fiche, [note + ("" if points is None else f" Points gardés ({points}).")]
-    if places_depuis:
-        return [], fiche, [note + " Points déjà placés après le dernier export Recruiting : nouveau solde au prochain."]
-    if deja(fait, "points", "contacts", "recrutement"):
-        return [], fiche, [note + " Points déjà dépensés aujourd'hui (registre)."]
-    grand_poste = lambda b: b.get("pos") in ("PF", "C")
-    # USA Central, puis potentiel 12 et plus (seuil « cible » de gold.hw_recruit_board), puis le niveau d'aujourd'hui ;
-    # un PF ou C de moins de 2,02 m n'est jamais une cible (règle utilisateur)
-    libres = [b for b in d["board"] if b["class"] in ("HS JR", "JC FR") and (b.get("stars") or 0) < 4
-              and (b.get("teams_interested") or 0) <= EQUIPES_MAX
-              and (not grand_poste(b) or float(b.get("height_m") or 0) >= GRAND_MIN_M)]
-    libres.sort(key=lambda b: (b.get("state") in REGION_PROCHE, (b["pot"] or 0) >= 12, b["si"] or 0), reverse=True)
-    places = places_saison_suivante(d)
-    depense = points - RESERVE_POINTS
-    combien = min(places, max(depense // CONTACTS_JUNIOR, 1))
-    grands = [b for b in libres if grand_poste(b) and b.get("state") in REGION_PROCHE][:GRANDS_CIBLES]
-    juniors = (grands + [b for b in libres if not grand_poste(b)])[:combien]
-    debut = (f"Recruiting : {points} points (au-delà de 45 ils sont perdus, garde {RESERVE_POINTS}), pour les HS JR et JC FR "
-             f"(saison d'après : {places} places à remplir, le jeu affiche {suivante or '?'})")
-    if juniors:
-        part, reste = divmod(depense, len(juniors))
-        suite = " · ".join(f"{b['prospect']} {part + (1 if i < reste else 0)}" for i, b in enumerate(juniors))
-    else:
-        suite = "lance Prospect Search (USA Central) en décochant « next year only », Class Jr puis JC Fr, puis dis « fait »"
-    return [(URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"{debut} : {suite}")], fiche, [note]
-
-
-def recrutement(d, fait, bloque: bool, placement=None):
-    """(lignes, tableau de la fiche, notes)."""
-    if not d["notes"] or not d["board"]:
-        return [], None, ["Recrutement : il me manque la liste des recrues (Recruiting, Prospect Search)."]
-    tableau = tableau_recrues(d)
-    fiche = fiche_recrues(tableau)
-    etat = d["recrutement"][0] if d["recrutement"] else {}
-    points, bourses = etat.get("points"), etat.get("bourses")
-    if bloque:
-        dernier = "" if points is None else f" ({points} points au dernier export)"
-        return [], fiche, [f"Recrutement : points et offres attendent l'export Recruiting du jour{dernier}."]
+def attente_points(d, fait, bloque: bool, placement, points) -> str:
+    """Pourquoi aucun point n'est à placer maintenant ; vide si on peut les placer."""
     vu = next((p["captured_at"] for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
-    places_depuis = bool(placement and vu and instant(vu) < placement)
-    if bourses == 0:
-        return points_sans_bourse(d, fait, points, etat.get("suivante"), fiche, places_depuis)
-    cibles = [ligne["choix"][0] for ligne in tableau if ligne["choix"]]
-    lignes, notes = [], []
-    if not cibles:
-        return ([(IMPORTANT, "Académie/Draft", "Recruiting : aucune cible engageable en base — lance Prospect Search "
-                                              "(USA Central) puis dis « fait »")], fiche, notes)
-    if points is not None and points >= POINTS_UTILES:
-        if places_depuis:
-            notes.append("Recrutement : points déjà placés après le dernier export Recruiting : nouveau solde au prochain.")
-        elif deja(fait, "points", "contacts", "recrutement"):
-            notes.append("Recrutement : points déjà dépensés aujourd'hui (registre).")
-        else:
-            part, reste = divmod(points, len(cibles))
-            repartition = " · ".join(f"{c['nom']} {part + (1 if i < reste else 0)}" for i, c in enumerate(cibles))
-            lignes.append((URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft",
-                           f"Recruiting : dépense tes {points} points (au-delà de 45 ils sont perdus) : {repartition}"))
-    elif points is not None:
-        notes.append(f"Recrutement : points gardés ({points}, on dépense à partir de {POINTS_UTILES}).")
-    a_offrir = [c["nom"] for c in cibles if not c["offerte"]]
-    if a_offrir and not deja(fait, "offre", "bourse"):
-        lignes.append((IMPORTANT, "Académie/Draft", f"Recruiting : offre de bourse à {', '.join(a_offrir)} (gratuite ; la "
-                                                    "retirer remet l'intérêt à zéro)"))
+    if bloque or points is None:
+        return "Les points du jour attendent l'export Recruiting" + ("." if points is None else f" ({points} au dernier export).")
+    if placement and vu and instant(vu) < placement:
+        return "Points déjà placés après le dernier export Recruiting : nouveau solde au prochain."
+    if deja(fait, "points", "contacts", "recrutement"):
+        return "Points déjà placés aujourd'hui (registre)."
+    if points < POINTS_UTILES:
+        return f"On attend d'en avoir {POINTS_UTILES} : en dessous, on ne lance pas une recrue de plus."
+    return ""
+
+
+def recrutement(d, fait, bloque: bool, maintenant, placement=None):
+    """(lignes, sections de la fiche, note, points placés aujourd'hui)."""
+    etat = d["recrutement"][0] if d["recrutement"] else {}
+    points, bourses, plan = etat.get("points"), bourses_suivantes(d), recrues.plan_par_saison(d)
+    attente = attente_points(d, fait, bloque, placement, points)
+    a_placer = 0 if attente else max(points - recrues.reserve(etat), 0)
+    if not d["board"]:
+        lignes, bas, mises, note = [], None, {}, "Recrutement : il me manque la liste des recrues (Recruiting, Prospect Search)."
+    elif bourses == 0:
+        lignes, bas, mises, note = juniors(d, fait, plan[1], a_placer, bloque, maintenant)
+    else:
+        lignes, bas, mises, note = signables(d, fait, a_placer, bloque)
+    recherchees, classes = (plan[1]["places"], recrues.JUNIORS) if bourses == 0 else (bourses or 0, ENGAGEABLES)
+    deja_mis = sum(b.get("contacts") or 0 for b in d["board"] if b["class"] in classes)
+    sections = [recrues.section_points(etat, sum(mises.values()), attente, recherchees, deja_mis, bourses == 0), recrues.section_plan(d, plan, etat.get("bourses")), bas]
+    return lignes, sections, " ".join(x for x in (note, attente and f"Recrutement : {attente}") if x), sum(mises.values())
+
+
+def ligne_points(mises: dict, points: int, visees: int, saison: str) -> tuple:
+    noms = " · ".join(f"{nom} +{n}" for nom, n in mises.items())
+    qui = f"{len(mises)} des {visees} recrues visées" if len(mises) < visees else nb(len(mises), "recrue")
+    return (URGENT if points >= POINTS_URGENT else IMPORTANT, "Académie/Draft", f"Recruiting : place {points} points sur {qui} pour {saison} : {noms}")
+
+
+def juniors(d, fait, saison, points: int, bloque: bool, maintenant):
+    """Aucune bourse la saison prochaine (28/12 : « j'ai beaucoup de recrutements, il faut que je les utilise ») : les points vont aux HS JR
+    et JC FR, qui arrivent la saison d'après, autant que de places (30/12 : « pk tu m'as parler simplement de tanner riggins et kaminski »)."""
+    nom = recrues.nom_saison(d, saison["rang"])
+    choix, manque = recrues.cibles(d, saison)
+    mises, lignes = recrues.repartir(points, choix), []
+    if mises:
+        lignes.append(ligne_points(mises, points, len(choix), nom))
+    vu = next((p["captured_at"] for p in d["pages"] if p["page_type"] == "prospect_results"), None)
+    if manque and not deja(fait, "prospect search") and (not choix or age_h(vu, maintenant) > 24):
+        postes = ", ".join(manque) if choix else f"{nb(saison['places'], 'place')} à remplir en {nom}"
+        lignes.append((IMPORTANT, "Académie/Draft", f"{recherche(0)}, puis dis « fait » : aucune recrue en base pour {postes}"))
+    return lignes, recrues.section_cibles(d, saison, choix, manque, mises, not bloque), mises, "Recrutement : aucune bourse la saison prochaine."
+
+
+def signables(d, fait, points: int, bloque: bool):
+    """Des bourses la saison prochaine : HS SR et JC SO, 4 lignes (règle utilisateur) ; points à parts égales sur les cibles, offres, pages."""
+    tableau = tableau_recrues(d) if d["notes"] else []
+    choisies = [ligne["choix"][0] for ligne in tableau if ligne["choix"]]
+    saison = recrues.nom_saison(d, 1)
+    if not choisies:
+        bas = fiche_recrues(tableau, saison) if tableau else None
+        return [(IMPORTANT, "Académie/Draft", f"{recherche(None)}, puis dis « fait » : aucune recrue en base ne peut signer")], bas, {}, None
+    part, reste = divmod(points, len(choisies))
+    mises = {c["nom"]: part + (1 if i < reste else 0) for i, c in enumerate(choisies)} if points else {}
+    lignes = [ligne_points(mises, points, len(choisies), saison)] if mises else []
+    a_offrir = [c["nom"] for c in choisies if not c["offerte"]]
+    if not bloque and a_offrir and not deja(fait, "offre", "bourse"):
+        lignes.append((IMPORTANT, "Académie/Draft", f"Recruiting : offre de bourse à {', '.join(a_offrir)} (gratuite ; la retirer remet l'intérêt à zéro)"))
     a_ouvrir = [c["nom"] for ligne in tableau for c in ligne["choix"] if not c["fiche"]]
-    if a_ouvrir:
-        lignes.append((IMPORTANT, "Académie/Draft", f"Recruiting : ouvre la page joueur de {', '.join(a_ouvrir)}, puis dis "
-                                                    "« fait » : je les note"))
-    return lignes, fiche, notes
+    if not bloque and a_ouvrir:
+        lignes.append((IMPORTANT, "Académie/Draft", f"Recruiting : ouvre la page joueur de {', '.join(a_ouvrir)}, puis dis « fait » : je les note"))
+    return lignes, fiche_recrues(tableau, saison, mises), mises, None
 
 
 # ---------------------------------------------------------------------------
 # Coachs, matchs
 # ---------------------------------------------------------------------------
 def coachs(d, fait):
-    """(lignes, note) : un assistant nommé contre un meilleur libre, seulement quand le jeu le permet."""
-    if not fenetre_coachs(d):
-        return [], "Coachs : rien (les assistants sont figés pendant la conférence)."
-    nous = [c for c in d["coachs"] if c.get("groupe") == "nous" and "assist" in str(c.get("role")).lower()]
+    """(lignes, tableau de la fiche, note) : un assistant nommé contre un meilleur libre, seulement quand le jeu le permet."""
+    staff = [c for c in d["coachs"] if c.get("groupe") == "nous"]
+    ouvert = fenetre_coachs(d)
+    principal = "garde : le renvoyer fait chuter l'intérêt des recrues qu'on suit"
+    decisions = {c["coach"]: principal if "head" in str(c.get("role")).lower() else
+                 "garde" if ouvert else "garde : ne se change pas pendant la conférence" for c in staff}
+
+    def rend(lignes, note):
+        return lignes, fiche_md.coachs(staff, decisions), note
+
+    if not ouvert:
+        return rend([], "Coachs : rien (les assistants sont figés pendant la conférence).")
+    nous = [c for c in staff if "assist" in str(c.get("role")).lower()]
     libres = [c for c in d["coachs"] if str(c.get("groupe")).startswith("libre")]
     if not nous or not libres:
-        return [], "Coachs : il me manque Coaches et Coach Search."
+        return rend([], "Coachs : il me manque Coaches et Coach Search.")
     pire, mieux = min(nous, key=lambda c: c["total"]), max(libres, key=lambda c: c["total"])
     gain = mieux["total"] - pire["total"]
     if gain < GAIN_COACH:
-        return [], f"Coachs : rien (meilleur libre à {gain:+d} sur ton assistant le plus faible, il faut {GAIN_COACH:+d})."
+        return rend([], f"Coachs : rien (meilleur libre à {gain:+d} sur ton assistant le plus faible, il faut {GAIN_COACH:+d}).")
     if deja(fait, "coach"):
-        return [], "Coachs : rien (fait aujourd'hui, registre)."
-    return [(IMPORTANT, "Finances", f"Coaches : remplace {pire['coach']} (total {pire['total']}) par {mieux['coach']} "
-                                    f"(total {mieux['total']}, recrutement {mieux['rec']}) — un recrutement de coach par jour")], None
+        return rend([], "Coachs : rien (fait aujourd'hui, registre).")
+    decisions[pire["coach"]] = f"remplace par {mieux['coach']} (total {mieux['total']}) 🔁"
+    return rend([(IMPORTANT, "Coachs", f"Coaches : remplace {pire['coach']} (total {pire['total']}) par {mieux['coach']} "
+                                       f"(total {mieux['total']}, recrutement {mieux['rec']}) — un recrutement de coach par jour")], None)
 
 
 def analyse(d, maintenant):
@@ -858,77 +816,124 @@ def analyse(d, maintenant):
     return lignes
 
 
+def bilan_adverse(d, nom) -> str:
+    c = next((c for c in d["classement"] if c.get("team") == nom), None)
+    if not c or c.get("pf") is None or c.get("pa") is None:
+        return ""
+    return (f"{c['rank']}e, {c['conf_w']}-{c['conf_l']} en conférence, {float(c['pf']) - float(c['pa']):+.1f} points de marge").replace(".", ",")
+
+
 def note_prochain(d, maintenant) -> str:
     g = prochain(d, maintenant)
     if not g:
         return "Prochain match : aucun au calendrier en base."
-    p = local(simulation(g))
-    texte = f"Prochain match : {lieu(g)} ({g['game_type']}), {heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}"
-    c = next((c for c in d["classement"] if c.get("team") == adversaire(g)), None)
-    if c and c.get("pf") is not None and c.get("pa") is not None:
-        texte += (f" ; eux : {c['rank']}e, {c['conf_w']}-{c['conf_l']} en conférence, "
-                  f"{float(c['pf']) - float(c['pa']):+.1f} points de marge".replace(".", ","))
-    return texte + "."
+    eux = bilan_adverse(d, adversaire(g))
+    return f"Prochain match : {lieu(g)} ({g['game_type']}), {jour_heure(simulation(g))}" + (f" ; eux : {eux}" if eux else "") + "."
+
+
+def jour_heure(quand) -> str:
+    """« mercredi 30/12 18:00 », heure de Paris."""
+    p = local(quand)
+    return f"{heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}"
+
+
+def restants(d, maintenant) -> list:
+    """[(instant, match)] des matchs à venir, dans l'ordre."""
+    return [(simulation(g), g) for g in calendrier(d) if g.get("not_played") and simulation(g) and simulation(g) > instant(maintenant)]
 
 
 def a_venir(d, maintenant, n=3) -> list:
-    """[(quand, match)] des n prochains matchs, pour la partie « Demain et après » de la forme commune (29/12)."""
-    res = []
-    for g in calendrier(d):
-        s = simulation(g)
-        if g.get("not_played") and s and s > instant(maintenant):
-            p = local(s)
-            res.append((f"{heure_paris.JOURS[p.weekday()]} {p:%d/%m %H:%M}", f"{lieu(g)} ({g['game_type']})"))
-    return res[:n]
+    """[(quand, quoi)] des n prochains matchs et de la prochaine mise à jour de l'entraînement, pour la partie « Ensuite »."""
+    res = [(q, f"{lieu(g)} ({COMPETITIONS.get(g['game_type'], g['game_type'])})") for q, g in restants(d, maintenant)[:n]]
+    if res:
+        fin = entrainement.prochain_coaching(maintenant) + dt.timedelta(hours=entrainement.FIN_DU_MATIN)
+        res.append((fin, "Player Development à exporter (mise à jour de l'entraînement)"))
+    return [(jour_heure(q), quoi) for q, quoi in sorted(res, key=lambda x: x[0])]
+
+
+def tableau_matchs(d, maintenant, n=6) -> str:
+    lignes = [(jour_heure(q), adversaire(g), "domicile" if g["is_home"] else "extérieur", COMPETITIONS.get(g["game_type"], g["game_type"]),
+               bilan_adverse(d, adversaire(g)) or "⬜") for q, g in restants(d, maintenant)[:n]]
+    return fiche_md.prochains_matchs(lignes)
 
 
 def etude(base=BASE) -> list:
-    """Les conclusions de la dernière étude du moteur (etude_me_hardwood.py, section « Ce que ça change ») ; vide sans étude."""
+    """Ce que la dernière étude du moteur (etude_me_hardwood.py) a trouvé, en une ou deux phrases sans jargon (30/12), puis son lien ;
+    vide sans étude."""
     f = Path(base) / "etude-me.md"
     if not f.exists():
         return []
     t = f.read_text(encoding="utf-8")
     jour = re.search(r"(\d{2}/\d{2})/\d{4}", t.split("\n", 1)[0])
-    bloc = t.partition("## Ce que ça change")[2].partition("\n## ")[0]
-    puces = [l[2:].strip() for l in bloc.splitlines() if l.startswith("- ")]
-    return puces and [f"Étude du {jour.group(1) if jour else 'dernier passage'} : {plan_commun.DEPOT}outputs/hardwood/etude-me.md", *puces]
+    bloc = t.partition("## En clair")[2].partition("\n## ")[0]
+    return [*[l[2:].strip() for l in bloc.splitlines() if l.startswith("- ")][:2],
+            f"Étude du moteur du {jour.group(1) if jour else 'dernier passage'} : {plan_commun.DEPOT}outputs/hardwood/etude-me.md"]
 
 
 # ---------------------------------------------------------------------------
 # Assemblage
 # ---------------------------------------------------------------------------
-def developpement(d, maintenant, fait, saisi=None):
-    """(lignes, note, tableau des réglages, phrases d'évolution, tableau d'évolution) de la page Player Development. `saisi` : instant
-    de la dernière saisie d'entraînement déclarée au registre."""
-    if set(d.get("pannes", ())) & {"developpement", "reglages"}:
-        return [], "Entraînement : page Player Development illisible, au prochain passage.", [], [], []
-    if not d["developpement"]:
-        return [], "Entraînement : il me manque Player Development.", [], [], []
-    boursiers = {r["name"] for r in d["roster"] if r.get("scholarship")}
-    ids = {str(r["player_id"]): r["name"] for r in d["roster"] if r.get("player_id")}
-    phrases, progres = entrainement.evolution(d["developpement"], boursiers, lambda q: f"{local(q):%d/%m}")
-    tableau, n, lisible, autres = entrainement.tableau_reglages(d["developpement"], (d["reglages"] or [None])[0], boursiers, ids)
-    en_plus = f" La page montre aussi « {', '.join(autres)} » : je ne sais pas encore le régler." if autres else ""
-    vu = instant(d["developpement"][0]["captured_at"])
-    if not n:
-        rien = "rien (chaque réglage travaille déjà la bonne compétence)" if lisible else "je n'ai pas pu lire les joueurs de la page"
-        return [], f"Entraînement : {rien}.{en_plus}", [], phrases, progres
-    if deja(fait, *MOTS_ENTRAINEMENT) or (saisi and saisi > vu):
-        suite = "vérifié au prochain export" if lisible else "la page ne montre pas le réglage"
-        return [], f"Entraînement : déjà saisi (registre), {suite}.{en_plus}", tableau, phrases, progres
-    avant = local(entrainement.prochain_coaching(maintenant))
-    quand = f"avant {heure_paris.JOURS[avant.weekday()]} {avant:%d/%m %H:%M}"
-    if lisible:
-        action = f"Player Development : change l'entraînement de {n} joueur{'s' if n > 1 else ''} {quand} (tableau Player Development)"
+def developpement(d, maintenant, fait, declare=None):
+    """(lignes, sections de la fiche, note) de l'écran Player Development : UN entraînement supplémentaire pour l'équipe (30/12), et la
+    progression entre deux exports. `declare` : (option, date, source) de la dernière déclaration de l'utilisateur."""
+    boursiers = [r for r in d["roster"] if r.get("scholarship")]
+    jour = lambda q: f"{local(q):%d/%m}"  # noqa: E731
+    illisible = bool(set(d.get("pannes", ())) & {"developpement", "reglages"})
+    opt, source = entrainement.actuel((d["reglages"] or [None])[0], declare, jour)
+    liste = entrainement.besoins(boursiers, entrainement.minutes(boursiers, d["stats"], d["depth"]))
+    voulu, pourquoi = entrainement.choisir(opt, liste)
+    saisi = deja(fait, *entrainement.MOTS)
+    change = voulu is not None and voulu != opt and not saisi
+    sections = [entrainement.section(opt, voulu, pourquoi, source, liste, change)]
+    noms = {r["name"] for r in boursiers}
+    sections.append("\n".join(entrainement.evolution(d["developpement"], noms, jour, opt)))
+    notes = ["Player Development illisible, au prochain passage."] if illisible else []
+    if d["developpement"] and (absents := entrainement.non_lus(d["developpement"][0]["rangs"], noms)):
+        notes.append(f"Player Development : boursiers pas lus sur la page : {', '.join(absents)}.")
+    if not change:
+        return [], sections, " ".join([f"Entraînement : {'saisi aujourd’hui (registre)' if saisi else f'garde {voulu or opt}'} ; {pourquoi}.", *notes])
+    quand = f"avant {jour_heure(entrainement.prochain_coaching(maintenant))}"
+    action = (f"Player Development : passe Additional Training de {opt} à {voulu} {quand} — {pourquoi}" if opt else
+              f"Player Development : règle Additional Training sur {voulu} {quand} — {pourquoi}")
+    return [(IMPORTANT, "Entraînement", action)], sections, " ".join(notes) or None
+
+
+def controles(d, maintenant, etat, places: int, attente_recrues: bool) -> str:
+    """« quand est ce que tu decides ? » (30/12) : chaque décision, sa prochaine date, ce qui la déclenche et l'export qu'elle demande.
+    `places` : points placés aujourd'hui ; `attente_recrues` : le solde affiché ne vaut plus (export attendu ou déjà dépensé)."""
+    pages = {p["page_type"]: instant(p["captured_at"]) for p in d["pages"]}
+    suivants, saison = restants(d, maintenant), recrues.nom_saison(d, 1)
+    echeance = lambda page: f"{local(pages[page] + dt.timedelta(days=JOURS_FRAIS[page])):%d/%m}" if page in pages else "au plus tôt"  # noqa: E731
+    match = f"avant le match de {jour_heure(suivants[0][0])}, puis avant chaque match" if suivants else "au prochain calendrier"
+    apres = f"après le match de {jour_heure(suivants[0][0])}, puis après chaque match" if suivants else "au prochain match"
+    dernier = f"après la saison (dernier match au calendrier : {local(suivants[-1][0]):%d/%m})" if suivants else "maintenant : la saison est finie"
+    coaching = jour_heure(entrainement.prochain_coaching(maintenant))
+    points = etat.get("points")
+    if places:
+        reprise = f"aujourd'hui, puis le {local(recrues.prochaine_depense(points - places, dernier_sim(maintenant), POINTS_UTILES)):%d/%m} ({POINTS_UTILES} points de nouveau)"
+    elif attente_recrues or points is None:
+        reprise = f"dès que l'export montre {POINTS_UTILES} points"
     else:
-        action = (f"Player Development : vérifie l'entraînement de {n} joueur{'s' if n > 1 else ''} {quand} (tableau Player Development ; "
-                  "la page ne montre pas ton réglage actuel)")
-    return [(IMPORTANT, "Entraînement", action)], en_plus.strip() or None, tableau, phrases, progres
+        reprise = f"le {local(recrues.prochaine_depense(points, dernier_sim(maintenant), POINTS_UTILES)):%d/%m} ({POINTS_UTILES} points)"
+    adjoints = "maintenant, jusqu'au premier match de conférence" if fenetre_coachs(d) else dernier
+    return fiche_md.calendrier([
+        ("Composition et minutes", match, "blessés, fatigue, notes", "Alerts après chaque match"),
+        ("Tactique (début du match, mi-temps)", apres, f"changée si ce réglage perd plus qu'il ne gagne sur {MATCHS_POUR_JUGER} matchs et qu'un autre gagne 6 fois sur 10",
+         f"la page du match ; Game Tactics le {echeance('game_tactics_id')}"),
+        ("Analyse", apres, "une défaite est expliquée par les tirs, comparée à nos victoires", "la page du match"),
+        ("Entraînement supplémentaire", f"avant {coaching}, puis avant chaque jeudi et dimanche", "ce qui manque à ceux qui jouent, et si ça monte", "Player Development, le soir même après 21:00"),
+        ("Points de recrutement", reprise, "les recrues déjà suivies d'abord, puis le plan par saison", "Recruiting"),
+        ("Nouvelles recrues à suivre", f"le {echeance('prospect_results')}, puis chaque semaine", "région, potentiel, taille, équipes déjà dessus", "Prospect Search"),
+        ("Signatures", f"saison {saison} : 5e mise à jour du recrutement pour les lycéens, plus tard pour les JC", "offre de bourse à chaque recrue suivie", "Recruiting"),
+        ("Redshirts", "avant la fin de la saison", "case cochée, 5 matchs au plus, Playing Time 0", f"Game Management le {echeance('management')}"),
+        ("Entraîneurs adjoints", adjoints, f"un libre qui fait au moins {GAIN_COACH} de mieux au total des six notes", "Coaches et Coach Search"),
+        ("Entraîneur principal", dernier, "son âge et ses notes, contre l'intérêt des recrues qu'on perdrait", "Coaches et Coach Search"),
+        ("Étude du moteur", "à chaque plan", "ce que les matchs joués prouvent sur nos réglages", "rien de plus"),
+        ("Finances", "jamais", "ce jeu n'a ni budget ni transferts", "—")])
 
 
-def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=None, entraine=None):
-    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'demain', 'etude', 'details' {'faire': lignes
-    markdown, 'etude': lignes markdown}}."""
+def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=None, declare=None):
+    """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'demain', 'etude', 'sans'}."""
     erreurs = erreurs or {}
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
@@ -939,13 +944,14 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     bloque = {page for _, _, page, _, b in a_exporter if b}
     if not d["own"] or not d["roster"] or not d["calendrier"]:
         lignes.append((URGENT, "Question", "J'attends les exports ci-dessus avant de décider ; dis « fait » ensuite"))
-        return {"lignes": lignes, "notes": [], "fiche": None}
+        return {"lignes": lignes, "notes": [], "fiche": None, "sans": SANS}
     g = prochain(d, maintenant)
     b = blessures(d, maintenant)
     d = avec_blesses(d, b)
-    attendus = [x for x in ("Alerts", "Roster") if x in bloque]
+    attendus, minutes = [x for x in ("Alerts", "Roster") if x in bloque], None
     if attendus:
         lignes.append((URGENT, "Question", f"Depth chart et minutes : j'attends {' et '.join(attendus)} d'après le dernier match"))
+        sections.append(f"## Depth Chart\n\n⬜ En attente : {' et '.join(attendus)} dit qui est blessé.")
         if b["statut"] == "incomprise":
             notes.append(note_blesses(d, b, maintenant))
     else:
@@ -957,33 +963,34 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
             lignes += comp
             notes.append(note)
         sections.append(tableau)
-        l, note = gestion(d, fait)
+        l, minutes, note = gestion(d, fait)
         lignes += l
         notes.append(note)
-    l, tableau, note = tactique(d, fait)
+    for partie in (tactique(d, fait), mi_temps(d, fait, ajustes)):
+        lignes += partie[0]
+        sections.append(partie[1])
+        notes.append(partie[2])
+    sections.append(minutes)
+    l, tableaux, note = developpement(d, maintenant, fait, declare)
     lignes += l
-    sections.append(tableau)
-    notes.append(note)
-    l, note = mi_temps(d, fait, ajustes)
-    lignes += l
+    sections += tableaux
     notes.append(note)
     # export dit fait ou refusé mais aucune capture depuis la mise à jour du jeu : le solde en base est périmé
     vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
     perime = vu is None or (age_h(vu, maintenant) > 24 * 7 if saison_finie(d) else vu < dernier_sim(maintenant))
-    l, tableau, n = recrutement(d, fait, "Recruiting" in bloque or perime, placement)
+    attente = "Recruiting" in bloque or perime
+    l, tableaux, note, places = recrutement(d, fait, attente, maintenant, placement)
     lignes += l
-    sections.append(tableau)
-    notes += n
-    if "coachs" not in erreurs:
-        l, note = coachs(d, fait)
-        lignes += l
-        notes.append(note)
-    lignes += analyse(d, maintenant)
-    l, note, reglages, phrases, progres = developpement(d, maintenant, fait, entraine)
-    lignes += l
+    sections += tableaux
     notes.append(note)
-    if reglages:
-        sections.append("\n".join(["## Player Development (seulement ceux qui changent)", "", *reglages]))
+    if "coachs" not in erreurs:
+        l, tableau, note = coachs(d, fait)
+        lignes += l
+        sections.append(tableau)
+        notes.append(note)
+    etat = d["recrutement"][0] if d["recrutement"] else {}
+    sections.append(controles(d, maintenant, etat, places, attente or bool(placement and vu and vu < placement)))
+    lignes += analyse(d, maintenant)
     if "saison" in erreurs:
         notes.append("Feuilles de match illisibles : tactique gardée sur le plan validé, pas d'analyse.")
     if "fiches" in erreurs:
@@ -991,13 +998,9 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     notes.append(note_prochain(d, maintenant))
     notes.append(plan_commun.derniere_capture([p["captured_at"] for p in d["pages"]], maintenant))
     lignes.sort(key=lambda x: RANG[x[0]])
-    sections = [s for s in sections if s]
-    fiche = None
-    if sections:
-        p = local(maintenant)
-        fiche = "\n\n".join([f"# Hardwood — fiche du {p:%d/%m %H:%M} ({CLUB})", *sections]) + "\n"
-    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": phrases + (etude() or []),
-            "details": {"faire": reglages if l else [], "etude": progres}}
+    sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant), *sections]
+    fiche = "\n\n".join([f"# Hardwood — fiche du {local(maintenant):%d/%m %H:%M} ({CLUB})", *[s for s in sections if s]]) + "\n"
+    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(), "sans": SANS}
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
@@ -1007,11 +1010,10 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 def main(argv=None, executer=None, base=BASE) -> int:
     def avec_registres(d, maintenant, fait, erreurs):
         return construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
-                          dernier_placement(base, maintenant, ("ajustements",)),
-                          dernier_placement(base, maintenant, MOTS_ENTRAINEMENT))
+                          dernier_placement(base, maintenant, ("ajustements", "half time")), entrainement.reglage_declare(base))
 
     return plan_commun.main(argv, jeu="hardwood", doc=__doc__, lire_jeu=lire, construire=avec_registres, exports=exports,
-                            rendre_jeu=rendre, base=base, executer=executer)
+                            rendre_jeu=rendre, base=base, executer=executer, page=fiche_html_hardwood.ecrire)
 
 
 if __name__ == "__main__":

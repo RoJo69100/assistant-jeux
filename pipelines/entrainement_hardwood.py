@@ -1,22 +1,23 @@
 #!/usr/bin/env python
-"""Hardwood, page Player Development (30/12, utilisateur : « on a jamais parler du player development nouvelle chose a faire j'ai fait
-les exports pour voir ce qu'on fait et voir l'evolution des joueurs aussi »).
+"""Hardwood, page Player Development : l'entraînement supplémentaire de l'équipe et la progression des joueurs.
 
-1. Le réglage à mettre, joueur par joueur (option « Additional Training »), d'après les règles du dépôt :
-   - on travaille une compétence clé du poste (carte entrainement.md var. 1 ; hardwood-regles 04 : PG = IQ, passe, dribble, vitesse ;
-     SG = tir extérieur, vitesse ; SF = tir extérieur, défense, vitesse ; PF et C = tir intérieur, rebond) ;
-   - 13 sur 20 est « acceptable » (Aide docs) : au-dessus, on passe à la compétence suivante du poste ;
-   - aucune option pour la vitesse ni le rebond ; l'IQ grandit peu (v-joueurs-entrainement.md § 1 et 4) : passe et dribble d'abord ;
-   - l'effet est faible (même source) : un réglage qui travaille déjà une compétence clé sous 13 est gardé.
-2. L'évolution entre deux mises à jour du coaching (jeudi et dimanche matin, heure du Pacifique) et depuis le début de la saison.
-   Valeurs affichées à ±20 % : une baisse affichée n'est pas forcément une vraie baisse.
+30/12 (utilisateur : « malheureusement il n'y a qu'un additional training qu'on peut faire, actuellement shooting ») : UN réglage pour toute
+l'équipe, plus un par joueur.
 
-Le manuel parle aussi d'un focus principal et d'un focus secondaire ; un joueur dit qu'ils n'existent pas dans le jeu (v-joueurs § 4).
-Si la page les montre, le plan le dit et ne conseille rien dessus.
+1. Le réglage (« Additional Training ») : celui qui travaille ce qui manque le plus à ceux qui jouent. Pour chaque joueur, les points qui
+   manquent à une compétence clé de son poste pour atteindre 13 (« acceptable », Aide docs), multipliés par ses minutes. Un joueur à son
+   plafond (14 × potentiel) ne compte plus. Aucune option ne travaille la vitesse ni le rebond (v-joueurs-entrainement.md § 4).
+   Le réglage actuel est gardé tant qu'un autre ne rapporte pas une fois et demie plus : les valeurs affichées se trompent de 20 %.
+2. Le réglage actuel : lu sur la page si elle le montre, sinon la dernière déclaration de l'utilisateur (outputs/hardwood/entrainement.json
+   ou registre fait-AAAA-MM-JJ.md), la plus récente des deux.
+3. La progression entre deux mises à jour du coaching (jeudi et dimanche matin, heure du Pacifique) : elle dit si la compétence travaillée
+   monte. Une baisse affichée n'est pas forcément une vraie baisse (±20 %).
 """
 import datetime as dt
 import html as htmllib
+import json
 import re
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 PACIFIQUE = ZoneInfo("America/Los_Angeles")
@@ -35,12 +36,13 @@ OPTIONS = {"Post Moves": r"\bpost\b", "Foul Shooting": r"\b(?:foul|free)\b", "Sh
            "Video / Film Work": r"film|video", "Defense": r"defen[cs]e", "Fitness": r"fitness|conditioning",
            "Strength Training": r"strength"}
 VIDE = re.compile(r"^(?:-+|none|no .*|select.*|)$", re.I)
-# poste -> [(option, compétences, libellé, clé du poste)] dans l'ordre de préférence
-CIBLES = {"PG": [("Ball Handling & Passing", ("pass", "hnd"), "passe/dribble", True), ("Video / Film Work", ("iq",), "IQ", True)],
-          "SG": [("Shooting", ("os",), "tir extérieur", True), ("Defense", ("pdef",), "défense extérieure", False)],
-          "SF": [("Shooting", ("os",), "tir extérieur", True), ("Defense", ("idef", "pdef"), "défense", True)],
-          "PF": [("Post Moves", ("ins",), "tir intérieur", True), ("Defense", ("idef",), "défense intérieure", False)]}
-CIBLES["C"] = CIBLES["PF"]
+# option -> {poste: compétences clés du poste qu'elle travaille} (hardwood-regles 04 ; Foul Shooting, Fitness et Strength : aucune)
+EFFETS = {"Shooting": {"SG": ("os",), "SF": ("os",)}, "Post Moves": {"PF": ("ins",), "C": ("ins",)}, "Defense": {"SF": ("idef", "pdef")},
+          "Ball Handling & Passing": {"PG": ("pass", "hnd")}, "Video / Film Work": {"PG": ("iq",)}}
+LIBELLES = {("pass", "hnd"): "passe et dribble", ("idef", "pdef"): "défense"}
+MARGE = 1.5                  # deux notes fausses de 20 % en sens contraire : 1,2 / 0,8
+MINUTES_RANG = {1: 32, 2: 10, 3: 4}  # sans Statistics : minutes supposées selon le depth chart (choisi par Claude)
+DECLARE = "entrainement.json"  # {"reglage", "le", "source"}
 
 _OU = (r"from bronze.raw_pages r cross join silver.hw_own o where r.game = 'hardwood' and r.source = 'dom' and "
        r"r.page_type = 'development_id' and r.page_url ~ ('/development/' || o.team_id || '([/?#]|$)') and "
@@ -49,7 +51,8 @@ _OU = (r"from bronze.raw_pages r cross join silver.hw_own o where r.game = 'hard
 SQL_EXPORTS = ("select distinct on (jour) jour, captured_at, rangs from (select ((r.captured_at at time zone 'Europe/Paris') - "
                "interval '21 hours')::date as jour, r.captured_at, r.payload->'tables'->0->'rows' as rangs " + _OU +
                ") p order by jour desc, captured_at desc limit 40")
-SQL_REGLAGES = ("select r.captured_at, r.payload->'fields' as champs, left(r.payload->>'html', 800000) as code " + _OU +
+SQL_REGLAGES = ("select r.captured_at, r.payload->'fields' as champs, left(r.payload->>'html', 800000) as code, "
+                "left(r.payload->>'text', 20000) as texte " + _OU +
                 " order by r.captured_at desc limit 1")
 
 
@@ -87,22 +90,29 @@ def simple(texte) -> str:
 
 
 def nombre(cellule):
-    m = re.fullmatch(r"\s*(\d+)\s*", str(cellule))
+    """« 13 », « 13 ↑ » ou « 13 (+1) » -> 13 : 7 boursiers sur 13 n'étaient pas lus le 30/12, une case contenait autre chose qu'un nombre."""
+    m = re.match(r"\s*(\d+)", str(cellule))
     return int(m[1]) if m else None
 
 
 def joueurs(rangs) -> dict:
-    """{nom: {classe, poste, si, notes {compétence: valeur}, hausses [compétences ↑], reste [cellules après le SI]}}."""
+    """{nom: {classe, poste, si, notes {compétence: valeur ou None}, hausses [compétences ↑]}}."""
     res = {}
     for r in rangs or ():
-        if len(r) <= SI + 1 or nombre(r[SI]) is None:
+        if len(r) <= SI + 1 or nombre(r[SI]) is None or not simple(r[2]):
             continue
-        notes = {c: nombre(r[i]) for c, i in COLONNES.items()}
-        if None in notes.values():
-            continue
-        nom = re.sub(r"\s*\+\s?\d+$", "", simple(r[2]))
-        res[nom] = {"classe": simple(r[0]), "poste": simple(r[1]).upper(), "si": nombre(r[SI]), "notes": notes,
-                    "hausses": [c for c, i in COLONNES.items() if "↑" in str(r[i + 1])], "reste": [simple(c) for c in r[SI + 2:]]}
+        res[re.sub(r"\s*\+\s?\d+$", "", simple(r[2]))] = {
+            "classe": simple(r[0]), "poste": simple(r[1]).upper(), "si": nombre(r[SI]), "notes": {c: nombre(r[i]) for c, i in COLONNES.items()},
+            "hausses": [c for c, i in COLONNES.items() if "↑" in str(r[i]) + str(r[i + 1])]}
+    return res
+
+
+def non_lus(rangs, noms) -> list:
+    """Boursiers que je n'arrive pas à lire sur la page, avec ce que j'y vois : sert à corriger la lecture au premier vrai export."""
+    lus, res = joueurs(rangs), []
+    for n in sorted(set(noms) - set(lus)):
+        tailles = [len(r) for r in rangs or () if n in " ".join(map(simple, r))]
+        res.append(f"{n} ({f'ligne de {tailles[0]} cases' if tailles else 'pas dans le tableau'})")
     return res
 
 
@@ -114,86 +124,123 @@ def option(texte):
     return next((nom for nom, motif in OPTIONS.items() if re.search(motif, t, re.I)), None) if len(t) <= 40 else None
 
 
-def _cle(*candidats) -> tuple:
-    """(nom du réglage, numéro du joueur ou None) : « additional_training_242667 » -> (« additional training », « 242667 »)."""
-    choix = next((c for c in candidats if re.search(r"\d{2,}", c or "")), None) or next((c for c in candidats if c), "")
-    m = re.search(r"\d{2,}", choix)
-    return re.sub(r"[\d_\-\[\]]+", " ", choix).strip().lower(), m and m[0]
+def _seul(options):
+    """La seule option d'une liste (doublons compris), ou None."""
+    vues = {o for o in options if o is not None}
+    return vues.pop() if len(vues) == 1 else None
 
 
-def _menus_html(code) -> list:
-    """[(réglage, joueur, texte choisi, menu d'entraînement ?)] des menus du HTML."""
-    res, span = [], None
-    for m in re.finditer(r'(?is)<span[^>]*\bid="([^"]+)"|<select\b([^>]*)>(.*?)</select>', str(code or "")):
-        if m[1]:
-            span = m[1]
-            continue
-        nom = re.search(r'\b(?:name|id)="([^"]+)"', m[2])
-        choix = re.findall(r"(?is)<option\b([^>]*)>([^<]*)", m[3])
-        pris = next((t for a, t in choix if re.search(r"\bselected\b", a, re.I)), choix[0][1] if choix else "")
-        res.append((*_cle(span, nom and nom[1]), simple(pris), len({option(t) for _, t in choix if option(t)}) >= 3))
+def reglage_lu(page):
+    """Le réglage montré par la page : « Shooting », "" (aucun entraînement choisi), ou None (la page ne le montre pas)."""
+    page = page or {}
+    champs = [(f"{f.get('key')} {f.get('name')}", option(f.get("text") or f.get("label") or f.get("value"))) for f in page.get("champs") or ()]
+    res = _seul(o for nom, o in champs if re.search(r"add|extra|train", nom, re.I))
+    if res is None:
+        res = _seul(o for _, o in champs if o)
+    if res is None:                                     # menu lu dans le HTML : au moins trois options connues
+        menus = []
+        for m in re.finditer(r"(?is)<select\b[^>]*>(.*?)</select>", str(page.get("code") or "")):
+            choix = re.findall(r"(?is)<option\b([^>]*)>([^<]*)", m[1])
+            if len({option(t) for _, t in choix if option(t)}) >= 3:
+                menus.append(option(next((t for a, t in choix if re.search(r"\bselected\b", a, re.I)), choix[0][1])))
+        res = _seul(menus)
+    if res is None:
+        m = re.search(r"Additional Training\W{1,20}(" + "|".join(map(re.escape, OPTIONS)) + r")\b", str(page.get("texte") or ""), re.I)
+        res = m and option(m[1])
     return res
 
 
-def reglages(page, equipe: dict, ids: dict):
-    """({nom: (option ou "", texte vu)}, autres réglages par joueur). Dictionnaire vide : la page ne montre pas le réglage."""
-    html_ = _menus_html((page or {}).get("code"))
-    champs = [(*_cle(f.get("key"), f.get("name")), simple(f.get("text") or f.get("label") or f.get("value")), False)
-              for f in (page or {}).get("champs") or ()]
-    candidats = {c for c, _, t, offre in html_ + champs if offre or option(t)}
-    if len(candidats) > 1:       # plusieurs menus par joueur : l'entraînement additionnel seulement
-        candidats = {c for c in candidats if re.search("add|extra", c)}
-    cle = next(iter(candidats)) if len(candidats) == 1 else None
-    autres = sorted({c for c, pid, *_ in html_ + champs if c and c != cle and pid in ids})
-    if cle is not None:
-        for menus in (champs, html_):       # le champ dit le choix affiché, le HTML celui du chargement
-            lus = [(pid, t) for c, pid, t, _ in menus if c == cle and option(t) is not None]
-            par_id = {ids[pid]: (option(t), t) for pid, t in lus if pid in ids}
-            if par_id:
-                return par_id, autres
-            if lus and len(lus) == len(equipe):      # sans numéro de joueur : un menu par ligne, dans l'ordre de la page
-                return {nom: (option(t), t) for nom, (_, t) in zip(equipe, lus)}, autres
-    vus = {nom: [(option(c), c) for c in j["reste"] if c and option(c)] for nom, j in equipe.items()}
-    if any(vus.values()) and all(len(v) <= 1 for v in vus.values()):     # colonne de texte après le SI
-        return {nom: v[0] for nom, v in vus.items() if v}, autres
-    return {}, autres
+MOTS = ("entraînement", "entrainement", "player development", "additional training")
+
+
+def reglage_declare(base):
+    """(option, date, source) de la dernière déclaration : outputs/hardwood/entrainement.json, puis les registres « fait » plus récents."""
+    f, res = Path(base) / DECLARE, None
+    if f.exists():
+        lu = json.loads(f.read_text(encoding="utf-8"))
+        res = (lu["reglage"], dt.date.fromisoformat(lu["le"]), "déclaré par toi")
+    for g in sorted(Path(base).glob("fait-????-??-??.md")):
+        jour = dt.date.fromisoformat(g.stem[5:])
+        for ligne in g.read_text(encoding="utf-8").splitlines():
+            m = re.search("|".join(MOTS), ligne, re.I)
+            if not m or re.search(r"\bexports?\b|pas encore|à faire", ligne, re.I) or (res and jour < res[1]):
+                continue
+            vues = [(x.start(), nom) for nom, motif in OPTIONS.items() for x in re.finditer(motif, ligne[m.end():].split("— source")[0], re.I)]
+            if vues:                                    # « de Shooting à Defense » : le dernier nommé
+                res = (max(vues)[1], jour, "déclaré par toi")
+    return res
+
+
+def actuel(page, declare, jour_de):
+    """(option ou None, « lu sur la page du 30/12 » ou « déclaré par toi le 30/12 ») : la source la plus récente."""
+    lu, vu = reglage_lu(page), (page or {}).get("captured_at")
+    if lu is not None and (not declare or instant(vu).date() >= declare[1]):
+        return lu, f"lu sur la page du {jour_de(vu)}"
+    if declare:
+        return declare[0], f"{declare[2]} le {declare[1]:%d/%m}"
+    return None, "la page exportée ne le montre pas"
 
 
 # ---------------------------------------------------------------------------
-# Réglage conseillé
+# Réglage conseillé : un seul pour l'équipe
 # ---------------------------------------------------------------------------
 def fr(x) -> str:
     return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def conseil(j: dict, actuel=None):
-    """(option à mettre, pourquoi) ; l'option actuelle si elle travaille déjà une compétence clé sous 13. None : poste inconnu."""
-    liste = [(opt, sum(j["notes"][c] for c in comp) / len(comp), nom, cle) for opt, comp, nom, cle in CIBLES.get(j["poste"], ())]
-    if not liste:
-        return None
-    faibles = [x for x in liste if x[1] < ACCEPTABLE]
-    garde = next((x for x in faibles if x[0] == actuel and x[3]), None) or (not faibles and next((x for x in liste if x[0] == actuel), None))
-    if not garde and not faibles and actuel:
-        return actuel, "compétences clés à 13 ou plus"
-    cles = [x for x in faibles if x[3]]
-    x = garde or (min(cles, key=lambda c: c[1]) if j["poste"] == "SF" and cles else (cles or faibles or [min(liste, key=lambda c: c[1])])[0])
-    return x[0], f"{j['poste']} : {x[2]} à {fr(x[1])}"
+def abrege(nom: str) -> str:
+    prenom, _, famille = nom.partition(" ")
+    return f"{prenom[:1]}. {famille}"
 
 
-def tableau_reglages(exports, page, boursiers, ids):
-    """(lignes markdown des changements, nombre de joueurs, lisible, autres réglages vus)."""
-    equipe = joueurs((exports or [{}])[0].get("rangs"))
-    lus, autres = reglages(page, equipe, ids)
-    rangs = []
-    for nom, j in equipe.items():
-        if boursiers and nom not in boursiers:
-            continue
-        actuel, vu = lus.get(nom, (None, "?"))
-        c = conseil(j, actuel)
-        if c and c[0] != actuel:
-            rangs.append(f"| {nom} | {vu if actuel else ('aucun' if actuel == '' else '?')} | {c[0]} | {c[1]} |")
-    tete = ["| Joueur | Réglage actuel | À mettre | Pourquoi |", "|---|---|---|---|"]
-    return (tete + rangs if rangs else []), len(rangs), bool(lus), autres
+def minutes(roster, stats, depth) -> dict:
+    """{nom: minutes jouées cette saison} (Statistics) ; sans elles, des minutes supposées d'après la place au depth chart."""
+    lus = {simple(s.get("name")): float(s.get("min") or 0) * float(s.get("g") or 0) for s in stats or ()}
+    if any(lus.get(abrege(r["name"])) for r in roster):
+        return {r["name"]: lus.get(abrege(r["name"]), 0.0) for r in roster}
+    rangs = {}
+    for c in depth or ():
+        if c.get("propose"):
+            rangs[c["propose"]] = max(rangs.get(c["propose"], 0), MINUTES_RANG.get(int(c["depth"]), 0))
+    return {r["name"]: float(rangs.get(r["name"], 0)) for r in roster}
+
+
+def besoins(roster, temps) -> list:
+    """[(option, besoin, [(joueur, compétence, note)])], le plus utile d'abord ; les joueurs, du plus gros manque au plus petit."""
+    res = []
+    for opt, postes in EFFETS.items():
+        aides = []
+        for r in roster:
+            comp = postes.get(str(r.get("pos")).upper())
+            if not comp or not r.get("scholarship") or any(r.get(c) is None for c in comp):
+                continue
+            if r.get("pot") and (r.get("si") or 0) >= 14 * r["pot"]:
+                continue
+            note = sum(float(r[c]) for c in comp) / len(comp)
+            poids = temps.get(r["name"], 0) * max(ACCEPTABLE - note, 0)
+            if poids:
+                aides.append((poids, r["name"], LIBELLES.get(comp) or NOMS[comp[0]], note))
+        aides.sort(key=lambda a: (-a[0], a[1]))
+        res.append((opt, sum(a[0] for a in aides), [a[1:] for a in aides]))
+    return sorted(res, key=lambda x: -x[1])           # tri stable : à égalité, l'ordre d'EFFETS
+
+
+def qui(aides, n=2) -> str:
+    return ", ".join(f"{nom} ({comp} {fr(note)})" for nom, comp, note in aides[:n])
+
+
+def choisir(option_actuelle, liste):
+    """(option à avoir, raison en une phrase). L'option actuelle reste, sauf si une autre rapporte MARGE fois plus."""
+    meilleur, utile, aides = liste[0]
+    besoin = {o: (u, a) for o, u, a in liste}
+    garde, qui_garde = besoin.get(option_actuelle, (0, []))
+    if not utile:
+        return option_actuelle or None, "les compétences clés de ceux qui jouent sont déjà à 13 ou plus"
+    if option_actuelle and (meilleur == option_actuelle or utile < MARGE * garde):
+        return option_actuelle, (f"c'est ce qui manque le plus à ceux qui jouent : {qui(qui_garde)}" if meilleur == option_actuelle else
+                                 f"il aide {qui(qui_garde)} ; {meilleur} ferait à peine mieux, l'écart est dans l'erreur des notes")
+    return meilleur, f"c'est ce qui manque le plus à ceux qui jouent : {qui(aides)}" + (
+        "" if garde or not option_actuelle else f" ; {option_actuelle} n'aide aucun d'eux")
 
 
 # ---------------------------------------------------------------------------
@@ -220,40 +267,70 @@ def mesures(exports) -> list:
     return [m for m in res if meme_saison(m[1])]
 
 
-def evolution(exports, boursiers, jour_de) -> tuple:
-    """(phrases, tableau markdown). `jour_de` : instant → « 28/12 » (heure de Paris)."""
+def travaille(opt) -> tuple:
+    """Les compétences qu'une option travaille."""
+    autres = {"Foul Shooting": ("os",), "Fitness": ("sta",), "Strength Training": ("str",)}
+    return autres.get(opt) or tuple(dict.fromkeys(c for comp in EFFETS.get(opt, {}).values() for c in comp))
+
+
+def evolution(exports, boursiers, jour_de, opt=None) -> list:
+    """Section « Progression des joueurs » (30/12 : « pas compris ton joueur a quoi ca sert cette section ») : elle commence par dire à quoi
+    elle sert ; vide tant qu'il n'y a pas deux mesures. `jour_de` : instant → « 28/12 » (heure de Paris) ; `opt` : l'entraînement en place."""
     m = mesures(exports)
-    if not m:
-        return ([], []) if not exports else (["Player Development : la page est en base mais je n'y lis pas les joueurs."], [])
+    if len(m) < 2:
+        return []
     garde = lambda equipe: {n: j for n, j in equipe.items() if not boursiers or n in boursiers}  # noqa: E731
-    noms_fr = lambda comps: ", ".join(NOMS[c] for c in comps)  # noqa: E731
-    actuel = garde(m[0][1])
-    if len(m) == 1:
-        fleches = [f"{n} ({noms_fr(j['hausses'])})" for n, j in actuel.items() if j["hausses"]]
-        return ["Player Development : première mesure, l'évolution au prochain export."
-                + (f" Flèches de la page, en hausse à la dernière mise à jour : {', '.join(fleches)}." if fleches else "")], []
-    avant, debut = garde(m[1][1]), garde(m[-1][1])
+    actuel, avant, debut = garde(m[0][1]), garde(m[1][1]), garde(m[-1][1])
     j1, j0 = jour_de(m[1][0]), jour_de(m[-1][0])
-    montent, stagnent, baissent = [], [], []
+    montent, stagnent, baissent, cible = [], [], [], []
+
+    def plus(n, c):
+        x, y = actuel[n]["notes"][c], avant[n]["notes"][c]
+        return 0 if x is None or y is None else x - y
+
     for n, j in actuel.items():
         if n not in avant:
             continue
         ecart = j["si"] - avant[n]["si"]
-        plus = sorted((c for c in COLONNES if j["notes"][c] > avant[n]["notes"][c]), key=lambda c: avant[n]["notes"][c] - j["notes"][c])
+        gains = sorted((c for c in COLONNES if plus(n, c) > 0), key=lambda c: -plus(n, c))
+        cible += [f"+{plus(n, c)} pour {n}" for c in travaille(opt) if plus(n, c) > 0]
         if ecart > 0:
-            sur = ", ".join(f"{NOMS[c]} +{j['notes'][c] - avant[n]['notes'][c]}" for c in plus[:3])
+            sur = ", ".join(f"{NOMS[c]} +{plus(n, c)}" for c in gains[:3])
             depuis = f"{j['si'] - debut[n]['si']:+d}" if n in debut else "—"
             montent.append((ecart, f"| {n} | {j['si']} | +{ecart} | " + (f"{depuis} | " if len(m) > 2 else "") + f"{sur or '—'} |"))
         elif ecart == 0:
             stagnent.append(n)
         else:
             baissent.append(f"{n} ({ecart})")
-    phrases = [f"Progression depuis le {j1} : {len(montent)} en hausse, {len(stagnent)} sans changement, {len(baissent)} en baisse affichée."]
+    if not (montent or stagnent or baissent):
+        return []
+    but = "À quoi ça sert : voir si l'entraînement choisi fait monter la bonne compétence."
+    if travaille(opt):
+        but += (f" Avec {opt}, on regarde : {', '.join(NOMS[c] for c in travaille(opt))}. Depuis le {j1} : "
+                + (", ".join(cible) if cible else "aucune hausse affichée") + ".")
+    res = ["## Progression des joueurs", "", but, ""]
+    if montent:
+        montent.sort(key=lambda x: -x[0])
+        res += [f"| Joueur | SI (total des compétences) | Depuis le {j1} | " + (f"Depuis le {j0} | " if len(m) > 2 else "") + "Sur quoi |",
+                "|---|---|---|---|" + ("---|" if len(m) > 2 else ""), *[l for _, l in montent], ""]
     if stagnent:
-        phrases.append(f"Sans changement depuis le {j1} : {', '.join(stagnent)}.")
+        res += [f"Sans changement depuis le {j1} : {', '.join(stagnent)}.", ""]
     if baissent:
-        phrases.append(f"Baisse affichée : {', '.join(baissent)} ; pas forcément réelle, la page se trompe jusqu'à 20 %.")
-    tete = [f"| Joueur | SI | Depuis le {j1} | " + (f"Depuis le {j0} | " if len(m) > 2 else "") + "Sur quoi |",
-            "|---|---|---|---|" + ("---|" if len(m) > 2 else "")]
-    montent.sort(key=lambda x: -x[0])
-    return phrases, (tete + [l for _, l in montent] if montent else [])
+        res += [f"Baisse affichée : {', '.join(baissent)} ; pas forcément réelle, la page se trompe jusqu'à 20 %.", ""]
+    return res[:-1]
+
+
+def section(opt, voulu, pourquoi, source, liste, change) -> str:
+    """Section de la fiche : le réglage de l'équipe (case rouge seulement s'il change), puis à qui chaque réglage servirait."""
+    res = ["## Entraînement supplémentaire (Player Development)", "", "| Réglage | À avoir | Pourquoi |", "|---|---|---|",
+           f"| Additional Training | {voulu or '⬜'}{' 🔁' if change else ''} | {_maj(pourquoi)} |", "",
+           f"Un seul réglage pour toute l'équipe. En ce moment : {opt if opt else 'aucun' if opt == '' else 'pas connu'}, {source}."]
+    aides = [(o, a) for o, _, a in liste if a]
+    if aides:
+        res += ["", "| Réglage possible, du plus utile au moins utile | À qui il servirait (note sur 20) |", "|---|---|",
+                *[f"| {o} | {qui(a, 5)} |" for o, a in aides]]
+    return "\n".join(res)
+
+
+def _maj(t) -> str:
+    return t[:1].upper() + t[1:]

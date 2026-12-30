@@ -135,12 +135,12 @@ A_DIRE = re.compile(r"^(?:🟥|🟧|⚠)|illisible|pas lu|en échec|https?://", 
 
 def parties(plan: dict, maintenant, jeu: str, qui: str = "", lien_fiche=None) -> dict:
     """Le plan d'un jeu rangé pour forme_commune. plan : lignes [(priorité, catégorie, action)] ; notes, demain [(heure, rendez-vous)],
-    etude [phrases], details {"faire" | "etude" | "matchs" | "decider": [lignes markdown]} si le jeu en a."""
+    etude [phrases], sans [catégories qui n'existent pas dans ce jeu], details {"faire" | "etude" | "matchs" | "decider": [lignes markdown]} si le jeu en a."""
     titres = {"faire": forme_commune.FAIRE, "decider": forme_commune.DECIDER, "matchs": forme_commune.MATCHS, "etude": forme_commune.ETUDE}
     notes = [str(n) for n in plan.get("notes") or [] if n]
     return {"jeu": jeu, "qui": qui, "maintenant": local(maintenant), "lien": lien_fiche, "demain": plan.get("demain"), "etude": plan.get("etude"),
             "notes": [n for n in notes if A_DIRE.search(n)], "cache": [n for n in notes if not A_DIRE.search(n)],
-            "details": {titres[k]: v for k, v in (plan.get("details") or {}).items() if v}, **forme_commune.trier(plan["lignes"])}
+            "sans": plan.get("sans"), "details": {titres[k]: v for k, v in (plan.get("details") or {}).items() if v}, **forme_commune.trier(plan["lignes"])}
 
 
 def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_seuls=False,

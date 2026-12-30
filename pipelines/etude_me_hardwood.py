@@ -3,17 +3,20 @@
 
 Usage : python -I pipelines/etude_me_hardwood.py [--sortie docs/etudes/AAAA-MM-JJ-hardwood-match-engine.md]
 
-Lit la base, écrit un rapport. Ne décide rien : chaque chiffre porte son n.
+Lit la base, écrit un rapport. Ne décide rien : chaque chiffre porte son n. La partie « En clair » (30/12) est reprise telle quelle par le
+que-faire : une ou deux phrases, sans numéro de réglage ni mot du code, et aucune consigne (c'est la fiche qui les donne).
 """
 import argparse
 import datetime as dt
 import statistics
 import sys
+from collections import Counter
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import plan_commun  # noqa: E402
+import tactique_hardwood as tactique  # noqa: E402
 
 RACINE = ICI.parent
 NOUS = "Eureka"
@@ -23,10 +26,11 @@ TIRS_MIN = 40   # choisi par Claude : sous ce volume l'adresse d'un joueur ne di
 
 _sql = plan_commun.sql_json
 REQUETES = {
-    "games": _sql("select game_id, game_type, game_date, opponent, is_home, my_result, my_margin, my_second_half "
-                  "from silver.hw_games where my_result is not null order by game_id"),
+    "games": _sql("select game_id, game_type, game_date, opponent, is_home, my_result, my_margin, my_second_half, "
+                  "my_pace, my_emphasis, my_zone_pct, my_pressure_pct, my_extend from silver.hw_games where my_result is not null order by game_id"),
     "scores": _sql("select url_id as game_id, tables->0->'rows' as lignes from silver.hw_pages where page_type = 'game_id'"),
     "teams": _sql("select * from silver.hw_game_teams order by game_id"),
+    "ajustements": _sql(tactique.SQL_AJUSTEMENTS),
     "box": _sql("select game_id, team_full, player, min, fga, fta, oreb, tov, pts, fatigue from silver.hw_game_box"),
 }
 
@@ -100,17 +104,54 @@ def tireurs(box, mini=TIRS_MIN) -> list:
     return sorted(res, key=lambda x: -x[2])
 
 
-def verifier_mi_temps(jeux, scores, seuil) -> tuple:
-    """(matchs conformes, matchs lus) : ajustement demandé si l'écart à la mi-temps >= seuil, sinon « No Change »."""
-    lus = [g for g in jeux if scores.get(g["game_id"])]
-    conformes = sum((propre(g.get("my_second_half")) != "No Change")
-                    == (scores[g["game_id"]][0][0] - scores[g["game_id"]][0][1] >= seuil) for g in lus)
+def ecart(scores, g):
+    """Notre avance à la mi-temps, ou None sans la feuille."""
+    mt = scores.get(g["game_id"])
+    return mt and mt[0][0] - mt[0][1]
+
+
+def remplit(ajustement, avance) -> bool:
+    bas, haut = tactique.bornes(ajustement)
+    return bas <= avance <= haut
+
+
+def verifier_mi_temps(jeux, scores, ajustements) -> tuple:
+    """(matchs conformes, matchs lus) : la 2e mi-temps change de réglages si, et seulement si, un ajustement a sa condition remplie.
+    (0, 0) quand un ajustement regarde autre chose que l'écart au score : les feuilles ne permettent pas de vérifier."""
+    actifs = [a for a in ajustements if tactique.actif(a)]
+    if not actifs or any(a["trigger"].lower() != "point differential" for a in actifs):
+        return 0, 0
+    lus = [g for g in jeux if ecart(scores, g) is not None]
+    conformes = sum((propre(g.get("my_second_half")) != "No Change") == any(remplit(a, ecart(scores, g)) for a in actifs) for g in lus)
     return conformes, len(lus)
 
 
-def avance_de(jeux, scores, points) -> int:
-    return sum(1 for g in jeux if scores.get(g["game_id"])
-               and scores[g["game_id"]][0][0] - scores[g["game_id"]][0][1] >= points)
+def en_clair(jeux, officiels, scores, ajustements) -> list:
+    """Une ou deux phrases pour quelqu'un qui ne connaît pas le code (30/12)."""
+    res, (conformes, lus) = [], verifier_mi_temps(jeux, scores, ajustements)
+    morts = tactique.ajustements_morts(ajustements)
+    if lus and conformes < lus:
+        res.append(f"À la mi-temps, le jeu n'a pas suivi nos ajustements comme prévu dans {lus - conformes} match{'s' if lus - conformes > 1 else ''} sur {lus} : à regarder de près.")
+    elif lus:
+        phrase = f"À la mi-temps, le jeu prend le premier ajustement dont la condition est vraie et ignore les suivants : vérifié sur {lus} match{'s' if lus > 1 else ''}."
+        if morts:
+            n = sum(remplit(morts[0][0], ecart(scores, g)) for g in jeux if ecart(scores, g) is not None)
+            phrase += (f" Celui prévu quand {tactique.quand(morts[0][0])}, placé trop loin, n'a donc jamais servi ; "
+                       + (f"il aurait dû servir {n} fois cette saison." if n else "l'occasion ne s'est pas encore présentée."))
+        res.append(phrase)
+    joues = Counter()
+    for g in officiels:
+        r = tuple(g.get(k) for k in ("my_pace", "my_emphasis", "my_zone_pct", "my_pressure_pct", "my_extend"))
+        if None not in r:
+            joues[r, g["my_result"]] += 1
+    reglages = list(dict.fromkeys(r for r, _ in joues))
+    if len(reglages) == 1:
+        res.append("Tous les matchs de la saison ont commencé avec le même réglage : on ne peut pas encore dire s'il en existe un meilleur.")
+    elif reglages:
+        res.append("Réglages de début de match déjà joués : " + " ; ".join(
+            f"rythme {p}, tirs {tactique.EMPHASIS.get(e, e)}, zone {z} %, pressing {pr} %, défense étendue {x} : {joues[r, 'W']} V, {joues[r, 'L']} D"
+            for r in reglages for p, e, z, pr, x in [r]) + ".")
+    return res
 
 
 def fr(x, n=2) -> str:
@@ -130,16 +171,8 @@ def rapport(d, maintenant: dt.date) -> str:
     t = [f"# Hardwood — étude du moteur, {maintenant:%d/%m/%Y}",
          "", f"Saison {courante} : {len(jeux)} feuilles de match, dont {len(officiels)} officielles ({len(v)} V, "
          f"{len(officiels) - len(v)} D). Échantillon petit : aucune mesure de résultat ci-dessous n'est une preuve.",
-         "", "## Ce que ça change", "",
-         "- Ajustement n° 1 (écart ≥ -10) appliqué comme la règle le dit sur {} matchs sur {} : « seul le premier rempli "
-         "s'applique », donc le n° 2 (≥ 20) ne part jamais. Il aurait eu à partir {} fois cette saison. Inverser les "
-         "deux.".format(*verifier_mi_temps(jeux, scores, -10), avance_de(jeux, scores, 20)),
-         "- Le « 9 V, 3 D » du plan ne décrit que la 1re mi-temps : la 2e se joue le plus souvent en Zone 55, Pressure "
-         "30, Extend -2.",
-         "- Non mesurable : l'effet de nos réglages (un seul plan joué), de Green Light et des minutes (jamais variés).",
-         "- Signal à tester, un réglage à la fois : Green Light selon le rendement de la section 6.",
-         "- Données à ajouter : des feuilles de matchs d'autres équipes (elles entrent dans silver.hw_game_teams d'après "
-         "le SQL ; jamais essayé).",
+         "", "## En clair", "", *[f"- {p}" for p in en_clair(jeux, officiels, scores, d.get("ajustements") or [])],
+         "", "Pas mesuré ici : Green Light et les minutes de chacun, et les matchs entre deux autres équipes.",
          "", "## 1. Ajustement de mi-temps réellement appliqué", "",
          "| Match | Écart à la mi-temps | 2e mi-temps demandée | Écart de la 2e | Points encaissés en 2e |", "|---|---|---|---|---|"]
     for g in jeux:

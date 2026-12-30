@@ -2,10 +2,13 @@
 
   python -I pipelines/test_etude_me_hardwood.py   (code 1 si un cas se trompe)
 """
+import datetime as dt
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "jeu_essai"))
+import hardwood as essai  # noqa: E402
 import etude_me_hardwood as e  # noqa: E402
 
 
@@ -39,8 +42,37 @@ def test_conclusion_ajustement_verifie_sur_les_scores():
     jeux = [{"game_id": 1, "my_second_half": "Offense Pace 0"}, {"game_id": 2, "my_second_half": "No Change"},
             {"game_id": 3, "my_second_half": "Offense Pace 0"}]
     scores = {1: ((45, 20), (40, 40)), 2: ((20, 40), (40, 40)), 3: ((30, 30), (30, 30))}
-    assert e.verifier_mi_temps(jeux, scores, -10) == (3, 3)  # appliqué à partir de -10, pas en dessous
-    assert e.avance_de(jeux, scores, 20) == 1
+    un, deux = essai.ajustements(essai.AJUSTEMENT, dict(essai.AJUSTEMENT, lower_threshold=">=  20"))[:2]
+    assert e.verifier_mi_temps(jeux, scores, [un]) == (3, 3)  # appliqué à partir de -10, pas en dessous
+    assert e.verifier_mi_temps(jeux, scores, []) == (0, 0) == e.verifier_mi_temps(jeux, scores, [dict(un, trigger="Personal fouls")])
+    # 30/12 : la même chose en clair, avant l'échange et après (l'étude ne donne pas de consigne : la fiche le fait)
+    avant, = e.en_clair(jeux, [], scores, [un, deux])
+    assert "vérifié sur 3 matchs" in avant and "Celui prévu quand on mène de 20 points ou plus" in avant and "il aurait dû servir 1 fois" in avant, avant
+    apres, = e.en_clair(jeux, [], scores, [dict(deux, block=1), dict(un, block=2)])
+    assert "vérifié sur 3 matchs" in apres and "jamais" not in apres, apres
+    faux, = e.en_clair([dict(jeux[0], my_second_half="No Change")], [], scores, [un])
+    assert "1 match sur 1" in faux
+
+
+def test_un_seul_reglage_joue_ne_prouve_rien():
+    j = lambda i, r, pace=0: {"game_id": i, "my_result": r, "my_pace": pace, "my_emphasis": "o", "my_zone_pct": 65, "my_pressure_pct": 15, "my_extend": 0}  # noqa: E731
+    phrase, = e.en_clair([], [j(1, "W"), j(2, "L")], {}, [])
+    assert "même réglage" in phrase
+    phrase, = e.en_clair([], [j(1, "W"), j(2, "L"), j(3, "W", 2)], {}, [])
+    assert "rythme 0, tirs extérieur, zone 65 %, pressing 15 %, défense étendue 0 : 1 V, 1 D ; rythme 2" in phrase and "1 V, 0 D" in phrase, phrase
+
+
+def test_rapport_commence_par_le_clair():
+    jeu = {"game_id": 1, "game_type": "Conference", "game_date": "December 1st, 2055", "opponent": "Coe", "my_result": "W", "my_margin": 5, "my_second_half": "Offense  Pace 0",
+           "my_pace": 0, "my_emphasis": "o", "my_zone_pct": 65, "my_pressure_pct": 15, "my_extend": 0}
+    b = {"game_id": 1, "min": 30, "fga": 50, "fta": 5, "oreb": 5, "tov": 9, "pts": 60, "fatigue": None, "player": "X"}
+    equipe = {"game_id": 1, "weighted_si": 120, **{f"{z}_{x}": 5 for z in ("rim", "inside", "mid", "three") for x in "ma"}}
+    d = {"games": [jeu, dict(jeu, game_id=2, my_result="L")], "ajustements": essai.ajustements(essai.AJUSTEMENT),
+         "scores": [{"game_id": 1, "lignes": [["Eureka Red Devils", "40", "30", "70"], ["Coe Kohawks", "20", "30", "50"]]}],
+         "teams": [dict(equipe, game_id=i, team=t) for i in (1, 2) for t in ("Eureka", "Coe")], "box": [dict(b, game_id=i, team_full=t) for i in (1, 2) for t in ("Eureka Red Devils", "Coe")]}
+    r = e.rapport(d, dt.date(2026, 12, 30))
+    clair = r.split("## En clair")[1].split("## 1.")[0]
+    assert clair.count("\n- ") == 2 and "vérifié sur 1 match." in clair and "silver" not in r and "Inverser" not in r, r
 
 
 if __name__ == "__main__":

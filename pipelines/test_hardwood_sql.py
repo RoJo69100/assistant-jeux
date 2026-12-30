@@ -69,8 +69,15 @@ def cas(connexion, executer):
         all(hw.reglage_joue(s) == hw.REFERENCE for s in donnees["saison"]), donnees["saison"]
     yield "tactique enregistrée lue (Extend -2, Staggered C)", \
         (donnees["tactique"][0]["extend"], donnees["tactique"][0]["sub_mode"]) == ("-2", "Staggered C"), donnees["tactique"]
-    yield "points et bourses lus sur la page Recruiting", donnees["recrutement"][0] == {"points": 42, "bourses": 3, "suivante": "1 - 10"}, \
-        donnees["recrutement"]
+    yield "points, bourses et numéro de la mise à jour lus sur la page Recruiting", donnees["recrutement"][0] == attendu["recrutement"][0], donnees["recrutement"]
+    yield "points déjà mis sur chaque recrue suivie", {b["prospect"]: b["contacts"] for b in donnees["board"]} == {b["prospect"]: b["contacts"] for b in attendu["board"]}, \
+        donnees["board"]
+    yield "cinq ajustements de mi-temps lus avec tous leurs réglages", donnees["ajustements"] == attendu["ajustements"], donnees["ajustements"]
+    yield "Game Management : Green Light, position et fautes lus", {k: donnees["gestion"][0][k] for k in ("green_light", "off_positioning", "foul_hook")} == \
+        {"green_light": 3, "off_positioning": 3, "foul_hook": "average"}, donnees["gestion"][0]
+    yield "compétences et minutes lues : même entraînement conseillé que sur les données d'essai", \
+        [x[:2] for x in hw.entrainement.besoins(donnees["roster"], hw.entrainement.minutes(donnees["roster"], donnees["stats"], []))] == \
+        [x[:2] for x in hw.entrainement.besoins(attendu["roster"], hw.entrainement.minutes(attendu["roster"], attendu["stats"], []))], donnees["stats"]
 
     p = hw.construire(donnees, maintenant)
     texte = tout(p, maintenant)
@@ -139,15 +146,24 @@ def cas(connexion, executer):
     # 3 quater. 30/12 : Player Development, une copie par mise à jour du coaching, réglages lus ; Alerts lue dans bronze
     charger(connexion, essai.captures(maintenant))
     donnees, erreurs = hw.lire(executer)
-    yield "Player Development : trois exports gardés, 15 joueurs, réglage lu", len(donnees["developpement"]) == 3 and \
-        len(hw.entrainement.joueurs(donnees["developpement"][0]["rangs"])) == 15 and len(donnees["reglages"][0]["champs"]) == 15, \
+    yield "Player Development : trois exports gardés, 15 joueurs, réglage de l'équipe lu", len(donnees["developpement"]) == 3 and \
+        len(hw.entrainement.joueurs(donnees["developpement"][0]["rangs"])) == 15 and hw.entrainement.reglage_lu(donnees["reglages"][0]) == "Shooting", \
         (len(donnees["developpement"]), donnees["reglages"])
     p = hw.construire(donnees, maintenant)
-    yield "Player Development : tableau des réglages et évolution", \
-        any(l.startswith("| Cal Young | Fitness | Ball Handling & Passing |") for l in p["details"]["faire"]) \
-        and any(l.startswith("| Cal Young | 90 | +2 | +5 |") for l in p["details"]["etude"]), p["details"]
+    yield "Player Development : un réglage pour l'équipe et la progression, dans la fiche", \
+        "| Additional Training | Post Moves 🔁 |" in p["fiche"] and "| Cal Young | 90 | +2 | +5 |" in p["fiche"], p["fiche"]
     a = hw.blessures(donnees, maintenant)
     yield "Alerts : lue, Adkins blessé", a["vu"] is not None and a["blesses"] == {"Jay Adkins": "7 jours"}, a
+
+    # 3 quinquies. 30/12 : l'ordre des ajustements à échanger ; un bloc vide sur la page ne fait pas échouer la lecture
+    lignes = [c for c in essai.captures(maintenant) if c[0] != "game_tactics_id"]
+    haut = dict(essai.AJUSTEMENT, lower_threshold=">=  20", zone_pct="")
+    modele = next(c for c in essai.captures(maintenant) if c[0] == "game_tactics_id")
+    charger(connexion, lignes + [modele[:3] + (dict(essai.page_tactique(mi_temps=essai.ajustements(essai.AJUSTEMENT, haut)), title="OCB"), modele[4])])
+    donnees, erreurs = hw.lire(executer)
+    p = hw.construire(donnees, maintenant)
+    yield "mi-temps : l'échange est demandé et les cases sont dans la fiche", erreurs == {} and any("mets « ≥ 20 » en n° 1" in a for _, _, a in p["lignes"]) \
+        and "| Lower Threshold | ≥ 20 au lieu de ≥ -10 🔁 | ≥ -10 au lieu de ≥ 20 🔁 |" in p["fiche"] and "| Zone % | ⬜ | 55 % 🔁 |" in p["fiche"], (erreurs, p["fiche"])
 
     # 4. pages de trois jours : un match a été joué depuis, on le dit et on ne touche pas au depth chart
     charger(connexion, essai.captures(maintenant - dt.timedelta(days=3)))
