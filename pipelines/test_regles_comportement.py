@@ -2582,6 +2582,12 @@ def test_2026_12_30_fmp_potentiel_et_talents():
     t.test_les_meilleurs_potentiels_en_tete_et_les_inconnus_a_la_fin()
 
 
+@regle("2026-12-30", "avec les onglets en hauts pour les equipes")
+def test_2026_12_30_hardwood_onglets():
+    import test_fiche_html_hardwood as t
+    t.test_onglets_en_haut_comme_hockeynation()
+
+
 @regle("2026-12-30", "il faut parler de ben ahmed")
 def test_2026_12_30_fmp_les_deux_clubs_et_qui_scouter():
     import test_fiche_fmp_joueur as t

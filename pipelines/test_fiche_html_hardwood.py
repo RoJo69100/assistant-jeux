@@ -32,6 +32,15 @@ def test_seules_les_cases_a_changer_sont_rouges():
     assert [r.split(" (")[0].split(" de ")[0] for r in rouges] == ["Game Tactics : Half Time Adjustments", "Entraînement supplémentaire", "Recrutement : les recrues"], rouges
 
 
+def test_onglets_en_haut_comme_hockeynation():
+    """u 30/12 : « prends exemple sur hockeynation avec les onglets en hauts pour les equipes infra entrainement etc pour la fiche »."""
+    h, _ = page.page(fiche())
+    menu = re.findall(r'<a href="#(\w+)">([^<]+)</a>', h.split("<nav>")[1].split("</nav>")[0])
+    assert [nom for _, nom in menu] == ["À faire", "Composition", "Tactique", "Gestion", "Entraînement", "Recrutement", "Coachs", "Calendrier"], menu
+    assert h.index("<nav>") < h.index("<h2") and all(f'<section id="{i}">' in h for i, _ in menu)
+    assert sum(s.count("<h2") for s in re.findall(r"<section.*?</section>", h, re.S)) == h.count("<h2")      # aucune partie hors d'un onglet
+
+
 def test_donnee_inconnue_en_blanc():
     d = j30.vues()
     d["ajustements"] = [dict(a, extend=None) for a in d["ajustements"]]
