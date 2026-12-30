@@ -1,8 +1,7 @@
-# Six Zero League — étude du moteur de match, 30/12/2026 10:46
+# Six Zero League — étude du moteur de match, 30/12/2026 12:55
 
 - Étude : 12 feuilles de ligue sur 12 cette saison, 6 matchs avec le moteur actuel (0.6.8) ; il en faut 8 pour conclure.
-- Aucun réglage n'a été changé seul depuis la 0.6.8 : l'effet de la tactique n'est pas encore mesurable.
-- Prochain test, seulement avec ton accord : Direction d'attaque right-center au lieu de left-center, rien d'autre ne change, contre Melgacense (J13), Handballer Liliput (J14), Åkersberga HK (J15) puis les suivants ; il faut 10 matchs avec chaque réglage (6 déjà joués avec left-center), jugés sur notre réussite au tir.
+- Test accepté le 30/12 : Direction d'attaque right-center au lieu de left-center dès J13, 0 match sur 10 (6 avec left-center) ; je regarde notre réussite au tir et je te donne le verdict au 10e.
 
 ## Moteur actuel (depuis la 0.6.8, 08/12/2026) : 6 matchs
 
