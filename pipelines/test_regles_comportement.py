@@ -2365,6 +2365,18 @@ def test_2026_12_30_teamsoccer_endurance_basse():
     t.test_endurance_trop_basse_ni_entrainement_ni_revelation()
 
 
+@regle("2026-12-30", "corrige ce tsc tu commences a m'enerver")
+def test_2026_12_30_page_lue_le_plan_tranche():
+    import test_aujourdhui_teamsoccer as t
+    t.test_page_hpc_lue_le_plan_tranche()
+
+
+@regle("2026-12-30", "je vends shimizu, action lie a cette vente")
+def test_2026_12_30_teamsoccer_suite_d_une_vente():
+    import test_aujourdhui_teamsoccer as t
+    t.test_vente_declaree_paie_les_places()
+
+
 @regle("2026-12-30", "on devrait finir tous les releves les promouvoir ou virer")
 def test_2026_12_30_teamsoccer_finir_un_jeune():
     import test_aujourdhui_teamsoccer as t

@@ -100,6 +100,12 @@ REQUETES = {
     "captures": _sql("select endpoint, q_team_id, case when query ~ 'region_id=eq\\.200' then 'feminin' when query ~ 'region_id' "
                      "then 'masculin' end as marche, max(captured_at) as quand from silver.ts_api group by 1, 2, 3"),
     "joueurs": _sql("select * from silver.ts_players"),
+    # l'historique des exports Effectif : silver.ts_players ne garde pas un joueur parti, son prix banque est ici
+    "anciens": _sql("select distinct on (p.value->>'player_id') a.q_team_id::int as team_id, (p.value->>'player_id')::bigint as player_id, "
+                    "concat_ws(' ', p.value->>'first_name', p.value->>'last_name') as name, (p.value->>'value')::numeric as value "
+                    "from silver.ts_api a cross join lateral jsonb_array_elements(a.body) p where a.endpoint='players' "
+                    "and a.q_team_id::int in (18, 15858) and a.captured_at > now() - interval '45 days' "
+                    "order by p.value->>'player_id', a.captured_at desc"),
     "bilan": _sql("select team_id, player_id, statut, on_sale from gold.ts_effectif_bilan"),
     "matchs": _sql("select match_id, my_team_id, match_date, status, competition, venue, home_team, away_team, home_score, away_score, cup_id "
                    "from silver.ts_matches where my_team_id is not null and match_date > now() - interval '40 days'"),
@@ -185,8 +191,9 @@ def declarations(registre, team_id, mots, verbes=(), depuis=None) -> list:
 def appliquer_registre(d, registre, maintenant) -> None:
     """30/12 : ce qu'il a déclaré et que la base ne montre pas encore : joueurs vendus, places achetées, niveau de l'entraîneur, argent
     déjà dépensé. Change `d` ; l'export suivant, plus récent que la déclaration, reprend la main."""
-    d["niveaux"], d["achats"], d["gardes"] = {}, {}, set()
+    d["niveaux"], d["achats"], d["gardes"], d["ventes"] = {}, {}, set(), {}
     for team_id, nom, _, _ in CLUBS:
+        effectif = [j for j in d["joueurs"] if j["team_id"] == team_id]   # avant de retirer les vendus : leur prix compte
         vu = capture(d, "players", team_id)
         if vu:
             hier = local(vu).date() - dt.timedelta(days=1)      # même jour que l'export : la déclaration gagne
@@ -198,6 +205,11 @@ def appliquer_registre(d, registre, maintenant) -> None:
                     d["joueurs"] = [x for x in d["joueurs"] if x["player_id"] != j["player_id"]]
         finances_ = releve_finances(d, team_id)
         depuis_finances = local(finances_).date() if finances_ else None
+        if depuis_finances:   # 30/12 « action liée à cette vente ? » : vente déclarée après le relevé = prix banque en plus
+            connus = {j["player_id"]: j for j in [*(d.get("anciens") or []), *effectif] if j["team_id"] == team_id}
+            d["ventes"][team_id] = sum(
+                float(j.get("value") or 0) for j in connus.values()
+                if any(not any(g in l for g in GARDE) for _, l in declarations(registre, team_id, (j["name"],), VENDU, depuis_finances)))
         depenses = []
         vu = capture(d, "stadiums", team_id)
         for jour, ligne in declarations(registre, team_id, ("place",), ("achet",)):
@@ -894,7 +906,8 @@ def capacite(d, team_id):
     attente = sum(float(x["amount"]) for x in d["depenses"] or []
                   if x["team_id"] == team_id and (releve - dt.date.fromisoformat(str(x["decided_on"])[:10])).days < 7)
     attente += (d.get("achats") or {}).get(team_id, 0)
-    return float(f["balance"]), float(f["balance"]) - RESERVE_SEMAINES * charges - attente, charges, releve
+    ventes = (d.get("ventes") or {}).get(team_id, 0)   # ventes déclarées depuis le relevé (30/12)
+    return float(f["balance"]), float(f["balance"]) - RESERVE_SEMAINES * charges - attente + ventes, charges, releve
 
 
 def types_de_places(achats) -> str:
@@ -1071,6 +1084,7 @@ def finances(d, team_id, court, maintenant, etape):
 def etat_argent(d, team_id) -> str:
     solde, disponible, _, releve = capacite(d, team_id)
     moins = "une semaine de charges" + (" et tes achats déclarés" if (d.get("achats") or {}).get(team_id) else "")
+    moins += ", tes ventes déclarées ajoutées" if (d.get("ventes") or {}).get(team_id) else ""
     return f"solde {argent(solde)} le {releve:%d/%m}, disponible {argent(disponible)} après {moins}"
 
 
@@ -1095,7 +1109,7 @@ def prochain_lundi(maintenant):
 
 def versement(d, team_id, bareme=None) -> dict | None:
     """30/12 « on doit vraiment le faire » : ce que ce club verse lundi au Centre de Haute Performance. 50 TSC par saison au moins (sinon
-    rendus), puis le nombre visé par le barème, chez HPC_CLUB seulement ; par paiement de 10, 25 ou 50."""
+    reportés sur la saison suivante, manuel lu le 30/12), puis le nombre visé par le barème, chez HPC_CLUB seulement ; par paiement de 10, 25 ou 50."""
     etats = {x["team_id"]: x for x in d["hpc"] or []}
     h = etats.get(team_id)
     if not h:

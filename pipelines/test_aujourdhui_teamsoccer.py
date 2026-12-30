@@ -887,6 +887,41 @@ def donnees_hpc(maintenant=MAINTENANT):
     return d
 
 
+def test_vente_declaree_paie_les_places():
+    """30/12 « je vends shimizu, action liée à cette vente ? » : le prix banque s'ajoute au disponible tant que Finances n'est pas réexporté,
+    et l'achat de places est dit ; un joueur déjà sorti de l'effectif compte aussi ; une vente d'avant le relevé n'est pas comptée."""
+    mardi = MAINTENANT + dt.timedelta(days=1)      # relevé Finances du lundi, ventes déclarées le mardi
+    parti = {"team_id": COWS, "player_id": 999999, "name": "Parti Depuis", "value": 150000}
+    d = donnees()
+    j = next(x for x in d["joueurs"] if x["team_id"] == COWS)
+    d["anciens"] = [parti]
+    fait = f"- [29/12] Chomelix Cows : {j['name']} vendu\n- [29/12] Chomelix Cows : Parti Depuis vendu\n"
+    ts.appliquer_registre(d, ts.registre_recent(mardi, fait), mardi)
+    libre = 750000 + j["value"] + 150000
+    assert ts.capacite(d, COWS)[1] == libre, (ts.capacite(d, COWS), d["ventes"])
+    ligne = ts.finances(d, COWS, "Cows", mardi, ts.etape_du_club(d, COWS))[-1][2]
+    assert f"achète des places de stade, {ts.nombre(int(libre // 150))} places basiques" in ligne, ligne
+    d = donnees()
+    d["anciens"] = [parti]
+    for f in d["finances"]:
+        f["day"], f["captured_at"] = mardi.date().isoformat(), mardi.isoformat()
+    d["captures"] = [dict(c, quand=mardi.isoformat()) if c["endpoint"] == "team_finances" else c for c in d["captures"]]
+    ts.appliquer_registre(d, ts.registre_recent(mardi, "- [29/12] Chomelix Cows : Parti Depuis vendu\n"), mardi)
+    assert ts.capacite(d, COWS)[1] == 750000, ts.capacite(d, COWS)
+
+
+def test_page_hpc_lue_le_plan_tranche():
+    """30/12 « corrige ce tsc » : la page est lue, sans barème chiffré ; le plan vise le maximum et ne dit plus « pas lue »."""
+    mercredi = MAINTENANT + dt.timedelta(days=2)
+    bareme = ts.lire_bareme()
+    assert bareme.get("tsc_vises") == 150, bareme
+    p = ts.construire(donnees_hpc(mercredi), mercredi, bareme=bareme)
+    assert "verse 50 TSC lundi 04/01" in texte(p, "Finances", "Donkey"), texte(p, "Finances")
+    assert "pas encore lu" not in " ".join(p["etude"]) and "pas lue" not in p["fiche"], p["etude"]
+    academie = (RACINE / "docs/fiches/teamsoccer/academie.md").read_text(encoding="utf-8")
+    assert "aucun remboursement" in academie and "sinon remboursés" not in academie
+
+
 def test_haute_performance_page_pas_lue_puis_bareme():
     """u 30/12 : page exportée. Pas encore lue : une phrase honnête, aucun versement. Lue : combien, quel club, quand."""
     mercredi = MAINTENANT + dt.timedelta(days=2)
