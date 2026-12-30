@@ -956,6 +956,13 @@ def passage_police(ctx, jour, maintenant, S, rendu, refus=None, lancer=None, pla
     if refus:
         return rendu, [dict(c, lance=False, raison=refus, heure=None) for c in cands]
     res = (lancer or lancer_polices)(cands, jour)
+    while any(r["lance"] for r in res) and len(res) < POLICES_MAX:  # 30/12 (« Damiani à acheter mais pas contrôlé ? ta réponse doit être
+        # définitive ») : un refus fait remonter le joueur suivant ; il est contrôlé dans le même passage
+        vus = {str(r["nom"]).lower() for r in res}
+        suite = [c for c in candidats_achat(donnees, auj.lire_sources(donnees, jour), maintenant) if c["nom"].lower() not in vus][:POLICES_MAX - len(res)]
+        if not suite:
+            break
+        res = res + (lancer or lancer_polices)(suite, jour)
     if any(r["lance"] for r in res):
         S = auj.lire_sources(donnees, jour)
         _, rendu = auj.rendre_jour(auj.plan(donnees, erreurs, jour, maintenant, fait, S), donnees, erreurs, jour, maintenant, S, fait=fait)

@@ -1123,7 +1123,25 @@ def etat_entrainement(dernier):
 def cas_a6():
     racine = DOSSIER.parent
     yield "test_budget_du_script_30_s", qfb.BUDGET_SECONDES == 30
-    yield "test_parallele_inchange", auj.PARALLELE == 8
+    yield "test_trois_lectures_de_front", auj.PARALLELE == 3  # 30/12 : à 8, la base ne répondait plus
+    lus = []
+
+    def occupee(sql):  # la base ne rend la 2e requête qu'à la seconde fois
+        lus.append(sql)
+        if sql == "b" and lus.count("b") == 1:
+            raise SystemExit("erreur SQL (https 500) : canceling statement due to statement timeout")
+        if sql == "c":
+            raise SystemExit("erreur SQL (https 400) : column does not exist")
+        return ["x"], [(sql,)]
+    d, e, _ = auj.lire_tout(occupee, requetes={"A": "a", "B": "b", "C": "c", "D": "d"})
+    yield "test_lecture_expiree_relue_une_fois", d["B"] == (["x"], [("b",)]) and lus.count("b") == 2 and lus.count("c") == 1 and list(e) == ["C"]
+    lus.clear()
+
+    def muette(sql):
+        lus.append(sql)
+        raise SystemExit("erreur SQL (https 500) : statement timeout")
+    auj.lire_tout(muette, requetes={"A": "a", "B": "b", "C": "c"})
+    yield "test_base_muette_pas_de_seconde_chance", len(lus) == 3
     yield "test_journal_donne_la_raison_du_budget", "Budget du script : 30 s" in (racine / "docs/journal-aujourdhui.md").read_text(encoding="utf-8")
 
 

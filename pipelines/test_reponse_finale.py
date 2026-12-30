@@ -28,6 +28,7 @@ COURT = ("# BasketVibe — 28/12 11:20\n\nExports à faire : aucun\n\nDécisions
          "Entraînement : aucun changement : vérifie l'écran (rapport du 27/12)\nFinances : rien — résultat hebdomadaire estimé +159 285\n")
 RANGS = [("🟧 IMPORTANT", "Jin-woo Tan", "police d'abord (dossier.py puis agent police) ; enchère seulement avec ton accord écrit"),
          ("🟧 IMPORTANT", "Stefan Đurić", "Police : ne pas acheter en l'état ; aucune enchère ; exporte sa page aujourd'hui (profil et enchère)"),
+         ("🟧 IMPORTANT", "Marco Damiani", "enchère max 900 000 (fin 18:40) ; police : oui ; enchère seulement avec ton accord écrit"),
          ("🟩 SUIVI", "Écarté 1", "écarté : prix au-dessus de l'enchère max")]
 AGENTS = "Agents : 3 lancés sur 5 prévus — tactique lancé → briefs/x.md"
 
@@ -54,12 +55,11 @@ def cas():
     yield "un amical hors de l'horizon de saisie n'y est pas", "amical lointain" not in t
     yield "ligue : 🟥 URGENT et l'export de la page du match sauvegardé", any(l.startswith("| 🟥 **Composition** |") and "exporte la page du match sauvegardé" in l
                                                                           for l in t.splitlines())
-    yield "transferts : ce qui attend un accord est à décider, le refus de la police est dit, pas les écartés", \
-        "Jin-woo Tan : police d'abord" in t.split(forme_commune.DECIDER)[1] and "Stefan Đurić : Police : ne pas acheter en l'état" in t and "Écarté 1" not in t, t
-    r = rendu(rangs_marche=RANGS + [("🟩 SUIVI", tt.RENFORTS, "Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix trop haut ; " + "x" * 200)])
-    yield "renforts : la ligne est dans la réponse finale, entière", "eilleurs renforts du Marché : Norkus C 60,3, +7,1" in r and "x" * 200 in r and rf.fautes(r) == [], r
-    yield "police « ne pas acheter » : aucune enchère proposée, la page à exporter", \
-        "ne pas acheter en l'état" in t and "exporte sa page aujourd'hui" in t and "954" not in t
+    # 30/12 (« s'ils ne sont pas achetés je m'en fous d'eux » ; « Damiani à acheter mais pas contrôlé ? ta réponse doit être définitive »)
+    yield "transferts : le contrôlé est à décider ; ni refusé, ni écarté, ni pas encore contrôlé", \
+        "Marco Damiani : enchère max 900 000" in t.split(forme_commune.DECIDER)[1] and not any(n in t for n in ("Jin-woo Tan", "Stefan Đurić", "Écarté 1")), t
+    r = rendu(rangs_marche=RANGS + [("🟩 SUIVI", tt.RENFORTS, "Norkus C 60,3, +7,1 dans notre cinq, 2 000 000 (fin 16:20), prix trop haut")])
+    yield "les renforts trop chers restent dans le fichier du jour", "Norkus" not in r and rf.fautes(r) == [], r
     yield "exports en tête, le Marché dit simplement", 0 < t.index("| **Marché**, toutes les pages |") < t.index("| Sujet | Action |"), t
     yield "entraînement et finances sans action : une seule ligne, en bas", "Rien à signaler : " in t and "entraînement" in t.split("Rien à signaler : ")[1] \
         and "finances" in t.split("Rien à signaler : ")[1] and "**Finances**" not in t, t
@@ -69,10 +69,21 @@ def cas():
     yield "en bas : l'agent non lancé et le lien du détail, jamais la ligne des agents ni git quand tout va bien", \
         fin[-2].startswith("🟧 Agent police non lancé") and fin[-1].startswith("[Détail](") and "Agents :" not in t and "git :" not in t, fin[-3:]
     yield "git en échec : dit", "échec" in rendu(git="échec du push"), ""
-    yield "fiche périmée : jamais saisie (🟥, « ne la saisis pas »)", \
-        "fiche périmée, ne la saisis pas" in rendu(etats=[dict(ETATS[0], perimee="effectif du 25/12, périmé")]), ""
+    p = rendu(etats=[dict(ETATS[0], perimee="effectif du 25/12, périmé")])
+    yield "fiche pas refaite : la dernière est à saisir, avec la seule vérification utile ; jamais « périmée »", \
+        "saisis la dernière" in p and "aucun joueur du cinq n'est blessé" in p and "sierra-nevada-28-12.md" in p and "périmé" not in p, p
     vide = rendu(etats=[], rangs_marche=[], court="", exports_avant=[], exports_apres=[])
     yield "rien d'ouvert : une ligne le dit, jamais un tableau vide", forme_commune.fautes(vide) == [] and "Rien à saisir aujourd'hui." in vide and not forme.tableaux(vide), vide
+    # 30/12 : ce que j'apprends se lit sans connaître les statistiques
+    a = lambda *x, **k: rendu(appris=list(x), **k).split("### Ce que j'apprends")[1].split("[Détail]")[0]  # noqa: E731
+    b = a("conseils jugés : 2 pas suivis", "fautes/36, un cran de Off. focus : plus établi (+0,38 [−0,04 ; +0,89])", "points par tir, un cran de Tir : établi (−0,06 [−0,12 ; −0,01])",
+          etude=["Focus Intense ou Lock, moteur v6 : 1 cibles sur 12, pas encore assez pour conclure."])
+    b += a("défense, zone Perimeter, réussite adverse à 3 : établi (−2,7 [−5,0 ; −0,5])", "défense, focus normal, tirs / 36 : établi (+0,5 [+0,1 ; +1,0])",
+           etude=["Focus Intense ou Lock, moteur v5 : 7 cibles sur 12, pas encore assez pour conclure."])
+    yield "appris : en français, sans intervalle, rien quand on ne peut pas conclure", all(x in b for x in (
+        "- Focus offensif, un cran de plus : +0,38 faute provoquée pour 36 min, ce n’est plus sûr", "- Tir, un cran de plus : −0,06 point par tir, c’est sûr",
+        "- Défense zone Perimeter : −2,7 % de réussite adverse à 3 points, c’est sûr", "- Défense focus normal : +0,5 tir pour 36 min, c’est sûr", "- Conseils jugés : 2 pas suivis")) \
+        and not any(x in b for x in ("[−", "[+", "pas encore assez", "cibles sur")), b
     # le contrôle refuse une réponse avec deux tableaux ou une composition
     deux = t + "\n\n| Joueur | Poste | Q1 |\n|---|---|---|\n| Bonnet | SG | SG |\n"
     yield "contrôle : un tableau étranger refusé", bool(rf.fautes(deux)), rf.fautes(deux)

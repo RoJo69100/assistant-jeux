@@ -19,6 +19,7 @@ BASE = Path(__file__).resolve().parent.parent / "outputs" / "basketvibe"
 MIN_CIBLES, MIN_SEMAINES = 12, 20  # choisis par Claude : en dessous, « pas encore assez »
 QUESTION = ("Depth chart par preset : dans Tactics, change de preset et regarde si le depth chart change ; "
             "réponds « depth chart par preset : oui » ou « non » (une seule fois)")
+QUESTION_POSEE = False  # 30/12 (« ta question, c'est pas le moment ») : plus jamais dans le plan ; il y répond quand il veut
 
 # la cible (Intense ou Lock, écrit off) dans notre match, contre la moyenne de ses autres matchs en base
 SQL_FOCUS = """with cible as (
@@ -119,7 +120,7 @@ def rapport(lu, maintenant, base=BASE) -> str:
         "| N° | Nouveauté | Où elle sert | Vérification |", "|---|---|---|---|",
         f"| 1 et 2 | Le focus compte les joueurs sur le terrain ; la cible perd surtout en réussite | focus défensif des fiches | {' '.join(focus(lu['focus']))} |",
         "| 3 | Au plus 2 blessures par équipe et par match | banc | règle du moteur, rien à mesurer chez nous |",
-        f"| 4 | Un depth chart par preset | saisie des fiches | {'tu as répondu ' + r if r else 'à regarder dans le jeu : question posée dans le plan'} |",
+        f"| 4 | Un depth chart par preset | saisie des fiches | {'tu as répondu ' + r if r else 'à regarder dans le jeu quand il voudra'} |",
         "| 5 | Hasard réduit | lecture des résultats | règle du moteur, comprise dans l'étude du moteur de match |",
         f"| 6 | La forme revient vers le milieu | choix du cinq | {' '.join(forme(lu['forme']))} |",
         "| 7 | Potentiels décimaux, âge des juniors au hasard (pas décidé) | académie | annonce, aucune décision ne s'appuie dessus |",
@@ -132,7 +133,7 @@ def phrases(executer, maintenant, base=BASE) -> tuple:
     lu = lire(executer)
     Path(base).mkdir(parents=True, exist_ok=True)
     (Path(base) / "nouveautes.md").write_text(rapport(lu, maintenant, base), encoding="utf-8")
-    return focus(lu["focus"]) + forme(lu["forme"]), None if repondu(base) else QUESTION
+    return focus(lu["focus"]) + forme(lu["forme"]), QUESTION if QUESTION_POSEE and not repondu(base) else None
 
 
 def main() -> int:

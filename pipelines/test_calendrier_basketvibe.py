@@ -36,7 +36,7 @@ def cas():
     yield "Personnel en retard : demandé aujourd'hui", "la page Personnel" in ligne(
         cal.construire(dict(RELEVES, Personnel="2026-12-20T10:00:00"), MATCHS, M, CFG), "29/12")[4]
     j29, j30 = ligne(t, "29/12"), ligne(t, "30/12")
-    yield "la page de l'amical de demain est demandée avant la saisie", "page de l'amical Bologna" in j29[2]
+    yield "jamais un export avant un amical (30/12)", not any("Bologna" in ligne(t, j)[2] for j in ("29/12", "30/12")) and "onglet tactique" not in t
     yield "l'aperçu de la ligue de demain est demandé la veille", "aperçu et effectif de Wrzos" in j29[2]
     yield "les fiches de demain sont annoncées", "fiche Bologna" in j29[5] and "fiche Wrzos" in j29[5]
     yield "après chaque match : sa page et son analyse", "page du match Bologna" in j30[3] and "page du match Wrzos" in j30[3] \

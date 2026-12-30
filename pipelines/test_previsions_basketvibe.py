@@ -87,7 +87,8 @@ def test_mesures_appris():
             assert r[1:] == ["appris : points par tir, un cran de Rôle : établi (+0,09 [+0,01 ; +0,17])"], r
     t = rf.construire(dt.date(2026, 12, 29), dt.datetime(2026, 12, 29, 0, 30), "", [], [], "Agents : aucun", [], "poussé", None, exports_avant=["le Marché (toutes les pages)"],
                       appris=["défense, zone Rim, réussite adverse à 2 : établi (−3,4)", "tirs / 36, un cran de Off. focus : établi (+1,3)"])
-    assert "Appris : défense, zone Rim, réussite adverse à 2 : établi (−3,4) ; tirs / 36, un cran de focus offensif : établi (+1,3)" in t and rf.fautes(t) == [], (t, rf.fautes(t))
+    assert "- Défense zone Rim : −3,4 % de réussite adverse à 2 points, c’est sûr" in t and "- Focus offensif, un cran de plus : +1,3 tir pour 36 min, c’est sûr" in t \
+        and rf.fautes(t) == [], (t, rf.fautes(t))
 
 
 def test_mesures_du_lundi():

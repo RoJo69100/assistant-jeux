@@ -39,7 +39,7 @@ def cas(cx, executer):
     yield "forme à 8 ou plus : baisse plus souvent qu'elle ne monte ; le saut de saison ne compte pas", "30 semaines" in f[0] and "monte 20 %, baisse 80 %" in f[0], f
     with tempfile.TemporaryDirectory() as d:
         ph, q = n.phrases(executer, M, d)
-        yield "la question du depth chart est posée", q == n.QUESTION and (Path(d) / "nouveautes.md").read_text(encoding="utf-8").count("\n| ") == 9, q
+        yield "la question du depth chart n'est plus posée (30/12), sa ligne reste dans l'étude", q is None and (Path(d) / "nouveautes.md").read_text(encoding="utf-8").count("\n| ") == 9, q
         (Path(d) / "fait-2026-12-30.md").write_text("- [09:10] Depth chart par preset : non — déclaré par l'utilisateur\n", encoding="utf-8")
         yield "répondue une fois : plus jamais posée", n.phrases(executer, M, d)[1] is None and "tu as répondu non" in (Path(d) / "nouveautes.md").read_text(encoding="utf-8"), n.repondu(d)
 

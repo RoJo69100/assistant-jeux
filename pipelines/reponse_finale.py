@@ -12,11 +12,29 @@ import forme_commune
 import liens
 from table_transferts import RENFORTS
 
+# 30/12 (« s'ils ne sont pas achetés je m'en fous d'eux » ; « ta réponse doit être définitive ») : ni refus, ni écarté, ni achat pas encore contrôlé
+PAS_DEFINITIF = re.compile(rf"{RENFORTS}|police d'abord|Police : \W*ne pas |sans police du jour|écarté", re.I)
+
 CATEGORIES = {c.lower(): c for c in ("Composition", "Tactique", "Entraînement", "Transferts", "Académie/Draft", "Finances", "Export", "Question", "Analyse")}
 LIGNES_DOMAINE = (("Entraînement", re.compile(r"^Entraînement : ")), ("Finances", re.compile(r"^Finances : ")), ("Finances", re.compile(r"^Sponsor : ")))
 MAX_ACTION = 260
 GIT_BON = re.compile(r"pouss|rien à commiter|non demandé", re.I)
 TABLEAUX = (["sujet", "action"], ["sujet", "ma proposition"], ["page", "pourquoi"], ["page"])
+
+
+NOMS = {"Off. focus": "Focus offensif", "Agress.": "Agressivité"}
+MESURES = {"points par tir": "point par tir", "fautes/36": "faute provoquée pour 36 min", "tirs / 36": "tir pour 36 min", "points / 36": "point pour 36 min",
+           "réussite adverse à 2": "% de réussite adverse à 2 points", "réussite adverse à 3": "% de réussite adverse à 3 points"}
+
+
+def clair(x: str) -> str:
+    """30/12 : une mesure du moteur dite en français, sans intervalle : « Tir, un cran de plus : −0,06 point par tir, c'est sûr »."""
+    m = re.match(r"(?:défense, (?P<z>[^,]+), (?P<md>[^:]+)|(?P<m>[^,:]+), un cran de (?P<c>[^:]+)) : (?P<e>établi|plus établi) \((?P<v>[+−-]?[\d,.]+)", x)
+    if not m:
+        return re.sub(r" \[[^\]]*\]", "", x)
+    quoi = f"défense {m['z']}" if m["z"] else f"{NOMS.get(m['c'], m['c'])}, un cran de plus"
+    mes = (m["md"] or m["m"]).strip()
+    return f"{quoi} : {m['v']} {MESURES.get(mes, mes)}, {'c’est sûr' if m['e'] == 'établi' else 'ce n’est plus sûr'}"
 
 
 def _maj(t) -> str:
@@ -50,8 +68,9 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, li
         rouge += " · " if rouge else ""
         genre = e.get("genre")
         if (r is not None and not r["ok"]) or (e.get("perimee") and r is None):
-            out.append(("🟥 URGENT", "Composition", f"{e['evenement']} : fiche périmée, ne la saisis pas — "
-                        f"{(r or {}).get('raison') or e.get('perimee')} ({lien})"))
+            # 30/12 (« fiche périmée ? je l'ai faite hier ») : jamais « ne la saisis pas » sans rien d'autre ; la dernière fiche reste la meilleure
+            out.append(("🟥 URGENT", "Composition", f"{e['evenement']} : saisis la dernière {rouge}fiche ({lien}) ; je n'ai pas pu la refaire avec "
+                        f"l'effectif du jour, vérifie seulement qu'aucun joueur du cinq n'est blessé"))
             continue
         suite = " ; après la saisie, exporte la page du match sauvegardé" if genre in ("ligue", "coupe") else ""
         out.append(("🟥 URGENT" if genre in ("ligue", "coupe") else "🟧 IMPORTANT", "Composition",
@@ -70,11 +89,10 @@ def rangs_domaines(court: str) -> list:
 
 
 def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
-    """[(pastille, "Transferts", action)] depuis les rangs de table_transferts.table : achats, refus de la police et ventes (🟧) ;
-    les écartés (🟩) restent dans le que-faire, sauf la ligne des meilleurs renforts (28/12, utilisateur : « tu dois connaître les meilleurs
-    joueurs et ceux qui amélioreraient notre équipe »)."""
-    return [(p, "Transferts", _cel(f"{nom} : {verdict}") if nom == RENFORTS else _court(f"{nom} : {verdict}"))
-            for p, nom, verdict in rangs if p != "🟩 SUIVI" or nom == RENFORTS]
+    """[(pastille, "Transferts", action)] depuis les rangs de table_transferts.table : achats et ventes que la police a acceptés ou qui n'en
+    ont pas besoin. Refusés, écartés, meilleurs renforts trop chers et pas encore contrôlés restent dans le fichier du jour (30/12)."""
+    return [(p, "Transferts", _court(f"{nom} : {verdict}")) for p, nom, verdict in rangs
+            if p != "🟩 SUIVI" and not PAS_DEFINITIF.search(f"{nom} : {verdict}")]
 
 
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
@@ -86,9 +104,12 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
     p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
-    p["etude"] += [f"Appris : {' ; '.join(appris)}".replace("Off. focus", "focus offensif")] if appris else []
-    p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
+    p["etude"] += [_maj(clair(x)) for x in appris]  # 30/12 : une ligne par chose apprise, en français
+    p["etude"] += [x for x in etude if "pas encore assez" not in x]  # 29/12 : les nouveautés du jeu mesurées ; rien tant qu'on ne peut pas conclure
     p["decider"] += [("Question", question)] if question else []
+    p["alertes"] = [x for x in p["alertes"] if not PAS_DEFINITIF.search(str(x))]
+    p["faire"] = [x for x in p["faire"] if not (x[1] == "Transferts" and PAS_DEFINITIF.search(str(x[2])))]
+    p["decider"] = [x for x in p["decider"] if not (x[0] == "Transferts" and PAS_DEFINITIF.search(str(x[1])))]
     p["notes"] = [f"🟧 {_maj(x)}" for x in non_lances] + ([] if GIT_BON.search(git) else [f"🟥 Pas envoyé sur main : {git}"]) \
         + ([f"Détail : {lien_plan}"] if lien_plan else [])
     return forme_commune.rendre(p)

@@ -97,11 +97,14 @@ ok("aperçu « terminé » capturé avant coup d'envoi + 2 h -> porte ouverte", 
 ok("aperçu non terminé capturé avant le match -> porte fermée", len(porte_fini("2026-11-28T10:00:00", None)) == 1)
 ok("aucun aperçu -> porte fermée", len(porte_fini(None, None)) == 1)
 
-# 5. Aperçu de plus de 24 h
+# 5. Aperçu de l'adversaire : pris la veille du match ou le jour même, il est bon (30/12, « fiche périmée ? je l'ai faite hier »)
 j13 = list(J13)
 j13[6] = "2026-11-29T09:00:00"
 m = fr.verifier(donnees(matchs=(J12, j13, AMI)), MAINT)
-ok("aperçu 26 h -> ligue fermée", any("aperçu" in x["quoi"] for x in m))
+ok("aperçu pris la veille (26 h) -> ligue ouverte", not any("aperçu" in x["quoi"] for x in m))
+j13[6] = "2026-11-28T23:00:00"
+m = fr.verifier(donnees(matchs=(J12, j13, AMI)), MAINT)
+ok("aperçu pris l'avant-veille -> ligue fermée", any("aperçu" in x["quoi"] for x in m) and "tactique_ligue" in fr.portes_fermees(m))
 
 # 6. Sans match de ligue ni amical : seules transferts et entraînement comptent
 m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 200}), matchs=()), MAINT)

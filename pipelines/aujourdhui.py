@@ -389,7 +389,10 @@ def conclusion_vide(texte, donnees, ecran, maintenant=None, seuil=None) -> str:
     return inconnu_si_perime(donnees, ecran, maintenant, seuil) or texte
 
 
-PARALLELE = 8  # requêtes simultanées (K1, étape 5e) : elles sont indépendantes ; l'ordre du résultat reste celui de REQUETES
+# Requêtes simultanées (K1, étape 5e) : elles sont indépendantes ; l'ordre du résultat reste celui de REQUETES. 30/12 : 8 de front dépassaient le
+# délai de la petite base (10 puis 29 lectures en échec sur 80, deux passages perdus) ; 3, comme Team Soccer depuis le 29/12.
+PARALLELE = 3
+SURCHARGE = re.compile(r"time ?-?out|timed out|https (?:5\d\d|429)|Connection|Disconnected|URLError", re.I)  # la base était occupée : à relire
 
 
 SEUIL_ECHEC = 0.5  # phase 0 : au-delà de la moitié des requêtes en échec, le plan est faux ; on le dit et on garde l'instantané
@@ -471,6 +474,12 @@ def lire_tout(executer, jour=None, requetes=None, parallele=None):
         a_lire[nom] = sql
     with ThreadPoolExecutor(max_workers=parallele or PARALLELE) as pool:
         futurs = {nom: pool.submit(une, sql) for nom, sql in a_lire.items()}
+    # 30/12 : seconde chance, une par une, pour ce que la base occupée n'a pas rendu ; base muette (plus de la moitié en échec) : inutile
+    occupees = [nom for nom, f in futurs.items() if f.result()[1] is not None and SURCHARGE.search(f.result()[1])]
+    if occupees and len(occupees) * 2 <= len(futurs):
+        for nom in occupees:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                futurs[nom] = pool.submit(une, a_lire[nom])
     donnees, erreurs = {}, {}
     for nom in REQUETES:
         if nom not in futurs:

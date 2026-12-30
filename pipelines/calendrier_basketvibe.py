@@ -105,9 +105,7 @@ def construire(releves: dict, matchs: list, maintenant: dt.datetime, cfg: dict) 
         demain = sorted(du.get(d + dt.timedelta(days=1), []), key=lambda m: m.get("heure") or "99:99")
         avant, apres, rends = [], [], []
         for m in demain:
-            if m["kind"] == "amical":
-                avant.append(f"page de l'amical {m['adv']} (onglet tactique)")
-            else:
+            if m["kind"] != "amical":  # 30/12 : rien à exporter avant un amical
                 avant.append(f"preset de l'adversaire puis aperçu et effectif de {m['adv']}")
             rends.append(f"fiche {m['adv']}")
         for m in du.get(d + dt.timedelta(days=anticipation), []):

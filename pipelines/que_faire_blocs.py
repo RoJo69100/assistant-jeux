@@ -17,7 +17,7 @@ import composition as comp  # noqa: E402
 import forme  # noqa: E402
 import heure_paris  # noqa: E402
 
-# Budget de durée du script complet (lecture + plan + rendu) : 30 s depuis A6 (16,7 s mesurés le 10/11 avec 40 requêtes) ; PARALLELE inchangé.
+# Budget de durée du script complet (lecture + plan + rendu) : 30 s depuis A6 (16,7 s mesurés le 10/11 avec 40 requêtes).
 BUDGET_SECONDES = 30
 
 # Mots entiers qui sont une commande à l'utilisateur ; un participe (« lancée ») n'en est pas une.

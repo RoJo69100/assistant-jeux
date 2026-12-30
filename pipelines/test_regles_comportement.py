@@ -426,7 +426,7 @@ def test_2026_12_28_meilleurs_renforts_nommes():
     import test_reponse_finale as tr
     import test_table_transferts as t
     _cas_28_12_ok(t.cas_renforts())
-    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("renforts"))
+    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("les renforts trop chers"))  # 30/12 : plus dans la réponse
 
 
 @regle("2026-12-28", "« Réponse finale du plan : le tableau")
@@ -2214,6 +2214,51 @@ def test_2026_12_30_fmp_calendrier_des_deux_equipes():
 def test_2026_12_30_fmp_fiche_a_cases_rouges():
     import test_fiche_fmp as t
     t.test_rouge_sur_la_seule_case_qui_change()
+
+
+@regle("2026-12-30", "fiche périmée ??? je l'ai faite hier")
+def test_2026_12_30_fiche_de_la_veille_valable():
+    import test_reponse_finale as tr
+    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("fiche pas refaite"))
+    import subprocess
+    r = subprocess.run([sys.executable, "-I", str(ICI / "test_fraicheur.py")], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0 and "aperçu pris la veille (26 h) -> ligue ouverte" in r.stdout, r.stdout[-1500:]
+
+
+@regle("2026-12-30", "ne pas demander d'export pour les amicaux")
+def test_2026_12_30_jamais_un_export_avant_un_amical():
+    import ast
+    import test_calendrier_basketvibe as tc
+    _cas_28_12_ok(x for x in tc.cas() if x[0].startswith("jamais un export avant un amical"))
+    # aucune phrase du code BasketVibe ne demande une page avant un amical, sauf l'ancien mode « blocage » éteint
+    for f in sorted(ICI.glob("*.py")):
+        if f.name.startswith("test_") or "hockeynation" in f.name or "teamsoccer" in f.name:
+            continue
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and "onglet tactique" in n.value.lower():
+                assert "amical" not in n.value.lower(), (f.name, n.lineno, n.value[:200])
+
+
+@regle("2026-12-30", "Damiani à acheter mais pas contrôlé")
+def test_2026_12_30_transferts_definitifs():
+    import test_passage_quotidien as tp
+    import test_reponse_finale as tr
+    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("transferts : le contrôlé"))
+    _cas_28_12_ok(tp.cas_police_suivant())
+
+
+@regle("2026-12-30", "ta question, c'est pas le moment")
+def test_2026_12_30_rien_d_interne_dans_la_reponse():
+    import nouveautes_basketvibe
+    import test_reponse_finale as tr
+    assert nouveautes_basketvibe.QUESTION_POSEE is False
+    _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("appris"))
+
+
+@regle("2026-12-30", "20 minutes c'est très long")
+def test_2026_12_30_trois_lectures_et_une_seconde_chance():
+    import test_que_faire_blocs as tq
+    _cas_28_12_ok(x for x in tq.cas_a6() if x[0] in ("test_trois_lectures_de_front", "test_lecture_expiree_relue_une_fois", "test_base_muette_pas_de_seconde_chance"))
 
 
 def test_couverture_de_toutes_les_regles():

@@ -351,6 +351,29 @@ def cas_police_plan():
         and sum("plafond de 3 polices" in str(r["raison"]) for r in res) == len(vus) - 3
 
 
+def cas_police_suivant():
+    """30/12 (« Damiani à acheter mais pas contrôlé ? ») : le premier est refusé, le suivant prend sa place et passe devant la police dans le même
+    passage ; 3 polices au plus ; rien de lancé : une seule tentative."""
+    import datetime as dt
+    from unittest import mock
+    import aujourdhui as auj
+    m = dt.datetime(2026, 12, 30, 11, 2)
+    file = ["Filipović", "Damiani", "Trois", "Quatre"]
+    for lance, attendu in ((True, ["Filipović", "Damiani", "Trois"]), (False, ["Filipović"])):
+        faits = []
+
+        def lancer(cands, jour):
+            faits.extend(c["nom"] for c in cands)
+            return [dict(c, lance=lance, raison=None if lance else "claude absent", heure="11:02") for c in cands]
+        suivant = lambda *a: [{"nom": n, "max": 500000, "fin": None, "type": "achat"} for n in file if n not in faits][:1]  # noqa: E731
+        with mock.patch.object(pq, "candidats_achat", suivant), mock.patch.object(pq, "annoter", lambda r, *a: r), \
+                mock.patch.multiple(auj, lire_sources=lambda *a, **k: {}, plan=lambda *a, **k: [], rendre_jour=lambda *a, **k: ([], "rendu"),
+                                    ecrire_instantane=lambda *a, **k: None, lignes_de=lambda *a, **k: []):
+            _, res = pq.passage_police(({}, {}, 1, ""), m.date(), m, {}, "rendu", lancer=lancer, plan_cands=[])
+        yield f"police du suivant : {'contrôlé dans le même passage, 3 au plus' if lance else 'rien de lancé, une seule tentative'}", \
+            faits == attendu == [r["nom"] for r in res]
+
+
 def cas_relance():
     import datetime as dt2
     import tempfile
@@ -959,7 +982,7 @@ def cas_attente_apres_exports():
     yield "attente : sans --apres-exports, comportement inchangé (code 2, aucune attente)", passer() == (2, 0, [])
 
 
-CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_push_main, cas_etiquettes, cas_police, cas_police_plan, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_push_main, cas_etiquettes, cas_police, cas_police_plan, cas_police_suivant, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
