@@ -34,7 +34,7 @@ Q_OFFRES = """select x.releve, e->'player'->>'lastname' as nom, (e->'player'->>'
  from (select body, captured_at at time zone 'Europe/Paris' as releve from silver.hn_api where route = '/free-agent-center/free-agent-offers'
  order by captured_at desc limit 1) x left join lateral jsonb_array_elements(x.body) e on true"""
 Q_LIBRES = """select distinct on (player_id) player_id::text as id, name as nom, age, rating as note, positions::text as postes,
- gold.hn_potential(skills, talents, rating)::text as pot from silver.hn_market_players
+ gold.hn_potential(skills, talents, rating)::text as pot, day::text as vu from silver.hn_market_players
  where source = 'free_agent' and day >= current_date - 4 and age <= 21 order by player_id, day desc"""
 Q_ELC = """select distinct on (endpoint) split_part(endpoint, '/', 3) as id, (body->>'salary')::bigint as salaire,
  (body->>'eligible')::boolean as possible from silver.hn_api where route = '/player/:id/free-agent-elc'
@@ -403,7 +403,11 @@ def mouvements_en_attente(offres, fin=None, maintenant=None, roster=None):
 
 
 def apres_frenzy(d, fin, maintenant, recherche):
-    """Offres tranchées par la Frenzy : plus aucune n'est « en cours » ; sans relevé des agents libres depuis, aucune recrue n'est proposée."""
+    """Offres tranchées par la Frenzy : plus aucune n'est « en cours » ; sans relevé des agents libres depuis, aucune recrue n'est proposée.
+    30/12 : après la Frenzy, un agent libre n'est proposé que s'il a été revu depuis."""
+    if fin and maintenant and maintenant >= fin[1]:
+        d["apres_frenzy"] = fin[1]
+        d["libres"] = [j for j in d["libres"] if str(j.get("vu") or "") > fin[1].date().isoformat()]
     if _repondues(d["offres"], fin, maintenant):
         if recherche is None or recherche < fin[1]:
             d["frenzy_finie"] = (fin[1], [o for o in d["offres"] if o["nom"]])
@@ -497,15 +501,22 @@ def lignes_offres(d):
         return ["### Agents libres : Frenzy finie", "", f"Finie le {fin:%d/%m} à {fin:%H:%M} : {len(faites)} offre(s) faite(s), réponses dans les News. "
                 "Nouvelles recrues après l'export Free Agent Center."]
     offres = [o for o in d["offres"] if o["nom"]]
-    out = [f"### Agents libres : {len(offres)} offres sur {MAX_OFFRES} en cours"
-           + (f" (relevé du {quand(d['offres'][0]['releve'])})" if d["offres"] else " (offres jamais relevées)"), "",
+    apres, releve = d.get("apres_frenzy"), d["offres"][0].get("releve") if d["offres"] else None
+    if apres and not offres and not recrues(d):
+        return ["### Agents libres : Frenzy finie", "", f"Finie le {apres:%d/%m} à {apres:%H:%M} : aucun agent libre à proposer dans les relevés faits depuis."]
+    if releve:  # un relevé d'avant la Frenzy ne dit plus rien
+        date = "" if apres and _heure(releve) < apres else f" (relevé du {quand(releve)})"
+    else:
+        date = "" if d["offres"] else " (offres jamais relevées)"
+    out = [f"### Agents libres : {len(offres)} offres sur {MAX_OFFRES} en cours{date}", "",
            "| État | Joueur | Montant |", "|---|---|---|"]
     out += [f"| faite | {o['nom']} | {'ELC ' if _vrai(o['elc']) else ''}{argent(o['salaire'])} |" for o in offres]
     libres = recrues(d)
     montant = lambda j: "ELC " + argent(j["salaire"]) if j["salaire"] else "ELC à lire à l’écran"  # noqa: E731
     out += [f"| à offrir | {_fiche_recrue(j)} | {montant(j)} |" for j in libres]
     # 29/12 (utilisateur : « c'est tout en même temps ») : jamais de relève « si une offre est refusée »
-    out += ["", "Frenzy : toutes les offres se résolvent en même temps à la fin ; une offre faite n'est pas remplacée."]
+    if not apres:
+        out += ["", "Frenzy : toutes les offres se résolvent en même temps à la fin ; une offre faite n'est pas remplacée."]
     if d["marge"] is None:
         return out + ["", "Marge : absente de la base."]
     reste = d["marge"] - sum(o["salaire"] for o in offres)

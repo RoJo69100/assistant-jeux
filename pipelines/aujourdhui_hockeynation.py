@@ -1181,6 +1181,8 @@ def main() -> int:
                 ouverts = ds.sujets_ouverts(saison, releves, ligne_jour, fin, donnees["maintenant"])  # 30/12 : ce qui sert encore d'être exporté
                 donnees.setdefault("ouverts", {}).update(ouverts)
                 donnees["mouvements_en_attente"] = ouverts["agents_libres"]
+                vus = {nom_norme(n.get("joueur")) for n in news(donnees) if n.get("type") == "scoute" and n.get("joueur")}  # 30/12 : scouté = retiré
+                saison["scouts"] = [x for x in saison["scouts"] if nom_norme(x["joueur"]) not in vus]
                 donnees["debut_saison"] = ds.section(ds.apres_frenzy(saison, fin, donnees["maintenant"], releves.get(ds.RECHERCHE)))
                 donnees["refus"] = ds.lire_refus()
         except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit

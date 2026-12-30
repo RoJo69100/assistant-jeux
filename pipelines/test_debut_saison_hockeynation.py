@@ -21,8 +21,8 @@ def offre(nom, age, salaire, elc, gardien=False):
     return {"releve": "2026-12-28 22:34:00", "nom": nom, "age": age, "id": nom, "salaire": salaire, "elc": elc, "gardien": gardien}
 
 
-def libre(nom, postes, age, note, pot):
-    return {"id": nom, "nom": nom, "age": age, "note": note, "postes": postes, "pot": pot}
+def libre(nom, postes, age, note, pot, vu="2026-12-30"):
+    return {"id": nom, "nom": nom, "age": age, "note": note, "postes": postes, "pot": pot, "vu": vu}
 
 
 def donnees(**plus):
@@ -165,6 +165,8 @@ def a(j, m, h, mn=0):
 OFFRES = [{**offre("Black", 20, 1, False), "releve": "2026-12-28T22:54:00"}]
 fini = ds.lignes_offres(ds.apres_frenzy(donnees(offres=OFFRES), FIN, NUIT, REEL[ds.RECHERCHE]))
 relu = ds.apres_frenzy(donnees(offres=OFFRES), FIN, NUIT, a(30, 12, 0, 5))
+# 30/12 : agents libres vus avant la Frenzy, puis recherche relue après sans eux
+PERIMES = ds.lignes_offres(ds.apres_frenzy(donnees(offres=OFFRES, libres=[libre("Schmidt", '["RW"]', 19, 59, "(64,97)", "2026-12-28")]), FIN, NUIT, a(30, 12, 0, 5)))
 CAS += [
     ("30/12 : la liste de la nuit, ligne à ligne", tableau(REEL, 4, NUIT)[4:-1] == [
         "| News du club | réponses, scouting et entraînements | aujourd'hui | 29/12 11:27 |",
@@ -203,6 +205,8 @@ CAS += [
     ("Frenzy finie : l'entraînement attend le Roster d'après, pas plus", ds.mouvements_en_attente(OFFRES, FIN, NUIT, REEL[ds.ROUTES["Roster"]])
      and not ds.mouvements_en_attente(OFFRES, FIN, NUIT, a(30, 12, 9))),
     ("Frenzy finie : plus aucune offre « en cours », ni recrue d'une liste d'avant", "réponses dans les News" in fini[2] and not any("à offrir" in l or "en cours" in l for l in fini)),
+    ("Frenzy finie : un agent libre vu seulement avant n'est pas proposé, et ni l'échéance ni l'ancien relevé ne s'affichent",
+     not any("Schmidt" in l or "à offrir" in l or "28/12" in l or "en même temps" in l for l in PERIMES) and "Frenzy finie" in PERIMES[0]),
     ("Frenzy finie et agents libres relus : de nouvelles offres possibles", any("à offrir" in l for l in ds.lignes_offres(relu)) and "0 offres sur 5" in ds.lignes_offres(relu)[0]),
 ]
 # 29/12 (utilisateur : « dominés aux tirs, ça n'explique rien ») : les matchs de Huaraz Lamas du 23 au 28/12, tels que lus en base
