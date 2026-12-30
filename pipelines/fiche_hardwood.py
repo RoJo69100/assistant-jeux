@@ -31,10 +31,12 @@ def a_faire(lignes) -> str:
     return tableau("À faire", ("Priorité", "Sujet", "Action"), lignes, "" if lignes else "Rien à changer dans le jeu aujourd'hui.")
 
 
-def prochains_matchs(matchs) -> str:
-    """[(quand, adversaire, lieu, compétition, leur bilan)]"""
-    return tableau("Prochains matchs", ("Quand", "Adversaire", "Lieu", "Match", "Leur saison"), matchs,
-                   "" if any("exhibition" in m for m in matchs) else "Même composition et mêmes réglages pour tous.")
+def prochains_matchs(matchs, bilan="") -> str:
+    """[(quand, adversaire, lieu, compétition, leur bilan, pronostic)] ; `bilan` : mes pronostics passés comparés aux résultats."""
+    return tableau("Prochains matchs", ("Quand", "Adversaire", "Lieu", "Match", "Leur saison", "Pronostic"), matchs,
+                   "" if any("exhibition" in m for m in matchs) else "Même composition et mêmes réglages pour tous.",
+                   "« pts par match » : leurs points marqués moins leurs points encaissés. Pronostic : cet écart, le nôtre et le terrain "
+                   "(3 points à domicile) ; « serré » sous 5 points." if matchs else "", bilan)
 
 
 def depth_chart(depth, notes, rouge=True) -> str:
@@ -47,11 +49,14 @@ def depth_chart(depth, notes, rouge=True) -> str:
         if not nom:                                     # rien à proposer : le joueur déjà saisi reste, sauf s'il est déjà plus haut
             ailleurs = [str((cases.get((p, x)) or {}).get("propose") or "").split(" ", 1)[-1] for x in range(1, k)]
             return actuel if actuel and actuel.split(" ", 1)[-1] not in ailleurs else "—"
-        note = f"{float(notes[nom]):.1f}".replace(".0", "").replace(".", ",") if notes.get(nom) is not None else ""
-        return nom + (f" ({note})" if note else "") + (" 🔁" if rouge and str(r.get("controle")).startswith("🟧") else "")
+        a_ce_poste = r.get("note") if r.get("note") is not None and r.get("propose") else notes.get(nom)  # la note qui a servi à choisir
+        note = f"{float(a_ce_poste):.1f}".replace(".0", "").replace(".", ",") if a_ce_poste is not None else ""
+        double = f" · double, titulaire en {r['double']}" if r.get("double") else ""
+        return nom + (f" ({note})" if note else "") + double + (" 🔁" if rouge and str(r.get("controle")).startswith("🟧") else "")
 
     return tableau("Depth Chart", ("Poste", "Titulaire", "2e", "3e"), [(p, *(case(p, k) for k in (1, 2, 3))) for p in POSTES],
-                   "Entre parenthèses : la note sur 5. Le titulaire de la saison garde sa place, même devant un remplaçant un peu mieux noté.")
+                   "Entre parenthèses : sa note sur 5 à ce poste. Les cinq titulaires sont les mieux notés possibles. « double » : aucun autre boursier "
+                   "ne joue ce poste, le jeu permet à un titulaire d'ailleurs d'y être remplaçant.")
 
 
 def game_management(gestion, effectif, changements, rouge=True) -> str:

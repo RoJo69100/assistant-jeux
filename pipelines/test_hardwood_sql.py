@@ -4,6 +4,7 @@
   python -I pipelines/test_hardwood_sql.py   (code 1 si un cas se trompe ; « NON JOUÉ » sans PostgreSQL)
 """
 import datetime as dt
+import re
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -95,7 +96,8 @@ def cas(connexion, executer):
     yield "recrues : une recrue qui n'est plus dans la liste est retirée", "Gone Guy" not in texte, texte
     yield "recrues : la note de la page joueur remonte dans la fiche", "Lyle Tolliver (HS SR, Ohio, 1,9 m, note 2,5 → 4,5" \
         in (p["fiche"] or ""), p["fiche"]
-    yield "jamais « High »", "high" not in texte.lower(), texte
+    yield "jamais « High » hors du tableau demandé le 30/12", \
+        "high" not in re.sub(r"(?ms)^## Recrutement : combien de High.*?(?=^## |\Z)", "", texte).lower(), texte
     yield "défaite d'hier analysée avec les chiffres", any(a.startswith("Défaite chez Western de 12 points") for a in actions), \
         actions
     yield "fatigue : les deux noms entiers", any("Abe Rush, Gus Howell" in a for a in actions), actions

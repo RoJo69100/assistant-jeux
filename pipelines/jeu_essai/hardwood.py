@@ -189,6 +189,7 @@ def vues(maintenant):
                     for p, pr, n, *_ in JOUEURS],
         "recrutement": [{"points": POINTS, "bourses": BOURSES, "suivante": "1 - 10", "tour": TOUR, "tours": TOURS}],
         "board": board,
+        "vivier": [],  # sans vivier : l'ordre de gold.hw_depth_suggest
         "notes": notes,
         "fiches": fiches,
         "classement": [{"team": "Wartburg", "rank": 2, "conf_w": 4, "conf_l": 1, "pf": 80.5, "pa": 72.0, "streak": "W2"}],

@@ -35,6 +35,9 @@ NOMS = {"ins": "tir intérieur", "os": "tir extérieur", "rng": "portée", "fin"
 OPTIONS = {"Post Moves": r"\bpost\b", "Foul Shooting": r"\b(?:foul|free)\b", "Shooting": r"shoot", "Ball Handling & Passing": r"handling|passing",
            "Video / Film Work": r"film|video", "Defense": r"defen[cs]e", "Fitness": r"fitness|conditioning",
            "Strength Training": r"strength"}
+EN_FRANCAIS = {"Post Moves": "jeu sous le panier : tir intérieur", "Shooting": "tir extérieur", "Ball Handling & Passing": "passe et dribble",
+               "Defense": "défense", "Video / Film Work": "lecture du jeu", "Foul Shooting": "lancers francs", "Fitness": "endurance",
+               "Strength Training": "force"}
 VIDE = re.compile(r"^(?:-+|none|no .*|select.*|)$", re.I)
 # option -> {poste: compétences clés du poste qu'elle travaille} (hardwood-regles 04 ; Foul Shooting, Fitness et Strength : aucune)
 EFFETS = {"Shooting": {"SG": ("os",), "SF": ("os",)}, "Post Moves": {"PF": ("ins",), "C": ("ins",)}, "Defense": {"SF": ("idef", "pdef")},

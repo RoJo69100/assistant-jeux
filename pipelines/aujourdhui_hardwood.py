@@ -17,6 +17,7 @@ Règles appliquées (docs/regles-utilisateur.md, docs/fiches/hardwood/resume.md)
   coaching (entrainement_hardwood.py).
 """
 import datetime as dt
+import json
 import re
 import sys
 from pathlib import Path
@@ -59,7 +60,7 @@ GROUPES = ("PG", "SG", "SF", "Grand")
 RANGS = {1: "titulaire", 2: "2e", 3: "3e"}
 COMPETITIONS = {"Conference": "conférence", "Non-Conference": "hors conférence", "Exhibition": "exhibition"}
 ENGAGEABLES = ("HS SR", "JC SO")
-OPTIONNELLES = ("saison", "fatigue", "fiches", "classement", "coachs", "ajustements", "alertes", "developpement",
+OPTIONNELLES = ("vivier", "saison", "fatigue", "fiches", "classement", "coachs", "ajustements", "alertes", "developpement",
                 "reglages", "stats")  # leur échec n'empêche pas de décider le reste
 MOTS_EXPORT = {"Team (la page de ton équipe)": ("team",), "Alerts": ("alert",), "Player Development": ("development",),
                "Coaches puis Coach Search": ("coach",)}
@@ -78,6 +79,13 @@ REQUETES = {
                    "my_pressure_pct, my_extend, rim_pct, three_pct, opp_rim_pct, opp_three_pct from gold.hw_season_games"),
     "fatigue": _sql("select game_id, my_overworked as noms, my_injuries as blesses from silver.hw_games"),
     "depth": _sql("select depth, pos, propose, actuel, controle from gold.hw_depth_suggest"),
+    # 30/12 « prends le meilleur joueur » : qui peut jouer à chaque poste, avec sa note (mêmes conditions que la vue, sans préférence)
+    "vivier": _sql(r"""select n.name, sl.pos, n.note, coalesce(st.plus_minus, 0) as pm from gold.hw_player_group_notes n
+ join silver.hw_roster r on r.player_id = n.player_id cross join (values ('PG'), ('SG'), ('SF'), ('PF'), ('C')) sl(pos)
+ left join silver.hw_management m on m.player_id = n.player_id
+ left join silver.hw_player_stats st on st.name = left(r.name, 1) || '. ' || substr(r.name, strpos(r.name, ' ') + 1)
+ where not r.injured and coalesce(m.red_shirt, 'non') <> 'oui' and n.height_ok
+ and n.grp = case when sl.pos in ('PF', 'C') then 'Grand' else sl.pos end and coalesce(r.positions, '') ~ ('(^|\s)' || sl.pos || '(\s|$)')"""),
     "tactique": _sql("select pace, emphasis, zone_pct, pressure_pct, man_pct, extend, sub_mode from silver.hw_tactics "
                      "where block = 0"),
     "gestion": _sql("select name, green_light, off_positioning, max_minutes, foul_hook, red_shirt from silver.hw_management"),
@@ -89,7 +97,8 @@ REQUETES = {
         r"substring(p.text from 'Recruiting Round #(\d+)')::int as tour, substring(p.text from 'Recruiting Round #\d+ / (\d+)')::int as tours "
         "from silver.hw_pages p join silver.hw_own o on p.url_id = o.team_id where p.page_type = 'recruiting_id'"),
     "board": _sql("select verdict, rang, prospect, class, pos, height_m, state, si, pot, stars, teams_interested, we_offered, "
-                  "contacts, engageable_cette_saison from gold.hw_recruit_board"),
+                  "contacts, engageable_cette_saison, coalesce(teams_high, (select max(p.teams_high) from silver.hw_prospects p "
+                  "where p.prospect = b.prospect)) as teams_high from gold.hw_recruit_board b"),
     "notes": _sql("select groupe, name, note, part_fin_saison from gold.hw_roster_notes"),
     "fiches": _sql("select verdict, name, poste, class, state, height_m, si, pot, note_now, note_plafond, teams_interested, "
                    "we_offered from gold.hw_recrue_fiches"),
@@ -451,6 +460,61 @@ def dernier_sim(maintenant) -> dt.datetime:
 # ---------------------------------------------------------------------------
 # Composition
 # ---------------------------------------------------------------------------
+def _court(nom: str) -> str:
+    prenom, _, reste = str(nom).partition(" ")
+    return f"{prenom[:1]}. {reste}" if reste else prenom
+
+
+def meilleur_depth(d) -> dict:
+    """u 30/12 : « s'il y a meilleur, prends le meilleur joueur » : les cinq titulaires au total de notes le plus haut (le +/- départage), puis les
+    remplaçants ; un poste sans autre joueur est doublé par un titulaire d'ailleurs (le jeu le permet). Sans vivier lu : l'ordre de la vue."""
+    vivier = d.get("vivier") or []
+    if not vivier:
+        return d
+    blesses = {r["name"] for r in d.get("roster") or [] if r.get("injured")}
+    par_poste = {p: sorted((v for v in vivier if v["pos"] == p and v["name"] not in blesses),
+                           key=lambda v: (-float(v["note"] or 0), -float(v.get("pm") or 0), v["name"])) for p in POSTES}
+    valeur = lambda v: float(v["note"] or 0) * 1000 + float(v.get("pm") or 0)  # noqa: E731
+    memo = {}
+
+    def mieux(i, pris):
+        if i == len(POSTES):
+            return 0.0, ()
+        cle_ = (i, pris)
+        if cle_ not in memo:
+            choix = [(mieux(i + 1, pris)[0] - 10 ** 6, (None,) + mieux(i + 1, pris)[1])]  # poste laissé vide : seulement faute de joueur
+            for v in par_poste[POSTES[i]]:
+                if v["name"] not in pris:
+                    total, suite = mieux(i + 1, pris | {v["name"]})
+                    choix.append((total + valeur(v), (v["name"],) + suite))
+            memo[cle_] = max(choix, key=lambda c: c[0])
+        return memo[cle_]
+
+    titulaires = dict(zip(POSTES, mieux(0, frozenset())[1]))
+    pris, choix, doubles = {n for n in titulaires.values() if n}, {}, {}
+    for p in POSTES:
+        choix[p, 1] = titulaires[p]
+    for k in (2, 3):
+        for p in POSTES:
+            libre = next((v["name"] for v in par_poste[p] if v["name"] not in pris), None)
+            if libre:
+                pris.add(libre)
+            elif k == 2:
+                libre = next((v["name"] for v in par_poste[p] if v["name"] != choix[p, 1]), None)
+                if libre:
+                    doubles[p, k] = next((q for q in POSTES if titulaires[q] == libre), None)
+            choix[p, k] = libre
+    actuels = {(r["pos"], int(r["depth"])): r.get("actuel") for r in d.get("depth") or []}
+    depth = []
+    for (p, k), nom in choix.items():
+        actuel = actuels.get((p, k))
+        saisi = bool(nom) and bool(actuel) and actuel == _court(nom)
+        note = next((v["note"] for v in par_poste[p] if v["name"] == nom), None)
+        depth.append({"pos": p, "depth": k, "propose": nom, "actuel": actuel, "double": doubles.get((p, k)), "note": note,
+                      "controle": "✔" if saisi else "—" if not nom else "🟧 à changer" if actuel else "🟧 à saisir"})
+    return dict(d, depth=depth)
+
+
 def composition(d, fait):
     """(lignes, tableau de la fiche, note) à partir de gold.hw_depth_suggest (boursiers valides seulement)."""
     rangs = {(r["pos"], int(r["depth"])): r for r in d["depth"]}
@@ -623,7 +687,7 @@ def candidats(d) -> list:
     for f in d["fiches"]:
         b = board.get(f["name"])
         vus.add(f["name"])
-        if not b or not str(f["verdict"]).startswith(("🟥", "🟧")):
+        if not b or not str(f["verdict"]).startswith(("🟥", "🟧")) or (recrues.hors_portee(b) and not b.get("contacts")):
             continue
         rang = 0 if str(f["verdict"]).startswith("🟥") else 2
         res.append({"nom": f["name"], "groupe": f["poste"], "classe": b["class"], "etat": b.get("state"),
@@ -633,7 +697,7 @@ def candidats(d) -> list:
                             b.get("teams_interested") or 0, f["name"])})
     rangs_board = {"cible": 1, "cible hors région": 3, "secondaire": 4}
     for nom, b in board.items():
-        if nom in vus or b.get("verdict") not in rangs_board:
+        if nom in vus or b.get("verdict") not in rangs_board or (recrues.hors_portee(b) and not b.get("contacts")):
             continue
         res.append({"nom": nom, "groupe": groupe(b["pos"]), "classe": b["class"], "etat": b.get("state"),
                     "taille": b.get("height_m"), "fiche": False, "si": b.get("si"), "pot": b.get("pot"),
@@ -711,6 +775,8 @@ def recrutement(d, fait, bloque: bool, maintenant, placement=None):
     recherchees, classes = (plan[1]["places"], recrues.JUNIORS) if bourses == 0 else (bourses or 0, ENGAGEABLES)
     deja_mis = sum(b.get("contacts") or 0 for b in d["board"] if b["class"] in classes)
     sections = [recrues.section_points(etat, sum(mises.values()), attente, recherchees, deja_mis, bourses == 0), recrues.section_plan(d, plan, etat.get("bourses")), bas]
+    if d["board"]:
+        sections.append("\n".join(recrues.simulation_high(d)))
     return lignes, sections, " ".join(x for x in (note, attente and f"Recrutement : {attente}") if x), sum(mises.values())
 
 
@@ -817,11 +883,56 @@ def analyse(d, maintenant):
     return lignes
 
 
-def bilan_adverse(d, nom) -> str:
+# u 30/12 : « marge ça veut dire quoi, tu peux faire expected défaite ou win et on voit »
+AVANTAGE_DOMICILE, ECART_SERRE = 3.0, 5.0  # points
+
+
+def ecart_moyen(d, nom):
+    """Points marqués moins points encaissés par match d'après le classement ; None si inconnu."""
     c = next((c for c in d["classement"] if c.get("team") == nom), None)
     if not c or c.get("pf") is None or c.get("pa") is None:
+        return None
+    return float(c["pf"]) - float(c["pa"])
+
+
+def bilan_adverse(d, nom) -> str:
+    c = next((c for c in d["classement"] if c.get("team") == nom), None)
+    e = ecart_moyen(d, nom)
+    if e is None:
         return ""
-    return (f"{c['rank']}e, {c['conf_w']}-{c['conf_l']} en conférence, {float(c['pf']) - float(c['pa']):+.1f} points de marge").replace(".", ",")
+    return f"{c['rank']}e, {c['conf_w']}-{c['conf_l']} en conférence, {f'{e:+.1f}'.replace('.', ',')} pts par match"
+
+
+def cle_match(g) -> str:
+    return f"{g.get('game_no')}|{adversaire(g)}|{g.get('sim_time')}"
+
+
+def pronostic(d, g):
+    """(« V » ou « D », serré ?) : notre écart moyen moins le leur, plus l'avantage du terrain ; None sans classement."""
+    nous, eux = ecart_moyen(d, g["home"] if g["is_home"] else g["visitor"]), ecart_moyen(d, adversaire(g))
+    if nous is None or eux is None:
+        return None
+    prevu = nous - eux + (AVANTAGE_DOMICILE if g["is_home"] else -AVANTAGE_DOMICILE)
+    return ("V" if prevu >= 0 else "D"), abs(prevu) < ECART_SERRE
+
+
+def dit_pronostic(p) -> str:
+    if not p:
+        return "⬜"
+    return ("victoire attendue" if p[0] == "V" else "défaite attendue") + (", serré" if p[1] else "")
+
+
+def suivi_pronostics(d, maintenant, anciens) -> tuple:
+    """(pronostics à garder, phrase du bilan) : chaque match à venir garde le dernier pronostic fait avant lui ; joué, il est comparé."""
+    gardes = dict(anciens or {})
+    for _, g in restants(d, maintenant):
+        p = pronostic(d, g)
+        if p:
+            gardes[cle_match(g)] = p[0]
+    juges = [(gardes[cle_match(g)], g["my_result"]) for g in calendrier(d)
+             if g.get("my_result") in ("W", "L") and cle_match(g) in gardes]
+    justes = sum((prevu == "V") == (reel == "W") for prevu, reel in juges)
+    return gardes, f"Mes pronostics jusqu'ici : {justes} juste{'s' if justes > 1 else ''} sur {len(juges)}." if juges else ""
 
 
 def note_prochain(d, maintenant) -> str:
@@ -852,10 +963,10 @@ def a_venir(d, maintenant, n=3) -> list:
     return [(jour_heure(q), quoi) for q, quoi in sorted(res, key=lambda x: x[0])]
 
 
-def tableau_matchs(d, maintenant, n=6) -> str:
+def tableau_matchs(d, maintenant, n=6, bilan="") -> str:
     lignes = [(jour_heure(q), adversaire(g), "domicile" if g["is_home"] else "extérieur", COMPETITIONS.get(g["game_type"], g["game_type"]),
-               bilan_adverse(d, adversaire(g)) or "⬜") for q, g in restants(d, maintenant)[:n]]
-    return fiche_md.prochains_matchs(lignes)
+               bilan_adverse(d, adversaire(g)) or "⬜", dit_pronostic(pronostic(d, g))) for q, g in restants(d, maintenant)[:n]]
+    return fiche_md.prochains_matchs(lignes, bilan)
 
 
 def etude(base=BASE) -> list:
@@ -894,8 +1005,9 @@ def developpement(d, maintenant, fait, declare=None):
     if not change:
         return [], sections, " ".join([f"Entraînement : {'saisi aujourd’hui (registre)' if saisi else f'garde {voulu or opt}'} ; {pourquoi}.", *notes])
     quand = f"avant {jour_heure(entrainement.prochain_coaching(maintenant))}"
-    action = (f"Player Development : passe Additional Training de {opt} à {voulu} {quand} — {pourquoi}" if opt else
-              f"Player Development : règle Additional Training sur {voulu} {quand} — {pourquoi}")
+    dit = lambda o: f"{o} ({entrainement.EN_FRANCAIS[o]})" if o in entrainement.EN_FRANCAIS else o  # noqa: E731  u 30/12
+    action = (f"Player Development : passe Additional Training de {dit(opt)} à {dit(voulu)} {quand} — {pourquoi}" if opt else
+              f"Player Development : règle Additional Training sur {dit(voulu)} {quand} — {pourquoi}")
     return [(IMPORTANT, "Entraînement", action)], sections, " ".join(notes) or None
 
 
@@ -933,7 +1045,7 @@ def controles(d, maintenant, etat, places: int, attente_recrues: bool) -> str:
         ("Finances", "jamais", "ce jeu n'a ni budget ni transferts", "—")])
 
 
-def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=None, declare=None):
+def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=None, declare=None, pronostics=None):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'demain', 'etude', 'sans'}."""
     erreurs = erreurs or {}
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
@@ -948,7 +1060,7 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
         return {"lignes": lignes, "notes": [], "fiche": None, "sans": SANS}
     g = prochain(d, maintenant)
     b = blessures(d, maintenant)
-    d = avec_blesses(d, b)
+    d = meilleur_depth(avec_blesses(d, b))
     attendus, minutes = [x for x in ("Alerts", "Roster") if x in bloque], None
     if attendus:
         lignes.append((URGENT, "Question", f"Depth chart et minutes : j'attends {' et '.join(attendus)} d'après le dernier match"))
@@ -999,9 +1111,11 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     notes.append(note_prochain(d, maintenant))
     notes.append(plan_commun.derniere_capture([p["captured_at"] for p in d["pages"]], maintenant))
     lignes.sort(key=lambda x: RANG[x[0]])
-    sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant), *sections, calendrier_exports.de("hardwood", d, maintenant)]
+    gardes, bilan = suivi_pronostics(d, maintenant, pronostics)
+    sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant, bilan=bilan), *sections, calendrier_exports.de("hardwood", d, maintenant)]
     fiche = "\n\n".join([f"# Hardwood — fiche du {local(maintenant):%d/%m %H:%M} ({CLUB})", *[s for s in sections if s]]) + "\n"
-    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(), "sans": SANS}
+    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(), "sans": SANS,
+            "pronostics": gardes}
 
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
@@ -1010,8 +1124,14 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 def main(argv=None, executer=None, base=BASE) -> int:
     def avec_registres(d, maintenant, fait, erreurs):
-        return construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
-                          dernier_placement(base, maintenant, ("ajustements", "half time")), entrainement.reglage_declare(base))
+        registre = Path(base) / "pronostics.json"
+        anciens = json.loads(registre.read_text(encoding="utf-8")) if registre.exists() else {}
+        plan = construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
+                          dernier_placement(base, maintenant, ("ajustements", "half time")), entrainement.reglage_declare(base), anciens)
+        if plan["pronostics"] != anciens:
+            registre.parent.mkdir(parents=True, exist_ok=True)
+            registre.write_text(json.dumps(plan["pronostics"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return plan
 
     return plan_commun.main(argv, jeu="hardwood", doc=__doc__, lire_jeu=lire, construire=avec_registres, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer, page=fiche_html_hardwood.ecrire)

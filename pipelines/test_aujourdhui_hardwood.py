@@ -329,7 +329,7 @@ def test_un_seul_entrainement_pour_l_equipe():
     l'équipe, jamais un par joueur ; case rouge seulement s'il change."""
     p = plan()
     (prio, a), = debut(p, "Player Development")
-    assert prio == hw.IMPORTANT and "passe Additional Training de Shooting à Post Moves avant jeudi 31/12 09:00" in a, a
+    assert prio == hw.IMPORTANT and "passe Additional Training de Shooting (tir extérieur) à Post Moves (jeu sous le panier : tir intérieur) avant jeudi 31/12 09:00" in a, a
     assert "Ned Chance (tir intérieur 9)" in a, a
     s = section(p, "Entraînement supplémentaire")
     assert s.count("🔁") == 1 and "| Additional Training | Post Moves 🔁 | C'est ce qui manque" in s, s
@@ -615,11 +615,11 @@ def test_au_moins_un_grand_meme_sans_depart():
 
 
 def test_jamais_high():
-    """u : jamais de niveau High, ni colonne ni mention."""
+    """u : jamais de niveau High dans les tableaux de recrues ; seul le tableau « combien de High par saison » du 30/12 en parle."""
     d = donnees()
     for r in d["board"]:
         r["our_interest"] = "High"
-    assert "high" not in tout(plan(d)).lower()
+    assert "high" not in re.sub(r"(?ms)^## Recrutement : combien de High.*?(?=^## |\Z)", "", tout(plan(d))).lower()
 
 
 def test_grand_de_2m02_au_moins():
@@ -649,6 +649,49 @@ def test_note_de_la_page_joueur_ou_page_a_ouvrir():
     assert "Lyle Tolliver (HS SR, Ohio, 1,9 m, note 2,5 → 4,5, 2 éq., offerte)" in section(p, "Recrutement : les recrues")
     ouvrir = debut(p, "Recruiting : ouvre la page joueur")[0][1]
     assert "Vic Norris" in ouvrir and "Lyle Tolliver" not in ouvrir and "Don Woodling" not in ouvrir
+
+
+def test_le_meilleur_joueur_a_chaque_poste():
+    """u 30/12 : « s'il y a meilleur, prends le meilleur joueur » ; un poste sans autre joueur est doublé, et c'est dit."""
+    joueur = lambda nom, pos, note, pm=0: {"name": nom, "pos": pos, "note": note, "pm": pm}  # noqa: E731
+    d = {"roster": [], "depth": [{"pos": "PG", "depth": 1, "actuel": "A. Vieux"}],
+         "vivier": [joueur("Al Vieux", "PG", 3.0, 5), joueur("Bo Neuf", "PG", 3.5), joueur("Cy Ailier", "SG", 4.0), joueur("Cy Ailier", "SF", 4.0),
+                    joueur("Di Trois", "SF", 2.0), joueur("Ed Grand", "PF", 3.0), joueur("Fu Centre", "C", 3.0)]}
+    depth = {(r["pos"], r["depth"]): r for r in hw.meilleur_depth(d)["depth"]}
+    assert [depth[p, 1]["propose"] for p in hw.POSTES] == ["Bo Neuf", "Cy Ailier", "Di Trois", "Ed Grand", "Fu Centre"]
+    assert depth["PG", 1]["controle"] == "🟧 à changer" and depth["PG", 2]["propose"] == "Al Vieux"
+    assert (depth["SF", 2]["propose"], depth["SF", 2]["double"]) == ("Cy Ailier", "SG") and depth["SF", 3]["propose"] is None
+    assert depth["SG", 1]["note"] == 4.0 and "Cy Ailier (4)" in hw.fiche_md.depth_chart(list(depth.values()), {"Cy Ailier": 1.0})
+    assert hw.meilleur_depth({"depth": d["depth"]})["depth"] == d["depth"]  # sans vivier lu : l'ordre de la vue
+
+
+def test_pronostic_victoire_ou_defaite_et_bilan():
+    """u 30/12 : « tu peux faire expected défaite ou win et on voit » : un pronostic par match, comparé au résultat."""
+    g = {"game_no": 3, "sim_time": "x", "game_type": "Conference", "home": "Nous", "visitor": "Eux", "is_home": True, "not_played": True}
+    d = {"classement": [{"team": "Nous", "pf": 70, "pa": 60}, {"team": "Eux", "pf": 60, "pa": 66}], "calendrier": [g]}
+    assert hw.pronostic(d, g) == ("V", False) and hw.dit_pronostic(hw.pronostic(d, g)) == "victoire attendue"
+    assert hw.pronostic(dict(d, classement=[]), g) is None
+    loin = dict(g, is_home=False, home="Eux", visitor="Nous")
+    assert hw.dit_pronostic(hw.pronostic(dict(d, classement=[{"team": "Nous", "pf": 60, "pa": 60}, {"team": "Eux", "pf": 60, "pa": 60}]), loin)) == "défaite attendue, serré"
+    gardes, bilan = hw.suivi_pronostics(dict(d, calendrier=[dict(g, my_result="W")]), MAINTENANT, {hw.cle_match(g): "V"})
+    assert gardes == {hw.cle_match(g): "V"} and bilan == "Mes pronostics jusqu'ici : 1 juste sur 1.", bilan
+
+
+def test_recrue_hors_region_avec_un_high_ecartee():
+    """u 30/12 : « s'il y a déjà quelqu'un en High et qu'il n'est pas de notre région, quasi impossible » ; combien de High ici et ailleurs."""
+    dehors = {"state": "New Jersey", "teams_high": 1, "class": "HS JR", "pot": 13, "prospect": "Cal Loin", "contacts": 2}
+    assert hw.recrues.hors_portee(dehors) and not hw.recrues.hors_portee(dict(dehors, state="Illinois"))
+    assert not hw.recrues.hors_portee(dict(dehors, teams_high=0))
+    assert hw.recrues.repartir(10, [dehors]) == {}
+    tableau = "\n".join(hw.recrues.simulation_high({"board": [dehors, dict(dehors, state="Ohio", teams_high=0)]}))
+    assert "| Notre région | 14 à 49 | 2 à 9 | 1 |" in tableau and "| Ailleurs | 70 à 105 | 1 | 0 |" in tableau, tableau
+
+
+def test_entrainement_dit_en_francais():
+    """u 30/12 : « tu me parles de post moves ? problème de traduction » : le nom du jeu est toujours suivi de sa traduction."""
+    assert set(hw.entrainement.EN_FRANCAIS) == set(hw.entrainement.OPTIONS)
+    (a,) = actions(plan(), "Entraînement")
+    assert "de Shooting (tir extérieur) à Post Moves (jeu sous le panier : tir intérieur)" in a, a
 
 
 def test_points_repartis_sur_les_cibles():
@@ -938,7 +981,7 @@ def test_etude_en_clair_deux_phrases_et_le_lien():
 
 
 ORDRE = ("À faire", "Prochains matchs", "Depth Chart", "Game Tactics : Game Start", "Game Tactics : Half Time Adjustments", "Game Management",
-         "Entraînement supplémentaire", "Progression des joueurs", "Recrutement : les points", "Recrutement : le plan par saison", "Recrutement : les recrues",
+         "Entraînement supplémentaire", "Progression des joueurs", "Recrutement : les points", "Recrutement : le plan par saison", "Recrutement : les recrues", "Recrutement : combien de High",
          "Coachs", "Calendrier des contrôles", "Exports de la semaine")
 
 

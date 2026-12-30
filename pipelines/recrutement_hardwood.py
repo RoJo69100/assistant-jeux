@@ -183,7 +183,7 @@ def section_points(etat, a_placer: int, attente: str, recrues: int = 0, deja: in
 
 def repartir(points: int, choix: list) -> dict:
     """{nom: points d'aujourd'hui} : chaque recrue, dans l'ordre, jusqu'à CONTACTS_JUNIOR au total ; ce qui reste à parts égales."""
-    mises = {}
+    mises, choix = {}, [c for c in choix if not hors_portee(c)]
     for c in choix:
         m = min(max(CONTACTS_JUNIOR - (c.get("contacts") or 0), 0), points)
         if m >= CONTACTS_MIN or (m and c.get("contacts")):
@@ -204,6 +204,31 @@ def grand(b) -> bool:
     return b.get("pos") in ("PF", "C")
 
 
+# u 30/12 : « s'il y a déjà quelqu'un en High et qu'il n'est pas de notre région, quasi impossible de faire un High » et « combien de High
+# dans ma région, dans une autre ? ». Coût : environ 7 fois « Low » (2 à 7 contacts dans la région, 10 à 15 dehors), observé sur un seul joueur
+# (hardwood-recrutement 02).
+POINTS_HIGH = {True: (14, 49), False: (70, 105)}
+
+
+def hors_portee(b) -> bool:
+    return b.get("state") not in REGION_PROCHE and (b.get("teams_high") or 0) >= 1
+
+
+def simulation_high(d) -> list:
+    juniors = [b for b in d["board"] if b["class"] in JUNIORS and (b.get("pot") or 0) >= 12]
+    res = ["## Recrutement : combien de High par saison", "",
+           "Estimation : le coût pour arriver à « High » n'a été observé que sur un joueur. Hors région avec une équipe déjà à « High », je ne propose "
+           "pas la recrue (ta règle).", "",
+           f"| Où | Points par recrue | Recrues menées à High avec les {DOTATION} points d'une saison | Juniors à potentiel 12 et plus sans équipe à High |",
+           "|---|---|---|---|"]
+    for region, nom in ((True, "Notre région"), (False, "Ailleurs")):
+        bas, haut = POINTS_HIGH[region]
+        peu, beaucoup = DOTATION // haut, DOTATION // bas
+        libres = sum(1 for b in juniors if (b.get("state") in REGION_PROCHE) == region and not b.get("teams_high"))
+        res.append(f"| {nom} | {bas} à {haut} | {peu if peu == beaucoup else f'{peu} à {beaucoup}'} | {libres} |")
+    return res
+
+
 def cibles(d, ligne) -> tuple:
     """(recrues, postes sans nom Counter) : autant que de places, au poste de ceux qui partent, classes selon le plan. Les recrues déjà
     suivies d'abord ; puis USA Central, potentiel 12 et plus (seuil « cible » de gold.hw_recruit_board), niveau d'aujourd'hui."""
@@ -215,8 +240,10 @@ def cibles(d, ligne) -> tuple:
         pris[groupe(b["pos"])] += 1
         classes[b["class"]] -= 1
     libres = [b for b in juniors if not b.get("contacts") and (b.get("stars") or 0) < 4 and (b.get("teams_interested") or 0) <= EQUIPES_MAX
-              and (not grand(b) or float(b.get("height_m") or 0) >= GRAND_MIN_M)]
-    libres.sort(key=lambda b: (b.get("state") in REGION_PROCHE, (b["pot"] or 0) >= 12, b["si"] or 0), reverse=True)
+              and not hors_portee(b) and (not grand(b) or float(b.get("height_m") or 0) >= GRAND_MIN_M)]
+    # la région d'abord, puis le potentiel, puis le moins d'équipes déjà dessus (u 30/12), puis le niveau
+    libres.sort(key=lambda b: (b.get("state") in REGION_PROCHE, (b["pot"] or 0) >= 12, -(b.get("teams_high") or 0),
+                               -(b.get("teams_interested") or 0), b["si"] or 0), reverse=True)
     manque = Counter()
     while len(choix) + sum(manque.values()) < ligne["places"]:
         ouverts = [g for g in GROUPES if pris[g] + manque[g] < besoin[g]]
@@ -243,7 +270,8 @@ def raison(b) -> str:
     n = b.get("teams_interested")
     return ", ".join(x for x in ("déjà suivie" if b.get("contacts") else "", f"grand de {fr(b.get('height_m'))} m" if grand(b) else "", f"potentiel {b.get('pot')}", f"niveau {b.get('si')}",
                                  f"{b.get('state') or '?'}{' (notre région)' if b.get('state') in REGION_PROCHE else ''}",
-                                 "personne d'autre dessus" if n == 0 else f"{s(n, 'équipe')} dessus" if n else "") if x)
+                                 "personne d'autre dessus" if n == 0 else f"{s(n, 'équipe')} dessus" if n else "",
+                                 "hors région avec une équipe déjà à High : quasi impossible, n'ajoute rien" if hors_portee(b) else "") if x)
 
 
 def section_cibles(d, ligne, choix, manque, mises, connu=True) -> str:

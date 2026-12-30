@@ -2146,6 +2146,30 @@ def test_2026_12_30_hardwood_entrainement_et_evolution():
         f()
 
 
+@regle("2026-12-30", "prends le meilleur joueur")
+def test_2026_12_30_hardwood_le_meilleur_a_chaque_poste():
+    import test_aujourdhui_hardwood as t
+    t.test_le_meilleur_joueur_a_chaque_poste()
+
+
+@regle("2026-12-30", "expected défaite ou win")
+def test_2026_12_30_hardwood_pronostic():
+    import test_aujourdhui_hardwood as t
+    t.test_pronostic_victoire_ou_defaite_et_bilan()
+
+
+@regle("2026-12-30", "combien de prospect high")
+def test_2026_12_30_hardwood_high_hors_region():
+    import test_aujourdhui_hardwood as t
+    t.test_recrue_hors_region_avec_un_high_ecartee()
+
+
+@regle("2026-12-30", "problème de traduction")
+def test_2026_12_30_hardwood_entrainement_traduit():
+    import test_aujourdhui_hardwood as t
+    t.test_entrainement_dit_en_francais()
+
+
 def _cas_hockey_30_12(*mots):
     """Cas du 30/12 dont le nom contient un de ces mots : fonctions de debut_saison, puis plan entier sur les relevés de la nuit."""
     import test_debut_saison_hockeynation as tds
