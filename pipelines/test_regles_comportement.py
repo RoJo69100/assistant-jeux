@@ -2390,6 +2390,25 @@ def test_2026_12_30_teamsoccer_suite_d_une_vente():
     t.test_vente_declaree_paie_les_places()
 
 
+@regle("2026-12-30", "je peux acheter que 1 place basique")
+def test_2026_12_30_teamsoccer_places_deja_achetees():
+    import test_aujourdhui_teamsoccer as t
+    t.test_places_declarees_malgre_un_export_sans_detail()
+    t.test_le_solde_exporte_apres_le_releve_fait_foi()
+
+
+@regle("2026-12-30", "analyse lance les tous seuls")
+def test_2026_12_30_teamsoccer_analyses_toutes_seules():
+    import test_aujourdhui_teamsoccer as t
+    t.test_les_analyses_se_lancent_toutes_seules()
+
+
+@regle("2026-12-30", "tu dois me dire ca lndi")
+def test_2026_12_30_teamsoccer_versement_le_lundi():
+    import test_aujourdhui_teamsoccer as t
+    t.test_haute_performance_page_pas_lue_puis_bareme()
+
+
 @regle("2026-12-30", "prends exemple sur hockeynation avec les onglets en hauts")
 def test_2026_12_30_teamsoccer_fiche_a_onglets():
     import test_fiche_html_teamsoccer as t

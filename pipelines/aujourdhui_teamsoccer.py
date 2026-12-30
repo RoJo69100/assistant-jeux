@@ -122,7 +122,11 @@ REQUETES = {
                           "cross join lateral jsonb_array_elements(a.body) p join silver.ts_api b on b.endpoint='high_performance_scouts' "
                           "cross join lateral jsonb_array_elements(b.body) s where a.endpoint='high_performance_payments' "
                           "and s.value->>'id' = substring(a.query from 'scout_id=eq[.]([0-9]+)')"),
-    "stade": _sql("select team_id, seat_type, seats, room_left, price, home_matches_to_repay from gold.ts_stadium_payback"),
+    "caisse": _sql("select distinct on (q_team_id) q_team_id::int as team_id, (body->0->>'cash_balance')::numeric as balance, captured_at "
+                   "from silver.ts_api where endpoint = 'team_finances' and q_team_id::int in (18, 15858) and body->0->>'cash_balance' is not null "
+                   "order by q_team_id, captured_at desc"),
+    "stade": _sql("select p.team_id, p.seat_type, p.seats, p.room_left, p.price, p.home_matches_to_repay, s.day "
+                  "from gold.ts_stadium_payback p join silver.ts_stadiums s on s.team_id = p.team_id"),
     "cibles": _sql("select team_id, zone, listing_id, name, age, key_skill, forme, weakest_starter, weakest_starter_key, gain_key, "
                    "asking_price, bids, deadline_paris, seen_at from gold.ts_marche_cibles"),
     "encheres": _sql("select b.team_id, b.listing_id, l.name, l.asking_price, l.deadline from silver.ts_my_bids b "
@@ -192,6 +196,11 @@ def appliquer_registre(d, registre, maintenant) -> None:
     """30/12 : ce qu'il a déclaré et que la base ne montre pas encore : joueurs vendus, places achetées, niveau de l'entraîneur, argent
     déjà dépensé. Change `d` ; l'export suivant, plus récent que la déclaration, reprend la main."""
     d["niveaux"], d["achats"], d["gardes"], d["ventes"] = {}, {}, set(), {}
+    # 30/12 : un export Finances peut ne donner que la caisse ; plus récente que le relevé détaillé, elle fait foi (les charges restent celles du relevé)
+    caisses = {c["team_id"]: c for c in d.get("caisse") or []}
+    d["finances"] = [dict(f, balance=c["balance"], captured_at=c["captured_at"], day=local(instant(c["captured_at"])).date().isoformat())
+                     if (c := caisses.get(f["team_id"]))
+                     and f.get("captured_at") and instant(c["captured_at"]) > instant(f["captured_at"]) else f for f in d["finances"] or []]
     for team_id, nom, _, _ in CLUBS:
         effectif = [j for j in d["joueurs"] if j["team_id"] == team_id]   # avant de retirer les vendus : leur prix compte
         vu = capture(d, "players", team_id)
@@ -211,12 +220,16 @@ def appliquer_registre(d, registre, maintenant) -> None:
                 float(j.get("value") or 0) for j in connus.values()
                 if any(not any(g in l for g in GARDE) for _, l in declarations(registre, team_id, (j["name"],), VENDU, depuis_finances)))
         depenses = []
-        vu = capture(d, "stadiums", team_id)
+        # 30/12 « je peux acheter que 1 place basique » : la date est celle des places lues, pas du dernier export « stadiums » (certains
+        # n'ont que la capacité : l'achat déclaré passait pour déjà vu)
+        lu = next((str(s["day"])[:10] for s in d["stade"] if s["team_id"] == team_id and s.get("day")), None)
+        tout = capture(d, "stadiums", team_id)
+        vu = dt.date.fromisoformat(lu) if lu else local(tout).date() if tout else None
         for jour, ligne in declarations(registre, team_id, ("place",), ("achet",)):
             for n, type_ in PLACES_DECLAREES.findall(ligne):
                 n = int(re.sub(r"\D", "", n))
                 s = next((s for s in d["stade"] if s["team_id"] == team_id and s["seat_type"].lower() == type_), None)
-                if s and vu and jour >= local(vu).date():
+                if s and vu and jour >= vu:
                     n_ = min(n, int(s["room_left"]))
                     d["stade"][d["stade"].index(s)] = dict(s, seats=int(s["seats"]) + n_, room_left=int(s["room_left"]) - n_)
                 if s and depuis_finances and jour > depuis_finances:
@@ -1131,7 +1144,7 @@ def haute_performance(d, team_id, court, maintenant, bareme=None):
     if not h or (local(maintenant).date() - dt.date.fromisoformat(str(h["as_of"])[:10])).days > 7:
         return []
     v = versement(d, team_id, bareme)
-    if not v["manque"] or not v["compte"]:
+    if not v["manque"] or not v["compte"] or local(maintenant).weekday() != 0:   # 30/12 « tu dois me dire ça lundi, pas maintenant »
         return []
     quoi = f"verse {v['lundi']} TSC lundi {prochain_lundi(maintenant):%d/%m}" if v["lundi"] else "pas assez de TSC sur le compte"
     but = (bareme or {}).get("donne") if v["vise"] > 50 else None
@@ -1170,7 +1183,8 @@ def etat_hpc(d, team_id, maintenant, bareme=None) -> tuple | None:
     if v["manque"]:
         but = (bareme or {}).get("donne") if v["vise"] > 50 else None
         suite = (f"{v['vise']} TSC{f' : {but}' if but else ''}", f"{v['manque']} TSC", f"{max(0, v['manque'] - v['compte'])} TSC",
-                 f"verser {v['lundi']} TSC lundi {lundi}, avec ton accord 🔁" if v["lundi"] else "rien : pas assez de TSC sur le compte")
+                 "rien : pas assez de TSC sur le compte" if not v["lundi"] else
+                 f"verser {v['lundi']} TSC lundi {lundi}, avec ton accord 🔁" if local(maintenant).weekday() == 0 else "rien aujourd'hui")
     elif team_id == HPC_CLUB and not bareme:
         suite = ("un jeune à 90 ou 100", "⬜", "⬜", f"rien tant que la page exportée n'est pas lue ({v['compte']} TSC sur le compte)")
     else:
@@ -1348,6 +1362,31 @@ def section_jeunes(d, team_id, court, joueurs, fait=""):
     return "\n".join(f) if len(f) > 2 else None
 
 
+def lire_analyses(base=BASE) -> dict:
+    """{match_id: les puces « À retenir »} des analyses écrites (outputs/teamsoccer/analyses/match-<id>.md)."""
+    res = {}
+    for f in (Path(base) / "analyses").glob("match-*.md"):
+        bloc = re.search(r"(?ms)^## À retenir\s*$(.*?)(?=^## |\Z)", f.read_text(encoding="utf-8"))
+        res[f.stem.removeprefix("match-")] = [l.strip()[2:] for l in (bloc[1].splitlines() if bloc else []) if l.strip().startswith("- ")]
+    return res
+
+
+def a_analyser(d, maintenant) -> list:
+    """30/12 « analyse, lance-les tout seuls » : le dernier match de ligue ou de coupe de chaque club, page lue, 8 jours au plus
+    (choisi par Claude : les plus anciens ne servent plus à préparer le suivant)."""
+    lus = {(r["my_team_id"], r["match_id"]) for r in d["rapports"] or []}
+    derniers = [max((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["competition"] != "amical"),
+                    key=lambda m: instant(m["match_date"]), default=None) for team_id, *_ in CLUBS]
+    return [m for m in derniers if m and (m["my_team_id"], m["match_id"]) in lus
+            and instant(maintenant) - instant(m["match_date"]) <= dt.timedelta(days=8)]
+
+
+def section_analyse(d, team_id, court, maintenant, analyses) -> str:
+    rangs = [f"| {adversaire_de(m)} le {local(m['match_date']):%d/%m} | {puce.replace('|', '/')} |"
+             for m in a_analyser(d, maintenant) if m["my_team_id"] == team_id for puce in analyses.get(str(m["match_id"])) or []]
+    return "\n".join([f"## Analyse – {court}", "", "| Match | À retenir |", "|---|---|", *rangs]) if rangs else ""
+
+
 def analyse(d, team_id, court, maintenant):
     joues = sorted((m for m in d["matchs"] or [] if m["my_team_id"] == team_id and joue(m) and m["competition"] != "amical"),
                    key=lambda m: instant(m["match_date"]))
@@ -1453,7 +1492,7 @@ def joueurs_de(d, team_id):
     return [dict(j, on_sale=j["player_id"] in vente_, garde=j["player_id"] in gardes) for j in d["joueurs"] or [] if j["team_id"] == team_id]
 
 
-def construire(d, maintenant, fait="", erreurs=None, bareme=None):
+def construire(d, maintenant, fait="", erreurs=None, bareme=None, analyses=None):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None}."""
     if erreurs:
         return plan_commun.lecture_incomplete(erreurs, "teamsoccer")
@@ -1492,7 +1531,8 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None):
         l, fiche = gymnase(d, team_id, court, joueurs, maintenant, fait)
         lignes += l + academie(d, team_id, court, maintenant, fait, joueurs)
         fiches += [fiche, section_club(d, team_id, court, maintenant, etape, bareme), section_jeunes(d, team_id, court, joueurs, fait),
-                   section_recrutement(d, team_id, court, marche, joueurs)]
+                   section_recrutement(d, team_id, court, marche, joueurs),
+                   section_analyse(d, team_id, court, maintenant, analyses or {})]
         lignes += amical(d, team_id, court, maintenant)
         vu = capture(d, "players", team_id)
         notes.append(f"{nom} : effectif du {local(vu):%d/%m %H:%M}, {len(joueurs)} joueurs.")
@@ -1508,7 +1548,8 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None):
     dites, texte = etude.conclure(et, f"{local(maintenant):%d/%m/%Y à %H:%M}", compte_pages(d, maintenant), essais)
     if fiches and phrase_hpc(d, maintenant, bareme):
         dites.insert(1, phrase_hpc(d, maintenant, bareme))
-    return {"lignes": lignes, "notes": notes, "fiche": fiche, "demain": agenda_demain(d, maintenant), "etude": dites, "rapport_etude": texte}
+    return {"lignes": lignes, "notes": notes, "fiche": fiche, "demain": agenda_demain(d, maintenant), "etude": dites, "rapport_etude": texte,
+            "a_analyser": [m for m in a_analyser(d, maintenant) if str(m["match_id"]) not in (analyses or {})]}
 
 
 def a_faire_fiche(lignes) -> str:
@@ -1587,7 +1628,11 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 def main(argv=None, executer=None, base=BASE) -> int:
     def construire_et_noter(*a):
         bareme = lire_bareme(base)
-        plan = construire(*a, bareme=bareme)
+        plan = construire(*a, bareme=bareme, analyses=lire_analyses(base))
+        for m in plan.get("a_analyser") or []:   # 30/12 « lance les tout seuls » : la session lance l'agent sans demander
+            print(f"À FAIRE AVANT DE RÉPONDRE : lance l'agent analyste (sans demander) sur le match {m['match_id']} ({m['home_team']} - "
+                  f"{m['away_team']}, {local(m['match_date']):%d/%m}) : il écrit {base / 'analyses' / f'match-{m['match_id']}.md'} "
+                  "(section « ## À retenir », 3 puces au plus) ; puis relance la commande.", file=sys.stderr)
         if not bareme and plan["fiche"]:  # 30/12 : « tu n'as toujours pas lu le TSC » : la commande donne la page, la session la lit avant de répondre
             lue = page_hpc(executer or sql.executer)
             if lue:

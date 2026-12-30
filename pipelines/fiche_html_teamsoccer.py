@@ -75,7 +75,8 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
 
 
 # u 30/12 « prends exemple sur hockeynation avec les onglets en haut pour les équipes infra entraînement etc » : (onglet, titres de ses parties)
-ONGLETS = (("À faire", r"À faire"), ("Cows", r"Cows – "), ("Donkey", r"Donkey – "), ("Entraînement", r"Gymnase "), ("Infra", r"Club – "),
+ONGLETS = (("À faire", r"À faire"), ("Cows", r"Cows – "), ("Donkey", r"Donkey – "), ("Analyses", r"Analyse – "),
+           ("Entraînement", r"Gymnase "), ("Infra", r"Club – "),
            ("Jeunes", r"Jeunes – "), ("Marché", r"Recrutement "), ("Moteur", r"Test du moteur|Comment les consignes"), ("Exports", r"Exports "))
 CSS_ONGLETS = ("nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;"
                "background:var(--card);color:inherit;text-decoration:none}h2{scroll-margin-top:8px}")

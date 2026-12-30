@@ -912,13 +912,61 @@ def test_vente_declaree_paie_les_places():
     assert ts.capacite(d, COWS)[1] == 750000, ts.capacite(d, COWS)
 
 
+def test_places_declarees_malgre_un_export_sans_detail():
+    """30/12 « je peux acheter que 1 place basique » : un export du stade sans le détail des places n'efface pas l'achat déclaré après les places lues."""
+    d = donnees()
+    s = next(s for s in d["stade"] if s["team_id"] == COWS)
+    s.update(seats=12490, room_left=7510, day="2026-12-26")   # les places viennent du 26/12 ; la capture « stadiums » est du 28/12, sans détail
+    ligne = [(dt.date(2026, 12, 27), "- [27/12] chomelix cows : 7509 places basiques achetées")]
+    ts.appliquer_registre(d, ligne, MAINTENANT)
+    s = next(s for s in d["stade"] if s["team_id"] == COWS)
+    assert (s["seats"], s["room_left"]) == (19999, 1), s
+    s.update(seats=19999, room_left=1, day="2026-12-28")      # places relues après l'achat : pas comptées deux fois
+    ts.appliquer_registre(d, ligne, MAINTENANT)
+    assert next(s for s in d["stade"] if s["team_id"] == COWS)["room_left"] == 1
+
+
+def test_le_solde_exporte_apres_le_releve_fait_foi():
+    """30/12 « tu as fait nawak » : un export qui ne donne que la caisse, plus récent que le relevé détaillé, donne le solde ; les ventes et
+    achats déclarés avant lui y sont déjà."""
+    d = donnees()
+    mardi = MAINTENANT + dt.timedelta(days=1)
+    j = next(x for x in d["joueurs"] if x["team_id"] == COWS)
+    d["caisse"] = [{"team_id": COWS, "balance": 1_120_796, "captured_at": mardi.isoformat()}]
+    d["captures"] = [dict(c, quand=mardi.isoformat()) if c["endpoint"] == "team_finances" else c for c in d["captures"]]
+    ts.appliquer_registre(d, ts.registre_recent(mardi, f"- [29/12] Chomelix Cows : {j['name']} vendu\n"), mardi)
+    solde, capacite, charges, _ = ts.capacite(d, COWS)
+    assert (solde, capacite) == (1_120_796, 1_120_796 - ts.RESERVE_SEMAINES * charges), (solde, capacite, charges)
+
+
+def test_les_analyses_se_lancent_toutes_seules():
+    """30/12 « analyse, lance-les tout seuls » : la commande demande l'analyse d'un match de ligue dont la page est lue ; écrite, elle est dans la fiche."""
+    d = donnees()
+    d["rapports"] = [{"match_id": i, "my_team_id": COWS, "result": "W", "my_shots": 8, "opp_shots": 4, "my_lost": 5, "my_attacks": 10}
+                     for i in (8001, 8002)]
+    assert [m["match_id"] for m in plan(d)["a_analyser"]] == [8002]          # le dernier seulement, pas les anciens
+    p = ts.construire(d, MAINTENANT, analyses={"8002": ["Tirer plus tôt : 8 tirs contre 4"]})
+    assert p["a_analyser"] == [] and "Tirer plus tôt : 8 tirs contre 4" in section(p["fiche"], "Analyse – Cows"), p["a_analyser"]
+    for m in d["matchs"]:
+        m["competition"] = "amical"
+    assert plan(d)["a_analyser"] == []
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "analyses").mkdir()
+        (Path(tmp) / "analyses" / "match-8002.md").write_text("# x\n\n## À retenir\n- a\n- b\n\n## Détail\n- c\n", encoding="utf-8")
+        assert ts.lire_analyses(tmp) == {"8002": ["a", "b"]}
+
+
 def test_page_hpc_lue_le_plan_tranche():
     """30/12 « corrige ce tsc » : la page est lue, sans barème chiffré ; le plan vise le maximum et ne dit plus « pas lue »."""
     mercredi = MAINTENANT + dt.timedelta(days=2)
     bareme = ts.lire_bareme()
     assert bareme.get("tsc_vises") == 150, bareme
     p = ts.construire(donnees_hpc(mercredi), mercredi, bareme=bareme)
-    assert "verse 50 TSC lundi 04/01" in texte(p, "Finances", "Donkey"), texte(p, "Finances")
+    # 30/12 « tu dois me dire ça lundi, pas maintenant » : le versement ne se dit que le lundi
+    assert "Haute Performance" not in texte(p, "Finances"), texte(p, "Finances")
+    lundi = MAINTENANT + dt.timedelta(days=7)
+    dit = ts.haute_performance(donnees_hpc(lundi), DONKEY, "Donkey", lundi, bareme)
+    assert len(dit) == 1 and "verse 50 TSC lundi 04/01" in dit[0][2], dit
     assert "pas encore lu" not in " ".join(p["etude"]) and "pas lue" not in p["fiche"], p["etude"]
     academie = (RACINE / "docs/fiches/teamsoccer/academie.md").read_text(encoding="utf-8")
     assert "aucun remboursement" in academie and "sinon remboursés" not in academie
@@ -933,10 +981,12 @@ def test_haute_performance_page_pas_lue_puis_bareme():
     bloc = section(p["fiche"], "Club – Donkey")
     assert "| Centre de Haute Performance | 75 TSC versés cette saison, minimum de 50 atteint | un jeune à 90 ou 100 | ⬜ | ⬜ |" in bloc, bloc
     p = ts.construire(donnees_hpc(mercredi), mercredi, bareme={"tsc_vises": 150, "donne": "un jeune à 90"})
+    assert "Haute Performance" not in texte(p, "Finances") + " ".join(p["etude"]), texte(p, "Finances")   # mercredi : rien à faire
+    assert "| 150 TSC : un jeune à 90 | 75 TSC | 0 TSC | rien aujourd'hui |" in section(p["fiche"], "Club – Donkey")
+    lundi = MAINTENANT + dt.timedelta(days=7)
+    dit = ts.haute_performance(donnees_hpc(lundi), DONKEY, "Donkey", lundi, {"tsc_vises": 150, "donne": "un jeune à 90"})
     assert "Donkey : Centre de Haute Performance, verse 50 TSC lundi 04/01 : 75 versés sur 150 pour un jeune à 90, 78 sur le compte — seulement " \
-           "avec ton accord" in texte(p, "Finances"), texte(p, "Finances")
-    assert "Haute Performance" not in texte(p, "Finances", "Cows") + " ".join(p["etude"])
-    assert "| 150 TSC : un jeune à 90 | 75 TSC | 0 TSC | verser 50 TSC lundi 04/01, avec ton accord 🔁 |" in section(p["fiche"], "Club – Donkey")
+           "avec ton accord" in dit[0][2], dit
     assert ts.lire_bareme(Path(tempfile.gettempdir()) / "teamsoccer-aucun") == {}
 
 

@@ -84,7 +84,7 @@ def vues(maintenant):
     d["finances"] = [{"team_id": t, "day": releve, "balance": s, "new_signings": 0, "stadium_maintenance": 50000,
                       "total_wages": 200000, "captured_at": frais} for t, s in ((COWS, 1000000), (DONKEY, 100000))]
     d["controle"] = [{"team_id": t, "wage_bill": 200000, "maintenance_gap": 0, "attendance_rate": 0.85} for t in (COWS, DONKEY)]
-    d["depenses"], d["encheres"], d["hpc"], d["anciens"] = [], [], [], []
+    d["depenses"], d["encheres"], d["hpc"], d["anciens"], d["caisse"] = [], [], [], [], []
     d["stade"] = [{"team_id": t, "seat_type": "basique", "seats": 5000, "room_left": 15000, "price": 150,
                    "home_matches_to_repay": 12.5} for t in (COWS, DONKEY)]
     d["cibles"] = []
