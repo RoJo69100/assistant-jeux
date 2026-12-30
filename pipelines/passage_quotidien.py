@@ -552,6 +552,12 @@ def fiches_avec_vendus(base, fichiers, vendus: list) -> list:
     return res
 
 
+def liens_md(jour) -> str:
+    """Lien complet du fichier de police : le nom seul existe pour deux jeux, `liens.lier` ne le résout pas (30/12)."""
+    import liens
+    return liens.md(f"outputs/basketvibe/police-{jour.isoformat()}.md")
+
+
 def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), saisie="") -> str:
     t = [f"# Que faire — BasketVibe — {jour:%d/%m/%Y}", "",
          "Propositions seulement : aucun achat, aucune vente, aucune enchère sans ton accord écrit (règle 2).", ""]
@@ -566,7 +572,7 @@ def que_faire(jour, plan: str, res: list, gardes: list, alerte, polices=(), sais
     if polices:
         n = sum(1 for r in polices if r["lance"])
         t += [f"Police : {n} lancée{'s' if n > 1 else ''} sur {len(polices)} (maximum > {_fr(SEUIL)}, fin dans {HORIZON_POLICE_H} h, "
-              f"{POLICES_MAX} au plus)" + (f" → police-{jour.isoformat()}.md" if n else ""), ""]  # 26/12 : 0 lancée, pas de fichier
+              f"{POLICES_MAX} au plus)" + (f" → {liens_md(jour)}" if n else ""), ""]  # 26/12 : 0 lancée, pas de fichier
         t += [f"- {l}" for l in polices_non_lancees(polices)] + ([""] if polices_non_lancees(polices) else [])
     t += gardes + ([""] if gardes else [])
     t += [saisie] if saisie else []
