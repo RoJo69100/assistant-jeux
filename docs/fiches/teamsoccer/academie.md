@@ -9,9 +9,11 @@ Lue par l'agent `academie` après `commun.md`. Case E9 de la checklist Team Socc
 ## Règles propres au jeu
 1. 16 jeunes par club, 10 compétences cachées ; **1 révélation par jour** [U:2026-11-04] (3 avant), remise à zéro 01:00 UTC [P:Académie]. Un jeune complet = 10 jours.
 2. Révéler d'abord les 4 compétences de poste (Gardien, Défense, Conduite, Finition) pour repérer vite un bon jeune (déduction, pas une règle du jeu).
+   **Finir un jeune avant d'en commencer un autre** (u 30/12) : d'abord celui à qui il manque le moins de compétences ; chaque jeune à 10/10 monte ou part. Le 30/12 le plan avait proposé Adrien Leroy (0/10) parce qu'il écartait tout jeune dont la compétence du poste était sous celle du titulaire le plus faible, même à 9/10.
+   **Endurance de 30 ou moins** (u 30/12 : « des jeunes avec une endurance très basse ne sont pas bons et à vendre ») : ni révélation ni entraînement en plus, départ proposé avec son accord. Seuil choisi : à 30 ou moins, le jeu n'entraîne plus que l'Endurance (skill entraînement, « physique critique ») ; aucune règle de l'utilisateur ne donnait de chiffre avant.
 3. Jeune complet : monter (effectif ≤ 24), vendre ou libérer. Aucune compétence > 75 à la création ; le niveau de l'académie monte avec le nombre de jeunes complétés.
 4. Talent (7 %, Magique 3 %) visible seulement après la montée.
-5. **Haute Performance** : paiements hebdomadaires de 0, 10, 25 ou 50 TSC, 3 compétences au choix ; **50 TSC investis dans la saison** sinon remboursés et tout recommence ; depuis la saison 3, un seul joueur HPC par club [F:2026-10-10 Admin-Dev, PIPO68]. Les TSC sont ceux du **compte**, partagés entre les deux clubs. **Décision Premium laissée à l'utilisateur.**
+5. **Haute Performance** : paiements hebdomadaires de 0, 10, 25 ou 50 TSC, 3 compétences au choix ; **50 TSC investis dans la saison** sinon remboursés et tout recommence ; depuis la saison 3, un seul joueur HPC par club [F:2026-10-10 Admin-Dev, PIPO68]. Les TSC sont ceux du **compte**, partagés entre les deux clubs. **Décision du 30/12 : on vise le jeune du centre** (« ça donne un très bon joueur, donc on doit vraiment le faire »), chez Donkey ; chaque versement garde son accord. Barème : page « Manual HPC » exportée le 30/12, pas encore lue (`pipelines/manuel_hpc_teamsoccer.py`, puis `outputs/teamsoccer/hpc-bareme.json`).
 
 ## Données
 - `gold.ts_academy` : par jeune `revealed_count`, `avg_revealed`, `best_revealed`, `hidden_skills`, et par club `team_reveals_left_today`.

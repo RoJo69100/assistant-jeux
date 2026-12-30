@@ -7,7 +7,7 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 
 ## La commande (pas d'agent, pas de modèle)
 1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_sixzeroleague.py` (lancer avec un délai de 150 s). **Sa sortie est la réponse, telle quelle, affichée une seule fois et en dernier** (après l'envoi sur main et la page), sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/sixzeroleague/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
-2. Commit et pousse ces deux fichiers et `outputs/sixzeroleague/etude-me.md` : sans cela le lien de la fiche ne s'ouvre pas.
+2. Commit et pousse ces deux fichiers, `outputs/sixzeroleague/etude-me.md` et `outputs/sixzeroleague/tests-acceptes.json` : sans cela le lien de la fiche ne s'ouvre pas.
 - « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
 - « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre `outputs/sixzeroleague/fait-AAAA-MM-JJ.md` (skill `deja-fait`), puis relance.
 - Base injoignable ou lecture en échec : la sortie le dit et ne décide rien ; relance une fois.
@@ -16,7 +16,8 @@ description: Six Zero League — que faire aujourd'hui : composition du prochain
 - **Rendu** : forme commune à tous les jeux, lien de la fiche ; réglages (dans l'ordre de l'écran), sept et remplaçants, focus et marché en tableaux dans la fiche.
 - **Composition** : celle du prochain match est la première ligne, rappelée le jour du match et la veille même sans changement. Rôle principal ou appris ; hors poste seulement faute d'autre joueur ; à note égale on garde le joueur enregistré ; blessés et suspendus exclus, joueurs partis ignorés.
 - **Calendrier** (page League) : demandé une seule fois par saison (30/12) ; redemandé seulement s'il n'y en a pas en base ou, saison finie, tous les 3 jours jusqu'au nouveau. Le score du dernier match vient de sa page de match.
-- **Tactique** : formations, places de défense, direction et agressivité enregistrées sont gardées.
+- **Tactique** : formations, places de défense, direction et agressivité enregistrées sont gardées, sauf le réglage d'un test accepté.
+- **Test accepté** (u 30/12 : « lancer le test, c'est bien ») : écrit dans `outputs/sixzeroleague/tests-acceptes.json` (une entrée par test, mêmes champs, la nouvelle à la fin). La case reste rouge jusqu'à l'export Équipe → Tactique, le plan compte les matchs (« 1 match sur 10 »), rend le verdict seul au dernier et ne repose plus la question.
 - **Entraînement** : un focus n'est changé que s'il ne sert pas le rôle joué (attaque hors compétences clés, gardien pour un joueur de champ, champ pour un gardien) ou s'il n'y en a pas.
 - **Marché** : un achat nommé si une annonce fait au moins +2 au poste, à 28 ans au plus, dans le solde moins les dépenses d'un cycle ; une vente nommée pour un troisième au rôle qui ne couvre aucun rôle mince, seulement après contrôle des annonces de moins de 12 h au même rôle (sinon la ligne dit « pas encore décidable » et demande Transferts). Rien sans accord ; une vente déclarée au registre n'est pas reproposée pendant 7 jours.
 - **Infrastructure** (toujours dite) : Arena ou Fan Shop au remboursement le plus court, 27 cycles au plus, dans l'argent disponible ; son argent passe avant un achat, sauf joueur à +5 ou plus. La fiche liste le niveau suivant de chaque installation et pourquoi il n'est pas pris.

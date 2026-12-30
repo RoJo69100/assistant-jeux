@@ -2297,6 +2297,65 @@ def test_2026_12_30_trois_lectures_et_une_seconde_chance():
     _cas_28_12_ok(x for x in tq.cas_a6() if x[0] in ("test_trois_lectures_de_front", "test_lecture_expiree_relue_une_fois", "test_base_muette_pas_de_seconde_chance"))
 
 
+@regle("2026-12-30", "lancer le test, c'est bien, ca veut dire qu'on essaye de comprendre le ME")
+def test_2026_12_30_sixzeroleague_test_accepte():
+    import test_aujourdhui_sixzeroleague as t
+    import test_etude_me_sixzeroleague as e
+    for f in (t.test_test_accepte_en_rouge_jusqu_a_l_export, e.test_test_accepte_plus_jamais_propose_et_compte,
+              e.test_verdict_rendu_seul_au_dernier_match, e.test_verdict_ecrit_dans_le_registre_des_tests, e.test_le_test_accepte_du_depot_se_lit):
+        f()
+
+
+@regle("2026-12-30", "des jeunes avec endurance ou chose comme ca tres basse")
+def test_2026_12_30_teamsoccer_endurance_basse():
+    import test_aujourdhui_teamsoccer as t
+    t.test_endurance_trop_basse_ni_entrainement_ni_revelation()
+
+
+@regle("2026-12-30", "on devrait finir tous les releves les promouvoir ou virer")
+def test_2026_12_30_teamsoccer_finir_un_jeune():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_academie_une_revelation_par_club_et_jeune_complet, t.test_chaque_jeune_complet_a_son_verdict):
+        f()
+
+
+@regle("2026-12-30", "le stade faut le monter pas de reflexion")
+def test_2026_12_30_teamsoccer_stade_puis_entraineur():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_argent_libre_va_au_stade_rentable, t.test_argent_de_la_cible_n_est_pas_depense_deux_fois, t.test_types_de_places_dans_l_ordre,
+              t.test_entraineur_monte_avec_l_argent_libre, t.test_vente_seulement_en_surnombre_et_avec_accord, t.test_joueur_declare_vendu_ou_garde):
+        f()
+
+
+@regle("2026-12-30", "l'entraineur est deja monte au niveau 3 dans chomelix cows")
+def test_2026_12_30_teamsoccer_section_club():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_argent_jeunes_et_recrutement_dans_la_fiche, t.test_declarations_de_stade_et_d_entraineur, t.test_le_registre_reel_du_30_12_change_le_plan):
+        f()
+
+
+@regle("2026-12-30", "fais ta proposition pour tester")
+def test_2026_12_30_teamsoccer_section_test_du_moteur():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_le_test_du_moteur_est_dans_la_fiche_de_l_amical, t.test_les_questions_du_30_12_sont_au_calendrier):
+        f()
+
+
+@regle("2026-12-30", "ca donne un tres bon joueur, donc on doit vraiment le faire")
+def test_2026_12_30_teamsoccer_haute_performance():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_haute_performance_page_pas_lue_puis_bareme, t.test_page_manual_hpc_se_lit_en_une_commande,
+              t.test_haute_performance_seulement_avec_des_tsc_et_avec_accord):
+        f()
+
+
+@regle("2026-12-30", "tres tres long aussi non ??")
+def test_2026_12_30_teamsoccer_une_seule_commande():
+    import test_aujourdhui_teamsoccer as t
+    for f in (t.test_commande_ecrit_le_plan_et_la_fiche, t.test_la_documentation_dit_la_meme_chose_que_le_code):
+        f()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

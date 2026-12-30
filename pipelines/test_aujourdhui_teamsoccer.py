@@ -9,6 +9,7 @@ import contextlib
 import copy
 import datetime as dt
 import io
+import json
 import re
 import sys
 import tempfile
@@ -82,6 +83,13 @@ def capture(d, endpoint, quand, team=None, marche=None):
         if c["endpoint"] == endpoint and (team is None or c["q_team_id"] == team) and (marche is None or c["marche"] == marche):
             c["quand"] = None if quand is None else essai.utc(quand)
     d["captures"] = [c for c in d["captures"] if c["quand"]]
+
+
+def stade_plein(d, team=COWS):
+    for s in d["stade"]:
+        if s["team_id"] == team:
+            s.update(seats=20000, room_left=0)
+    return d
 
 
 def cible(team=COWS, **autres):
@@ -364,11 +372,11 @@ def test_consignes_differentes_en_rouge_une_par_une():
     d = donnees()
     ordres = enregistrer(d, "Cows", plan(d))
     p = plan(d)
-    assert "consignes à changer" not in texte(p, "Composition", "Cows")
+    assert not re.search("consignes? à changer", texte(p, "Composition", "Cows"))
     assert "🔁" not in section(p["fiche"], "Cows – Rival").split("| Banc |")[0]
     ordres[1]["zones"]["finalizacion"] = ["despejar"]
     p = plan(d)
-    assert "1 consignes à changer" in texte(p, "Composition", "Cows")
+    assert "1 consigne à changer" in texte(p, "Composition", "Cows")
     assert section(p["fiche"], "Cows – Rival").split("| Banc |")[0].count("🔁") == 1
 
 
@@ -523,7 +531,7 @@ def test_lecture_en_echec_aucune_decision():
 
 def test_jamais_redemander_ce_qui_est_fait():
     """R-7 : composition, révélation, gymnase, achat et export déclarés au registre du jour ne ressortent pas."""
-    d = donnees()
+    d = stade_plein(donnees())
     d["cibles"] = [cible()]
     capture(d, "transfer_listings", MAINTENANT - dt.timedelta(hours=30), marche="feminin")
     fait = ("- composition enregistrée pour les cows\n- révélation faite pour les deux clubs\n"
@@ -634,7 +642,7 @@ def test_depense_ancienne_deja_dans_le_solde():
 
 def test_achat_finançable_nomme_avec_plafond_et_sans_mise_automatique():
     """T3, A-4 : cible nommée, meilleure que le plus faible titulaire, plafond dans le budget, « c'est toi qui mises »."""
-    d = donnees()
+    d = stade_plein(donnees())
     d["cibles"] = [cible(asking_price=200000), cible(name="Trop Chère", listing_id=2, asking_price=900000, gain_key=13)]
     t = texte(plan(d), "Transferts", "Cows")
     assert "enchéris sur Cible Une" in t and "99 contre 87 pour CowDef4" in t and "maximum 256 000 $" in t, t
@@ -643,7 +651,7 @@ def test_achat_finançable_nomme_avec_plafond_et_sans_mise_automatique():
 
 def test_aucune_cible_raison_chiffree():
     """A-4 : sans achat, la raison chiffrée."""
-    d = donnees()
+    d = stade_plein(donnees())
     d["cibles"] = [cible(asking_price=900000)]
     t = texte(plan(d), "Transferts", "Cows")
     assert "rien — marché du 28/12 14:00 regardé, un seul joueur meilleur que nos titulaires, trop cher" in t and "750 000 $" in t, t
@@ -651,11 +659,11 @@ def test_aucune_cible_raison_chiffree():
 
 def test_un_achat_par_semaine_et_effectif_plein():
     """Règle du jeu : 1 achat par semaine ; 24 joueurs au plus."""
-    d = donnees()
+    d = stade_plein(donnees())
     d["cibles"] = [cible()]
     next(f for f in d["finances"] if f["team_id"] == COWS)["new_signings"] = 90000
     assert "achat de la semaine est fait" in texte(plan(d), "Transferts", "Cows")
-    d = donnees()
+    d = stade_plein(donnees())
     d["cibles"] = [cible()]
     d["joueurs"] += [essai.joueur(900 + i, COWS, "Plein", "DEF", 10) for i in range(4)]
     assert "effectif plein (24)" in texte(plan(d), "Transferts", "Cows")
@@ -670,14 +678,44 @@ def test_enchere_en_cours_qui_finit():
     assert any(x == ts.URGENT and "Cible Cinq finit à 16:10" in a for x, _, a in p["lignes"]), texte(p, "Transferts")
 
 
+def surplus(d):
+    """CowDef4 à 6 hors des titulaires : les deux meilleurs restent sur le banc, CowDef6 (25 ans) est en trop."""
+    for b in d["bilan"]:
+        if b["player_id"] in (106, 107, 108):
+            b["statut"] = "surplus"
+    return d
+
+
 def test_vente_seulement_en_surnombre_et_avec_accord():
-    """A-4 : vente nommée d'un joueur en surnombre de 24 ans et plus, jamais sous 19 joueurs, jamais sans accord."""
-    d = donnees()
-    next(b for b in d["bilan"] if b["player_id"] == 108)["statut"] = "surplus"  # CowDef6, 25 ans
-    t = texte(plan(d), "Transferts", "Cows")
-    assert "vente possible de CowDef6 108" in t and "seulement avec ton accord" in t, t
+    """A-4, u 30/12 « j'ai besoin d'argent pour le stade, donc vendre » : un joueur en surnombre de 24 ans et plus, jamais un titulaire ni un
+    remplaçant du banc, jamais sous 18 joueurs, jamais sans accord ; ce qu'il manque pour l'étape et ce que la vente paie."""
+    t = texte(plan(surplus(donnees())), "Transferts", "Cows")
+    assert "il manque 1 500 000 $ pour 10 000 places basiques ; vends à la banque CowDef6 108 (25 ans, 100 108 $), en surnombre : " \
+           "100 108 $, soit 667 places — seulement avec ton accord" in t, t
+    assert "vends" not in texte(plan(donnees()), "Transferts")                       # personne en trop
+    assert "vends" not in texte(plan(stade_plein(surplus(donnees()))), "Transferts")  # rien à payer
+    d = surplus(donnees())
     d["joueurs"] = [j for j in d["joueurs"] if j["team_id"] != COWS or j["player_id"] > 102]
-    assert "vente possible" not in texte(plan(d), "Transferts", "Cows")
+    assert "vends" not in texte(plan(d), "Transferts", "Cows")
+
+
+def test_joueur_declare_vendu_ou_garde():
+    """R-7, 30/12 (Suki Ibe) : un joueur vendu disparaît du plan et de la fiche jusqu'à l'export suivant ; un joueur gardé n'est plus proposé."""
+    d = surplus(donnees())
+    p = plan(d, fait="- Chomelix Cows : CowDef6 108 vendu à la banque\n")
+    assert "CowDef6" not in p["fiche"] + p["rendu"] and "19 joueurs" in " ".join(p["notes"]), p["notes"]
+    p = plan(surplus(donnees()), fait="- CowDef6 108 : gardé, pas vendu\n")
+    assert "vends" not in texte(p, "Transferts", "Cows") and "20 joueurs" in p["notes"][0], p["notes"]
+    ancien = ts.REGISTRES
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.REGISTRES = Path(tmp)
+            (Path(tmp) / "fait-2026-12-28.md").write_text("- Chomelix Cows : CowDef6 108 vendu\n", encoding="utf-8")
+            mardi, d = MAINTENANT + dt.timedelta(days=1), surplus(donnees())
+            assert "CowDef6" not in (plan(d, mardi)["fiche"] or ""), "vendu hier, effectif exporté avant"
+            assert "20 joueurs" in plan(surplus(essai.vues(mardi)), mardi)["notes"][0]  # l'export d'après la vente reprend la main
+    finally:
+        ts.REGISTRES = ancien
 
 
 def test_solde_negatif_aucun_achat():
@@ -691,22 +729,44 @@ def test_solde_negatif_aucun_achat():
 
 
 def test_argent_libre_va_au_stade_rentable():
-    """A-3, u 29/12 « dis-moi les places à acheter » : des places chiffrées si remboursées en 21 matchs à domicile."""
+    """u 30/12 « le stade faut le monter, pas de réflexion » : tout l'argent libre va aux places, quel que soit le remboursement ; pas de
+    joueur acheté avant ; stade plein = plus rien à dire."""
     p = plan()
-    assert "achète 5000 places basique (750 000 $, remboursées en 12 matchs à domicile)" in texte(p, "Finances", "Cows")
+    t = texte(p, "Finances", "Cows")
+    assert "achète des places de stade, 5 000 places basiques (750 000 $) — c'est toi qui achètes" in t, t
+    assert "prochaine étape : 10 000 places basiques (1 500 000 $), il manque 1 500 000 $" in t and "rembours" not in p["rendu"] + p["fiche"], t
     d = donnees()
     for s in d["stade"]:
-        s["home_matches_to_repay"] = 22.0
-    assert "aucune place remboursée en 21 matchs ou moins" in texte(plan(d), "Finances", "Cows")
+        s["home_matches_to_repay"] = 60.0
+    assert "achète des places de stade, 5 000 places basiques" in texte(plan(d), "Finances", "Cows")
+    # un petit reste ne fait pas un achat par jour, sauf pour finir le stade
+    next(f for f in d["finances"] if f["team_id"] == COWS)["balance"] = 250000 + 150 * 900
+    assert "achète" not in texte(plan(d), "Finances", "Cows")
+    for s in d["stade"]:
+        s["room_left"] = 800
+    assert "achète des places de stade, 800 places basiques (120 000 $)" in texte(plan(d), "Finances", "Cows"), texte(plan(d), "Finances", "Cows")
+    assert "achète" not in texte(plan(stade_plein(donnees())), "Finances", "Cows")
     d["stade"] = []
-    assert "stade plein, aucune place à ajouter" in texte(plan(d), "Finances", "Cows")
+    assert "en attente de l'export Stade" in texte(plan(d), "Finances", "Cows")
 
 
 def test_argent_de_la_cible_n_est_pas_depense_deux_fois():
-    """L'argent d'une cible proposée n'est pas redonné au stade."""
+    """L'argent va d'abord au stade : aucun joueur proposé avec le même argent."""
     d = donnees()
     d["cibles"] = [cible(asking_price=200000)]
-    assert "achète 3293 places" in texte(plan(d), "Finances", "Cows"), texte(plan(d), "Finances", "Cows")
+    p = plan(d)
+    assert "achète des places" in texte(p, "Finances", "Cows") and "tout l'argent va au stade" in texte(p, "Transferts", "Cows")
+    assert "enchéris" not in texte(p)
+
+
+def test_types_de_places_dans_l_ordre():
+    """Le plus vite remboursé d'abord, un reste de quelques places à la fin ; la fiche dit la suite."""
+    d = donnees()
+    d["stade"] = [{"team_id": COWS, "seat_type": n, "seats": 100, "room_left": r, "price": p_, "home_matches_to_repay": m}
+                  for n, r, p_, m in (("basique", 1, 150, 12.0), ("debout", 6000, 80, 13.0), ("couverte", 5000, 300, 14.0), ("VIP", 0, 1500, 25.0))]
+    e = ts.etape_du_club(dict(d, niveaux={}), COWS)
+    assert e["achat"] == [(6000, "debout", 80.0), (900, "couverte", 300.0)], e  # 750 000 $ : 480 000 $, puis 900 places à 300 $
+    assert (e["etape"], e["ensuite"], e["manque"]) == ("4 100 places couvertes", [(1, "basique", 150.0)], 1230000), e
 
 
 # ---- Gymnase, académie, analyse ---------------------------------------------------------------------------------------------
@@ -731,34 +791,145 @@ def test_gymnase_seulement_les_changements():
     assert "rien — 20 réglages vérifiés" in texte(p, "Entraînement", "Cows") and section(p["fiche"], "Gymnase Cows") is None
     d["gymnase"][0]["intensity"] = 100
     p = plan(d)
-    assert "change 1 réglages" in texte(p, "Entraînement", "Cows")
+    assert "change 1 réglage au Gymnase" in texte(p, "Entraînement", "Cows")
     bloc = section(p["fiche"], "Gymnase Cows")
     assert "| CowGardien1 101 | Contrôle 100 % | Contrôle 70 % 🔁 |" in bloc and bloc.count("\n| Cow") == 1, bloc
 
 
+def jeune(d, prenom, team=COWS):
+    return next(y for y in d["academie"] if y["team_id"] == team and y["name"].startswith(prenom))
+
+
+def reveler(d, y, n, stamina=None, **autres):
+    """`n` compétences révélées, celle du poste et l'Endurance comprises dès 2."""
+    y.update(revealed_count=n, **autres)
+    r = next(r for r in d["revelees"] if r["youth_id"] == y["youth_id"])
+    r.update(competences=["defense", "stamina", "ball_control", "heading", "passing", "pace", "dribbling", "crosses", "finishing", "goalkeeper"][:n],
+             stamina=stamina if n >= 2 else None)
+
+
 def test_academie_une_revelation_par_club_et_jeune_complet():
-    """Règle du jeu (04/11) : une révélation par jour, sur le jeune prometteur ; jeune complet meilleur qu'un titulaire = monter."""
-    p = plan()
-    assert [a for a in actions(p, "Académie/Draft", "Cows") if "révèle" in a] == \
-        ["Cows : révèle la compétence Contrôle chez Espoir 18 (15 ans, 3/10 révélées)"]
+    """Règle du jeu (04/11) : une révélation par jour et par club. u 30/12 « finir tous les relevés, les promouvoir ou virer » : le jeune à
+    qui il manque le moins de compétences, même moyen, et la ligne dit pourquoi lui."""
     d = donnees()
-    y = next(y for y in d["academie"] if y["team_id"] == COWS and y["name"].startswith("Espoir"))
-    y.update(revealed_count=10, key_skill=93, verdict="MONTER")
-    assert "monte Espoir 18 (Défense 93 contre 87 pour Def 4)" in texte(plan(d), "Académie/Draft", "Cows")
+    revele = lambda p: [a for a in actions(p, "Académie/Draft", "Cows") if "révèle" in a]  # noqa: E731
+    assert revele(plan(d)) == ["Cows : révèle Endurance chez Faible 18 (17 ans, 4/10) : il ne lui manque que 6 compétences"], revele(plan(d))
+    reveler(d, jeune(d, "Espoir"), 9, stamina=60)
+    p = plan(d)
+    assert revele(p) == ["Cows : révèle Gardien chez Espoir 18 (15 ans, 9/10) : il ne lui manque qu'une compétence"], revele(p)
+    bloc = section(p["fiche"], "Jeunes – Cows")
+    lignes = [l for l in bloc.splitlines() if l.startswith("| ") and "/10" in l]
+    assert [l.split(" | ")[0] for l in lignes] == ["| Espoir 18", "| Faible 18", "| Cache 18"], lignes
+    assert "révéler Gardien 🔁" in lignes[0] and sum("🔁" in l for l in lignes) == 1 and "| ⬜ | ⬜ | à finir, 8 à révéler |" in lignes[2], lignes
+    # 0/10 : seulement quand tous les autres sont finis (Adrien Leroy, 30/12)
+    for y, n in ((jeune(d, "Espoir"), 10), (jeune(d, "Faible"), 10), (jeune(d, "Cache"), 0)):
+        reveler(d, y, n, stamina=60, key_skill=30 if n else None)
+    p = plan(d)
+    assert revele(p) == ["Cows : révèle Défense chez Cache 18 (16 ans, 0/10) : tous les jeunes commencés sont finis"], revele(p)
+    assert "Pas encore commencés : Cache 18." in section(p["fiche"], "Jeunes – Cows")
+    assert revele(plan(d, fait="- Cows : compétence révélée\n")) == []
+
+
+def test_chaque_jeune_complet_a_son_verdict():
+    """u 30/12 : « on peut vendre des pros s'il n'y a plus de places et que les jeunes sont meilleurs après »."""
+    def verdict(cle_, fait="", pro=None, effectif=20, **autres):
+        d = donnees()
+        for b in d["bilan"]:
+            if b["player_id"] in (107, 108):
+                b["statut"] = "remplaçant"
+        joueur(d, "CowDef6 108").update(pro or {})
+        d["joueurs"] += [essai.joueur(900 + i, COWS, "Plein", "ATT", 90) for i in range(effectif - 20)]
+        reveler(d, jeune(d, "Espoir"), 10, stamina=60, key_skill=cle_, **autres)
+        p = plan(d, fait=fait)
+        return p, texte(p, "Académie/Draft", "Cows")
+    # CowDef6 : 79 à 25 ans, progresse encore ; à 30 ans il ne progresse plus
+    _, t = verdict(72)
+    assert "laisse partir Espoir 18 (Défense 72, environ 99 dans une saison ; CowDef6 108, 25 ans : 79, environ 100)" in t \
+        and "seulement avec ton accord" in t and "fais monter" not in t, t
+    p, t = verdict(60, pro={"age": 30})
+    assert "fais monter Espoir 18 dans l'effectif (Défense 60, environ 87 dans une saison ; CowDef6 108, 30 ans : 79) ; il reste 4 places" in t, t
+    assert "faire monter 🔁" in section(p["fiche"], "Jeunes – Cows")
+    _, t = verdict(60, pro={"age": 30}, effectif=24)
+    assert "effectif plein, vends d'abord CowDef6 108 (100 108 $) — seulement avec ton accord" in t, t
+
+
+def test_endurance_trop_basse_ni_entrainement_ni_revelation():
+    """u 30/12 : « des jeunes avec une endurance très basse ne sont pas bons et à vendre » (30 ou moins, le jeu n'entraîne plus rien d'autre)."""
+    d = donnees()
+    reveler(d, jeune(d, "Espoir"), 9, stamina=30)
+    p = plan(d)
+    t = texte(p, "Académie/Draft", "Cows")
+    assert "laisse partir Espoir 18 (Endurance 30, trop basse) — seulement avec ton accord" in t and "chez Espoir" not in t, t
+    assert "| 9/10 | 80 | 30 | laisser partir, avec ton accord 🔁 : Endurance 30, trop basse |" in section(p["fiche"], "Jeunes – Cows")
+    reveler(d, jeune(d, "Espoir"), 9, stamina=31)
+    assert "chez Espoir" in texte(plan(d), "Académie/Draft", "Cows")
+    # une Endurance pas révélée n'est jamais devinée
+    next(r for r in d["revelees"] if r["youth_id"] == jeune(d, "Espoir")["youth_id"])["stamina"] = None
+    assert "chez Espoir" in texte(plan(d), "Académie/Draft", "Cows")
+    # un jeune déjà dans l'effectif : pas de réglage au gymnase, vente proposée ; un joueur de 21 ans garde son entraînement d'Endurance
+    d = donnees()
+    d["gymnase"] = [{"player_id": x["player_id"], "training_type": "pace", "intensity": 100} for x in d["joueurs"]]
+    joueur(d, "CowMil1 109").update(stamina=28, age=17)
+    joueur(d, "CowMil2 110").update(stamina=28, age=21)
+    p = plan(d)
+    assert "vends CowMil1 109 (17 ans, titulaire) : Endurance 28, trop basse pour progresser — seulement avec ton accord" in texte(p, "Académie/Draft"), \
+        texte(p, "Académie/Draft")
+    gym = section(p["fiche"], "Gymnase Cows")
+    assert "CowMil1 109" not in gym and "| CowMil2 110 | Vitesse 100 % | Endurance 70 % 🔁 |" in gym, gym
+    assert "À vendre, avec ton accord : CowMil1 109 (17 ans, Endurance 28)" in section(p["fiche"], "Jeunes – Cows")
+    p = plan(d, fait="- CowMil1 109 : gardé\n")
+    assert "vends CowMil1" not in texte(p) and "CowMil1 109 |" in section(p["fiche"], "Gymnase Cows")
 
 
 def test_haute_performance_seulement_avec_des_tsc_et_avec_accord():
-    """Ancien agenda : le Centre de Haute Performance reste signalé ; rien sans TSC au compte, jamais sans accord."""
+    """Le minimum de 50 TSC, puis (u 30/12 « on doit vraiment le faire ») le nombre visé chez un seul club ; jamais sans accord."""
     d = donnees()
     ligne = {"team_id": COWS, "total_tsc": 20, "account_tsc": 100, "tsc_needed": 30, "as_of": MAINTENANT.date().isoformat()}
     d["hpc"] = [ligne]
     t = texte(plan(d), "Finances", "Cows")
-    assert "il manque 30 TSC pour 50 ; tu peux en verser 30 (compte : 100), seulement avec ton accord" in t, t
+    assert "Centre de Haute Performance, verse 50 TSC lundi 28/12 : 20 versés sur 50, 100 sur le compte — seulement avec ton accord" in t, t
     d["hpc"] = [dict(ligne, total_tsc=60, tsc_needed=0)]
-    assert "rien d'obligatoire — 60 TSC versés (seuil de 50 atteint)" in texte(plan(d), "Finances", "Cows")
+    assert "Haute Performance" not in texte(plan(d))
     for change in ({"account_tsc": 0}, {"as_of": "2026-11-01"}):
         d["hpc"] = [dict(ligne, **change)]
         assert "Haute Performance" not in texte(plan(d)), change
+
+
+def donnees_hpc(maintenant=MAINTENANT):
+    """Le compte du 30/12 : 78 TSC, 60 versés chez les Cows, 75 chez les Donkey."""
+    d = essai.vues(maintenant)
+    commun = {"account_tsc": 78, "tsc_needed": 0, "as_of": maintenant.date().isoformat()}
+    d["hpc"] = [dict(commun, team_id=COWS, total_tsc=60), dict(commun, team_id=DONKEY, total_tsc=75)]
+    d["hpc_paiements"] = [{"team_id": COWS, "semaine": 4, "tsc": 10, "competences": '["passing"]'}]
+    return d
+
+
+def test_haute_performance_page_pas_lue_puis_bareme():
+    """u 30/12 : page exportée. Pas encore lue : une phrase honnête, aucun versement. Lue : combien, quel club, quand."""
+    mercredi = MAINTENANT + dt.timedelta(days=2)
+    p = ts.construire(donnees_hpc(mercredi), mercredi)
+    assert "c'est oui" in p["etude"][1] and "75 TSC versés, 78 sur le compte" in p["etude"][1] and "ne verse rien avant ma réponse" in p["etude"][1], p["etude"]
+    assert "Haute Performance" not in texte(p)
+    bloc = section(p["fiche"], "Club – Donkey")
+    assert "| Centre de Haute Performance | 75 TSC versés cette saison, minimum de 50 atteint | un jeune à 90 ou 100 | ⬜ | ⬜ |" in bloc, bloc
+    p = ts.construire(donnees_hpc(mercredi), mercredi, bareme={"tsc_vises": 150, "donne": "un jeune à 90"})
+    assert "Donkey : Centre de Haute Performance, verse 50 TSC lundi 04/01 : 75 versés sur 150 pour un jeune à 90, 78 sur le compte — seulement " \
+           "avec ton accord" in texte(p, "Finances"), texte(p, "Finances")
+    assert "Haute Performance" not in texte(p, "Finances", "Cows") + " ".join(p["etude"])
+    assert "| 150 TSC : un jeune à 90 | 75 TSC | 0 TSC | verser 50 TSC lundi 04/01, avec ton accord 🔁 |" in section(p["fiche"], "Club – Donkey")
+    assert ts.lire_bareme(Path(tempfile.gettempdir()) / "teamsoccer-aucun") == {}
+
+
+def test_page_manual_hpc_se_lit_en_une_commande():
+    """La première session qui a la base lit la page d'une commande : texte brut, sans adresse de courriel ni doublon."""
+    import manuel_hpc_teamsoccer as manuel
+    page = ("30/12 10:30", "dom", "https://teamsoccer.org/x", "Manual HPC", "150 TSC : 90. Écris à aide" + "@" + "exemple.org")
+    for lignes, code, mots in (([page, page], 0, "150 TSC : 90"), ([], 1, "à exporter")):
+        sortie = io.StringIO()
+        sortie.reconfigure = lambda **_: None
+        with contextlib.redirect_stdout(sortie):
+            assert manuel.main(lambda sql, l=lignes: ([], l)) == code
+        assert sortie.getvalue().count(mots) == 1 and "@" not in sortie.getvalue(), sortie.getvalue()
 
 
 def test_defaite_analysee_avec_chiffres():
@@ -809,15 +980,20 @@ def test_une_section_de_couleur_par_competition():
 
 
 def test_entraineur_monte_avec_l_argent_libre():
-    """u 29/12 « comment dépenser mon argent » : le niveau suivant si l'argent libre le paie, jamais sans accord."""
+    """u 30/12 : le stade au maximum d'abord, l'entraîneur ensuite, avec l'argent libre ; jamais sans accord."""
     d = donnees()
     d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1"}]
     for c in d["finances"]:
+        c["balance"] = 2_600_000
+    assert "monte l'entraîneur" not in texte(plan(d), "Finances", "Cows")  # 2 250 000 $ de places encore à acheter
+    for c in stade_plein(d)["finances"]:
         c["balance"] = 9_000_000
-    t = texte(plan(d), "Finances", "Cows")
-    assert "monte l'entraîneur du niveau 1 au niveau 3 (4 000 000 $)" in t and "c'est toi qui achètes" in t, t
+    p = plan(d)
+    t = texte(p, "Finances", "Cows")
+    assert "stade au maximum, monte l'entraîneur du niveau 1 au niveau 3 (4 000 000 $)" in t and "c'est toi qui achètes" in t, t
+    assert "| Entraîneur | niveau 1 (entraînement +8 %) | niveau 3 (+22 %) | 4 000 000 $ | – | monter au niveau 3 🔁 |" in section(p["fiche"], "Club – Cows")
     d["entraineur"] = []
-    assert "entraîneur" not in texte(plan(d), "Finances", "Cows")
+    assert "monte l'entraîneur" not in texte(plan(d), "Finances", "Cows")
 
 
 def test_amical_a_venir_la_ligne_et_la_fiche_disent_le_meme_onze():
@@ -867,29 +1043,28 @@ def test_pas_de_composition_a_plus_de_deux_jours():
 def test_jeune_qui_depasse_nettement_le_remplacant_on_le_monte():
     """29/12 : Celeste Mehta 80 contre 81 (titulaire) mais 59 au remplaçant : la monter."""
     d = donnees()
-    y = dict(next(y for y in d["academie"] if y["team_id"] == COWS), name="Jeune Milieu", position="MID", revealed_count=10,
-             verdict="VENDRE", key_skill=80, key_col="dribbling", weakest_starter_key=81, weakest_starter="X")
-    d["academie"] = [y]
+    y = jeune(d, "Espoir")
+    reveler(d, y, 10, stamina=60, name="Jeune Milieu", position="MID", verdict="VENDRE", key_skill=80, key_col="dribbling")
     remplacant = next(j for j in d["joueurs"] if j["team_id"] == COWS and j["zone"] == "MIL")
     remplacant["dribbling"] = 59
-    for j in d["joueurs"]:
-        if j["team_id"] == COWS and j["zone"] == "MIL":
-            next(b for b in d["bilan"] if b["player_id"] == j["player_id"])["statut"] = (
-                "remplaçant" if j is remplacant else "titulaire")
-    assert "monte Jeune Milieu" in texte(plan(d), "Académie/Draft", "Cows")
+    next(b for b in d["bilan"] if b["player_id"] == remplacant["player_id"])["statut"] = "remplaçant"
+    assert "fais monter Jeune Milieu" in texte(plan(d), "Académie/Draft", "Cows")
 
 
 def test_argent_jeunes_et_recrutement_dans_la_fiche():
-    """u 29/12 : où dépenser, quels jeunes regarder, qui recruter, comment les consignes sont choisies."""
+    """u 29/12 et 30/12 « à rajouter dans la fiche » : le club (stade, entraîneur), les jeunes, qui recruter, comment les consignes sont choisies."""
     d = donnees()
     d["marche"] = [{"listing_id": 1, "market": "masculin", "name": "Recrue Une", "age": 17, "position": "MID", "forme": 96,
                     "asking_price": 800000, "fin": "2026-12-31T05:12:00", "cle": 98}]
-    d["academie"] = [dict(y, weakest_starter_key=87) for y in d["academie"]]
-    p = plan(d)
-    assert "| basique |" in section(p["fiche"], "Argent – Cows")
+    p = plan(d, fait="- Chomelix Cows : entraîneur niveau 3\n")
+    club = section(p["fiche"], "Club – Cows")
+    assert "Solde 1 000 000 $ le 28/12" in club, club
+    assert "| Stade | 5 000 places sur 20 000 | 5 000 places basiques | 750 000 $ | – | acheter 5 000 places basiques 🔁 |" in club, club
+    assert "| Entraîneur | niveau 3 (entraînement +22 %) | niveau 4 (+33 %) | 6 000 000 $ | après le stade | rien : le stade d'abord |" in club, club
+    assert "Ensuite pour le stade : 10 000 places basiques." in club
+    assert "| Entraîneur | ⬜ |" in section(p["fiche"], "Club – Donkey")
     assert "Recrue Une" in section(p["fiche"], "Recrutement (marché) – Cows")
-    assert "Espoir 18" in section(p["fiche"], "Jeunes les plus prometteurs – Cows")
-    assert "aucun jeune à monter ; les plus proches : Espoir 18 (80 contre 87)" in texte(p, "Académie/Draft", "Cows")
+    assert "Espoir 18" in section(p["fiche"], "Jeunes – Cows")
     assert section(p["fiche"], "Comment les consignes")
 
 
@@ -922,8 +1097,10 @@ def test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee():
     for c in d["captures"]:
         if c["endpoint"] == "team_finances":
             c["quand"] = essai.utc(MAINTENANT)
-    p = plan(d, mardi, fait="- [29/12] Chomelix Cows : places basiques achetées\n")
-    assert "achat déclaré" in texte(p, "Export", "Cows") and "achète" not in texte(p, "Finances", "Cows")
+    p = plan(d, mardi, fait="- [29/12] Chomelix Cows : 4900 places basiques achetées\n")
+    assert "achat ou vente déclaré depuis le relevé du 28/12" in texte(p, "Export", "Cows") and "achète" not in texte(p, "Finances", "Cows")
+    assert "5 000 places sur" not in section(p["fiche"], "Club – Cows") and "disponible 15 000 $" in section(p["fiche"], "Club – Cows"), \
+        section(p["fiche"], "Club – Cows")
     passe = dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=9101, status="finished", competition="coupe",
                  venue="domicile", home_score=0, away_score=1, match_date=essai.utc(mardi - dt.timedelta(days=2)))
     d["matchs"].append(passe)
@@ -939,15 +1116,41 @@ def test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee():
 
 
 def test_declarations_de_stade_et_d_entraineur():
-    """29/12 : « 7509 basiques achetées » prise pour l'achat de joueur ; entraîneur monté reproposé."""
-    d = donnees()
-    d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1"}]
+    """29/12 : « 7509 basiques achetées » prise pour l'achat de joueur ; entraîneur monté reproposé, le 30/12 encore."""
+    d = stade_plein(donnees())
+    d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1", "quand": essai.utc(MAINTENANT - dt.timedelta(days=3))}]
     for c in d["finances"]:
-        c["balance"] = 9_000_000
+        c["balance"] = 5_000_000
     fait = "- [28/12] Chomelix Cows : 7509 places basiques achetées ; entraîneur monté au niveau 3\n"
-    p = plan(d, fait=fait)
+    p = plan(copy.deepcopy(d), fait=fait)
     assert "monte l'entraîneur" not in texte(p, "Finances", "Cows")
     assert "l'achat de la semaine est fait" not in texte(p, "Transferts", "Cows"), texte(p, "Transferts", "Cows")
+    ancien = ts.REGISTRES
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ts.REGISTRES, mercredi = Path(tmp), MAINTENANT + dt.timedelta(days=2)
+            (Path(tmp) / "fait-2026-12-29.md").write_text("- [29/12] Chomelix Cows : entraîneur monté au niveau 3\n", encoding="utf-8")
+            d = stade_plein(essai.vues(mercredi))
+            d["entraineur"] = [{"titre": "Chomelix Cows > Entraînement", "niveau": "1", "quand": essai.utc(MAINTENANT)}]
+            for c in d["finances"]:
+                c["balance"] = 5_000_000
+            for c in d["captures"]:
+                if c["endpoint"] == "team_finances":
+                    c["quand"] = essai.utc(MAINTENANT)
+            club = section(plan(copy.deepcopy(d), mercredi)["fiche"], "Club – Cows")
+            assert "| niveau 3 (entraînement +22 %) | niveau 4 (+33 %) | 6 000 000 $ |" in club, club
+            assert "disponible 750 000 $ après une semaine de charges et tes achats déclarés" in club, club
+            # déjà dans les dépenses décidées de la base : pas compté deux fois
+            d["depenses"] = [{"team_id": COWS, "decided_on": "2026-12-29", "label": "entraîneur niveau 3", "amount": 4_000_000}]
+            assert "disponible 750 000 $" in section(plan(copy.deepcopy(d), mercredi)["fiche"], "Club – Cows")
+            # la page Entraînement exportée après la déclaration reprend la main ; la dépense reste comptée, le solde est d'avant
+            d["depenses"] = []
+            d["entraineur"][0].update(niveau="3", quand=essai.utc(mercredi))
+            assert "disponible 750 000 $" in section(plan(copy.deepcopy(d), mercredi)["fiche"], "Club – Cows")
+            d["entraineur"][0].update(niveau="4")
+            assert "| niveau 4 (entraînement +33 %) |" in section(plan(d, mercredi)["fiche"], "Club – Cows")
+    finally:
+        ts.REGISTRES = ancien
 
 
 def test_un_appel_team_finances_ne_vaut_pas_releve():
@@ -997,28 +1200,44 @@ def test_question_ouverte_reste_jusqu_a_sa_reponse():
             assert questions(1, "- cowdef6 : gardé\n") == ["Page Manual HPC à exporter"]
             (Path(tmp) / "fait-2026-12-29.md").write_text("- Export page Manual HPC — vérifié en base\n", encoding="utf-8")
             assert questions(2) == ["Vendre CowDef6 ou le garder ?"]
-            # la question remplace la ligne « vente possible » du même joueur
-            d = donnees()
-            next(b for b in d["bilan"] if b["player_id"] == 108)["statut"] = "surplus"
+            # la question remplace la ligne de vente du même joueur
+            d = surplus(essai.vues(jour(1)))
             joueur(d, "CowDef6 108")["name"] = "CowDef6"
-            assert "vente possible" not in texte(plan(d), "Transferts", "Cows")
+            assert "vends" not in texte(plan(d, jour(1)), "Transferts", "Cows")
     finally:
         ts.AGENDA, ts.REGISTRES = anciens
 
 
 def test_les_questions_du_30_12_sont_au_calendrier():
-    """u 29/12 : « pour toutes les autres différences pour teamsoccer tu les mets dans le plan de demain »."""
-    ancien = ts.AGENDA
+    """u 29/12 : « pour toutes les autres différences pour teamsoccer tu les mets dans le plan de demain » ; u 30/12 : il a répondu aux
+    quatre, le registre du 30/12 les ferme et aucune ne revient."""
+    anciens = ts.AGENDA, ts.REGISTRES
     try:
         ts.AGENDA = RACINE / "outputs/teamsoccer/agenda.txt"
-        for jour in (dt.date(2026, 12, 30), dt.date(2027, 1, 4)):
-            t = " | ".join(ts.questions_ouvertes(jour, ""))
-            for mot in ("Suki Ibe", "304 225 $", "de 14 à 21 matchs", "Manual HPC", "mesurer en premier"):
-                assert mot in t, (jour, mot, t)
+        t = " | ".join(ts.questions_ouvertes(dt.date(2026, 12, 30), ""))
+        for mot in ("Suki Ibe", "304 225 $", "de 14 à 21 matchs", "Manual HPC", "mesurer en premier"):
+            assert mot in t, (mot, t)
         assert forme.fautes_de("\n".join(["| Priorité | Catégorie | Action |", "|---|---|---|"]
                                          + [f"| {ts.IMPORTANT} | Question | {q} |" for q in ts.questions_ouvertes(dt.date(2026, 12, 30), "")])) == []
+        ts.REGISTRES = RACINE / "outputs/teamsoccer"
+        for jour in (dt.date(2026, 12, 31), dt.date(2027, 1, 4)):
+            assert ts.questions_ouvertes(jour, "") == [], (jour, ts.questions_ouvertes(jour, ""))
     finally:
-        ts.AGENDA = ancien
+        ts.AGENDA, ts.REGISTRES = anciens
+
+
+def test_le_registre_reel_du_30_12_change_le_plan():
+    """30/12 : entraîneur des Cows au niveau 3 et places des Donkey achetées, lus dans le vrai registre."""
+    ancien, jeudi = ts.REGISTRES, dt.datetime(2026, 12, 31, 9, 0, tzinfo=PARIS)
+    try:
+        ts.REGISTRES = RACINE / "outputs/teamsoccer"
+        d = {k: [] for k in ts.REQUETES}
+        d["stade"] = [{"team_id": DONKEY, "seat_type": "basique", "seats": 12490, "room_left": 7510, "price": 150, "home_matches_to_repay": 12.0}]
+        d["captures"] = [{"endpoint": "stadiums", "q_team_id": DONKEY, "marche": None, "quand": "2026-12-28T10:00:00+00:00"}]
+        ts.appliquer_registre(d, ts.registre_recent(jeudi, ""), jeudi)
+        assert d["niveaux"] == {COWS: 3, DONKEY: None} and d["stade"][0]["room_left"] == 1, (d["niveaux"], d["stade"])
+    finally:
+        ts.REGISTRES = ancien
 
 
 # ---- Étude du moteur --------------------------------------------------------------------------------------------------------
@@ -1111,47 +1330,57 @@ def test_le_test_du_moteur_est_dans_la_fiche_de_l_amical():
     a, b = compo(sans, "Donkey"), compo(p, "Donkey")
     ecarts = [(x["Joueur"], c, x[c], y[c]) for x, y in zip(a, b) for c in COLONNES_COMPO if x[c] != y[c]]
     assert len(ecarts) == 1 and ecarts[0][1] == "Médiane", ecarts
-    phrase = next(t for t in p["etude"] if "Test du moteur, Donkey, amical contre BOT du 28/12 19:30" in t)
-    joueur_, _, _, valeur = (x.split(" 🔁")[0] for x in ecarts[0])
-    assert f"une seule consigne changée, {joueur_} en zone Médiane, {valeur} au lieu de" in phrase and "matchs pour un premier verdict" in phrase, (ecarts, phrase)
-    assert "Test du moteur" in section(p["fiche"], "Donkey – BOT")
+    joueur_, _, avant, valeur = (x.split(" 🔁")[0] for x in ecarts[0])
+    assert any(t.startswith(f"Test du moteur, Donkey, amical contre BOT du 28/12 19:30 : {joueur_}, réglage dans la fiche") for t in p["etude"]), p["etude"]
+    assert f"La case Médiane de {joueur_} sert au test du moteur" in section(p["fiche"], "Donkey – BOT")
+    # u 30/12 « test en rouge pourri » : qui, où, réglage habituel, réglage du test en rouge, quel match, pourquoi
+    bloc = section(p["fiche"], "Test du moteur")
+    assert f"| {joueur_} | Médiane | {avant} | {valeur} 🔁 | Donkey, amical contre BOT du 28/12 19:30 |" in bloc, bloc
+    assert "Pourquoi : " in bloc and "sur 80 avec" in bloc and "matchs pour un premier verdict" in bloc, bloc
     lignes = "\n".join(["Chomelix Cows et Ben Ahmed Donkey", "", "| Priorité | Catégorie | Action |", "|---|---|---|"] + [f"| {ts.SUIVI} | Analyse | {t} |" for t in p["etude"]])
     assert forme.fautes_de(lignes, "teamsoccer") == [] and not re.search(r"\bsi\b|(?i:demain)|\bNone\b|\.py\b", lignes), \
         (forme.fautes_de(lignes, "teamsoccer"), lignes)
+    joueur(d, joueur_).update(age=17, stamina=20)           # à vendre : jamais le joueur d'un test de plusieurs semaines
+    assert f"| {joueur_} |" not in (section(plan(d)["fiche"], "Test du moteur") or "")
     ligue = plan(deroules(donnees(), consigne=True, n=1))
-    assert "Test du moteur" not in section(ligue["fiche"], "Donkey – BOT")
+    assert "test du moteur" not in section(ligue["fiche"], "Donkey – BOT") and "BOT du 28/12" not in section(ligue["fiche"], "Test du moteur")
     assert forme.fautes_de(p["fiche"], "teamsoccer") == [], forme.fautes_de(p["fiche"], "teamsoccer")
 
 
 def test_centre_de_haute_performance_detaille_dans_la_fiche():
-    d = donnees()
-    d["hpc"] = [{"team_id": COWS, "total_tsc": 60, "account_tsc": 78, "tsc_needed": 0, "as_of": MAINTENANT.date().isoformat()}]
-    d["hpc_paiements"] = [{"team_id": COWS, "semaine": 4, "tsc": 10, "competences": '["passing"]'}]
-    bloc = section(plan(d)["fiche"], "Centre de Haute Performance – Cows")
-    assert "| 4 | 10 | Passe |" in bloc and "compte : 78 TSC" in bloc, bloc
+    bloc = section(plan(donnees_hpc())["fiche"], "Club – Cows")
+    assert "versé cette saison : semaine 4, 10 TSC (Passe)." in bloc and "| 60 TSC versés cette saison, minimum de 50 atteint |" in bloc, bloc
+    assert "rien : les 78 TSC du compte vont à Donkey" in bloc, bloc
 
 
 # ---- Commande et documentation ----------------------------------------------------------------------------------------------
 
 def test_commande_ecrit_le_plan_et_la_fiche():
     """La commande du skill lit la base par la fonction donnée, écrit le que-faire et la fiche, code 0."""
-    d = donnees()
+    d = donnees_hpc()
     requetes = {sql: nom for nom, sql in ts.REQUETES.items()}
+
+    def lancer(tmp, *options, executer=lambda sql: (["v"], [(x,) for x in d[requetes[sql]]])):
+        sortie, consignes = io.StringIO(), io.StringIO()
+        sortie.reconfigure = lambda **_: None
+        with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(consignes):
+            code = ts.main([*options, "--jour", "2026-12-28", "--heure", "15:00"], executer=executer, base=Path(tmp))
+        return code, sortie.getvalue(), consignes.getvalue()
     with tempfile.TemporaryDirectory() as tmp:
-        sortie = io.StringIO()
-        sortie.reconfigure = lambda **_: None
-        with contextlib.redirect_stdout(sortie):
-            code = ts.main(["--jour", "2026-12-28", "--heure", "15:00"],
-                           executer=lambda sql: (["v"], [(x,) for x in d[requetes[sql]]]), base=Path(tmp))
+        code, sortie, consignes = lancer(tmp)
         assert code == 0 and (Path(tmp) / "que-faire-2026-12-28.md").exists() and (Path(tmp) / "fiche-2026-12-28.md").exists()
-        assert "outputs/teamsoccer/fiche-2026-12-28.md" in sortie.getvalue()
+        assert "outputs/teamsoccer/fiche-2026-12-28.md" in sortie
         assert "étude du moteur" in (Path(tmp) / "etude-me.md").read_text(encoding="utf-8")  # refaite à chaque passage
-        sortie = io.StringIO()
-        sortie.reconfigure = lambda **_: None
-        with contextlib.redirect_stdout(sortie):
-            ts.main(["--exports", "--jour", "2026-12-28", "--heure", "15:00"],
-                    executer=lambda sql: (["v"], []), base=Path(tmp))
-        assert "à exporter**" in sortie.getvalue() and "| **Effectif**" in sortie.getvalue(), sortie.getvalue()
+        assert "manuel_hpc_teamsoccer.py" in consignes and "manuel_hpc" not in sortie
+        # u 30/12 « très très long » : la page a une adresse fixe, citée tout de suite ; publier ne demande plus de relancer la commande
+        adresse = "https://claude.ai/artifact/abc123"
+        (Path(tmp) / "page.json").write_text(json.dumps({"url": adresse, "empreinte": "ancienne"}), encoding="utf-8")
+        (Path(tmp) / ts.HPC_BAREME).write_text('{"tsc_vises": 150, "donne": "un jeune à 90"}', encoding="utf-8")
+        _, sortie, consignes = lancer(tmp)
+        assert adresse in sortie and "À publier avant de répondre" in consignes and "ne relance pas" in consignes, (sortie, consignes)
+        assert "manuel_hpc" not in consignes and "75 versés sur 150" in sortie, sortie
+        _, sortie, _ = lancer(tmp, "--exports", executer=lambda sql: (["v"], []))
+        assert "à exporter**" in sortie and "| **Effectif**" in sortie, sortie
 
 
 def test_la_documentation_dit_la_meme_chose_que_le_code():
@@ -1159,6 +1388,9 @@ def test_la_documentation_dit_la_meme_chose_que_le_code():
     skill = (RACINE / ".claude/skills/teamsoccer-aujourdhui/SKILL.md").read_text(encoding="utf-8")
     assert "pipelines/aujourdhui_teamsoccer.py" in skill and "etude-me.md" in skill
     assert "seulement après une défaite" not in skill and "aucune mesure n'est encore codée" not in skill
+    finances, academie = ((RACINE / f"docs/fiches/teamsoccer/{n}.md").read_text(encoding="utf-8") for n in ("finances", "academie"))
+    assert "21 matchs" not in skill + finances and "relance la commande : elle cite" not in skill  # u 30/12
+    assert "hpc-bareme.json" in skill and "30 ou moins" in skill and "30 ou moins" in academie
     textes = [skill] + [(RACINE / p).read_text(encoding="utf-8") for p in
                         ("docs/fiches/teamsoccer/tactique.md", "docs/fiches/teamsoccer/resume.md",
                          "docs/attentes/jeux/teamsoccer.yaml")]

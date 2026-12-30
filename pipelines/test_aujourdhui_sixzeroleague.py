@@ -540,6 +540,32 @@ def test_etude_dans_le_plan():                                # u 29/12 « code 
         assert sz.construire(d, MAINTENANT, erreurs=erreurs, etude=["E"])["etude"] == ["E"]
 
 
+def test_test_accepte_en_rouge_jusqu_a_l_export():              # u 30/12 « lancer le test, c'est bien »
+    d = donnees()
+    ecran = next(r for r in d["reglages"] if r["reglage"] == "Direction d'attaque")
+    ecran["valeur"] = "left-center"
+    essai_ = {"accepte_le": "2026-12-28", "cle": "attackDirection", "reglage": "Direction d'attaque", "avant": "left-center",
+              "valeur": "right-center", "des": "J7", "matchs": 10}
+
+    def p_(fait="", **x):
+        return sz.construire(d, MAINTENANT, fait, etude=["Test accepté"], tests=[{**essai_, **x}])
+    p = p_()
+    assert ["Direction d'attaque", "right-center (à la place de left-center) 🔁"] in rangees(p, "Tactique"), p["fiche"]
+    ligne = next(l for l in p["lignes"] if l[1] == "Tactique")
+    assert ligne[0] == sz.URGENT and ligne[2].startswith("Direction d'attaque : right-center à la place de left-center, dès J7"), ligne
+    assert not any(n.startswith("Tactique : rien") for n in p["notes"]), p["notes"]                 # une seule vérité
+    p = p_("- [10:00 utc] direction d'attaque right-center saisie — source : déclaré par l'utilisateur")
+    assert not actions(p, "Tactique") and "right-center (à la place" in p["fiche"], p["lignes"]     # dit fait : plus redemandé
+    ecran["valeur"] = "right-center"                                                                 # l'export montre la case changée
+    p = p_()
+    assert not actions(p, "Tactique") and ["Direction d'attaque", "right-center"] in rangees(p, "Tactique"), p["fiche"]
+    assert "Tactique : test en cours (Direction d'attaque right-center), ne change aucun réglage." in p["notes"], p["notes"]
+    p = p_(verdict="revenir", garde="left-center", motif="…")                                        # test perdu : revenir, en rouge
+    assert "left-center (à la place de right-center) 🔁" in p["fiche"] and actions(p, "Tactique"), p["lignes"]
+    p = p_(verdict="garder", garde="right-center", motif="…")
+    assert not actions(p, "Tactique") and "Tactique : rien à changer." in p["notes"], p["notes"]
+
+
 def commande(d, etude, tmp):
     """(code, texte affiché) de la vraie commande ; `etude(nom)` répond aux lectures de l'étude."""
     def executer(sql):

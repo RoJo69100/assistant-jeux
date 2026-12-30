@@ -249,6 +249,80 @@ def test_reglages_absents_demandes_jamais_devines():
     assert "réglages de la feuille non reconnus (attackFormation2, defence)" in rapport, rapport[-400:]
 
 
+# ---- Test accepté (u 30/12 « lancer le test, c'est bien ») ---------------------------------------------------------------
+
+def accepte(**valeurs):
+    return {"accepte_le": "2026-12-30", "cle": "attackDirection", "reglage": "Direction d'attaque", "avant": "left-center",
+            "valeur": "right-center", "des": "J13", "matchs": 10, **valeurs}
+
+
+def joue(tests, maintenant, journees, change=None):
+    """Phrases de l'étude après `journees` jouées, direction right-center depuis J13 ; défense 5-1 partout."""
+    d, plan = essai.saison_etude(maintenant, journees, range(7, journees + 1)), essai.saison_vues(maintenant, journees, range(7, journees + 1))
+    regler(d, range(7, 13), defenseFormation="5-1")
+    regler(d, range(13, 19), defenseFormation="5-1", attackDirection="right-center")
+    for x in d["enregistres"]:
+        x["defenseFormation"] = "5-1"
+    if journees > 12:
+        d["enregistres"][-1]["attackDirection"] = "right-center"
+    if change:
+        change(d)
+    return e.etudier(d, sz.contexte_etude(plan, maintenant), maintenant, tests=tests)[0]
+
+
+def test_test_accepte_plus_jamais_propose_et_compte():
+    dites = joue([accepte()], DEMAIN, 12)
+    assert dites[1].startswith("Test accepté le 30/12 : Direction d'attaque right-center au lieu de left-center dès J13, 0 match sur 10 (6 avec "
+                               "left-center)"), dites
+    assert not any("accord" in p or p.startswith(e.TEST) or "pas encore mesurable" in p for p in dites), dites
+    un = joue([accepte()], dt.datetime(2026, 12, 31, 12, tzinfo=PARIS), 13)
+    assert un[1] == ("Test en cours : Direction d'attaque right-center au lieu de left-center, 1 match sur 10 (6 avec left-center) ; "
+                     "ne change aucun autre réglage"), un
+
+
+def test_verdict_rendu_seul_au_dernier_match():
+    def tir(valeur):
+        def change(d):
+            for i, f in enumerate(d["feuilles"]):
+                f["shot_pct"] = 50.0 + i % 2 + (valeur if f["round"] >= 13 else 0)
+        return change
+    for valeur, verdict, garde, dit in ((12, "garder", "right-center", "écart sûr : garde right-center"),
+                                        (-12, "revenir", "left-center", "écart sûr : reviens à left-center"),
+                                        (0, "garder", "right-center", "pas d'écart net : garde right-center")):
+        t = [accepte(matchs=6)]
+        pas_fini = [accepte(matchs=7)]
+        joue(pas_fini, FIN, 18, tir(valeur))
+        assert "verdict" not in pas_fini[0], pas_fini
+        dites = joue(t, FIN, 18, tir(valeur))
+        assert (t[0]["verdict"], t[0]["garde"], t[0]["juge_le"]) == (verdict, garde, "2027-01-17"), t
+        assert dites[1].startswith("Test fini : Direction d'attaque right-center, notre réussite au tir est à ") and dites[1].endswith(dit), dites
+        assert sum("Direction d'attaque" in p for p in dites) == 1, dites                 # un seul avis sur ce réglage
+        assert any(p.startswith(e.TEST) for p in dites) == (verdict == "garder"), dites  # un seul changement à la fois
+        fige = dict(t[0])
+        joue(t, FIN, 18, tir(-valeur))
+        assert t[0] == fige, "le verdict ne change plus"
+
+
+def test_verdict_ecrit_dans_le_registre_des_tests():
+    d = essai.saison_etude(FIN, 18, range(7, 19))
+    regler(d, range(7, 13), defenseFormation="5-1")
+    regler(d, range(13, 19), defenseFormation="5-1", attackDirection="right-center")
+    d["enregistres"][-1].update(defenseFormation="5-1", attackDirection="right-center")
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / e.TESTS
+        f.write_text(json.dumps([accepte(matchs=6)]), encoding="utf-8")
+        passer(lecteur(d), tmp, FIN, 18, range(7, 19))
+        assert json.loads(f.read_text(encoding="utf-8"))[0]["verdict"] in ("garder", "revenir") and b"\r" not in f.read_bytes()
+        f.write_text("{cassé", encoding="utf-8")                                         # fichier illisible : l'étude sort quand même
+        assert passer(lecteur(d), tmp, FIN, 18, range(7, 19))[0].startswith("Étude : ")
+
+
+def test_le_test_accepte_du_depot_se_lit():
+    tests = e.lire_tests(ICI.parent / "outputs/sixzeroleague")
+    assert tests and all(x["cle"] in e.REGLAGES and x["reglage"] == e.REGLAGES[x["cle"]][0] and x["avant"] != x["valeur"]
+                         and x["matchs"] >= e.COTE_MIN and dt.date.fromisoformat(x["accepte_le"]) for x in tests), tests
+
+
 # ---- Ligue entière --------------------------------------------------------------------------------------------------
 
 def test_le_plus_fort_gagne_plus_souvent_depuis_la_mise_a_jour():  # veille du 29/12, sans la note des autres clubs

@@ -8,7 +8,8 @@ phrases (plan["etude"]) et le prochain test. Elle ne bloque jamais le plan : lec
 Règles :
 - les deux moteurs (avant et depuis la 0.6.8) ne sont jamais mélangés ; seul l'actuel donne des conseils ;
 - « sûr » = l'intervalle à 95 % exclut 0, assez de matchs, et le nombre de mesures regardées à la fois est compté ;
-- un réglage n'est jugé que sur des matchs où tous les autres réglages sont ceux d'aujourd'hui.
+- un réglage n'est jugé que sur des matchs où tous les autres réglages sont ceux d'aujourd'hui ;
+- un test accepté par l'utilisateur est écrit dans TESTS : plus jamais proposé, compté match par match, jugé seul au dernier.
 """
 import datetime as dt
 import json
@@ -40,6 +41,7 @@ DELAI_S = 25            # au-delà, le plan sort sans l'étude
 
 ILLISIBLE = "Étude : lecture impossible aujourd'hui"
 TEST, RETOUR = "Prochain test", "Reviens à"          # débuts des phrases qui touchent la tactique
+TESTS = "tests-acceptes.json"                        # 30/12 : les tests acceptés, du plus vieux au plus récent ; le dernier compte
 
 MESURES = (("shot_pct", "notre réussite au tir", " %"), ("save_pct", "les arrêts de notre gardien", " %"),
            ("shots", "nos tirs", ""), ("turnovers", "nos pertes de balle", ""), ("exclusions", "nos exclusions", ""),
@@ -280,7 +282,52 @@ def besoin(matchs, cle) -> int:
     return max(COTE_MIN, math.ceil(2 * ((normale.inv_cdf(1 - RISQUE / 2) + normale.inv_cdf(0.8)) * s / EFFET_UTILE) ** 2))
 
 
-def prochain_test(matchs, actuels, a_venir):
+# ---- Le test accepté (30/12, utilisateur : « lancer le test, c'est bien ») ----
+def lire_tests(base) -> list:
+    f = Path(base) / TESTS
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    except ValueError as e:
+        print(f"étude, {TESTS} illisible : {e}", file=sys.stderr)
+        return []
+
+
+def comparer(test, matchs, actuels) -> tuple:
+    """(matchs joués avec la valeur testée, matchs avec celle d'avant), tous les autres réglages égaux."""
+    g = groupes(matchs, test["cle"], actuels)
+    return g.get(test["valeur"], []), g.get(test["avant"], [])
+
+
+def juger(test, matchs, actuels, maintenant) -> None:
+    """Écrit le verdict dans `test` au dernier match prévu, une seule fois : écart sûr, sinon la meilleure moyenne."""
+    ici, la = comparer(test, matchs, actuels)
+    if test.get("verdict") or len(ici) < test["matchs"] or len(la) < COTE_MIN:
+        return
+    _, mesure, nom_mesure, _, sens, _ = REGLAGES[test["cle"]]
+    a, b = valeurs(ici, mesure), valeurs(la, mesure)
+    x, y = statistics.fmean(a), statistics.fmean(b)
+    garder = (x - y) * sens >= 0
+    test.update(verdict="garder" if garder else "revenir", garde=test["valeur"] if garder else test["avant"],
+                juge_le=local(maintenant).date().isoformat(),
+                motif=f"{nom_mesure} est à {fr(x)} % contre {fr(y)} % avec {test['avant']} ({len(ici)} et {len(la)} matchs), "
+                      + ("écart sûr" if exclut_zero(ecart(a, b)) else "pas d'écart net"))
+
+
+def phrase_test(test, matchs, actuels) -> str:
+    quoi = f"{test['reglage']} {test['valeur']}"
+    if test.get("verdict"):
+        return f"Test fini : {quoi}, {test['motif']} : {'garde' if test['verdict'] == 'garder' else 'reviens à'} {test['garde']}"
+    ici, la = comparer(test, matchs, actuels)
+    n = f"{len(ici)} match{'s' if len(ici) > 1 else ''} sur {test['matchs']} ({len(la)} avec {test['avant']})"
+    if len(ici) >= test["matchs"]:                    # l'autre côté manque (nouveau moteur…) : dit, jamais jugé quand même
+        return f"Test joué : {quoi}, {n} : trop peu de matchs avec {test['avant']} pour comparer"
+    if ici:
+        return f"Test en cours : {quoi} au lieu de {test['avant']}, {n} ; ne change aucun autre réglage"
+    return (f"Test accepté le {dt.date.fromisoformat(test['accepte_le']):%d/%m} : {quoi} au lieu de {test['avant']} dès {test['des']}, {n} ; "
+            f"je regarde {REGLAGES[test['cle']][2]} et je te donne le verdict au {test['matchs']}e")
+
+
+def prochain_test(matchs, actuels, a_venir, juges=()):
     """La phrase du test : celui en cours, sinon un seul réglage à changer, là où nos défaites pèchent le plus."""
     if not matchs:
         return None
@@ -292,7 +339,7 @@ def prochain_test(matchs, actuels, a_venir):
     essais = {k: effet_reglage(matchs, k, actuels) for k in REGLAGES}
     for k, e in essais.items():                       # un réglage changé depuis peu va au bout avant d'en essayer un autre
         il_faut = besoin(matchs, k)
-        recent = e["autre"] and (not e["ici"] or e["ici"][0]["quand"] > e["la"][-1]["quand"])
+        recent = k not in juges and e["autre"] and (not e["ici"] or e["ici"][0]["quand"] > e["la"][-1]["quand"])
         if recent and not e["sur"] and len(e["ici"]) < il_faut:
             return (f"{TEST} : continue celui en cours, {REGLAGES[k][0]} {e['actuel']} au lieu de {e['autre']} "
                     f"({len(e['ici'])} match{'s' if len(e['ici']) > 1 else ''} sur {il_faut}), contre {contre} ; ne change rien d'autre")
@@ -415,13 +462,15 @@ def verdict(sur, a, b) -> str:
     return "sûr" if sur else "pas encore sûr" if assez(a, b) else f"trop peu de matchs ({len(a)} et {len(b)})"
 
 
-def phrases_reglages(matchs, actuels) -> list:
+def phrases_reglages(matchs, actuels, juges=()) -> list:
     if matchs and not any(m["reglages"][k] for m in matchs for k in REGLAGES):
         return ["Réglages joués inconnus : ni les feuilles ni un export Équipe → Tactique d'avant les matchs ne les donnent"]
     res, mesurable = [], False
     for k, (nom, mesure, nom_mesure, _, sens, _) in REGLAGES.items():
         e = effet_reglage(matchs, k, actuels)
         mesurable = mesurable or bool(e["autre"])
+        if k in juges:                                # le verdict du test accepté est déjà dit, une seule fois
+            continue
         if not e["sur"]:
             if len(e["ici"]) >= besoin(matchs, k) and len(e["la"]) >= COTE_MIN:
                 res.append(f"Testé ({len(e['ici'])} et {len(e['la'])} matchs) : {nom} {e['actuel']} ou {e['autre']}, pas d'écart net, "
@@ -438,8 +487,8 @@ def phrases_reglages(matchs, actuels) -> list:
     return res
 
 
-def phrases(matchs, joueurs, contexte, actuels, ligue, illisibles=()) -> list:
-    """Le résultat en phrases, la plus utile d'abord, le prochain test en dernier."""
+def phrases(matchs, joueurs, contexte, actuels, ligue, illisibles=(), tests=()) -> list:
+    """Le résultat en phrases, la plus utile d'abord, le prochain test en dernier. Test accepté en cours : aucun autre avis sur les réglages."""
     lues = {m["match_id"] for m in matchs}
     total = len(contexte["attendus"])
     muettes = [i for i in contexte["recues"] if i not in lues]
@@ -457,7 +506,12 @@ def phrases(matchs, joueurs, contexte, actuels, ligue, illisibles=()) -> list:
                + (f" ; il en faut {MATCHS_MIN} pour conclure" if len(ici) < MATCHS_MIN else ""))
     if illisibles:
         res.append(f"Étude : lecture impossible aujourd'hui pour {', '.join(illisibles)}, le reste est à jour")
-    res += phrases_reglages(ici, actuels) if all(actuels.values()) else []      # d'abord ce qui se règle
+    accepte = tests[-1] if tests else None
+    en_cours = accepte and not accepte.get("verdict")
+    juges = {x["cle"] for x in tests if x.get("verdict")}
+    if accepte:
+        res.append(phrase_test(accepte, ici, actuels))
+    res += phrases_reglages(ici, actuels, juges) if all(actuels.values()) and not en_cours else []      # d'abord ce qui se règle
     if len(ici) >= MATCHS_MIN:
         surs = [x for x in victoires_defaites(ici) if x[6]]
         nb = sum(m["result"] in ("W", "L") for m in ici)
@@ -472,9 +526,10 @@ def phrases(matchs, joueurs, contexte, actuels, ligue, illisibles=()) -> list:
     (ka, na), (kd, nd) = ligue["avant"], ligue["actuel"]
     if min(na, nd) >= LIGUE_MIN and exclut_zero(ecart_parts(kd, nd, ka, na)):
         res.append(f"Sûr (toute la ligue) : le plus fort gagne {kd} fois sur {nd} depuis la {MOTEUR}, {ka} sur {na} avant")
-    if any(x.startswith(RETOUR) for x in res):        # un seul changement à la fois
+    a_remettre = accepte and accepte.get("verdict") == "revenir" and actuels[accepte["cle"]] == accepte["valeur"]
+    if en_cours or a_remettre or any(x.startswith(RETOUR) for x in res):        # un seul changement à la fois
         return res
-    test = prochain_test(ici, actuels, contexte["a_venir"])
+    test = prochain_test(ici, actuels, contexte["a_venir"], juges)
     return res + ([test] if test else [])
 
 
@@ -538,8 +593,8 @@ def reussite(k, n) -> str:
     return f"{k}/{n}, {fr(100 * p)} % [{fr(100 * bas)} ; {fr(100 * haut)}]"
 
 
-def etudier(d, contexte, maintenant, illisibles=()) -> tuple:
-    """(phrases du plan, texte du rapport)."""
+def etudier(d, contexte, maintenant, illisibles=(), tests=()) -> tuple:
+    """(phrases du plan, texte du rapport). Le dernier de `tests` reçoit son verdict ici quand tous ses matchs sont joués."""
     matchs = preparer(d, contexte)
     joueurs = d.get("joueurs", [])
     notes = {}
@@ -549,7 +604,9 @@ def etudier(d, contexte, maintenant, illisibles=()) -> tuple:
     dernier = enregistres[-1] if enregistres else {}
     actuels = {k: texte(dernier.get(k)) or (matchs[-1]["reglages"][k] if matchs else None) for k in REGLAGES}
     ligue = le_plus_fort(d.get("ligue", []), contexte["dates"])
-    dites = phrases(matchs, joueurs, contexte, actuels, ligue, illisibles)
+    if tests:
+        juger(tests[-1], [m for m in matchs if m["moteur"] == "actuel"], actuels, maintenant)
+    dites = phrases(matchs, joueurs, contexte, actuels, ligue, illisibles, tests)
     t = [f"# Six Zero League — étude du moteur de match, {local(maintenant):%d/%m/%Y %H:%M}", "", *[f"- {x}." for x in dites]]
     if matchs:
         t += section(f"Moteur actuel (depuis la {MOTEUR}, {MOTEUR_JOUR:%d/%m/%Y})", [m for m in matchs if m["moteur"] == "actuel"],
@@ -591,8 +648,12 @@ def passer(executer, contexte, maintenant, base) -> list:
     noms = {"joueurs": "les joueurs", "tactiques": "les réglages joués", "enregistres": "les réglages enregistrés",
             "horaires": "les dates des saisons passées", "pauses": "les mi-temps", "notes": "les notes",
             "ligue": "les autres matchs de la ligue"}
-    dites, rapport = etudier(d, contexte, maintenant, [noms[n] for n in noms if n in erreurs])
+    tests = lire_tests(base)
+    avant = json.dumps(tests)
+    dites, rapport = etudier(d, contexte, maintenant, [noms[n] for n in noms if n in erreurs], tests)
     Path(base).mkdir(parents=True, exist_ok=True)
+    if json.dumps(tests) != avant:                    # le verdict vient de tomber
+        (Path(base) / TESTS).write_text(json.dumps(tests, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     (Path(base) / "etude-me.md").write_text(rapport, encoding="utf-8", newline="\n")
     return dites
 

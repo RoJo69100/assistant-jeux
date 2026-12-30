@@ -49,7 +49,7 @@ def cas(connexion, executer):
     charger(connexion, essai.captures(maintenant))
     donnees, erreurs = ts.lire(executer)
     yield "exports reçus : aucune requête en échec", erreurs == {}, erreurs
-    manquants = [n for n in ("clubs", "captures", "joueurs", "bilan", "matchs", "adversaires", "compos", "finances", "controle",
+    manquants = [n for n in ("revelees", "captures", "joueurs", "bilan", "matchs", "adversaires", "compos", "finances", "controle",
                              "stade", "cibles", "academie", "gymnase") if not donnees[n]]
     yield "chaque lecture rend des lignes", not manquants, manquants
     attendu = essai.vues(maintenant)
@@ -61,7 +61,9 @@ def cas(connexion, executer):
     p = ts.construire(donnees, maintenant)
     rendu = ts.rendre(p, maintenant, "lien")
     tout = " | ".join(a for _, _, a in p["lignes"])
-    yield "deux clubs lus", {c["team_id"] for c in donnees["clubs"]} == {18, 15858}, donnees["clubs"]
+    jeune = next(x for x in donnees["revelees"] if x["youth_id"] == 180)
+    yield "jeune : compétences révélées lues, l'endurance cachée ne sort pas de la base", \
+        ts.liste_json(jeune["competences"]) == ["defense", "ball_control"] and jeune["stamina"] is None, jeune
     yield "20 joueurs par club", all(len(ts.joueurs_de(donnees, t)) == 20 for t in (18, 15858)), len(donnees["joueurs"] or [])
     demandes = [a for _, c, a in p["lignes"] if c == "Export"]
     yield "aucun export demandé à tort (la page de chaque match joué est en base)", demandes == [], demandes
@@ -76,7 +78,7 @@ def cas(connexion, executer):
     yield "trop-payé d'entretien vu chez le seul club concerné", \
         "Donkey : entretien du stade facturé 41 000 $ de trop" in tout and "Cows : entretien" not in tout, tout
 
-    yield "Haute Performance lue (20 TSC versés, 100 au compte)", "Cows : Centre de Haute Performance, il manque 30 TSC" in tout \
+    yield "Haute Performance lue (20 TSC versés, 100 au compte)", "Cows : Centre de Haute Performance, verse 50 TSC" in tout \
         and "Donkey : Centre de Haute Performance" not in tout, tout
 
     # étude du moteur : ses quatre lectures passent sur le vrai SQL
@@ -135,6 +137,13 @@ def cas(connexion, executer):
         donnees, erreurs = ts.lire(executer)
         demandes = [a for _, c, a in ts.construire(donnees, maintenant)["lignes"] if c == "Export"]
         yield f"page exportée {jours + 1} jour(s) sans déroulé", erreurs == {} and len(demandes) == 1 - jours, demandes
+    import manuel_hpc_teamsoccer as manuel
+    yield "Manual HPC pas exporté : seulement la réponse du site sur nos versements", [x[1] for x in executer(manuel.REQUETE)[1]] == ["api"], ""
+    connexion.execute("insert into bronze.raw_pages (game, page_type, page_url, source, captured_at, payload) values "
+                      "('teamsoccer', 'dashboard_x', 'https://teamsoccer.org/dashboard/x', 'dom', %s, %s)",
+                      (maintenant - dt.timedelta(days=1), json.dumps({"title": "Manual HPC", "text": "150 TSC : 90"})))
+    trouvees = executer(manuel.REQUETE)[1]
+    yield "Manual HPC exporté : son texte d'abord", [x[1] for x in trouvees] == ["dom", "api"] and trouvees[0][4] == "150 TSC : 90", trouvees
     et = etude.mesurer(donnees["etude"], ts.compos_lues(donnees), donnees["joueurs"])
     yield "formation d'en face lue sur la page", [f["eux"] for f in et["fiches"] if f["match"] == 8002] == ["1-4-4-2"], et["fiches"]
 

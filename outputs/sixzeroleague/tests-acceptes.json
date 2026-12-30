@@ -1,0 +1,12 @@
+[
+ {
+  "accepte_le": "2026-12-30",
+  "mots": "lancer le test, c'est bien",
+  "cle": "attackDirection",
+  "reglage": "Direction d'attaque",
+  "avant": "left-center",
+  "valeur": "right-center",
+  "des": "J13",
+  "matchs": 10
+ }
+]

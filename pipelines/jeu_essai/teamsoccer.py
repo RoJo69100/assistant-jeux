@@ -57,7 +57,7 @@ ADVERSAIRES = {501: ("BOT", True, 58), 502: ("Rival FC", False, 80)}
 def vues(maintenant):
     """Données de aujourdhui_teamsoccer (mêmes clés que ses requêtes)."""
     frais = utc(maintenant - dt.timedelta(hours=1))
-    d = {"clubs": [{"team_id": COWS, "name": "Chomelix Cows"}, {"team_id": DONKEY, "name": "Ben Ahmed Donkey"}]}
+    d = {}
     d["captures"] = [{"endpoint": e, "q_team_id": t, "marche": None, "quand": frais}
                      for t in (COWS, DONKEY) for e in ("players", "team_finances", "stadiums", "youth_academies", "match_lineups")]
     d["captures"] += [{"endpoint": e, "q_team_id": None, "marche": None, "quand": frais}
@@ -86,9 +86,9 @@ def vues(maintenant):
     d["controle"] = [{"team_id": t, "wage_bill": 200000, "maintenance_gap": 0, "attendance_rate": 0.85} for t in (COWS, DONKEY)]
     d["depenses"], d["encheres"], d["hpc"] = [], [], []
     d["stade"] = [{"team_id": t, "seat_type": "basique", "seats": 5000, "room_left": 15000, "price": 150,
-                   "home_matches_to_repay": 12.5, "rank_payback": 1} for t in (COWS, DONKEY)]
+                   "home_matches_to_repay": 12.5} for t in (COWS, DONKEY)]
     d["cibles"] = []
-    d["academie"] = []
+    d["academie"], d["revelees"] = [], []
     for t in (COWS, DONKEY):
         for i, (nom, revele, cle_) in enumerate((("Espoir", 3, 80), ("Cache", 2, None), ("Faible", 4, 30))):
             d["academie"].append({"team_id": t, "youth_id": t * 10 + i, "name": f"{nom} {t}", "age": 15 + i, "position": "DEF",
@@ -96,6 +96,8 @@ def vues(maintenant):
                                   "weakest_starter": "Def 4", "weakest_starter_key": 87, "squad_size": 20,
                                   "verdict": "RÉVÉLER defense" if cle_ is None else "RÉVÉLER ball_control" if cle_ >= 80 else "VENDRE",
                                   "team_reveals_left_today": 1})
+            montrees = (["defense"] if cle_ is not None else []) + ["pace", "crosses", "heading"]
+            d["revelees"].append({"youth_id": t * 10 + i, "competences": montrees[:revele], "stamina": None})
     d["gymnase"], d["marche"], d["entraineur"], d["consolations"], d["hpc_paiements"] = [], [], [], [], []
     return d
 
@@ -158,9 +160,10 @@ def captures(maintenant):
               "bench": {"changes": []}, "substitutes": {}, "updated_at": utc(maintenant - dt.timedelta(days=2))}])
         api("dashboard_finances", f"team_finances?select=*&team_id=eq.{t}",
             [{"team_id": t, "cash_balance": 1000000 if t == COWS else 100000, "weekly_income": 300000, "weekly_expenses": 250000,
-              "stadium_maintenance_expenses": 9000 if t == COWS else 50000, "new_signings_expenses": 0, "total_wages": 200000}])
+              "stadium_maintenance_expenses": 58425 if t == COWS else 50000, "new_signings_expenses": 0, "total_wages": 200000}])
         api("dashboard_stadium", f"stadiums?select=*&team_id=eq.{t}",
-            [{"name": "Stade", "capacity": 15000, "seats_standing": 10000, "seats_basic": 5000, "seats_covered": 0, "seats_vip": 0}])
+            [{"name": "Stade", "capacity": 15000, **({"seats_standing": 50000, "seats_basic": 20000, "seats_covered": 9500, "seats_vip": 500} if t == COWS else
+                {"seats_standing": 10000, "seats_basic": 5000, "seats_covered": 0, "seats_vip": 0})}])
         api("dashboard_youth-scout", f"youth_academies?select=*&team_id=eq.{t}",
             [{"id": t + 1, "daily_reveal_date": "2000-01-01", "daily_reveal_count": 0, "fully_revealed_count": 0}])
         api("dashboard_youth-scout", f"youth_academy_players?select=*&academy_id=eq.{t + 1}",

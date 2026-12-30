@@ -10,7 +10,8 @@ Règles appliquées (docs/regles-utilisateur.md, docs/fiches/sixzeroleague/) :
 - la composition du prochain match est la première ligne ; calendrier de plus de 12 h ou d'avant le dernier match : on
   le demande et aucun match ni compo n'est décidé avant (règle du 02/11) ;
 - chacun à un rôle principal ou appris ; hors poste seulement si personne d'autre ne peut jouer là ;
-- formations, places de défense, direction et agressivité enregistrées sont gardées ;
+- formations, places de défense, direction et agressivité enregistrées sont gardées, sauf la case du test accepté par
+  l'utilisateur (outputs/sixzeroleague/tests-acceptes.json), rouge jusqu'à ce que l'écran exporté la montre ;
 - un focus d'entraînement n'est changé que s'il ne sert pas le rôle joué ;
 - achats et ventes proposés nommément, rien sans ton accord ;
 - un export n'est demandé que s'il sert ; rien n'est redemandé après « fait » (registre du jour) ;
@@ -376,7 +377,36 @@ def changements(d, sept, bancs):
     return textes
 
 
-def composition(d, maintenant, fait):
+def case_du_test(d, tests):
+    """(réglage, valeur à l'écran, valeur à mettre, test) pour le test accepté, ou None : écran inconnu, ou déjà à la bonne valeur.
+    Test en cours : la valeur testée ; test perdu : celle d'avant, tant que l'écran montre encore la valeur testée."""
+    test = tests[-1] if tests else None
+    ecran = test and next((str(r["valeur"]).lower() for r in d["reglages"] if r["reglage"] == test["reglage"] and r["valeur"]), None)
+    if not ecran:
+        return None
+    voulue = test["valeur"] if not test.get("verdict") else test["garde"] if ecran == test["valeur"] else ecran
+    return None if voulue == ecran else (test["reglage"], ecran, voulue, test)
+
+
+def tactique(d, maintenant, fait, tests, etude):
+    """(lignes, note) : rien à changer, sauf la case du test accepté (30/12)."""
+    case, s = case_du_test(d, tests), prochain(d, maintenant)
+    if case and s:
+        reglage, ecran, voulue, test = case
+        if plan_commun.fait_pour(fait, (reglage,), ("saisi", "mis ", "changé", "réglé")):
+            return [], f"Tactique : {reglage} {voulue}, saisie aujourd'hui (registre)."
+        pourquoi = ("test fini" if test.get("verdict") else f"test accepté le {dt.date.fromisoformat(test['accepte_le']):%d/%m}, "
+                    f"{test['matchs']} matchs, ne change aucun autre réglage")
+        aujourd_hui = local(s["scheduled_at"]).date() == local(maintenant).date()
+        return [(URGENT if aujourd_hui else IMPORTANT, "Tactique",
+                 f"{reglage} : {voulue} à la place de {ecran}, dès {etiquette(s)} ({pourquoi})")], None
+    if tests and not tests[-1].get("verdict"):
+        return [], f"Tactique : test en cours ({tests[-1]['reglage']} {tests[-1]['valeur']}), ne change aucun réglage."
+    touche = any(p.startswith((etude_me.TEST, etude_me.RETOUR)) for p in etude)   # jamais deux avis contraires
+    return [], "Tactique : rien à changer" + (", sauf si tu suis l'étude." if touche else ".")
+
+
+def composition(d, maintenant, fait, tests=()):
     """(ligne de tête ou None, lignes d'alerte, tableaux de la fiche, note)."""
     sept, bancs = proposer(d)
     textes = changements(d, sept, bancs)
@@ -384,8 +414,14 @@ def composition(d, maintenant, fait):
     alertes = ([(URGENT, "Composition", f"Aucun joueur valide pour {', '.join(vides)} : à moins de 7 joueurs, forfait 15-0 — "
                                         "signe ou achète avant le match")] if vides else [])
     ancien = {(t["kind"], t["slot"]): t["player_id"] for t in d["tactique"]}
-    reglages = ["## Tactique (Équipe → Tactique), dans l'ordre de l'écran", "", "| Réglage | Gardé à l'écran |", "|---|---|"]
-    reglages += [f"| {r['reglage']} | {r['valeur'] or '—'} |" for r in d["reglages"]]
+    reglages = ["## Tactique (Équipe → Tactique), dans l'ordre de l'écran", "", "| Réglage | Valeur |", "|---|---|"]
+    case = case_du_test(d, tests)
+    reglages += [f"| {r['reglage']} | {case[2]} (à la place de {case[1]}) 🔁 |" if case and case[0] == r["reglage"]
+                 else f"| {r['reglage']} | {r['valeur'] or '—'} |" for r in d["reglages"]]
+    if tests and not tests[-1].get("verdict"):
+        x = tests[-1]
+        reglages += ["", f"Test du moteur : on joue {x['matchs']} matchs avec {x['valeur']}, puis je compare {etude_me.REGLAGES[x['cle']][2]} à celle "
+                         f"des matchs en {x['avant']}. Ne change aucun autre réglage."]
     tableau = ["## Les sept et les remplaçants", "", "| Rôle | Titulaire | Remplaçant |", "|---|---|---|"]
     for poste in SLOTS:
         cellules = []
@@ -395,12 +431,15 @@ def composition(d, maintenant, fait):
             cellules.append(f"{texte} 🔁" if (j["player_id"] if j else None) != ancien.get((genre, poste)) else texte)
         tableau.append(f"| {poste} | {cellules[0]} | {cellules[1]} |")
     tableau += ["", "Entre parenthèses : la note au rôle. 🔁 : à changer dans le jeu."]
+    saisie = textes and deja(fait, "Composition", "composition", "Compo", "compo", "Tactique", "tactique")
+    if saisie:
+        tableau.append("Tu l'as déclaré saisi aujourd'hui : le rouge part au prochain export d'Équipe → Tactique.")
     fiches = ["\n".join(reglages), "\n".join(tableau)]
 
     s = prochain(d, maintenant)
     if s is None:
         return None, [], fiches, "Aucun match programmé (intersaison) : rien à préparer côté match."
-    if textes and deja(fait, "Composition", "composition", "Compo", "compo", "Tactique", "tactique"):
+    if saisie:
         return None, alertes, fiches, f"{annonce(s, maintenant)} : composition saisie aujourd'hui (registre)."
     aujourd_hui = local(s["scheduled_at"]).date() == local(maintenant).date()
     proche = local(s["scheduled_at"]).date() <= local(maintenant).date() + dt.timedelta(days=1)
@@ -786,16 +825,16 @@ def etude_du_jour(executer, d, maintenant, base, erreurs=()) -> list:
         return [etude_me.ILLISIBLE]
 
 
-def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None):
+def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None, tests=()):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'etude': [str]}."""
     etude = [etude_me.ILLISIBLE] if etude is None else etude
-    plan = plan_du_jour(d, maintenant, fait, erreurs or {}, anciens, etude)
+    plan = plan_du_jour(d, maintenant, fait, erreurs or {}, anciens, etude, tests)
     d = {k: (d.get(k) or []) for k in REQUETES}
     suite = [] if not d["equipe"] or calendrier_perime(d, maintenant) else calendrier_controles(d, maintenant)  # partie « Demain et après »
     return {**plan, "etude": etude, "demain": suite}
 
 
-def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude):
+def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
         return plan_commun.lecture_incomplete(bloquantes, "sixzeroleague")
@@ -819,11 +858,12 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude):
     elif bloque & {"Équipe → Players", "Équipe → Tactique"}:
         lignes.append((URGENT, "Question", "Composition : j'attends Équipe → Players et Tactique"))
     else:
-        tete, alertes, fiches, note_compo = composition(d, maintenant, fait)
+        tete, alertes, fiches, note_compo = composition(d, maintenant, fait, tests)
         lignes += alertes
+        l, n = tactique(d, maintenant, fait, tests, etude)
+        lignes += l
+        notes.append(n)
         sections += fiches
-        touche = any(p.startswith((etude_me.TEST, etude_me.RETOUR)) for p in etude)   # jamais deux avis contraires
-        notes.append("Tactique : rien à changer" + (", sauf si tu suis l'étude." if touche else "."))
         notes.append(note_compo)
         l, tableau, n = entrainement(d, maintenant, sept, fait)
         lignes += l
@@ -895,7 +935,7 @@ def main(argv=None, executer=None, base=BASE) -> int:
         jour = local(maintenant).date()
         anciens = "\n".join(auj.lire_fait(jour - dt.timedelta(days=i), base) for i in range(1, 8))
         etude = etude_du_jour(lecteur[0], d, maintenant, base, erreurs or ())
-        return construire(d, maintenant, fait, erreurs, anciens, etude)
+        return construire(d, maintenant, fait, erreurs, anciens, etude, etude_me.lire_tests(base))  # après l'étude, qui écrit le verdict
 
     return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire_jeu, construire=complet, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,

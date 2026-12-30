@@ -519,7 +519,7 @@ def _prochain_test(et, xi, formation, style) -> dict | None:
             continue
         candidats = []
         for etiquette, j, cases in xi:
-            if FAMILLES.get(etiquette) != famille or cases[zone] not in (a, b):
+            if FAMILLES.get(etiquette) != famille or cases[zone] not in (a, b) or j.get("partant"):
                 continue
             habituelle, autre = cases[zone], b if cases[zone] == a else a
             if not permise(etiquette, autre):
@@ -543,6 +543,8 @@ def _prochain_test(et, xi, formation, style) -> dict | None:
         quoi = (f"match témoin, {j['name']} garde {habituelle} en zone {ZONES[zone]}" if temoin
                 else f"une seule consigne changée, {j['name']} en zone {ZONES[zone]}, {autre} au lieu de {habituelle}")
         return {"player_id": j["player_id"], "zone": zone, "valeur": valeur, "habituelle": habituelle, "matchs": matchs,
+                "joueur": j["name"], "famille": famille, "choix": (a, b),    # 30/12 : la fiche les montre en tableau
+                "compte": f"{pluriel(n[autre], 'action')} sur {ACTIONS_MIN} avec {autre}, {n[habituelle]} avec {habituelle} ; {duree}",
                 "texte": f"{quoi} ; {duree} ; {pluriel(n[autre], 'action')} sur {ACTIONS_MIN} avec {autre}, {n[habituelle]} avec {habituelle}"}
     return None
 
@@ -559,10 +561,10 @@ def phrases(et, tests=()) -> list:
     res = [f"Étude du moteur : {pluriel(et['deroules'], 'match')} lus sur {et['matchs']} joués, " + (
         "mesures sûres appliquées dans la fiche" if mesures(et) else f"aucune mesure sûre, la règle fixe reste ({' ; '.join(ou_en)})")]
     res += [t[0].upper() + t[1:] for t in mesures(et)]
-    for x in [x for x in tests if x["fiche"]] or list(tests)[:1]:
-        res.append(f"{'Test' if x['fiche'] else 'Prochain test'} du moteur, {x['quand']} : {x['test']['texte']}")
-    if any(x["fiche"] for x in tests):
-        res[-1] += ". Le test est déjà dans la fiche ; exporte ensuite Composition, puis la page du match"
+    for x in [x for x in tests if x["fiche"]]:
+        res.append(f"Test du moteur, {x['quand']} : {x['test']['joueur']}, réglage dans la fiche ; exporte Composition, puis la page du match")
+    if tests and not any(x["fiche"] for x in tests):
+        res.append(f"Prochain test du moteur, {tests[0]['quand']} : {tests[0]['test']['texte']}")
     for zone, x in et["competences"].items():
         for comp, r, bas, haut in x["liens"][:1]:
             if bas > 0 or haut < 0:
