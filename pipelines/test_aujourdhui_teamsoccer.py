@@ -782,7 +782,9 @@ def test_gymnase_seulement_les_changements():
     d["gymnase"] = [{"player_id": j["player_id"], "training_type": ts.reglage(j)[0], "intensity": ts.reglage(j)[1]}
                     for j in d["joueurs"]]
     p = plan(d)
-    assert "rien — 20 réglages vérifiés" in texte(p, "Entraînement", "Cows") and section(p["fiche"], "Gymnase Cows") is None
+    assert "rien — 20 réglages vérifiés" in texte(p, "Entraînement", "Cows")
+    bloc = section(p["fiche"], "Gymnase Cows")   # 30/12 « onglets … entraînement » : la partie existe, sans tableau
+    assert "Rien — 20 réglages vérifiés, tous bons." in bloc and "|" not in bloc, bloc
     d["gymnase"][0]["intensity"] = 100
     p = plan(d)
     assert "change 1 réglage au Gymnase" in texte(p, "Entraînement", "Cows")

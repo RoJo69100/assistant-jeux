@@ -860,7 +860,7 @@ def gymnase(d, team_id, court, joueurs, maintenant, fait):
     actuels = {g["player_id"]: g for g in d["gymnase"] or []}
     vu = capture(d, "player_training_assignments")
     if vu is None or vu < dernier(maintenant, 4, 3):
-        return [(SUIVI, "Entraînement", f"{court} : en attente de l'export Gymnase")], None
+        return [(SUIVI, "Entraînement", f"{court} : en attente de l'export Gymnase")], f"## Gymnase {court}\n\nEn attente de l'export Gymnase."
     changements = []
     for j in sorted((j for j in joueurs if indisponible(j) != "en vente"), key=ordre_ecran):
         cible, intensite = reglage(j)
@@ -868,10 +868,13 @@ def gymnase(d, team_id, court, joueurs, maintenant, fait):
         if not a or a.get("training_type") != cible or a.get("intensity") != intensite:
             avant = f"{COMPETENCES.get(a['training_type'], a['training_type'])} {a['intensity']} %" if a else "aucun"
             changements.append((j["name"], avant, f"{COMPETENCES[cible]} {intensite} %"))
+    def sans_tableau(quoi):   # 30/12 « onglets … entraînement » : la partie existe même sans réglage à changer
+        return [(SUIVI, "Entraînement", f"{court} : rien — {quoi}")], f"## Gymnase {court}\n\nRien — {quoi}."
+
     if not changements:
-        return [(SUIVI, "Entraînement", f"{court} : rien — {len(joueurs)} réglages vérifiés, tous bons")], None
+        return sans_tableau(f"{len(joueurs)} réglages vérifiés, tous bons")
     if fait_pour(fait, team_id, ("gymnase", "entraînement"), ("saisi", "réglé", "fait", "changé")):
-        return [(SUIVI, "Entraînement", f"{court} : rien — réglages saisis aujourd'hui (registre)")], None
+        return sans_tableau("réglages saisis aujourd'hui (registre)")
     prio = URGENT if local(maintenant).weekday() == 3 else IMPORTANT
     ligne = (prio, "Entraînement", f"{court} : change {etude.pluriel(len(changements), 'réglage')} au Gymnase (tableau dans la fiche), "
                                    "avant la mise à jour du vendredi")

@@ -2377,6 +2377,12 @@ def test_2026_12_30_teamsoccer_suite_d_une_vente():
     t.test_vente_declaree_paie_les_places()
 
 
+@regle("2026-12-30", "prends exemple sur hockeynation avec les onglets en hauts")
+def test_2026_12_30_teamsoccer_fiche_a_onglets():
+    import test_fiche_html_teamsoccer as t
+    t.test_onglets_en_haut_comme_hockey_nation()
+
+
 @regle("2026-12-30", "on devrait finir tous les releves les promouvoir ou virer")
 def test_2026_12_30_teamsoccer_finir_un_jeune():
     import test_aujourdhui_teamsoccer as t
