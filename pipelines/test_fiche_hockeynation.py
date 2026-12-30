@@ -24,7 +24,7 @@ JOUR, MAINTENANT = dt.date(2026, 12, 30), dt.datetime(2026, 12, 30, 10, 58)
 LU = json.loads((ESSAI / "fiche-2026-12-30.json").read_text(encoding="utf-8"))
 BRUT = (ESSAI / "que-faire-brut-2026-12-30.md").read_text(encoding="utf-8")
 VRAI = ESSAI / "que-faire-2026-12-30.md"  # copie du que-faire réel du 30/12, celui qu'il a commenté
-PRO, HUA = ((ESSAI / "fiches" / f"2026-12-30-tactique-{e}.md").read_text(encoding="utf-8") for e in ("pro", "huaraz-lamas"))
+PRO, HUA = ((ESSAI / "grande_fiche" / f"2026-12-30-tactique-{e}.md").read_text(encoding="utf-8") for e in ("pro", "huaraz-lamas"))
 
 
 def charger(**plus):

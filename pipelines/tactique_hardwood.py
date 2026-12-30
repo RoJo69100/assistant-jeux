@@ -16,8 +16,7 @@ CHAMPS = {"trigger": ("ttype-", ""), "lower_threshold": ("threshold-", "l"), "up
           "emphasis": ("emphasis-", ""), "zone_pct": ("zone-", ""), "pressure_pct": ("pressure-", ""), "extend": ("extended-", ""),
           "sub_mode": ("sub_mode-", "")}
 # lu en texte, sans conversion : un ajustement vide ne doit pas faire échouer la lecture des autres
-SQL_AJUSTEMENTS = ("select b as block, " + ", ".join(f"max(v) filter (where name = '{avant}' || b{f" || '{apres}'" if apres else ''}) as {cle}"
-                                                     for cle, (avant, apres) in CHAMPS.items()) +
+SQL_AJUSTEMENTS = ("select b as block, " + ", ".join(f"max(v) filter (where name = '{avant}' || b || '{apres}') as {cle}" for cle, (avant, apres) in CHAMPS.items()) +
                    " from (select x->>'name' as name, coalesce(x->>'text', x->>'value') as v from silver.hw_pages p cross join silver.hw_own o, "
                    "jsonb_array_elements(p.fields) x where p.page_type = 'game_tactics_id' and p.url_id = o.team_id) f "
                    f"cross join generate_series(1, {NOMBRE_AJUSTEMENTS}) b group by b order by b")
