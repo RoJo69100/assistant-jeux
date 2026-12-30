@@ -26,6 +26,8 @@ def cas():
         yield "avant l'heure : attente, pas un problème", etat("sixzeroleague", TOT)[0] == "attente", etat("sixzeroleague", TOT)
         yield "rien d'écrit après l'heure : problème dit", etat("sixzeroleague")[0] == "probleme" and "n'a pas tourné" in etat("sixzeroleague")[1], etat("sixzeroleague")
         yield "Team Soccer : la tâche à créer est nommée", "pas encore créée" in etat("teamsoccer")[1] or T["teamsoccer"].get("creee") is not False, etat("teamsoccer")
+        ts = etat("teamsoccer", dt.datetime(2026, 12, 30, 0, 55))
+        yield "à 00:55 (vérification de nuit), le passage de 00:41 absent est déjà un problème", ts[0] == "probleme", ts
         yield "Tennis un mercredi : aucun passage attendu", etat("tenniswebmanager")[0] == "attente", etat("tenniswebmanager")
         pose("hardwood", "que-faire", BON)
         yield "plan à la forme commune : bon", etat("hardwood")[0] == "ok", etat("hardwood")

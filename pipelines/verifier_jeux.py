@@ -17,7 +17,7 @@ import heure_paris  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 TACHES = RACINE / "docs" / "attentes" / "taches.yaml"
-MARGE_MIN = 20  # choisi par Claude : un passage prend 1 à 10 min, attente de la base comprise
+MARGE_MIN = 12  # choisi par Claude : passages mesurés à 1-2 min le 30/12 ; la vérification de 00:55 doit voir celui de 00:41
 SIGNES = (("lecture de la base incomplète", "la base n'a pas tout rendu, rien n'est décidé"), ("plan non fiable", "la base n'a pas répondu"),
           ("plan non affiché", "une lecture en échec cache le plan"), ("lectures en échec", "une lecture en échec"),
           ("forme commune non construite", "affichage en échec"), ("réponse finale non construite", "affichage en échec"),
