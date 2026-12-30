@@ -192,6 +192,19 @@ def declarations(registre, team_id, mots, verbes=(), depuis=None) -> list:
     return [(j, l) for j, l in registre if (depuis is None or j > depuis) and fait_pour(l, team_id, mots, verbes)]
 
 
+# une caisse lue au moment de l'achat montre encore l'argent (30/12, export de 16:58) : dans le doute, la dépense déclarée est retirée
+MARGE_ACHAT = dt.timedelta(minutes=10)
+
+
+def apres_releve(jour, ligne, releve) -> bool:
+    """Déclaration postérieure au relevé d'argent : un jour suivant, ou le même jour à une heure plus tardive (« [30/12 16:58] »)."""
+    r = local(releve)
+    if jour != r.date():
+        return jour > r.date()
+    m = re.match(r"- \[\d\d/\d\d (\d\d:\d\d)\]", ligne)
+    return bool(m) and m[1] > f"{r:%H:%M}"
+
+
 def appliquer_registre(d, registre, maintenant) -> None:
     """30/12 : ce qu'il a déclaré et que la base ne montre pas encore : joueurs vendus, places achetées, niveau de l'entraîneur, argent
     déjà dépensé. Change `d` ; l'export suivant, plus récent que la déclaration, reprend la main."""
@@ -218,7 +231,8 @@ def appliquer_registre(d, registre, maintenant) -> None:
             connus = {j["player_id"]: j for j in [*(d.get("anciens") or []), *effectif] if j["team_id"] == team_id}
             d["ventes"][team_id] = sum(
                 float(j.get("value") or 0) for j in connus.values()
-                if any(not any(g in l for g in GARDE) for _, l in declarations(registre, team_id, (j["name"],), VENDU, depuis_finances)))
+                if any(not any(g in l for g in GARDE) and apres_releve(jour, l, finances_)
+                       for jour, l in declarations(registre, team_id, (j["name"],), VENDU)))
         depenses = []
         # 30/12 « je peux acheter que 1 place basique » : la date est celle des places lues, pas du dernier export « stadiums » (certains
         # n'ont que la capacité : l'achat déclaré passait pour déjà vu)
@@ -232,7 +246,7 @@ def appliquer_registre(d, registre, maintenant) -> None:
                 if s and vu and jour >= vu:
                     n_ = min(n, int(s["room_left"]))
                     d["stade"][d["stade"].index(s)] = dict(s, seats=int(s["seats"]) + n_, room_left=int(s["room_left"]) - n_)
-                if s and depuis_finances and jour > depuis_finances:
+                if s and finances_ and apres_releve(jour, ligne, finances_ - MARGE_ACHAT):
                     depenses.append(n * float(s["price"]))
         page = next((x for x in d["entraineur"] if x.get("niveau") and nom in str(x["titre"])), None)
         niveau, vu = (int(page["niveau"]), page.get("quand")) if page else (None, None)
@@ -241,7 +255,7 @@ def appliquer_registre(d, registre, maintenant) -> None:
             m = NIVEAU_DECLARE.search(ligne) if any(x in ligne for x in NOMS_CLUB[team_id]) and fait_pour(ligne, team_id, ("entraîneur",)) else None
             if m:
                 compte = vu is None or jour >= local(vu).date()
-                if depuis_finances and jour > depuis_finances:
+                if finances_ and apres_releve(jour, ligne, finances_ - MARGE_ACHAT):
                     depenses.append(PRIX_ENTRAINEUR.get(int(m[1]), 0) - PRIX_ENTRAINEUR.get(avant or (compte and niveau) or 1, 0))
                 avant = int(m[1])
                 niveau = avant if compte else niveau

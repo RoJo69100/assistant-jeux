@@ -2395,6 +2395,7 @@ def test_2026_12_30_teamsoccer_places_deja_achetees():
     import test_aujourdhui_teamsoccer as t
     t.test_places_declarees_malgre_un_export_sans_detail()
     t.test_le_solde_exporte_apres_le_releve_fait_foi()
+    t.test_un_achat_declare_apres_la_caisse_du_jour_est_paye()
 
 
 @regle("2026-12-30", "analyse lance les tous seuls")

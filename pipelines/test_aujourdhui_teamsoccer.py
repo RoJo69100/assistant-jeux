@@ -939,6 +939,18 @@ def test_le_solde_exporte_apres_le_releve_fait_foi():
     assert (solde, capacite) == (1_120_796, 1_120_796 - ts.RESERVE_SEMAINES * charges), (solde, capacite, charges)
 
 
+def test_un_achat_declare_apres_la_caisse_du_jour_est_paye():
+    """30/12 « j'ai acheté les 11861 places » : déclaré après la caisse exportée le même jour, l'argent est déjà dépensé ; on ne le repropose pas."""
+    mardi = MAINTENANT + dt.timedelta(days=1)                               # 29/12 15:00, heure de la caisse
+    for heure, paye in (("16:58", 150_000), ("14:55", 150_000), ("14:00", 0)):   # 14:55 : la page lue juste avant le clic ne montre pas l'achat
+        d = donnees()
+        d["caisse"] = [{"team_id": COWS, "balance": 1_120_796, "captured_at": mardi.isoformat()}]
+        d["captures"] = [dict(c, quand=mardi.isoformat()) if c["endpoint"] == "team_finances" else c for c in d["captures"]]
+        ts.appliquer_registre(d, ts.registre_recent(mardi, f"- [29/12 {heure}] Chomelix Cows : 1000 places basiques achetées\n"), mardi)
+        _, capacite, charges, _ = ts.capacite(d, COWS)
+        assert capacite == 1_120_796 - ts.RESERVE_SEMAINES * charges - paye, (heure, capacite)
+
+
 def test_les_analyses_se_lancent_toutes_seules():
     """30/12 « analyse, lance-les tout seuls » : la commande demande l'analyse d'un match de ligue dont la page est lue ; écrite, elle est dans la fiche."""
     d = donnees()
