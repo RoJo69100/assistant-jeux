@@ -23,6 +23,10 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 BATCH = 500
+# 30/12 : purge ponctuelle (sql/bronze/015) des messages d'avant cette date ; un vieil export ne doit pas les ramener.
+PURGE_30_12 = datetime(2026, 11, 30, 12, tzinfo=ZoneInfo("UTC"))
+JEUX_PURGES = {"basketvibe", "buzzerbeater", "derbymanager", "finalwhistle", "fmp", "fromthepavilion", "hardwood",
+               "hockeynation", "kickoffboss", "sixzeroleague", "tenniswebmanager", "vmmanager", "worldaces"}
 
 RULE = re.compile(r"^={20,}$")
 MESSAGE = re.compile(r"^\[(\d{2}/\d{2}/\d{4} \d{2}:\d{2})\] (.+)$")
@@ -165,11 +169,14 @@ def garder_jours(game: str) -> int | None:
 
 def date_limite(game: str, depuis: str | None, maintenant: datetime, tz: ZoneInfo | None = None) -> datetime | None:
     """Premier instant importé : --depuis AAAA-MM-JJ (00:00, fuseau de l'export) s'il est donné, sinon maintenant − garder_jours
-    (même règle que la purge : un message purgé n'est jamais renvoyé), sinon None (tout importer)."""
+    (même règle que la purge : un message purgé n'est jamais renvoyé), jamais avant PURGE_30_12 pour un jeu purgé, sinon None."""
     if depuis:
         return datetime.fromisoformat(depuis).replace(tzinfo=tz or maintenant.tzinfo)
     n = garder_jours(game)
-    return maintenant - timedelta(days=n) if n is not None else None
+    limite = maintenant - timedelta(days=n) if n is not None else None
+    if game.lower() in JEUX_PURGES:
+        limite = max(limite, PURGE_30_12) if limite else PURGE_30_12
+    return limite
 
 
 def importer(game: str, files: list, tz: ZoneInfo, limite: datetime | None, dry_run: bool, envoyer=None) -> None:

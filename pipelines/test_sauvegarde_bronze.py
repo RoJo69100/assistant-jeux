@@ -13,9 +13,9 @@ def cas():
     sb.executer = lambda sql: (["n"], [(base["n"],)])
     try:
         etat = {"discord_messages": {"count": 208748, "last_id": 426177}, "raw_pages": {"count": 100, "last_id": 100}}
-        base["n"] = 52810 - 4025
-        yield "purges Discord du 11/12 et du 30/12 retranchées : identique", sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
-        base["n"] = 52809 - 4025
+        base["n"] = 52810 - 4025 - 35843
+        yield "purges Discord du 11/12 et du 30/12 (deux) retranchées : identique", sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
+        base["n"] = 52809 - 4025 - 35843
         yield "une ligne perdue en plus : écart", not sb.verifier("discord_messages", "bronze.discord_messages", etat)[0]
         base["n"] = 100 - 6083 - 2424 - 2713
         yield "purges raw_pages du 26/12 et du 29/12 (deux) retranchées : identique", sb.verifier("raw_pages", "bronze.raw_pages", etat)[0]
