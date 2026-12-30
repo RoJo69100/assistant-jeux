@@ -752,6 +752,12 @@ def test_ajustement_de_mi_temps_qui_ne_peut_jamais_partir():
         s = section(p, "Game Tactics : Half Time")
         assert not debut(p, "Game Tactics, Half Time") and "🔁" not in s and "| Lower Threshold | ≥ 20 | ≥ -10 |" in s, s
     assert any("exporte Game Tactics" in n for n in p["notes"]), p["notes"]
+    # 30/12 : la déclaration « Game Tactics saisies » était ignorée et la mi-temps redemandée
+    ligne = "- [13:00 UTC] Game Tactics saisies — source : déclaré par l'utilisateur\n"
+    assert not debut(plan(d, fait=ligne), "Game Tactics, Half Time")
+    with tempfile.TemporaryDirectory() as dossier:
+        Path(dossier, "fait-2026-12-30.md").write_text(ligne, encoding="utf-8")
+        assert hw.dernier_placement(dossier, dt.datetime(2026, 12, 31, 10, tzinfo=dt.timezone.utc), hw.MOTS_MI_TEMPS)
 
 
 def test_mi_temps_recopiee_dans_la_fiche():

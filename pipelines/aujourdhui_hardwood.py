@@ -642,13 +642,17 @@ def tactique(d, fait):
     return [(URGENT, "Tactique", "Game Tactics, Game Start : mets " + ", ".join(changements) + f" — {motif}")], section, None
 
 
+# « Game Tactics saisies » déclaré : la mi-temps est sur cet écran (30/12, elle était redemandée)
+MOTS_MI_TEMPS = ("ajustements", "half time", "game tactics")
+
+
 def mi_temps(d, fait, ajustes=None):
     """(lignes, section « Half Time Adjustments » de la fiche, note) : un ajustement qui ne peut jamais servir remonte avant celui qui le masque."""
     if "ajustements" in d.get("pannes", ()):
         return [], None, "Ajustements de mi-temps illisibles, au prochain passage."
     phrase = jeu.phrase_mi_temps(d["ajustements"])
     vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "game_tactics_id"), None)
-    saisi = deja(fait, "ajustements", "half time") or bool(ajustes and vu and vu < ajustes)
+    saisi = deja(fait, *MOTS_MI_TEMPS) or bool(ajustes and vu and vu < ajustes)
     section = jeu.half_time(d["ajustements"], not saisi)
     if not phrase:
         return [], section, None
@@ -1127,7 +1131,7 @@ def main(argv=None, executer=None, base=BASE) -> int:
         registre = Path(base) / "pronostics.json"
         anciens = json.loads(registre.read_text(encoding="utf-8")) if registre.exists() else {}
         plan = construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
-                          dernier_placement(base, maintenant, ("ajustements", "half time")), entrainement.reglage_declare(base), anciens)
+                          dernier_placement(base, maintenant, MOTS_MI_TEMPS), entrainement.reglage_declare(base), anciens)
         if plan["pronostics"] != anciens:
             registre.parent.mkdir(parents=True, exist_ok=True)
             registre.write_text(json.dumps(plan["pronostics"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
