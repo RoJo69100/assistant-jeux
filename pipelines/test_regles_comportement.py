@@ -2191,6 +2191,16 @@ def test_2026_12_30_hockey_ce_qui_ferait_donner_le_premier_tour():
     assert ouverts == {n for n, c in fichier.items() if c.get("statut") != "clos"} and {"Þórsson", "Sveinbjörnsson"} <= set(fichier)
 
 
+@regle("2026-12-30", "on a aussi deux equipes pour ce jeu", partiel="FMP n'a pas encore de plan du jour")
+def test_2026_12_30_fmp_calendrier_des_deux_equipes():
+    import jeux_lite as jl
+    reg = jl.charger()
+    treve = jl.calendrier(reg, [], dt.date(2026, 12, 28), "fmp")
+    assert "championnat" not in treve and "soins" in treve  # avant la saison 18 : aucun match de championnat
+    s = jl.calendrier(reg, [], dt.date(2027, 1, 4), "fmp")
+    assert "19:40  fmp  Chomelix Cows : championnat" in s and "21:05  fmp  Ben Ahmed Donkey : championnat" in s
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

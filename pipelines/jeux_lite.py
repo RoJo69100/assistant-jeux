@@ -374,7 +374,8 @@ def calendrier(reg: dict, manuelles: list, lundi, jeu: str = None, aujourdhui=No
             continue
         for t in j.get("rythme") or []:
             for d in jours:
-                if t["jour"] == "tous" or t["jour"] == JOURS[d.weekday()]:
+                dans = str(t.get("du") or "0000") <= d.isoformat() <= str(t.get("au") or "9999")  # saison : dates bornes
+                if dans and (t["jour"] == "tous" or t["jour"] == JOURS[d.weekday()]):
                     src = f" (rythme : {t['source']})" if t.get("source") else " (rythme)"
                     par_jour[d].append((str(t["heure"]), f"{j['slug']}  {t['quoi']}{src}"))
     for l in manuelles:

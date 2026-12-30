@@ -60,9 +60,11 @@ Lu le 2026-12-30 : 100 messages Discord (7 salons, 95 lus), 83 captures de pages
 - Mercredi : entraînement. [M] https://footballmanagerproject.com/Community/Guide/Topic?id=2
 - Dimanche : académie, et mise à jour économique avec la nouvelle liste de recruteurs. [M] https://footballmanagerproject.com/Community/Guide/Topic?id=16
 - Saison en cours : semaine 12 de la saison 17 ; nouvelle saison le dimanche 03/01 à 00:01. [O] page_id 118330
+- Deux équipes : Chomelix Cows (France, Ligue 3.2) et Ben Ahmed Donkey (Maroc, Botola Pro 1). [O] page_id 109534
+- Championnat : Chomelix Cows à 19:40, Ben Ahmed Donkey à 21:05 (saison 17, à confirmer en saison 18). [O] page_id 105893, page_id 106899
 
 ## 9. Inconnu / à vérifier
-- Heure des matchs de championnat. [?] à vérifier : ouvrir la page Calendrier
+- Heures des matchs de la saison 18. [?] à vérifier : ouvrir la page Calendrier de chaque équipe après le 03/01
 - Heure des soins : le manuel dit 7 h et 9 h UTC, l'agenda du club affiche 08:00. [?] à vérifier : fuseau affiché par le jeu
 - Kinésithérapie : le texte dit 0,4 point par place au plus, le tableau va jusqu'à 1. [?] à vérifier : ouvrir la page des infrastructures médicales
 - Version actuelle du moteur de match (le manuel cite 29 à 39, le Discord 54). [?] à vérifier : ouvrir un rapport de match récent
