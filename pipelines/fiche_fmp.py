@@ -14,11 +14,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fiche_fmp_club as club  # noqa: E402
 import fiche_html_teamsoccer as commun  # noqa: E402
+import jeux_lite  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent / "outputs" / "fmp"
-EQUIPES = {"9054": "Chomelix Cows", "10380": "Ben Ahmed Donkey"}
-PAYS = {9054: "fr", 10380: "ma"}  # pays du club : France Ligue 3, Maroc Botola
+EQUIPES = {"9054": "Chomelix Cows", "11567": "Chomelix Calf", "10380": "Ben Ahmed Donkey", "11486": "Ben Ahmed Filly"}
+PAYS = {9054: "fr", 11567: "fr", 10380: "ma", 11486: "ma"}  # pays du club : France Ligue 3, Maroc Botola
 DESCRIPTION = "Fiche de saisie pour un jeu de gestion de football : composition et banc en tableaux, cases à changer en rouge."
 # code de poste du jeu : ligne (4 D, 8 MD, 16 M, 32 MO, 64 A) + côté (1 gauche, 2 droite)
 POSTES = {0: "GK", 4: "DC", 5: "DL", 6: "DR", 8: "DMC", 9: "DML", 10: "DMR", 16: "MC", 17: "ML", 18: "MR",
@@ -113,15 +115,15 @@ def kine(compo: dict) -> list:
 
 
 def _table(titre: str, lignes: list) -> list:
-    out = [f"### {titre}", "", "| Poste | Joueur | Note | Forme | À la place de |", "|---|---|---|---|---|"]
+    out = [f"## {titre}", "", "| Poste | Joueur | Note | Forme | À la place de |", "|---|---|---|---|---|"]
     for l in lignes:
         nom = f"{l['nom']} 🔁" if l["change"] else l["nom"]
         out.append(f"| {l['poste']} | {nom} | {l['note']} | {l['forme']} | {l['avant'] if l['change'] else '—'} |")
     return out + [""]
 
 
-def fiche(equipes: dict, heure: str) -> str:
-    """equipes : {nom: (composition, date de la capture) ou None}."""
+def fiche(equipes: dict, heure: str, suite: list = ()) -> str:
+    """equipes : {nom: (composition, date de la capture) ou None} ; suite : sections du club entier."""
     a_faire, corps = [], []
     for nom, donnees in equipes.items():
         if not donnees:
@@ -138,13 +140,13 @@ def fiche(equipes: dict, heure: str) -> str:
         k = kine(compo)
         if k:
             a_faire.append(("🟧 IMPORTANT", "Entraînement", f"{nom} : kiné, place " + ", ".join(f"{x} (forme {v})" for x, v in k)))
-        corps += [f"## {nom} (relevé du {jour})", ""] + _table("Onze", c["onze"]) + _table("Banc", c["banc"])
+        corps += _table(f"{nom} — onze (relevé du {jour})", c["onze"]) + _table(f"{nom} — banc", c["banc"])
         corps += [f"Joueurs du pays sur le terrain et le banc : {c['pays']}.", ""] + [f"- {a}" for a in c["alertes"]] + [""]
     tete = [f"# FMP — fiche du {heure} (Chomelix Cows et Ben Ahmed Donkey)", "",
             "En rouge sur la page (🔁 ici) : les cases à changer.", "", "## À faire", "",
             "| Priorité | Catégorie | Action |", "|---|---|---|"]
     a_faire.sort(key=lambda l: l[0] != "🟥 URGENT")
-    return "\n".join(tete + [f"| {p} | {c} | {a} |" for p, c, a in a_faire] + [""] + corps) + "\n"
+    return "\n".join(tete + [f"| {p} | {c} | {a} |" for p, c, a in a_faire] + [""] + corps + list(suite)) + "\n"
 
 
 def page(texte: str) -> tuple:
@@ -177,7 +179,17 @@ def main() -> None:
         return
     from zoneinfo import ZoneInfo  # noqa: PLC0415
     maintenant = dt.datetime.now(ZoneInfo("Europe/Paris"))
-    texte = fiche(lire_compos(), f"{maintenant:%d/%m %H:%M}")
+    compos = lire_compos()
+    reg = jeux_lite.charger(jeux_lite.REGISTRE)
+    rythme = next(j for j in reg["jeux"] if j["slug"] == "fmp")["rythme"]
+    jour = maintenant.date()
+    manuelles = [t for d in (jour, jour + dt.timedelta(days=6))
+                 for t in jeux_lite.lire_semaine(jeux_lite.RACINE / "data" / "manual" / "semaine" / f"{jeux_lite.semaine_de(d)}.yaml")
+                 if t.get("jeu") == "fmp"]
+    manuelles = list({(t["jour"], str(t["heure"]), t["quoi"]): t for t in manuelles}.values())
+    clubs = {nom: club.lire(main_, u23) for nom, main_, _, u23 in club.CLUBS}
+    suite = club.sections(clubs, {n for n, v in compos.items() if v}, rythme, manuelles, jour)
+    texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite)
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
     lien, consigne = commun.ecrire(texte, BASE, page, "fiche_fmp.py")

@@ -110,12 +110,12 @@ jeux:
   - {jour: vendredi, heure: '08:00', quoi: '2 équipes : soins, placer les joueurs au kiné (rien d’automatique)', source: 'agenda du club, page 118330 du 30/12'}
   - {jour: mercredi, heure: '07:00', quoi: '2 équipes : résultats de l’entraînement', source: 'agenda du club, page 118330 du 30/12'}
   - {jour: dimanche, heure: '00:00', quoi: '2 équipes : nouveaux jeunes à l’académie', source: 'agenda du club, page 118330 du 30/12'}
-  - {jour: mardi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
-  - {jour: mardi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
-  - {jour: jeudi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
-  - {jour: jeudi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
-  - {jour: samedi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
-  - {jour: samedi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: mardi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant ; dates à confirmer)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: mardi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant ; dates à confirmer)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: jeudi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant ; dates à confirmer)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: jeudi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant ; dates à confirmer)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: samedi, heure: '19:40', quoi: 'Chomelix Cows : championnat (composition avant ; dates à confirmer)', source: 'feuille de match 105893 ; jours : manuel du jeu', du: '2027-01-03', au: '2027-03-20'}
+  - {jour: samedi, heure: '21:05', quoi: 'Ben Ahmed Donkey : championnat (composition avant ; dates à confirmer)', source: 'agenda du club, page 106899 du 20/12', du: '2027-01-03', au: '2027-03-20'}
   pages_regles:
   - 'https://footballmanagerproject.com/Community/Rules/Main'
   - 'https://footballmanagerproject.com/Community/Guide/Main'

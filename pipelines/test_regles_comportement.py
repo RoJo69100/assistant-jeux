@@ -2488,6 +2488,14 @@ def test_2026_12_30_processus_nouveau_jeu():
     t.test_etapes_lues_sur_les_fichiers()
 
 
+@regle("2026-12-30", "tous les joueurs, tous les jeunes, tous les scouts", partiel="les pages non reçues sont listées")
+def test_2026_12_30_fmp_fiche_du_club_entier():
+    import test_fiche_fmp_club as t
+    t.test_tous_les_joueurs_par_equipe()
+    t.test_scouts_tous_avec_leurs_six_notes()
+    t.test_un_releve_ancien_est_dit_ancien()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
