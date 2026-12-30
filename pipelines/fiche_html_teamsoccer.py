@@ -18,7 +18,7 @@ from fiche_html_hockeynation import CSS, inline  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent / "outputs" / "teamsoccer"
 REGISTRE = "page.json"  # {url, empreinte}
-CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}" + "".join(
+CSS_CASES = CSS + "td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{background:#fff}" + "".join(
     # u 29/12 : « bleu pour la coupe, jaune pour les amicaux et vert pour la ligue » (titre et en-tête du tableau)
     f".{c} h2,h2.{c}{{border-left:10px solid {trait};padding-left:8px;background:{fond};color:#101418;border-radius:4px}}"
     f".{c} th{{background:{fond};color:#101418;border-color:{trait}}}"
@@ -36,8 +36,9 @@ DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de football : composition
                "tableaux, cases à changer en rouge.")
 
 
-def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRIPTION) -> tuple:
-    """(page HTML, nombre de cases en rouge)."""
+def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRIPTION, classe=competition, css: str = "") -> tuple:
+    """(page HTML, nombre de cases en rouge). `classe` : titre « ## … » -> nom de couleur ou None (`css` ajoute les couleurs propres au jeu).
+    Dans une case : 🔁 = à changer (rouge), ⬜ = pas encore connu (blanche)."""
     lignes, out, i, n, comp = texte.splitlines(), [], 0, 0, None
     while i < len(lignes):
         l = lignes[i]
@@ -52,15 +53,15 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
                 for c in cases:
                     rouge = "🔁" in c
                     n += rouge
-                    cls = ' class="chg"' if rouge else ""
-                    tds += f"<td{cls}>{inline(c.replace('🔁', '').strip())}</td>"
+                    cls = ' class="chg"' if rouge else ' class="vide"' if "⬜" in c else ""
+                    tds += f"<td{cls}>{inline(re.sub('[🔁⬜]', '', c).strip())}</td>"
                 out.append(f"<tr>{tds}</tr>")
             out.append("</tbody></table></div>")
             continue
         if l.startswith("# "):
             out.append(f"<h1>{inline(l[2:])}</h1>")
         elif l.startswith("## "):
-            comp = competition(l)
+            comp = classe(l)
             out.append(f'<h2 class="{comp}">{inline(l[3:])}</h2>' if comp else f"<h2>{inline(l[3:])}</h2>")
         elif l.strip():
             out.append(f"<p>{inline(l.replace('(🔁 ici)', ''))}</p>")
@@ -69,7 +70,7 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
     legende = f"En rouge : {n} cases à changer" if n else "Rien à changer"
     return (f'<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8">\n<title>{titre}</title>\n'
             f'<meta name="claude:search" content="{html.escape(description)}">\n'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS_CASES}</style></head>\n'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS_CASES}{css}</style></head>\n'
             f'<body><main><p class="legend">{legende}</p>\n' + "\n".join(out) + "\n</main></body></html>\n"), n
 
 

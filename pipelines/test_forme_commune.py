@@ -74,7 +74,7 @@ def cas():
     yield "deux colonnes : la page et pourquoi", "| **Finances — Cows et Donkey** | achat déclaré |" in t, partie(t, fc.EXPORTS)
     yield "aucune action perdue", all(x in t for x in ("vente possible de X", "change 1 réglage au Gymnase", "défaite 0-1", "saisis la composition / avant 16:25")), t
     yield "à faire : l'urgent d'abord, 🟥 seulement pour lui", partie(t, fc.FAIRE).index("saisis la composition") < partie(t, fc.FAIRE).index("Gymnase") \
-        and "| 🟥 **Composition** |" in t and "🟧" not in t and "🟩" not in t, t
+        and "| 🟥 **Composition** |" in t and all(l[2] in "🟥🟧🟩" for l in t.splitlines() if l.startswith("| ") and "**" in l and l.count("|") == 3 and l not in partie(t, fc.EXPORTS)), t
     yield "un accord à donner va dans « À décider », la règle dite une seule fois", "vente possible de X" in partie(t, fc.DECIDER) and "vente possible" not in partie(t, fc.FAIRE) \
         and t.count("sans ton accord") == 1 and "seulement avec ton accord" not in t, t
     q = fc.trier([("🟧 IMPORTANT", "Question", "Stade : garder 21 matchs ou revenir à 14 ?"), ("🟥 URGENT", "Question", "J'attends les exports")])

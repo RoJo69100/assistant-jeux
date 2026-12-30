@@ -106,9 +106,10 @@ def _exports(lignes) -> list:
 
 
 def _sujets(lignes, titre) -> list:
-    """Tableau à deux colonnes : le sujet, puis la phrase. 🟥 seulement devant l'urgent."""
+    """Tableau à deux colonnes : le sujet, puis la phrase. Un carré sur chaque ligne (30/12 : « pourquoi il y a des carrés rouges et plus de
+    carrés ? ») : 🟥 à faire aujourd'hui, 🟧 à faire ou à décider, 🟩 quand tu peux."""
     return [f"| Sujet | {titre} |", "|---|---|"] + [
-        f"| {'🟥 ' if str(prio)[:1] == '🟥' else ''}**{NOMS.get(c, c)}** | {cel(_maj(a))} |" for prio, c, a in lignes]
+        f"| {str(prio)[:1] if str(prio)[:1] in RANG else '🟧'} **{NOMS.get(c, c)}** | {cel(_maj(a))} |" for prio, c, a in lignes]
 
 
 def _ensuite(lignes) -> list:
@@ -143,14 +144,14 @@ def _sans_accord(t) -> str:
 
 def _muettes(p) -> list:
     vus = " ".join(str(x) for l in (p.get("faire") or []) + [(None, *d) for d in (p.get("decider") or []) + (p.get("rien") or [])] for x in l[1:2])
-    return [c for c in CATEGORIES if c not in vus and not (c == "Analyse" and p.get("matchs"))]
+    return [c for c in CATEGORIES if c not in vus and c not in (p.get("sans") or ()) and not (c == "Analyse" and p.get("matchs"))]
 
 
 def rendre(p: dict) -> str:
     """p : jeu, maintenant (heure de Paris) ; alertes, exports [(écran, pourquoi, avant)], faire [(priorité, catégorie, action)], lien,
     decider [(catégorie, proposition)], matchs [texte], demain [(quand, rendez-vous)], etude [texte], rien [(catégorie, texte)],
     details {titre: [lignes]} (tableaux d'un jeu, sous la partie), notes [texte] (une ligne chacune, tout en bas),
-    cache [texte] (jamais affiché : details())."""
+    cache [texte] (jamais affiché : details()), sans [catégorie] (ce qui n'existe pas dans ce jeu : jamais nommé)."""
     puce = lambda t: "- " + _maj(re.sub(r"^-\s*", "", str(t)))  # noqa: E731
     decider = [(None, c, _sans_accord(t)) for c, t in p.get("decider") or ()]
     parties = {EXPORTS: _exports(p.get("exports")),
