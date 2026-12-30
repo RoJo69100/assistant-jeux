@@ -1,7 +1,9 @@
 """Échange pour un joueur visé : simulation contre nos choix de draft (hors ligne). python -I pipelines/test_echange_hockeynation.py"""
 import datetime as dt
 import json
+import re
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -89,14 +91,73 @@ def rendu():
     yield "cible close : rien", ec.bloc([{**CIBLE, "statut": "clos"}], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR) == []
     star = {**CIBLE, "fiche": {**CIBLE["fiche"], "note": 74, "pot_min": 78, "pot_max": 95}}
     yield "demande juste : accepter", "| accepte |" in "\n".join(ec.bloc([star], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR))
-    yield "le fichier des joueurs visés se lit, chacun avec sa fiche", all({"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]) and c["nom"] for c in ec.lire_cibles())
+    yield "le fichier des joueurs visés se lit : une demande et une fiche (ou null, lue en base)", all(
+        c["nom"] and (c.get("tour_demande") or {"postes", "equipe"} <= set(c["demande"])) and (c["fiche"] is None or {"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]))
+        for c in ec.lire_cibles())
+    yield "30/12 : ce qui ferait donner le choix demandé, en une phrase chiffrée", sum(x.startswith("Pour donner ton 1er tour (n° 2) contre Þórsson, il faudrait que") for x in b) == 1 \
+        and "il en faut 55" in t
+    yield "rien n'est annoncé comme décidé", "Rien n'est envoyé : c'est toi qui décides." in b and not re.search(r"échange (accepté|envoyé|conclu)", t)
     d = "\n".join(ec.detail(etude()))
     yield "détail : un choix par ligne", sum(x.startswith("| n° ") for x in d.splitlines()) == 5
 
 
+# 30/12 : l'autre club demande un LW ou un RW de l'U21. Nos ailiers tels que relevés le 29/12 ; la fiche de Sveinbjörnsson est inventée pour l'essai.
+def ailier(nom, postes, age, note, bas, haut):
+    return {**jr(nom, postes[0], age, note, haut, "U21"), "postes": postes}, {"nom": nom, "echangeable": nom != "Kaneda", "pot_min": bas}
+
+
+AILIERS = [ailier(*x) for x in (("Berge", ["LW"], 20, 51, 54, 80), ("van Hoorn", ["LW", "RW"], 18, 50, 51, 56), ("Přikryl", ["LW"], 19, 48, 50, 83), ("Dellandrea", ["LW", "C"], 18, 46, 47, 90),
+                                ("Barrett", ["LW"], 19, 42, 47, 68), ("Bashirian", ["LW"], 19, 41, 44, 61), ("Kaneda", ["RW", "LW"], 19, 56, 57, 65), ("Francis", ["RW", "C"], 21, 48, 52, 79),
+                                ("Rosenbaum", ["RW"], 18, 45, 47, 99), ("Carbone", ["RW"], 19, 44, 48, 88), ("Hawkins", ["RW"], 20, 43, 48, 60))]
+NOS = [x for _, x in AILIERS]
+EQUIPE = JOUEURS + [x for x, _ in AILIERS]
+ANS = [ph.annee(EQUIPE, n, R) for n in range(R["saisons"] + 1)]
+SVE = {"nom": "Sveinbjörnsson", "club": "Louisville", "demande": {"postes": ["LW", "RW"], "equipe": "U21"}, "depuis": "2026-12-30", "fiche": None}
+LU = {"id": "9", "nom": "Sveinbjörnsson", "prenom": "Karl", "age": 19, "note": 50, "postes": '["RD"]', "pot_min": 53, "pot_max": 78, "jour": "2026-12-29",
+      "clubs": "Louisville Colonels U21", "skills": '[{"id":"DEF","lvl":8},{"id":"SKA","lvl":2,"max":true}]'}
+ARNI = {**LU, "id": "7", "prenom": "Árni", "note": 43, "postes": '["LD"]', "clubs": "Iceland U21"}
+
+
+def joueur_demande():
+    e = ec.etudier_joueurs(SVE, [LU, ARNI], NOS, EQUIPE, ANS, R)
+    par = {x["nom"]: x for x in e["joueurs"]}
+    yield "homonyme d'Islande U21 écarté : le bon est celui de Louisville", (e["fiche"]["prenom"], e["fiche"]["note"]) == ("Karl", 50) and ec.fiche(SVE, [ARNI]) is None
+    yield "nos LW et RW de l'U21 seulement, tous comparés", set(par) == {x["nom"] for x in NOS}
+    yield "le moins cher d'abord, puis de plus en plus cher", [x["note"] for x in e["joueurs"]] == sorted(x["note"] for x in e["joueurs"]) and e["proposer"]["note"] <= e["au_plus"]["note"]
+    yield "on ne donne que des joueurs que le joueur visé vaut, 55 fois sur 100 au moins", all(min(x["chance"], x["plafond"]) >= ec.SEUIL for x in e["joueurs"] if not x["refus"])
+    yield "un joueur au potentiel bien plus haut n'est jamais donné", par["Rosenbaum"]["refus"] == "vaut trop"
+    yield "pas échangeable : jamais proposé", par["Kaneda"]["refus"] == "pas échangeable"
+    yield "même simulation que pour un choix : mêmes données, même réponse", ec.etudier_joueurs(SVE, [LU], NOS, EQUIPE, ANS, R) == e
+    peu = [x for x in EQUIPE if x["nom"] not in ("Hawkins", "Carbone")]
+    yield "départ qui laisse moins de joueurs que de places : refusé", {x["refus"] for x in ec.etudier_joueurs(SVE, [LU], NOS, peu, ANS, R)["joueurs"] if x["poste"] == "RW"} <= {"trop peu au poste", "pas échangeable"}
+    b = ec.bloc([CIBLE, SVE], [LU, ARNI], classe(), CHOIX, EQUIPE, ANS, R, JOUR, NOS)
+    t = "\n".join(b)
+    ligne = next(x for x in b if x.startswith("| Sveinbjörnsson"))
+    yield "les deux joueurs dans le même tableau", sum(x.startswith(("| Þórsson", "| Sveinbjörnsson")) for x in b) == 2 and "un LW ou RW de ton U21" in ligne
+    yield "le moins cher et la limite sont nommés dans la ligne", e["proposer"]["nom"] in ligne and e["au_plus"]["nom"] in ligne
+    yield "ceux à ne jamais donner sont nommés", "Rosenbaum" in next(x for x in b if x.startswith("À ne jamais donner pour Sveinbjörnsson")) and "Pas échangeable : Kaneda" in t
+    yield "places qui restent au poste et besoin en PRO : dits", "il reste 5 LW pour 4 places" in t and "Chances d'entrer en PRO" in t
+    fort = "\n".join(ec.bloc([SVE], [{**LU, "note": 30, "pot_min": 31, "pot_max": 35}], classe(), CHOIX, EQUIPE, ANS, R, JOUR, NOS))
+    yield "joueur visé trop faible : personne à donner", "refuse, aucun à donner" in fort
+    jamais_vu = "\n".join(ec.bloc([CIBLE, SVE], [ARNI], classe(), CHOIX, EQUIPE, ANS, R, JOUR, NOS))
+    yield "joueur visé jamais vu : la page exacte à exporter, l'autre joueur reste traité", "Exporte sa page de joueur" in jamais_vu and "un LW ou RW de ton U21" in jamais_vu and "| Þórsson" in jamais_vu
+    yield "la page manquante entre dans la liste des exports", ec.a_exporter([CIBLE, SVE], [ARNI]) == ["page de joueur de Sveinbjörnsson (Louisville)"] and ec.a_exporter([SVE], [LU]) == []
+    yield "vu sans ses compétences : page demandée", ec.a_exporter([SVE], [{**LU, "pot_min": None, "pot_max": None, "skills": None}]) == ["page de joueur de Sveinbjörnsson (Louisville)"]
+    yield "base non lue : aucune page demandée, la demande reste rappelée", ec.a_exporter([SVE], None) == [] and "non lue à ce passage" in "\n".join(ec.bloc([SVE], None, None, [], EQUIPE, ANS, R, JOUR))
+    yield "sans classe de draft : le joueur demandé se traite quand même", "| Sveinbjörnsson" in "\n".join(ec.bloc([CIBLE, SVE], [LU], None, CHOIX, EQUIPE, ANS, R, JOUR, NOS))
+    yield "affiché jusqu'à « clos »", ec.bloc([{**SVE, "statut": "clos"}], [LU], classe(), CHOIX, EQUIPE, ANS, R, JOUR, NOS) == []
+    yield "détail : un de nos joueurs par ligne", sum(f"| {x['nom']} |" in y for x in NOS for y in ec.details([SVE], [LU], None, [], EQUIPE, ANS, R, NOS)) == len(NOS)
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "c.json"
+        f.write_text(json.dumps([CIBLE, SVE], ensure_ascii=False), encoding="utf-8")
+        ec.garder_fiches(ec.fiches_nouvelles([CIBLE, SVE], [LU]), f)
+        garde = json.loads(f.read_text(encoding="utf-8"))
+        yield "fiche vue en base : gardée au fichier, l'autre entrée intacte", garde[0] == CIBLE and garde[1]["fiche"]["pot_max"] == 78 and ec.fiche(garde[1], [])["note"] == 50
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    cas = [x for g in (simulation, fiches, rendu) for x in g()]
+    cas = [x for g in (simulation, fiches, rendu, joueur_demande) for x in g()]
     for nom, ok in cas:
         print(("OK  " if ok else "ECHEC ") + nom)
     print(f"{sum(ok for _, ok in cas)}/{len(cas)}")

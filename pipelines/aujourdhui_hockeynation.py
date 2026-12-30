@@ -24,6 +24,7 @@ import debut_saison_hockeynation as ds  # noqa: E402  (28/12)
 import decisions_hockeynation as dh  # noqa: E402  (28/12)
 import forme_hockeynation  # noqa: E402
 import echange_hockeynation as ec  # noqa: E402  (29/12 : joueurs visés par un échange)
+import etat_equipes_hockeynation as ee  # noqa: E402  (30/12 : équipes en attente, effectifs à relever)
 import essai_lignes_hockeynation as el  # noqa: E402  (29/12 : échange de trios décidé, rappel puis jugement)
 import fiche_tactique_hockeynation as ft  # noqa: E402  (28/12)
 import fraicheur  # noqa: E402  (03/12 : porte de fraîcheur commune, seuils dans hockeynation.yaml)
@@ -82,7 +83,7 @@ union all select 'saisi_reglage', jsonb_build_object('team_level', t.level, 'rel
  order by endpoint, captured_at desc) a join silver.hn_my_teams t on t.team_id::text = split_part(a.endpoint, '/', 3)
 union all select 'declare', to_jsonb(d) from silver.hn_declared d where d.detail ilike '%déjà scouté%'
 union all select 'releve', jsonb_build_object('route', route, 'dernier', max(captured_at) at time zone 'Europe/Paris') from silver.hn_api
- where route in (""" + ", ".join(f"'{r}'" for _, r, _ in ds.EXPORTS_JOUR) + """) and (route <> '/team/:id/roster' or body->>'own' = 'true')
+ where route in (""" + ", ".join(f"'{r}'" for r in (*ds.ROUTES.values(), ds.RECHERCHE)) + """) and (route <> '/team/:id/roster' or body->>'own' = 'true')
  and captured_at > now() - interval '40 days' group by route
 union all select 'capture', to_jsonb(c) from gold.derniere_capture c where c.game = 'hockeynation'
 union all select 'base', to_jsonb(b) from gold.base_taille b
@@ -94,7 +95,11 @@ union all select 'agents_libres', jsonb_build_object('dernier_paris', max(captur
  from silver.hn_api where endpoint like '/free-agent-center/%' and endpoint not like '%window-status%'
 union all select 'programme', jsonb_build_object('team_id', substring(endpoint from '/team/([0-9a-f-]{36})/'),
  'dernier_paris', max(captured_at) at time zone 'Europe/Paris', 'age_h', round(extract(epoch from now() - max(captured_at)) / 3600))
- from silver.hn_api where route = '/team/:id/schedule' and captured_at > now() - interval '60 days' group by endpoint"""
+ from silver.hn_api where route = '/team/:id/schedule' and captured_at > now() - interval '60 days' group by endpoint
+union all select 'roster_hors_club', jsonb_build_object('team_id', e.id, 'dernier_paris', (select max(a.captured_at) at time zone 'Europe/Paris'
+ from silver.hn_api a where a.route in ('/team/:id/roster', '/user-tournament-team/:id/roster') and a.captured_at > now() - interval '120 days'
+ and a.endpoint in ('/team/' || e.id || '/roster', '/user-tournament-team/' || e.id || '/roster')))
+ from (values """ + ", ".join(f"('{i}')" for i, e in me.EQUIPES_ID.items() if e not in EQUIPES_CLUB) + """) e(id)"""
 Q_SCOUTS = "select scout, nb_total from gold.hn_scout_liste order by scout"
 Q_CIBLES = "select scout, categorie, rang, joueur, poste, nation, rapports from gold.hn_scout_targets order by scout, categorie, rang"
 Q_BOARD = "select scout, poste, nation from gold.hn_scout_board where statut = 'embauché' order by scout"
@@ -263,6 +268,25 @@ def en_mots(texte):
 
 # ---------------------------------------------------------------- bloc 1 : exports
 
+def rosters_hors_club(donnees, jeux, jour):
+    """{équipe: {"jour": date du dernier Roster ou None}} des sélections, et de Huaraz Lamas s'il lui reste un match à jouer (30/12 : cette ligne
+    était recopiée à la main depuis la sortie d'etat_equipes_hockeynation.py)."""
+    vus = {me.EQUIPES_ID.get(str(r.get("team_id"))): r.get("dernier_paris") for r in divers(donnees, "roster_hors_club")}
+    return {eq: {"jour": str(vus[eq])[:10] if vus[eq] else None} for eq in EQUIPES_HORS_CLUB
+            if eq in vus and (eq != "HUA" or etat_equipe(jeux, eq, jour)[2])}
+
+
+def releves_du_plan(donnees):
+    """{route ou écran: date-heure de Paris} : dernier relevé de chaque écran que le plan peut demander."""
+    res = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}
+    if not res:
+        return {}
+    res.update({e["ecran"]: vers_dt(e["dernier_paris"]) for e in etat_exports(donnees) if e.get("dernier_paris")})
+    res.update({f"Roster {ee.NOMS[eq]}": vers_dt(r["dernier_paris"]) for r in divers(donnees, "roster_hors_club")
+                if r.get("dernier_paris") and (eq := me.EQUIPES_ID.get(str(r.get("team_id"))))})
+    return res
+
+
 def match_a_preparer(jeux, eq, jour):
     """26/12 : prochain match de `eq` encore saisissable, aujourd'hui ou demain ; None sinon."""
     ouverts = [j for j in etat_equipe(jeux, eq, jour)[2] if j.get("modifiable") is not False]
@@ -270,10 +294,15 @@ def match_a_preparer(jeux, eq, jour):
     return cible if cible and vers_date(cible["scheduled_at"]) <= jour + dt.timedelta(days=1) else None
 
 
+def fiches_actives():
+    """FICHES_TACTIQUE sans les nations, tant que leurs coachs ne sont pas choisis (30/12, utilisateur : « là je ne peux rien faire »)."""
+    return [f for f in FICHES_TACTIQUE if f[0] not in ee.en_attente()]
+
+
 def heures_limites(jeux, jour):
     """26/12 : « <équipe> : match à HH:MM, saisie avant HH:MM » (coup d'envoi − 1 h) des équipes à fiche qui jouent ce jour."""
     res = []
-    for eq, nom, _ in FICHES_TACTIQUE:
+    for eq, nom, _ in fiches_actives():
         j = match_a_preparer(jeux, eq, jour)
         if j and vers_date(j["scheduled_at"]) == jour:
             d = vers_dt(j["scheduled_at"])
@@ -320,9 +349,8 @@ def bloc_exports(donnees, fait, jour, jeux):
         actions = [("🟥 URGENT", f"Exporte {e} (" + (f"relevé du {vers_dt(r):%d/%m %H:%M}, avant la nouvelle saison" if r else "jamais relevé") + f") — {p}")
                    for e, r, p in perimes] + [a for a, _ in gardes]
         a_faire = [e for e, _, _ in perimes] + [f for _, f in gardes]
-    releves = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}  # 29/12 : début de saison, relevés du jour
-    jour_saison = next(iter(divers(donnees, "today")), {}).get("season_day")
-    for prio, action, ecran in ds.exports_du_jour(releves, jour_saison, donnees.get("maintenant")):
+    releves, attente = releves_du_plan(donnees), ee.en_attente()  # 29/12 : début de saison, relevés du jour ; 30/12 : seulement ce qui sert encore
+    for prio, action, ecran in ds.exports_du_jour(releves, next(iter(divers(donnees, "today")), {}), donnees.get("maintenant"), donnees.get("ouverts")):
         if not any(ecran in f for f in a_faire):
             actions, a_faire = [*actions, (prio, action)], [*a_faire, ecran]
     noms = " ; ".join(sans_resultat(eq, p) for eq in EQUIPES_CLUB if (p := etat_equipe(jeux, eq, jour)[0]))
@@ -336,7 +364,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     if not auj.deja(texte, "matchs", MOTS_FAIT):
         for eq in EQUIPES:
             j = pour_pages.get(eq)
-            if j and not j.get("detail") and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):
+            if j and eq not in attente and not j.get("detail") and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):
                 actions.append(("🟧 IMPORTANT", f"Exporte la page du match d'avant de {eq} ({vers_date(j['scheduled_at'])}, {adversaire(j)})"))
                 a_faire.append(f"page du match {NOMS[eq]}")
     sans_page = [j for j in jeux if j.get("equipe") == "HUA" and j.get("my_result") and not j.get("detail")]
@@ -347,7 +375,7 @@ def bloc_exports(donnees, fait, jour, jeux):
     progs = programmes(donnees)  # 16/12 : Islande, Islande U21, Huaraz Lamas : programme par équipe, hors « Matchs (programme) »
     for eq in EQUIPES_HORS_CLUB:
         perimes = etat_equipe(jeux, eq, jour)[0]
-        if perimes and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):  # 29/12 : « tout fait pour Huaraz »
+        if perimes and eq not in attente and not ds.huaraz_fait(texte, auj.deja, NOMS[eq]):  # 29/12 : « tout fait pour Huaraz »
             actions.append(("🟧 IMPORTANT", f"Exporte le programme {de(NOMS[eq])} ({len(perimes)} match(s) passé(s) sans résultat "
                                            f"depuis le {quand(perimes[0])} ; {releve(progs, eq)}) — sans résultat : {sans_resultat(eq, perimes)}"))
             a_faire.append(f"programme {de(NOMS[eq])}")
@@ -358,6 +386,9 @@ def bloc_exports(donnees, fait, jour, jeux):
     if (manque or vieux) and "Training (journal)" not in a_faire and not (auj.deja(texte, "training", MOTS_FAIT) and not change):
         actions.append(("🟧 IMPORTANT", "Exporte Training (journal d'entraînement plus vieux que le dernier changement : " + ", ".join(manque + vieux) + ")"))
         a_faire.append("Training")
+    for ecran in ee.a_reexporter(rosters_hors_club(donnees, jeux, jour), jour) + (donnees.get("echanges_exports") or []):  # 30/12 : plus rien à ajouter à la main
+        actions.append(("🟧 IMPORTANT", f"Exporte {ecran}"))
+        a_faire.append(ecran)
     return actions, a_faire
 
 
@@ -725,6 +756,8 @@ def couverture(donnees, jour, depuis, jeux, matchs, porte, motifs):
             cell = f"vide : aucun match joué depuis le {depuis:%d/%m} ; {txt_proch}"
         if eq not in fiches:
             fiche = SANS_FICHE
+        elif eq in ee.en_attente():
+            fiche = "vide : coachs des nations pas encore choisis"
         else:
             chemin = f"outputs/hockeynation/briefs/{jour}-tactique-{fiches[eq]}.md"
             cible = next((j for j in prochains if j.get('modifiable') is not False), None)  # verrouillé = trop tard
@@ -798,7 +831,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     fiches_jour = {}  # 26/12 : texte de la fiche par équipe, pour le plan court
     # 25/11 : une ligne Tactique par équipe à fiche (PRO, Islande, Islande U21, Huaraz), chacune avec le lien complet de sa fiche sur main
     # 16/12 : aussi quand l'équipe joue aujourd'hui ou demain sans fiche du jour (skill : fiche « dans tous les cas » pour ces 4 équipes)
-    for eq, nom, suffixe in FICHES_TACTIQUE:
+    for eq, nom, suffixe in fiches_actives():
         if eq == "PRO" and not etat_equipe(jeux, "PRO", jour)[2]:  # 26/12 : aucun match PRO à venir, rien à saisir
             continue
         if eq == "PRO" and porte:   # étape 0 : aucune saisie de lineup PRO sur des exports trop vieux
@@ -876,7 +909,7 @@ def table_scouts(scouts):
 def blocs_a_saisir(jour, jeux, porte, etape0, fiches_jour, plan, saisi, scouts, occupes, scouts_absents, cases_jour=None):
     """26/12 (maquette approuvée) : « À saisir aujourd'hui » : matchs à préparer, entraînement (cases à changer), scouts."""
     out, conformes, a_saisir = list(etape0), [], bool(etape0)
-    for eq, nom, _ in FICHES_TACTIQUE:
+    for eq, nom, _ in fiches_actives():
         j = match_a_preparer(jeux, eq, jour)
         if not j and fiches_jour.get(eq):  # 28/12 : fiche d'un match plus lointain (PRO recalculée), le match visé est nommé
             j = min(etat_equipe(jeux, eq, jour)[2], key=lambda x: vers_dt(x["scheduled_at"]), default=None)
@@ -933,14 +966,14 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     q += ds.banniere_refus(donnees.get("refus") or [])
     q += [f"🟥 URGENT · {urgent[0][2]}", ""] if urgent else []
     q += [capture[0]["ligne"], ""] if capture and capture[0]["ligne"].startswith("⚠") else []
-    releves = {x["route"]: vers_dt(x["dernier"]) for x in divers(donnees, "releve")}  # 29/12 : les exports d'abord, en tableau
-    q += ds.tableau_exports(a_faire, releves, next(iter(divers(donnees, "today")), {}))
+    releves, today = releves_du_plan(donnees), next(iter(divers(donnees, "today")), {})  # 29/12 : les exports d'abord, en tableau
+    q += ds.tableau_exports(a_faire, releves, today, donnees.get("maintenant"))
     q += ["## À saisir aujourd'hui", ""] + saisies + ["---", ""]
 
     bilan, sans, calmes = [], [], []
     for eq in EQUIPES:
         joues = [m[2] for m in matchs if m[0].split(" —")[0] == eq]
-        passes = etat_equipe(jeux, eq, jour)[0]
+        passes = [] if eq in ee.en_attente() else etat_equipe(jeux, eq, jour)[0]
         if joues:
             bilan.append(f"{NOMS[eq]} {joues.count('Victoire')} V, {joues.count('Défaite')} D")
         if passes:
@@ -983,8 +1016,8 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     prochains = [f"{NOMS[eq]} {d:%d/%m %H:%M} contre {adversaire(j) or 'adversaire inconnu'}" for d, eq, j in sorted(filter(None, (pro, autre)), key=lambda x: x[0])]
     prochains += [] if pro else ["aucun match PRO à venir en base"]
     q += ["Prochain match : " + " ; ".join(prochains), ""]
-    exports = "News du club (après 09:00)" + (", Contract talks, Free Agent Center (agents libres et tes offres), Coach Center" if debut else "")
-    q += [f"À exporter pour demain : {exports}", "",
+    demain = " ; ".join(ds.pour_demain(releves, today, donnees.get("maintenant"), donnees.get("ouverts"))).replace("News du club", "News du club (après 09:00)")
+    q += [f"À exporter pour demain : {demain}", "",
           f"Détail : outputs/hockeynation/aujourdhui-{jour.isoformat()}.md"]
     return "\n".join(q)
 
@@ -993,7 +1026,7 @@ def fiches_du_jour(donnees, jour, fait, res):
     """28/12 : génère les fiches attendues (match proche, déclencheur PRO) et refait celles du jour déjà écrites ; {équipe: texte}, erreurs."""
     from concurrent.futures import ThreadPoolExecutor
     jeux, textes, erreurs = jeux_de(donnees), {}, {}
-    voulues = [(eq, nom) for eq, nom, _ in FICHES_TACTIQUE
+    voulues = [(eq, nom) for eq, nom, _ in fiches_actives()
                if (eq in res["a_generer"] or ft.chemin(eq, jour).exists()) and etat_equipe(jeux, eq, jour)[2]]
     pool = ThreadPoolExecutor(4)
     travaux = {eq: pool.submit(ft.generer, eq, jour.isoformat()) for eq, _ in voulues}
@@ -1015,9 +1048,11 @@ def lire_decisions(donnees, jour, fait):
     today, cap = divers(donnees, "today"), divers(donnees, "cap")
     r = sqlmod.executer(ft.Q_ROSTER.format(id=ft.ID["PRO"]))[1]
     en_route = [x[0] for x in sqlmod.executer(ft.Q_EN_ROUTE.format(id=ft.ID["PRO"]))[1]]
-    d = dh.lire(ft._json(r[0][0]) if r else {"players": []}, en_route)
+    d, jour1 = dh.lire(ft._json(r[0][0]) if r else {"players": []}, en_route), jour1_saison(donnees)
+    donnees.setdefault("ouverts", {})["coachs"] = dh.coachs_ouverts(d, donnees["maintenant"], jour1)  # 30/12 : Coach Center demandé ou non
     return dh.lignes(d, cap[0].get("cap_space") if cap else None, donnees["maintenant"], today[0].get("season_day") if today else None,
-                     fait + ds.faits_recents(lambda j: auj.lire_fait(j, base=BASE), jour - dt.timedelta(days=1)))
+                     fait + ds.faits_recents(lambda j: auj.lire_fait(j, base=BASE), jour - dt.timedelta(days=1)),
+                     ds.frenzy(today[0]) if today else None, jour1)
 
 
 def requetes_a_cote(donnees):
@@ -1028,6 +1063,8 @@ def requetes_a_cote(donnees):
         q.update(recruteurs=rc.Q_RECRUTEURS, classe=rc.Q_CLASSE.format(jour1=jour1))
     if cibles:
         q["cibles"] = ec.requete(cibles)
+    if equipes := ec.equipes_demandees(cibles):
+        q["nos_joueurs"] = ec.requete_nos(equipes)
     return q
 
 
@@ -1078,10 +1115,12 @@ def complements(donnees, jour, lus, saison):
     def echanges():
         cibles, (R, js, annees) = ec.lire_cibles(), effectif()
         e = rc.entrees(lus.get("recruteurs"), lus.get("classe")) or {"classe": None, "choix": []}
-        if cibles and annees and e["classe"]:  # comparaison complète, choix par choix, dans le détail du jour
-            donnees["echanges_detail"] = [x for c in cibles for x in ["Joueur visé par un échange", "", *ec.detail(
-                ec.etudier(c, dicts("cibles"), e["classe"], e["choix"], js, annees, R)), ""]]
-        return ec.bloc(cibles, dicts("cibles"), e["classe"], e["choix"], js, annees, R, jour)
+        lus_cibles, nos = dicts("cibles"), dicts("nos_joueurs")
+        donnees["echanges_exports"] = ec.a_exporter(cibles, lus_cibles)
+        # comparaison complète, choix par choix ou joueur par joueur, dans le détail du jour
+        donnees["echanges_detail"] = ec.details(cibles, lus_cibles, e["classe"], e["choix"], js, annees, R, nos)
+        donnees["echanges_fiches"] = ec.fiches_nouvelles(cibles, lus_cibles)
+        return ec.bloc(cibles, lus_cibles, e["classe"], e["choix"], js, annees, R, jour, nos)
     for (cle, titre), faire in zip(BLOCS_COTE.items(), (essai, recruteurs, echanges)):
         try:
             donnees[cle] = faire()
@@ -1137,9 +1176,13 @@ def main() -> int:
             if isinstance(jour_saison, int) and jour_saison <= ds.DERNIER_JOUR:
                 saison = ds.lire()
                 saison["moyennes"] = ds.moyennes_match(lignes(donnees, "tous"))
-                donnees["debut_saison"] = ds.section(saison)
+                ligne_jour, releves = next(iter(divers(donnees, "today")), {}), releves_du_plan(donnees)
+                fin = ds.frenzy(ligne_jour)
+                ouverts = ds.sujets_ouverts(saison, releves, ligne_jour, fin, donnees["maintenant"])  # 30/12 : ce qui sert encore d'être exporté
+                donnees.setdefault("ouverts", {}).update(ouverts)
+                donnees["mouvements_en_attente"] = ouverts["agents_libres"]
+                donnees["debut_saison"] = ds.section(ds.apres_frenzy(saison, fin, donnees["maintenant"], releves.get(ds.RECHERCHE)))
                 donnees["refus"] = ds.lire_refus()
-                donnees["mouvements_en_attente"] = ds.mouvements_en_attente(saison["offres"])
         except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
             erreurs["début de saison"] = str(e)
         lus = attendre()
@@ -1150,6 +1193,11 @@ def main() -> int:
                 el.garder_verdict(ft.DECISIONS, "HUA", donnees["essai_verdict"], jour)
         except Exception as e:  # noqa: BLE001 - le verdict est au plan, il sera regardé demain
             erreurs["verdict de l'échange L3/L4 pas enregistré"] = str(e)
+        try:
+            if donnees.get("echanges_fiches"):  # 30/12 : joueur demandé en échange vu en base : sa fiche est gardée dans le dépôt
+                ec.garder_fiches(donnees["echanges_fiches"])
+        except Exception as e:  # noqa: BLE001 - la fiche est au plan, elle sera gardée demain
+            erreurs["fiche d'un joueur demandé en échange pas enregistrée"] = str(e)
         if a.temps == 2:
             try:
                 if numero := fiche_saison_due(donnees, jour, BASE / "briefs"):

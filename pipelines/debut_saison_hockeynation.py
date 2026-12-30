@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fraicheur  # noqa: E402
 import projection_hockeynation as ph  # noqa: E402
 import sql as sqlmod  # noqa: E402
 
@@ -100,38 +101,85 @@ def lire():
             "choix": _lire(Q_CHOIX), "tournoi": _lire(Q_TOURNOI), "negos": _lire(Q_NEGOS), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}, "scouts": _lire(Q_SCOUTS)}
 
 
-# relevés à refaire chaque jour jusqu'au jour 35 : ils changent à chaque échéance du jeu (réponses, Frenzy), quel que soit leur âge
-EXPORTS_JOUR = [("Free Agent Center", "/free-agent-center/free-agent-offers", "onglet de tes offres, et les places libres"),
-                ("Coach Center", "/coach-center/search", "réponses des coachs"),
-                ("Contract talks", "/club/:id/expiring-players", "prolongations : accepter ou relancer"),
-                ("News du club", "/club/:id/news", "réponses et scouting, parus à 09:00"),
-                ("Roster", "/team/:id/roster", "les 4 équipes"),
-                ("Salary cap", "/office/salary-cap-overview", "marge après signatures")]
-POURQUOI = [("programme", "matchs passés sans résultat"), ("page du match", "bilan du match"), ("Matchs", "résultats des matchs"),
+# relevés du plan, dans l'ordre du tableau ; quand chacun se demande : exports_du_jour (30/12, utilisateur : « roster, est-ce nécessaire chaque jour ? »)
+LIBRES, RECHERCHE = "Free Agent Center", "/free-agent-center/search"
+CONTRATS = ("Contract talks", "Salary cap")
+CONTRATS_PUIS = "Contract talks, puis Salary cap"  # 30/12 (utilisateur) : une seule ligne
+EXPORTS_JOUR = [("News du club", "/club/:id/news", "réponses, scouting et entraînements"),
+                ("Coach Center", "/coach-center/search", "coachs libres et réponses à tes offres"),
+                ("Contract talks", "/club/:id/expiring-players", "la contre-offre n'est pas dans les News"),
+                ("Salary cap", "/office/salary-cap-overview", "marge après signatures"),
+                ("Roster", "/team/:id/roster", "les 4 équipes à jour"),
+                (LIBRES, "/free-agent-center/free-agent-offers", "tes offres et les places libres")]
+ROUTES = {e: r for e, r, _ in EXPORTS_JOUR}
+POURQUOI = [("Roster Huaraz", "effectif de 30 jours ou plus"), ("Roster Islande", "effectif de la sélection"),
+            ("page de joueur", "joueur demandé en échange"), ("programme", "matchs passés sans résultat"), ("page du match", "bilan du match"), ("Matchs", "résultats des matchs"),
             ("Lineups", "lineup en place"), ("Draft class", "cibles des scouts"), ("Scouting staff", "scouts en poste"),
             ("Scouting budget", "nombre de scouts"), ("Club finances", "salaires et plafond"), ("Coaching staff", "coachs en poste"),
             ("Training", "entraînement saisi"), ("Roster", "effectif")]
 COACH = re.compile(r"^((?:Head coach|Assistant) \S+) : (.+?) \((\d+) ans[^)]*\) à la place de (.+?) \(\d+\) : gain ([+−-]?\d+)(.*)$")
 
 
-def tableau_exports(a_faire, releves, today):
-    """29/12 (utilisateur : « les exports propres, avec une belle mise en forme ») : un tableau, l'échéance la plus proche devant.
-    releves : {route: date-heure de Paris} ; today : ligne de gold.hn_today."""
+def _heure(x):
+    return x.replace(tzinfo=None) if isinstance(x, dt.datetime) else dt.datetime.fromisoformat(str(x)[:19].replace(" ", "T"))
+
+
+def frenzy(today):
+    """(fermeture des offres, fin de la Frenzy) à l'heure de Paris, ou None. La base donne l'échéance tant qu'elle est devant ; ensuite elle se
+    compte depuis le jour 1. 30/12 (utilisateur : « avant 20 h ? on est à minuit ») : c'est une date, pas une heure seule."""
+    regle = fraicheur.config("hockeynation")["frenzy"]
+    jour1 = _heure(f"{str(today['day1'])[:10]}T00:00:00") if today.get("day1") else None
+    fin = _heure(today["next_event_paris"]) if today.get("next_event") == "frenzy" and today.get("next_event_paris") else None
+    if jour1 and (fin is None or fin < jour1):
+        fin = dt.datetime.combine(jour1.date() + dt.timedelta(days=regle["jour"] - 1), dt.time.fromisoformat(regle["heure"]))
+    return (fin - dt.timedelta(hours=regle["offres_ferment_h"]), fin) if fin else None
+
+
+def agents_libres_dus(releves, today, maintenant):
+    """Pourquoi demander Free Agent Center maintenant ; None : pas maintenant. Chaque jour jusqu'à la fermeture des offres de la Frenzy, une fois
+    après elle, puis une fois par semaine."""
+    f, recherche = frenzy(today), releves.get(RECHERCHE)
+    if f and maintenant < f[0]:
+        offres = releves.get(ROUTES[LIBRES])
+        return "tes offres et les places libres" if offres is None or offres.date() < maintenant.date() else None
+    if f and maintenant < f[1]:
+        return None
+    if f and (recherche is None or recherche < f[1]):
+        return "agents libres restants après la Frenzy"
+    if recherche is None or (maintenant.date() - recherche.date()).days >= fraicheur.config("hockeynation")["agents_libres_tous_les_j"]:
+        return "nouveaux agents libres et prix demandés"
+    return None
+
+
+def _infos(ecran, releves, today, maintenant):
+    """(pourquoi, échéance à venir ou None, dernier relevé ou None) d'un écran. « A, puis B » : le plus vieux des deux relevés."""
+    f = frenzy(today)
+    avant = bool(f and maintenant and maintenant < f[0])
+    if ecran == LIBRES:
+        pourquoi = maintenant and agents_libres_dus(releves, today, maintenant) or EXPORTS_JOUR[-1][2]
+        return pourquoi, f[0] if avant else None, releves.get(ROUTES[LIBRES] if avant else RECHERCHE)
+    if ecran == CONTRATS_PUIS:
+        deux = [releves.get(ROUTES[e]) for e in CONTRATS]
+        return _infos(CONTRATS[0], releves, today, maintenant)[0], None, None if None in deux else min(deux)
+    pourquoi = next((p for e, _, p in EXPORTS_JOUR if e == ecran), None) or next((p for mot, p in POURQUOI if mot.lower() in ecran.lower()), "")
+    return pourquoi, None, releves.get(ROUTES.get(ecran)) or next((r for k, r in releves.items() if k.startswith(ecran)), None)
+
+
+def tableau_exports(a_faire, releves, today, maintenant=None):
+    """29/12 (utilisateur : « les exports propres, avec une belle mise en forme ») : un tableau, la seule vraie échéance devant.
+    releves : {route ou écran: date-heure de Paris} ; today : ligne de gold.hn_today. « Avant » = « aujourd'hui », ou une échéance à venir avec sa
+    date ; une échéance passée ne s'affiche jamais (30/12)."""
     if not a_faire:
         return ["Exports à faire : aucun", ""]
-    fin = None
-    if today.get("next_event") == "frenzy" and today.get("next_event_paris"):
-        fin = dt.datetime.fromisoformat(str(today["next_event_paris"])[:19]) - dt.timedelta(hours=1)
-    ordre = [e for e, _, _ in EXPORTS_JOUR]
-    infos = {e: (route, pourquoi) for e, route, pourquoi in EXPORTS_JOUR}
-    out = ["## Exports à faire", "", "| Écran | Pourquoi | Avant | Dernier relevé |", "|---|---|---|---|"]
-    pas_urgent = {"Contract talks"}  # 29/12 (utilisateur : « contract talks, c'est pas tout de suite »)
-    for ecran in sorted(a_faire, key=lambda e: 100 if e in pas_urgent else ordre.index(e) if e in ordre else len(ordre)):
-        route, pourquoi = infos.get(ecran, (None, next((p for mot, p in POURQUOI if mot.lower() in ecran.lower()), "")))
-        r = releves.get(route) if route else None
-        avant = f"**{fin:%H:%M}**" if fin and ecran == "Free Agent Center" else "pas urgent" if ecran in pas_urgent else "aujourd'hui"
-        out.append(f"| {ecran[:1].upper() + ecran[1:]} | {pourquoi} | {avant} | {f'{r:%d/%m %H:%M}' if r else '—'} |")
-    return out + [""]
+    ordre = [CONTRATS_PUIS if e == CONTRATS[0] else e for e in ROUTES]
+    rangs = []
+    for ecran in a_faire:
+        pourquoi, limite, r = _infos(ecran, releves, today, maintenant)
+        place = -1 if limite else ordre.index(ecran) if ecran in ordre else ordre.index(CONTRATS_PUIS) if ecran in CONTRATS else len(ordre)
+        avant = f"**{limite:%d/%m %H:%M}**" if limite else "aujourd'hui"
+        rangs.append((place, f"| {ecran[:1].upper() + ecran[1:]} | {pourquoi} | {avant} | {f'{r:%d/%m %H:%M}' if r else '—'} |"))
+    return ["## Exports à faire", "", "| Écran | Pourquoi | Avant | Dernier relevé |", "|---|---|---|---|"] + [
+        l for _, l in sorted(rangs, key=lambda x: x[0])] + [""]
 
 
 def _etat(reste):
@@ -304,22 +352,76 @@ def resume_lineup(texte, cases, attend, jour_match, jour):
     return ("Rien à changer aujourd'hui : elle sera recalculée après les signatures." + (f" Fiche : {lien.group(0)}" if lien else "")), None
 
 
-def exports_du_jour(releves, jour_saison, maintenant):
-    """[(priorité, action, écran)] : écrans pas relevés aujourd'hui, jusqu'au jour 35. releves : {route: date-heure de Paris}."""
-    if not releves or not isinstance(jour_saison, int) or jour_saison > DERNIER_JOUR:
+def exports_du_jour(releves, today, maintenant, ouverts=None):
+    """[(priorité, action, écran)] : écrans à relever aujourd'hui, tant qu'ils servent (30/12, utilisateur). releves : {route: date-heure de Paris}.
+    - News du club : chaque jour de la saison.
+    Jusqu'au jour 35 seulement :
+    - Coach Center : tant qu'un poste de coach est à pourvoir ou qu'une offre attend ;
+    - Contract talks, puis Salary cap (une ligne), et Roster : tant qu'une prolongation est à trancher ou qu'une offre à un agent libre attend ;
+    - Free Agent Center : agents_libres_dus.
+    ouverts : {"coachs", "prolongations", "agents_libres": bool} ; un sujet absent (pas lu) reste ouvert. Roster et Lineups PRO d'un match à préparer
+    viennent de la porte de fraîcheur, pas d'ici."""
+    jour = today.get("season_day")
+    if not releves or maintenant is None or not isinstance(jour, int):
         return []
+    ouvert = lambda quoi: (ouverts or {}).get(quoi) is not False  # noqa: E731
+    vieux = lambda e: releves.get(ROUTES[e]) is None or releves[ROUTES[e]].date() < maintenant.date()  # noqa: E731
+    debut = jour <= DERNIER_JOUR
+    contrats = debut and (ouvert("prolongations") or ouvert("agents_libres"))
+    manque = [e for e in CONTRATS if contrats and vieux(e)]
+    ecrans = [e for e, du in (("News du club", True), ("Coach Center", debut and ouvert("coachs"))) if du and vieux(e)]
+    ecrans += [CONTRATS_PUIS] if len(manque) == 2 else manque
+    ecrans += ["Roster"] if contrats and vieux("Roster") else []
+    ecrans += [LIBRES] if debut and agents_libres_dus(releves, today, maintenant) else []
     out = []
-    for ecran, route, pourquoi in EXPORTS_JOUR:
-        r = releves.get(route)
-        if r is None or r.date() < maintenant.date():
-            vu = f"relevé du {r:%d/%m %H:%M}" if r else "jamais relevé"
-            out.append(("🟥 URGENT", f"Exporte {ecran} ({vu}) — {pourquoi}", ecran))
+    for e in ecrans:
+        pourquoi, _, r = _infos(e, releves, today, maintenant)
+        out.append(("🟥 URGENT", f"Exporte {e} (" + (f"relevé du {r:%d/%m %H:%M}" if r else "jamais relevé") + f") — {pourquoi}", e))
     return out
 
 
-def mouvements_en_attente(offres):
-    """Des offres aux agents libres sont en cours : l'effectif va changer, l'entraînement attend (utilisateur, 28/12)."""
-    return any(o["nom"] for o in offres)
+def pour_demain(releves, today, maintenant, ouverts=None):
+    """Écrans que les mêmes règles demanderont demain, si ceux d'aujourd'hui sont faits."""
+    if not releves or maintenant is None or not isinstance(today.get("season_day"), int):
+        return ["News du club"]
+    faits = " ; ".join(e for _, _, e in exports_du_jour(releves, today, maintenant, ouverts))
+    apres = {**releves, **{r: maintenant for e, r in ROUTES.items() if e in faits}, **({RECHERCHE: maintenant} if LIBRES in faits else {})}
+    return [e for _, _, e in exports_du_jour(apres, {**today, "season_day": today["season_day"] + 1}, maintenant + dt.timedelta(days=1), ouverts)]
+
+
+def _repondues(offres, fin, maintenant):
+    """La Frenzy est finie et le relevé des offres date d'avant : elles ont toutes eu leur réponse en même temps."""
+    return bool(fin and maintenant and offres and maintenant >= fin[1] and offres[0].get("releve") and _heure(offres[0]["releve"]) < fin[1])
+
+
+def mouvements_en_attente(offres, fin=None, maintenant=None, roster=None):
+    """Des offres aux agents libres sont en cours : l'effectif va changer, l'entraînement attend (utilisateur, 28/12). Offres tranchées par la
+    Frenzy : on attend seulement le Roster d'après. fin : frenzy() ; roster : dernier relevé de nos équipes."""
+    if not any(o["nom"] for o in offres):
+        return False
+    return (roster is None or roster < fin[1]) if _repondues(offres, fin, maintenant) else True
+
+
+def apres_frenzy(d, fin, maintenant, recherche):
+    """Offres tranchées par la Frenzy : plus aucune n'est « en cours » ; sans relevé des agents libres depuis, aucune recrue n'est proposée."""
+    if _repondues(d["offres"], fin, maintenant):
+        if recherche is None or recherche < fin[1]:
+            d["frenzy_finie"] = (fin[1], [o for o in d["offres"] if o["nom"]])
+        d["offres"] = [{**d["offres"][0], "nom": None}]
+    return d
+
+
+def prolongations_ouvertes(d):
+    """Reste-t-il une prolongation à trancher ? Seules « ne pas prolonger » et « ne pas lancer » sont tranchées."""
+    return any(decision(n, d) not in ("ne pas prolonger", "ne pas lancer") for n in d["negos"])
+
+
+def sujets_ouverts(d, releves, today, fin, maintenant):
+    """{sujet: encore ouvert} pour exports_du_jour ; une page pas relevée depuis le jour 1 ne ferme rien."""
+    negos, jour1 = releves.get(ROUTES["Contract talks"]), today.get("day1")
+    lu = negos is not None and jour1 and negos.date() >= _heure(f"{str(jour1)[:10]}T00:00:00").date()
+    return {"prolongations": prolongations_ouvertes(d) if lu else True,
+            "agents_libres": mouvements_en_attente(d["offres"], fin, maintenant, releves.get(ROUTES["Roster"]))}
 
 
 def faits_recents(lire, jour, jours=3):
@@ -390,6 +492,10 @@ def ligne_choix(choix):
 
 
 def lignes_offres(d):
+    if d.get("frenzy_finie"):
+        fin, faites = d["frenzy_finie"]
+        return ["### Agents libres : Frenzy finie", "", f"Finie le {fin:%d/%m} à {fin:%H:%M} : {len(faites)} offre(s) faite(s), réponses dans les News. "
+                "Nouvelles recrues après l'export Free Agent Center."]
     offres = [o for o in d["offres"] if o["nom"]]
     out = [f"### Agents libres : {len(offres)} offres sur {MAX_OFFRES} en cours"
            + (f" (relevé du {quand(d['offres'][0]['releve'])})" if d["offres"] else " (offres jamais relevées)"), "",
@@ -422,7 +528,7 @@ def decision(n, d):
         return "ne pas prolonger"
     plafond, ans = (n["premiere"], ANS_JEUNE) if jeune else (min(x for x in (n["actuel"], n["premiere"]) if x) if n["actuel"] or n["premiere"] else None, ANS_AUTRE)
     if not n["statut"]:
-        attente = [o["nom"] for o in d["offres"] if o["nom"] and _vrai(o["gardien"]) and not _vrai(o["elc"])]
+        attente = [o["nom"] for o in d["offres"] + (d.get("frenzy_finie") or (None, []))[1] if o["nom"] and _vrai(o["gardien"]) and not _vrai(o["elc"])]
         if _vrai(n["gardien"]) and attente:
             return f"attends la réponse de {attente[0]}"
         garder = {v["nom"] for v, _ in ph.a_garder(d["annees"], d["joueurs"], R)}

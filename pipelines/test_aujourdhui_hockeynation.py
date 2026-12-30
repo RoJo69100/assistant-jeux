@@ -5,6 +5,7 @@ Un cas par critère H1 à H6 de docs/journal-aujourdhui.md ; les cas « deux mat
 18 cases vides » sont fabriqués ici à partir du relevé (la base du jour n'en contient pas).
 Lancer : python -I pipelines/test_aujourdhui_hockeynation.py   (code 1 si un cas se trompe)
 """
+import contextlib
 import datetime as dt
 import json
 import re
@@ -588,8 +589,9 @@ def blocs_jamais_vides():
     p = plan(d, fait=[])
     yield "Huaraz : match déjà verrouillé (coup d'envoi − 1 h passé) = pas de fiche à générer", \
         "Fiche Huaraz Lamas à venir" not in p["temps2"] and not couverture_de(p["temps2"]).get("Huaraz Lamas", ("", ""))[1].startswith("à générer")
-    yield "accord : « programme d'Islande », jamais « de Islande »", "de Islande" not in plan(
-        modifier(charger_frais(), "jeux", match_hors_club("ISL", "2026-11-05T18:00:00", True)), fait=[])["temps1"]
+    with nations(True):
+        t1 = plan(modifier(charger_frais(), "jeux", match_hors_club("ISL", "2026-11-05T18:00:00", True)), fait=[])["temps1"]
+    yield "accord : « programme d'Islande », jamais « de Islande »", "programme d'Islande" in t1 and "de Islande" not in t1
     yield "requête jeux : les matchs d'Islande et d'Islande U21 (ni à domicile ni à l'extérieur « à nous ») sont lus par leur id", \
         all(hn.Q_JEUX.count(i) >= 2 for i in PROGRAMMES.values())
 
@@ -961,12 +963,123 @@ def match_a_venir(eq, quand, contre):
             "modifiable": True}
 
 
+@contextlib.contextmanager
+def nations(ouvert):
+    """30/12 : interrupteur `nations.ouvert` de hockeynation.yaml, fixé pour l'essai."""
+    garde, regles = hn.ee.reglages, hn.ee.reglages()
+    hn.ee.reglages = lambda: {**regles, "nations": {**regles["nations"], "ouvert": ouvert}}
+    try:
+        yield
+    finally:
+        hn.ee.reglages = garde
+
+
+ROUTE = hn.ds.ROUTES
+RELEVES_30_12 = {ROUTE["News du club"]: "2026-12-29T11:27:00", ROUTE["Coach Center"]: "2026-12-29T13:21:00", ROUTE["Contract talks"]: "2026-12-29T11:29:00",
+                 ROUTE["Salary cap"]: "2026-12-28T22:23:00", ROUTE["Roster"]: "2026-12-29T11:29:00", ROUTE["Free Agent Center"]: "2026-12-28T22:54:00",
+                 hn.ds.RECHERCHE: "2026-12-29T13:17:00"}
+
+
+def saison_28(jour_saison, releves, ouverts=None, jeux=(), hors_club=None):
+    """Données d'un passage de 00:11 au jour voulu de la saison 28 ; {route: date} relevé, matchs, Roster hors club ({équipe: date ou None})."""
+    d = modifier(charger_frais(), "jeux", lambda l: l.__setitem__(slice(None), list(jeux)))
+    d = modifier(d, "divers", lambda l: [x.update(v=json.dumps({**(x["v"] if isinstance(x["v"], dict) else json.loads(x["v"])), "season_day": jour_saison, "day1": "2026-12-27",
+                                                                "next_event": "frenzy" if jour_saison < 5 else "autre", "next_event_paris": "2026-12-29T21:00:00" if jour_saison < 5 else "2027-02-27T18:00:00"},
+                                                               ensure_ascii=False)) for x in l if x["k"] == "today"])
+    for route, quand in releves.items():
+        d = ajoute_divers(d, "releve", {"route": route, "dernier": quand})
+    ids = {e: i for i, e in hn.me.EQUIPES_ID.items()}
+    for eq, quand in ({"ISL": "2026-11-30T10:00:00", "ISL21": "2026-11-30T10:00:00", "HUA": "2026-12-09T10:00:00"} if hors_club is None else hors_club).items():
+        d = ajoute_divers(d, "roster_hors_club", {"team_id": ids[eq], "dernier_paris": quand})
+    jour = dt.date(2026, 12, 27) + dt.timedelta(days=jour_saison - 1)
+    d["maintenant"], d["ouverts"] = dt.datetime.combine(jour, dt.time(0, 11)), ouverts or {}
+    return d, jour
+
+
+def exports_de(d, jour):
+    """(écrans à exporter, lignes du tableau, plan) du passage."""
+    p = hn.plan_du_jour(d, jour, [], "", jour - dt.timedelta(days=2))
+    return p["a_faire"], [l for l in p["que_faire"].split("## À saisir")[0].splitlines() if l.startswith("| ")][1:], p
+
+
+def exports_30_12():
+    """30/12 (utilisateur) : relecture de la liste sortie à 00:11 ; tout vient du code, plus rien n'est ajouté à la main."""
+    huaraz = [match_a_venir("HUA", "2026-12-30T17:00:00", "Eclipse")]
+    pro = lambda quand: match_a_venir("PRO", quand, "Ours")  # noqa: E731
+    toujours = ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]
+    d, jour = saison_28(4, RELEVES_30_12, jeux=huaraz + [pro("2027-01-03T17:15:00")])
+    faire, table_, p = exports_de(d, jour)
+    yield "30/12 : les cinq lignes, ni Islande ni Huaraz", faire == toujours + ["Free Agent Center"]
+    yield "30/12 : aucune échéance de la veille, chaque ligne avec son dernier relevé", "20:00" not in "\n".join(table_) and all(re.search(r"\| \d\d/12 \d\d:\d\d \|$", l) for l in table_)
+    yield "30/12 : la liste de demain suit les mêmes règles", "À exporter pour demain : News du club (après 09:00) ; Coach Center ; Contract talks, puis Salary cap ; Roster\n" in p["que_faire"]
+    faits = {r: "2026-12-30T09:30:00" for r in RELEVES_30_12}
+    d, jour = saison_28(5, faits, jeux=huaraz)
+    yield "31/12 : Free Agent Center n'est plus demandé", exports_de(d, jour)[0] == toujours
+    d, jour = saison_28(5, faits, {"coachs": False, "prolongations": False, "agents_libres": False}, huaraz)
+    yield "31/12, tout est tranché : News du club seulement", exports_de(d, jour)[0] == ["News du club"]
+    faits = {r: "2027-02-03T09:30:00" for r in RELEVES_30_12}
+    vieillis = lambda d: modifier(modifier(d, "divers", vieillir("Roster", 200)), "divers", vieillir("Lineups PRO", 200))  # noqa: E731
+    d, jour = saison_28(40, faits, jeux=[pro("2027-02-08T17:15:00")])
+    yield "jour 40 sans match PRO proche : News du club seulement, même avec un vieux Roster", exports_de(vieillis(d), jour)[0] == ["News du club"]
+    d, jour = saison_28(40, faits, jeux=[pro("2027-02-04T20:00:00")])
+    faire, _, p = exports_de(vieillis(d), jour)
+    yield "jour 40 avec un match PRO : la porte de fraîcheur demande Roster et Lineups PRO", sorted(faire) == ["Lineups PRO", "News du club", "Roster"] and "Étape 0" in p["que_faire"]
+    d, jour = saison_28(40, faits, jeux=[pro("2027-02-04T20:00:00")])
+    yield "jour 40 avec un match PRO, Roster et Lineups frais : rien de plus", exports_de(d, jour)[0] == ["News du club"]
+
+    # nations : rien tant que l'utilisateur n'a pas dit que leurs coachs sont choisis
+    passe = lambda eq: {**match_a_venir(eq, "2026-12-29T18:00:00", "Suède"), "passe": True, "modifiable": False}  # noqa: E731
+    joue = lambda eq: {**match_a_venir(eq, "2026-12-28T18:00:00", "Suède"), "game_id": f"joue-{eq}", "my_result": "L", "status": "ended", "passe": True}  # noqa: E731
+    isl = [x for eq in ("ISL", "ISL21") for x in (joue(eq), passe(eq), match_a_venir(eq, "2026-12-30T20:00:00", "Suède"))]
+    for ouvert in (False, True):
+        with nations(ouvert):
+            faire, _, p = exports_de(*saison_28(4, RELEVES_30_12, jeux=huaraz + isl))
+        voulu = [x for x in faire if "Islande" in x]
+        if ouvert:
+            yield "nations ouvertes : page du match, programme et effectif demandés", len(voulu) == 6 and "Roster Islande" in voulu and "contre Suède, 20:00" in p["que_faire"]
+        else:
+            yield "nations en attente : aucun export pour l'Islande ni l'Islande U21", voulu == []
+            yield "nations en attente : ni fiche, ni saisie, ni heure limite", "contre Suède, 20:00" not in p["que_faire"] and not {"ISL", "ISL21"} & set(p["a_generer"]) \
+                and "Islande : match à" not in p["temps1"] and "coachs des nations pas encore choisis" in p["temps1"]
+            yield "nations en attente : Huaraz garde sa fiche et son heure limite", "HUA" in p["a_generer"] and "Huaraz Lamas : match à 17:00" in p["temps1"]
+    yield "interrupteur livré fermé (30/12) : il s'ouvre quand l'utilisateur le dit", hn.ee.reglages()["nations"]["ouvert"] in (True, False) and "depuis" in hn.ee.reglages()["nations"]
+
+    # Roster de Huaraz : une fois tous les 30 jours, et seulement s'il lui reste un match
+    vieux = {"HUA": "2026-11-29T10:00:00"}
+    faire, table_, _ = exports_de(*saison_28(4, RELEVES_30_12, jeux=huaraz, hors_club=vieux))
+    yield "Roster Huaraz de 31 jours : demandé par le code, avec son relevé", faire[-1] == "Roster Huaraz Lamas" and \
+        table_[-1] == "| Roster Huaraz Lamas | effectif de 30 jours ou plus | aujourd'hui | 29/11 10:00 |"
+    yield "tournoi fini pour Huaraz : son Roster n'est plus demandé", "Roster Huaraz Lamas" not in exports_de(*saison_28(4, RELEVES_30_12, hors_club=vieux))[0]
+    yield "Roster Huaraz jamais vu en base : demandé ; pas lu : non", "Roster Huaraz Lamas" in exports_de(*saison_28(4, RELEVES_30_12, jeux=huaraz, hors_club={"HUA": None}))[0] and \
+        "Roster Huaraz Lamas" not in exports_de(*saison_28(4, RELEVES_30_12, jeux=huaraz, hors_club={}))[0]
+    d, jour = saison_28(4, RELEVES_30_12, jeux=huaraz)
+    d["echanges_exports"] = ["page de joueur de Sveinbjörnsson (Louisville)"]
+    yield "joueur demandé en échange jamais vu : sa page est dans la liste", exports_de(d, jour)[1][-1].startswith("| Page de joueur de Sveinbjörnsson (Louisville) | joueur demandé en échange | aujourd'hui |")
+
+    # décisions : une page qu'on ne demande plus ne sort pas « trop vieille »
+    dh, fin = hn.dh, hn.ds.frenzy({"season_day": 4, "day1": "2026-12-27"})
+    nuit, coach = dt.datetime(2026, 12, 30, 0, 11), {"name": "Nos Coach", "age": 50, "xp": 5, "rating": 60, "training_rating": 40, "ofp": 9, "dfp": 9, "bat": 9, "pp": 9, "pk": 9}
+    staff = [{**coach, "team_level": eq, "head_coach": h} for eq, h in (("PRO", True), ("PRO", False), ("FRM", False), ("U21", False), ("U17", False))]
+    faible = {**coach, "name": "Libre Faible", "age": 40, "xp": 1, "ofp": 7, "dfp": 7, "training_rating": 20}
+    e = {"roster": {"players": []}, "en_route": [], "etat": [], "offres_coachs": [], "agents": [], "coachs": [faible], "staff": staff, "negos": [],
+         "releve_agents": "2026-12-29T13:17:00", "releve_coachs": "2026-12-27T13:21:00"}
+    yield "coachs : tous au-dessus des coachs libres, sujet réglé", not dh.coachs_ouverts(e, nuit)
+    yield "coachs : offre sans réponse, intérimaire, meilleur coach libre ou page jamais lue = encore ouvert", all(dh.coachs_ouverts({**e, **x}, nuit) for x in (
+        {"offres_coachs": [{"nom": "Rask", "poste": "p"}]}, {"etat": [{"eq": "PRO", "nom": "Coach", "interim": True, "poste": "p"}]}, {"releve_coachs": None}, {"staff": []},
+        {"coachs": [{**faible, "ofp": 10, "dfp": 10, "bat": 10}]})) and dh.coachs_ouverts(e, nuit, dt.date(2026, 12, 28))
+    t = "\n".join(dh.lignes(e, 1, nuit, 4, fin=fin))
+    yield "coachs réglés : « aucun meilleur », jamais « relevé trop vieux »", "Coachs, aucun meilleur" in t and "Coachs : non regardé" not in t
+    yield "agents libres relevés avant la fin de la Frenzy : aucun nom proposé", "Agents libres : non regardé, relevé du 29/12 13:17 d'avant la fin de la Frenzy" in t
+    t = "\n".join(dh.lignes({**e, "releve_agents": "2026-12-30T09:30:00"}, 1, dt.datetime(2027, 1, 4, 0, 11), 9, fin=fin))
+    yield "agents libres relevés une fois par semaine : le relevé vaut la semaine", "Agents libres : aucun renfort" in t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     echecs = total = 0
     for groupe in (h1, h2, h3, h4, h5, h6, h7, depuis_passage, porte_fraicheur, xg_absent, news, ua_cup, numeros_frm, source_unique,
                    heure_de_paris, que_faire, matchs_programme, blocs_jamais_vides, numeros_par_competition, cible_suivante,
-                   regles_26_12, forme_basketvibe, nouvelle_saison, scouting_nouvelle_saison, fiche_de_saison, decisions_28_12, negociations_28_12, rendu_28_12):
+                   regles_26_12, forme_basketvibe, nouvelle_saison, scouting_nouvelle_saison, fiche_de_saison, decisions_28_12, negociations_28_12, rendu_28_12, exports_30_12):
         for nom, ok in groupe():
             total += 1
             echecs += not ok

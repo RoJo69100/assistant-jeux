@@ -632,17 +632,11 @@ def test_2026_12_29_offres_refusees_dites():
     import test_debut_saison_hockeynation as tds  # noqa: F401  (le module s'arrête en échec si un cas est faux)
 
 
-@regle("2026-12-29", "« Contract talks c'est pas tout de suite")
-def test_2026_12_29_contract_talks_pas_urgent():
-    import debut_saison_hockeynation as ds
-    assert "pas urgent" in ds.tableau_exports(["Contract talks"], {}, {})[4]
-
-
 @regle("2026-12-29", "« Redonne moi les exports propres")
 def test_2026_12_29_exports_d_abord_en_tableau():
     import debut_saison_hockeynation as ds
-    t = ds.tableau_exports(["Roster", "Free Agent Center"], {}, {"next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"})
-    assert t[0] == "## Exports à faire" and t[4] == "| Free Agent Center | onglet de tes offres, et les places libres | **20:00** | — |", t
+    t = ds.tableau_exports(["Roster", "Free Agent Center"], {}, {"next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"}, dt.datetime(2026, 12, 29, 0, 11))
+    assert t[0] == "## Exports à faire" and t[4] == "| Free Agent Center | tes offres et les places libres | **29/12 20:00** | — |", t
 
 
 @regle("2026-12-28", "« Tu dois coder tout ça")
@@ -1712,6 +1706,7 @@ def test_2026_12_29_tennis_chaque_semaine():
 # ---- Règles sans test : raison écrite ----------------------------------------------------------------------------------------
 
 NON_TESTEES = {
+    ("2026-12-29", "« Contract talks c'est pas tout de suite"): ("remplacée", "test_2026_12_30_hockey_contract_talks_puis_salary_cap"),
     ("2026-12-29", "« Les que-faire devaient être les mêmes"): ("sans code", "forme commune aux autres jeux : conception à approuver avant de coder"),
     # appliquées par aucun code du dépôt
     ("2026-12-28", "« Tu peux changer l'heure aussi pour Hockey Nation"): ("sans code", "la tâche planifiée vit dans claude.ai, hors du dépôt : l'utilisateur la règle"),
@@ -2138,6 +2133,62 @@ def test_2026_12_30_hardwood_entrainement_et_evolution():
     for f in (t.test_development_apres_chaque_mise_a_jour_du_coaching, t.test_reglages_d_entrainement_seulement_ceux_qui_changent,
               t.test_reglage_actuel_illisible_dit_et_cible_donnee, t.test_evolution_des_joueurs):
         f()
+
+
+def _cas_hockey_30_12(*mots):
+    """Cas du 30/12 dont le nom contient un de ces mots : fonctions de debut_saison, puis plan entier sur les relevés de la nuit."""
+    import test_debut_saison_hockeynation as tds
+    cas = [(n, ok) for n, ok in [*tds.CAS, *TH.exports_30_12()] if any(m in n for m in mots)]
+    assert len(cas) >= 2, mots
+    _tous_ok(cas)
+
+
+@regle("2026-12-30", "avant 20 h ? on est à minuit")
+def test_2026_12_30_hockey_echeance_jamais_passee():
+    _cas_hockey_30_12("échéance", "Frenzy", "31/12 : Free Agent Center")
+
+
+@regle("2026-12-30", "roster, est-ce que c'est nécessaire chaque jour")
+def test_2026_12_30_hockey_exports_tant_qu_ils_servent():
+    _cas_hockey_30_12("les cinq lignes", "tranché", "coachs", "jour 40", "31/12")
+
+
+@regle("2026-12-30", "ça doit être avec la ligne suivante contract talks")
+def test_2026_12_30_hockey_contract_talks_puis_salary_cap():
+    _cas_hockey_30_12("ligne à ligne", "Contract talks", "prolongations", "une offre d'agent libre attend", "pas urgent")
+
+
+@regle("2026-12-30", "roster Islande, attendre que je te dise")
+def test_2026_12_30_hockey_nations_en_attente():
+    import test_etat_equipes_hockeynation as t
+    import yaml
+    _cas_hockey_30_12("nations")
+    _tous_ok([(n, ok) for n, ok in t.CAS if "nations" in n])
+    nations = yaml.safe_load((RACINE / "docs/attentes/jeux/hockeynation.yaml").read_text(encoding="utf-8"))["fraicheur"]["nations"]
+    assert set(nations["equipes"]) == {"ISL", "ISL21"} and "nations.ouvert" in (RACINE / ".claude/skills/hockeynation-aujourdhui/SKILL.md").read_text(encoding="utf-8")
+
+
+@regle("2026-12-30", "roster Huaraz, je te l'ai fait il n'y a pas longtemps")
+def test_2026_12_30_hockey_effectif_de_huaraz():
+    import test_etat_equipes_hockeynation as t
+    _cas_hockey_30_12("Huaraz")
+    _tous_ok([(n, ok) for n, ok in t.CAS if n.startswith("effectif ancien")])
+    assert "À exporter : " not in (RACINE / "pipelines" / "etat_equipes_hockeynation.py").read_text(encoding="utf-8")
+
+
+@regle("2026-12-30", "il veut échanger LW/RW U21")
+def test_2026_12_30_hockey_un_de_nos_joueurs_demande():
+    import test_echange_hockeynation as t
+    _couples_ok(t.joueur_demande)
+
+
+@regle("2026-12-30", "j'hésite vraiment pour le 1 de Þórsson")
+def test_2026_12_30_hockey_ce_qui_ferait_donner_le_premier_tour():
+    import test_echange_hockeynation as t
+    _tous_ok([(n, ok) for n, ok in t.rendu() if "30/12" in n or "clos" in n or "décidé" in n])
+    ouverts = {c["nom"] for c in t.ec.lire_cibles()}
+    fichier = {c["nom"]: c for c in json.loads(t.ec.CIBLES.read_text(encoding="utf-8"))}
+    assert ouverts == {n for n, c in fichier.items() if c.get("statut") != "clos"} and {"Þórsson", "Sveinbjörnsson"} <= set(fichier)
 
 
 def test_couverture_de_toutes_les_regles():

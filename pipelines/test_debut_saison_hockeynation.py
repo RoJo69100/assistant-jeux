@@ -63,13 +63,26 @@ CAS = [
 import datetime as dt  # noqa: E402
 
 MAINTENANT = dt.datetime(2026, 12, 29, 0, 12)
-HIER = {r: dt.datetime(2026, 12, 28, 22, 0) for _, r, _ in ds.EXPORTS_JOUR}
+HIER = {r: dt.datetime(2026, 12, 28, 22, 0) for r in (*ds.ROUTES.values(), ds.RECHERCHE)}
+SAISON = {"season_day": 3, "day1": "2026-12-27", "next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"}
+
+
+def jour(n):
+    return {**SAISON, "season_day": n}
+
+
+def ecrans(releves, n, quand, ouverts=None):
+    return [e for _, _, e in ds.exports_du_jour(releves, jour(n), quand, ouverts)]
+
+
+TOUT_FERME = {"coachs": False, "prolongations": False, "agents_libres": False}
 vue = max((Path(__file__).resolve().parents[1] / "sql" / "gold").glob("*.sql"),
           key=lambda f: ("create or replace view gold.hn_training_plan" in f.read_text(encoding="utf-8"), f.name)).read_text(encoding="utf-8")
 CAS += [
-    ("29/12 : relevés d'hier soir redemandés (réponses et Frenzy du jour)", [e for _, _, e in ds.exports_du_jour(HIER, 3, MAINTENANT)] == [e for e, _, _ in ds.EXPORTS_JOUR]),
-    ("relevé du jour : pas redemandé", ds.exports_du_jour({r: MAINTENANT for r in HIER}, 3, MAINTENANT) == []),
-    ("après le jour 35 : rien", ds.exports_du_jour(HIER, 36, MAINTENANT) == []),
+    ("29/12 : relevés d'hier soir redemandés (réponses et Frenzy du jour)", ecrans(HIER, 3, MAINTENANT) ==
+     ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster", "Free Agent Center"]),
+    ("relevé du jour : pas redemandé", ecrans({r: MAINTENANT for r in HIER}, 3, MAINTENANT) == []),
+    ("après le jour 35 : News du club seulement", ecrans(HIER, 36, MAINTENANT) == ["News du club"]),
     ("offres en cours : l'entraînement attend", ds.mouvements_en_attente([offre("X", 20, 1, True)]) and not ds.mouvements_en_attente([{"nom": None}])),
     ("plan d'entraînement : nos rosters seulement, jamais celui d'un adversaire consulté", "(body->>'own')::boolean" in vue),
 ]
@@ -126,9 +139,71 @@ import aujourdhui as auj  # noqa: E402
 CAS += [
     ("offre refusée : dite, avec le club choisi", "| Benjamin Mader | Head coach des Chomelix Cows | Humberside Hawks |" in ds.lignes_refus(REFUS)
      and "1 offre(s) refusée(s)" in ds.banniere_refus(REFUS)[0] and ds.lignes_refus([]) == []),
-    ("Contract talks : en dernier, pas urgent", ds.tableau_exports(["Contract talks", "Salary cap"], {}, {})[-2] == "| Contract talks | prolongations : accepter ou relancer | pas urgent | — |"),
     ("« tout fait pour Huaraz » : plus rien demandé", ds.huaraz_fait("- 11:31 — huaraz lamas : tout fait", auj.deja, "Huaraz Lamas")
      and not ds.huaraz_fait("- rien", auj.deja, "Huaraz Lamas")),
+]
+# 30/12 (utilisateur) : « avant 20 h ? on est à minuit, tu es sûr que ça sera passé », « roster, est-ce nécessaire chaque jour »,
+# « salary cap, ça doit être avec la ligne suivante contract talks » ; relevés réels du passage du 30/12 à 00:11
+NUIT = dt.datetime(2026, 12, 30, 0, 11)
+REEL = {ds.ROUTES["News du club"]: dt.datetime(2026, 12, 29, 11, 27), ds.ROUTES["Coach Center"]: dt.datetime(2026, 12, 29, 13, 21),
+        ds.ROUTES["Contract talks"]: dt.datetime(2026, 12, 29, 11, 29), ds.ROUTES["Salary cap"]: dt.datetime(2026, 12, 28, 22, 23),
+        ds.ROUTES["Roster"]: dt.datetime(2026, 12, 29, 11, 29), ds.ROUTES[ds.LIBRES]: dt.datetime(2026, 12, 28, 22, 54),
+        ds.RECHERCHE: dt.datetime(2026, 12, 29, 13, 17)}
+FAIT_LE_30 = {r: dt.datetime(2026, 12, 30, 9, 30) for r in REEL}
+FIN = ds.frenzy(jour(4))
+
+
+def tableau(releves, n, quand, ouverts=None, saison=None):
+    s = saison or jour(n)
+    return ds.tableau_exports([e for _, _, e in ds.exports_du_jour(releves, s, quand, ouverts)], releves, s, quand)
+
+
+def a(j, m, h, mn=0):
+    return dt.datetime(2026 if m > 6 else 2027, m, j, h, mn)
+
+
+OFFRES = [{**offre("Black", 20, 1, False), "releve": "2026-12-28T22:54:00"}]
+fini = ds.lignes_offres(ds.apres_frenzy(donnees(offres=OFFRES), FIN, NUIT, REEL[ds.RECHERCHE]))
+relu = ds.apres_frenzy(donnees(offres=OFFRES), FIN, NUIT, a(30, 12, 0, 5))
+CAS += [
+    ("30/12 : la liste de la nuit, ligne à ligne", tableau(REEL, 4, NUIT)[4:-1] == [
+        "| News du club | réponses, scouting et entraînements | aujourd'hui | 29/12 11:27 |",
+        "| Coach Center | coachs libres et réponses à tes offres | aujourd'hui | 29/12 13:21 |",
+        "| Contract talks, puis Salary cap | la contre-offre n'est pas dans les News | aujourd'hui | 28/12 22:23 |",
+        "| Roster | les 4 équipes à jour | aujourd'hui | 29/12 11:29 |",
+        "| Free Agent Center | agents libres restants après la Frenzy | aujourd'hui | 29/12 13:17 |"]),
+    ("30/12 : l'échéance de la veille ne s'affiche jamais, même si la base la donne encore", not any("20:00" in l for l in tableau(REEL, 4, NUIT))),
+    ("30/12 : l'échéance à venir porte sa date et passe devant", tableau(HIER, 3, MAINTENANT)[4] ==
+     "| Free Agent Center | tes offres et les places libres | **29/12 20:00** | 28/12 22:00 |"),
+    ("échéance vue la veille : datée du lendemain", "**29/12 20:00**" in tableau({r: a(27, 12, 22) for r in HIER}, 2, a(28, 12, 0, 11))[4]),
+    ("base passée à l'échéance suivante : la Frenzy se compte depuis le jour 1", ds.frenzy({**jour(4), "next_event": "autre", "next_event_paris": "2027-01-30T21:00:00"}) == FIN
+     == (a(29, 12, 20), a(29, 12, 21))),
+    ("entre la fermeture des offres et la fin de la Frenzy : rien à y faire", "Free Agent Center" not in ecrans(REEL, 3, a(29, 12, 20, 30))),
+    ("après la Frenzy : une fois, puis une semaine plus tard, plus rien après le jour 35", [
+        "Free Agent Center" in ecrans({**REEL, ds.RECHERCHE: vu}, n, quand) for vu, n, quand in (
+            (a(29, 12, 13), 4, NUIT), (a(30, 12, 9), 5, a(31, 12, 0, 11)), (a(30, 12, 9), 10, a(5, 1, 0, 11)), (a(30, 12, 9), 11, a(6, 1, 0, 11)), (a(5, 1, 9), 36, a(31, 1, 0, 11)))]
+     == [True, False, False, True, False]),
+    ("31/12, tout relevé le 30 : ce qui bouge encore, sans Free Agent Center", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11)) ==
+     ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]),
+    ("tout est tranché : News du club seulement", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), TOUT_FERME) == ["News du club"]),
+    ("coachs réglés : Coach Center plus demandé", "Coach Center" not in ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {"coachs": False})),
+    ("une offre d'agent libre attend : Contract talks, Salary cap et Roster restent", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {**TOUT_FERME, "agents_libres": True}) ==
+     ["News du club", "Contract talks, puis Salary cap", "Roster"]),
+    ("Contract talks déjà relevé : Salary cap seul", "Salary cap" in ecrans({**REEL, ds.ROUTES["Contract talks"]: NUIT}, 4, NUIT)),
+    ("plus jamais « pas urgent »", not any("pas urgent" in l for l in tableau(REEL, 4, NUIT))),
+    ("pourquoi : 8 mots au plus", all(len(p.split()) <= 8 for p in [p for _, _, p in ds.EXPORTS_JOUR] + [p for _, p in ds.POURQUOI]
+                                      + ["agents libres restants après la Frenzy", "nouveaux agents libres et prix demandés"])),
+    ("demain : les mêmes règles, un jour plus loin", ds.pour_demain(REEL, jour(4), NUIT) == ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]
+     and ds.pour_demain({}, {}, None) == ["News du club"]),
+    ("relevés non lus : aucun export inventé", ds.exports_du_jour({}, jour(4), NUIT) == []),
+    ("prolongations : ouvertes tant qu'une décision reste à prendre", ds.prolongations_ouvertes(donnees(negos=[nego("Conte", 26, 1, 2)], potentiel=P))
+     and not ds.prolongations_ouvertes(donnees(negos=[nego("Nul", 21, 635000, None, None)], potentiel=P)) and not ds.prolongations_ouvertes(donnees())),
+    ("Contract talks jamais relevé cette saison : reste demandé", ds.sujets_ouverts(donnees(), {}, jour(4), FIN, NUIT)["prolongations"]
+     and not ds.sujets_ouverts(donnees(), REEL, jour(4), FIN, NUIT)["prolongations"]),
+    ("Frenzy finie : l'entraînement attend le Roster d'après, pas plus", ds.mouvements_en_attente(OFFRES, FIN, NUIT, REEL[ds.ROUTES["Roster"]])
+     and not ds.mouvements_en_attente(OFFRES, FIN, NUIT, a(30, 12, 9))),
+    ("Frenzy finie : plus aucune offre « en cours », ni recrue d'une liste d'avant", "réponses dans les News" in fini[2] and not any("à offrir" in l or "en cours" in l for l in fini)),
+    ("Frenzy finie et agents libres relus : de nouvelles offres possibles", any("à offrir" in l for l in ds.lignes_offres(relu)) and "0 offres sur 5" in ds.lignes_offres(relu)[0]),
 ]
 # 29/12 (utilisateur : « dominés aux tirs, ça n'explique rien ») : les matchs de Huaraz Lamas du 23 au 28/12, tels que lus en base
 MOY = {"reussite": 0.107, "sup": 0.18, "inf": 0.82, "n": 304}

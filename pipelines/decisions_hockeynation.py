@@ -20,6 +20,7 @@ import sql as sqlmod  # noqa: E402
 DERNIER_JOUR = 35  # fermeture de la fenêtre I : agents libres et embauches (skill match-calendrier, 03-calendrier)
 MATCH = ("ofp", "dfp", "bat", "pp", "pk")
 AGE_RETRAITE = 65
+SANS_LIMITE = 24 * 365  # heures : la page n'est plus demandée, son dernier relevé reste le bon
 
 Q_AGENTS = """select name, age, rating, positions, fa_salary, skills from silver.hn_market_players m where source = 'free_agent'
  and day = (select max(day) from silver.hn_market_players where source = 'free_agent') order by rating desc, name"""
@@ -154,6 +155,17 @@ def somme(co):
     return sum(co.get(k) or 0 for k in MATCH)
 
 
+def coachs_ouverts(d, maintenant, jour1=None):
+    """30/12 (utilisateur) : Coach Center se demande tant qu'un poste est à pourvoir (tenu par un intérimaire, ou un coach libre y gagne) ou
+    qu'une offre attend sa réponse. Page ou staff pas lus cette saison : on ne sait pas, donc ouvert."""
+    vu = _dt(d.get("releve_coachs"))
+    if vu is None or not d.get("staff") or (jour1 and vu.date() < jour1):
+        return True
+    if d.get("offres_coachs") or any(e.get("interim") for e in d.get("etat") or []):
+        return True
+    return any(" à la place de " in x for x in lignes_coachs(d, maintenant, SANS_LIMITE, lambda nom: ""))
+
+
 def lignes_coachs(d, maintenant, max_h, declare):
     vieux = non_regarde("Coachs", "Coach Center", d["releve_coachs"], maintenant, max_h)
     if vieux:
@@ -232,8 +244,8 @@ def lignes_negos(d, maintenant):
     return [f"Négociations, {titre} : {', '.join(offre(x) for x in v)} (relevé du {releve:%d/%m %H:%M})" for titre, v in groupes if v]
 
 
-def lignes(d, marge, maintenant, jour_saison, fait=()):
-    """Lignes de « Décisions » ; jamais vide : un sujet sans décision dit pourquoi."""
+def lignes(d, marge, maintenant, jour_saison, fait=(), fin=None, jour1=None):
+    """Lignes de « Décisions » ; jamais vide : un sujet sans décision dit pourquoi. fin : (fermeture des offres, fin) de la Frenzy."""
     if not d:
         return ["Agents libres et coachs : non regardé, base illisible à ce passage"]
     if isinstance(jour_saison, int) and jour_saison > DERNIER_JOUR:
@@ -244,4 +256,10 @@ def lignes(d, marge, maintenant, jour_saison, fait=()):
         ligne = next((x for x in fait if "offre" in x.lower() and nom.split()[-1].lower() in x.lower()), None)
         return " — offre déjà déclarée faite" if ligne else ""
     negos = lignes_negos(d, maintenant) if "negos" in d else []
-    return negos + lignes_coachs(d, maintenant, seuils["coachs_max_h"], declare) + lignes_agents(d, marge, maintenant, seuils["agents_libres_max_h"], declare)
+    coachs = lignes_coachs(d, maintenant, seuils["coachs_max_h"] if coachs_ouverts(d, maintenant, jour1) else SANS_LIMITE, declare)
+    vu, max_h = _dt(d["releve_agents"]), seuils["agents_libres_max_h"]
+    if fin and maintenant >= fin[1]:  # 30/12 : la Frenzy a vidé la liste d'avant ; ensuite la page se relève une fois par semaine
+        if vu and vu < fin[1]:
+            return negos + coachs + [f"Agents libres : non regardé, relevé du {vu:%d/%m %H:%M} d'avant la fin de la Frenzy (page Free Agent Center)"]
+        max_h += 24 * fraicheur.config("hockeynation")["agents_libres_tous_les_j"]
+    return negos + coachs + lignes_agents(d, marge, maintenant, max_h, declare)

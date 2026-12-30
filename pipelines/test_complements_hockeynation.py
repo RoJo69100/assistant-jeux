@@ -102,9 +102,37 @@ def tout_va_bien():
     yield "aucun nom de table ni de vue dans le plan", not any(x in q for x in ("silver.", "gold.", "hn_"))
 
 
+def nuit_du_30_12():
+    """30/12 : main() entier, début de saison lu, sur les relevés de la nuit : ce qui est encore ouvert décide des exports."""
+    import test_debut_saison_hockeynation as tds
+    nuit, garde = dt.datetime(2026, 12, 30, 0, 11), (hn.sqlmod.executer, hn.ds.lire, hn.ds.lire_refus, hn.lire_decisions, th.charger_frais)
+
+    def une_nuit(saison, coachs, releves):
+        d, _ = th.saison_28(4, releves, jeux=[th.match_a_venir("HUA", "2026-12-30T17:00:00", "Eclipse")])
+        th.charger_frais = lambda: {k: v for k, v in d.items() if k not in ("ouverts", "maintenant")}
+        hn.sqlmod.executer, hn.ds.lire, hn.ds.lire_refus = muette, lambda: saison, lambda: []
+        hn.lire_decisions = lambda donnees, jour, fait: donnees.setdefault("ouverts", {}).update(coachs=coachs) or ["Coachs, aucun meilleur : tous"]
+        with tempfile.TemporaryDirectory() as t, fichiers_du_29_12():
+            dit = th.executer_main(Path(t), ["--temps", "1"], nuit)
+            return dit, (Path(t) / "que-faire-2026-12-30.md").read_text(encoding="utf-8")
+    try:
+        ouverte = tds.donnees(offres=tds.OFFRES, negos=[tds.nego("Conte", 26, 3830000, 4420000)], potentiel=tds.P)
+        dit, q = une_nuit(ouverte, True, th.RELEVES_30_12)
+        rangs = [l.split(" | ")[0][2:] for l in q.split("## ✅")[0].splitlines() if l.startswith("| ") and "Écran" not in l]
+        yield "nuit du 30/12, plan entier : les cinq exports", rangs == ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster", "Free Agent Center"]
+        yield "nuit du 30/12 : début de saison calculé, Frenzy dite finie", "début de saison (" not in dit and "Frenzy finie" in q and "réponses dans les News" in q
+        yield "nuit du 30/12 : l'entraînement attend le Roster d'après la Frenzy", "on attend que les joueurs qui changent d'équipe aient bougé" in q
+        reglee = tds.donnees(offres=[], negos=[tds.nego("Nul", 21, 635000, None, None)], potentiel=tds.P)
+        dit, q = une_nuit(reglee, False, {**th.RELEVES_30_12, hn.ds.RECHERCHE: "2026-12-29T23:30:00"})
+        rangs = [l.split(" | ")[0][2:] for l in q.split("## ✅")[0].splitlines() if l.startswith("| ") and "Écran" not in l]
+        yield "tout est tranché, plan entier : News du club seulement", rangs == ["News du club"] and "début de saison (" not in dit
+    finally:
+        hn.sqlmod.executer, hn.ds.lire, hn.ds.lire_refus, hn.lire_decisions, th.charger_frais = garde
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    cas = [x for g in (lectures_en_echec, tout_va_bien) for x in g()]
+    cas = [x for g in (lectures_en_echec, tout_va_bien, nuit_du_30_12) for x in g()]
     for nom, ok in cas:
         print(("OK  " if ok else "ECHEC ") + nom)
     print(f"{sum(ok for _, ok in cas)}/{len(cas)}")

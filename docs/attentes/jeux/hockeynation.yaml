@@ -244,6 +244,16 @@ fraicheur:
     - { ecran: Scouting budget, pourquoi: "300 000 $ + reliquat : combien de scouts garder du jour 4 au jour 63" }
     - { ecran: Club finances, pourquoi: "salaires et plafond de la saison" }
     - { ecran: Free Agent Center, pourquoi: "agents libres ouverts jours 1 à 35, Frenzy au jour 3" }
+  # 30/12 (utilisateur : « roster Islande, attendre que je te dise », « Huaraz, je te l'ai fait il n'y a pas longtemps ») : ce que le plan
+  # demande au-delà des âges ci-dessus ; lu par etat_equipes_hockeynation.py et debut_saison_hockeynation.py
+  nations:   # tant que `ouvert` est à false, rien n'est demandé ni préparé pour ces équipes ; true le jour où l'utilisateur dit que les coachs des nations sont choisis
+    ouvert: false
+    depuis: 2026-12-30
+    equipes: [ISL, ISL21]
+    source: "30/12, utilisateur : « le choix des coachs pour les nations, là je ne peux rien faire »"
+  effectif_max_j: { ISL: 8, ISL21: 8, HUA: 30, source: "29/12 (8 jours, etat_equipes) ; 30/12, consigne : Huaraz une fois tous les 30 jours, sa page Lineups ne donne ni notes ni compétences" }
+  frenzy: { jour: 3, heure: "21:00", offres_ferment_h: 1, source: "gold.hn_today (Frenzy du 29/12 à 21:00, jour 3) ; offres closes une heure avant" }
+  agents_libres_tous_les_j: 7   # 30/12, consigne : après la Frenzy, une fois puis chaque semaine jusqu'au jour 35
   verbes_export: [refait, export]   # registre : une ligne qui cite le mot et un de ces verbes (« export » couvre exporté, exporte)
 projection:   # 28/12 (utilisateur : « en début de saison une fiche avec les couleurs, et des projections N+1, N+2, N+3 pour voir nos trous ») : pipelines/projection_hockeynation.py
   saisons: 3

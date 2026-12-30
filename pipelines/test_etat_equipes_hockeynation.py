@@ -40,7 +40,7 @@ CAS = [
     ("défaite : tirs, gardien, infériorité", all(t in E.causes(perdu, 94) for t in ("dominé aux tirs 27-40", "gardien à 90 %", "2 buts encaissés en infériorité"))),
     ("page de match absente : dit, résultat lu du score", E.causes(sans_page, 93) == "page du match pas en base" and not sans_page["gagne"]),
     ("page : les 7 équipes, une teinte chacune", all(f'id="{eq}" style="--h:{E.TEINTES[eq]}"' in page for eq in E.ORDRE) and len(set(E.TEINTES.values())) == 7),
-    ("page : effectif ancien signalé, note cachée en tiret", "à réexporter" in page and ">None<" not in page),
+    ("page : effectif ancien signalé, note cachée en tiret", "(29 jours : âges et notes peuvent avoir changé)" in page and ">None<" not in page),
     ("page : matchs de la saison passée dits", "dont 2 de la saison passée" in page),
 ]
 
@@ -57,7 +57,17 @@ CAS += [
      and ["2026-12-30", "FRM", "A Fixe : note 50 → 53"] in suite["journal"]),
     ("suivi : équipe non lue, personne de parti", not any("parti" in t for _, _, t in suite["journal"])),
     ("suivi : départ dit", change["journal"] == [["2026-12-30", "U21", "A Part : parti"]]),
-    ("effectif ancien : redemandé", E.a_reexporter({"ISL": {"jour": "2026-11-30"}}, dt.date(2026, 12, 29)) == ["Roster Islande (relevé du 30/11)"]),
+]
+# 30/12 (utilisateur : « roster Islande, attendre que je te dise », « roster Huaraz, je te l'ai fait il n'y a pas longtemps »)
+OUVERT = {**E.reglages(), "nations": {"ouvert": True, "equipes": ["ISL", "ISL21"]}}
+FERME = {**E.reglages(), "nations": {"ouvert": False, "equipes": ["ISL", "ISL21"]}}
+SIX = {eq: {"jour": "2026-11-30"} for eq in E.ORDRE}
+CAS += [
+    ("effectif ancien : redemandé hors club, jamais nos 4 équipes", E.a_reexporter(SIX, dt.date(2026, 12, 30), OUVERT) == ["Roster Islande", "Roster Islande U21", "Roster Huaraz Lamas"]),
+    ("effectif ancien des nations : pas tant que leurs coachs ne sont pas choisis", E.a_reexporter(SIX, dt.date(2026, 12, 30), FERME) == ["Roster Huaraz Lamas"]
+     and E.en_attente(FERME) == ("ISL", "ISL21") and E.en_attente(OUVERT) == ()),
+    ("effectif ancien de Huaraz : une fois tous les 30 jours", [E.a_reexporter({"HUA": {"jour": "2026-12-09"}}, d) for d in (dt.date(2026, 12, 30), dt.date(2027, 1, 7), dt.date(2027, 1, 8))]
+     == [[], [], ["Roster Huaraz Lamas"]]),
 ]
 
 if __name__ == "__main__":

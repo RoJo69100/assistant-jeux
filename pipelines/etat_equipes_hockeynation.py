@@ -17,7 +17,7 @@ RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "outputs" / "hockeynation" / "etat-equipes.html"
 SUIVI = SORTIE.with_suffix(".json")  # 29/12 : « garder cette liste au cours de la saison, avec les changements »
 MATCHS_MAX = 10          # matchs analysés par équipe, les plus récents
-VIEUX_J = 8              # au-delà, l'effectif lu est signalé « à réexporter »
+VIEUX_J = 8              # au-delà, la page dit que les âges et les notes ont pu changer
 
 
 def _module(nom):
@@ -116,9 +116,25 @@ def suivre(suivi, equipes, jour):
     return {"equipes": {**avant, **maint}, "journal": journal}
 
 
-def a_reexporter(equipes, aujourdhui):
-    return [f"Roster {NOMS[eq]} (" + (f"relevé du {e['jour'][8:10]}/{e['jour'][5:7]}" if e["jour"] else "jamais relevé") + ")"
-            for eq, e in equipes.items() if not e["jour"] or (aujourdhui - dt.date.fromisoformat(e["jour"])).days > VIEUX_J]
+def reglages():
+    """Bloc `fraicheur` de docs/attentes/jeux/hockeynation.yaml."""
+    import yaml
+    return yaml.safe_load((RACINE / "docs" / "attentes" / "jeux" / "hockeynation.yaml").read_text(encoding="utf-8"))["fraicheur"]
+
+
+def en_attente(regles=None):
+    """Équipes pour qui rien ne se demande : les nations, tant que l'utilisateur n'a pas dit que leurs coachs sont choisis (30/12)."""
+    n = (regles or reglages())["nations"]
+    return () if n["ouvert"] else tuple(n["equipes"])
+
+
+def a_reexporter(equipes, aujourdhui, regles=None):
+    """Écrans Roster à demander pour les équipes hors club, lus par le plan du jour (aujourdhui_hockeynation.bloc_exports).
+    equipes : {équipe: {"jour": AAAA-MM-JJ, ou None si jamais relevé}}. Nos 4 équipes ont leur propre ligne « Roster »."""
+    regles = regles or reglages()
+    attente, maxi = en_attente(regles), regles["effectif_max_j"]
+    return [f"Roster {NOMS[eq]}" for eq, e in equipes.items() if eq not in CLUB and eq not in attente
+            and (not e["jour"] or (aujourdhui - dt.date.fromisoformat(str(e["jour"])[:10])).days >= maxi[eq])]
 
 
 def match(ligne):
@@ -274,7 +290,7 @@ def rendre(equipes, aujourdhui, debut=None, journal=()):
         else:
             age = (aujourdhui - dt.date.fromisoformat(e["jour"])).days
             res.append(f"<p>Effectif relevé le {e['jour'][8:10]}/{e['jour'][5:7]}" +
-                       (f' <span class="d">({age} jours : à réexporter, âges et notes peuvent avoir changé)</span>' if age > VIEUX_J else "") +
+                       (f' <span class="d">({age} jours : âges et notes peuvent avoir changé)</span>' if age > VIEUX_J else "") +
                        ". Compétence en gras = au plafond.</p>")
             res.append(table_joueurs(e["joueurs"], False) + table_joueurs(e["joueurs"], True))
         res.append(bloc_matchs(e["matchs"], debut) + _module("lignes_hockeynation").bloc(e.get("lignes")) + "</section>")
@@ -321,7 +337,6 @@ def main():
             print(f"   {nom} {x['n']} : tirs {_n(x['tp'], 1)}-{_n(x['tc'], 1)}, attendus {_n(x['xp'], 1)}-{_n(x['xc'], 1)}, PP {_n(x['pp'])}, PK {_n(x['pk'])}, arrêts {_n(x['arret'])}")
     changes = [f"{eq} {t}" for q, eq, t in neuf["journal"] if q == aujourdhui.isoformat()]
     print("Changements du jour : " + (" ; ".join(changes) or "aucun"))
-    print("À exporter : " + (", ".join(a_reexporter(equipes, aujourdhui)) or "aucun roster ancien"))
     print(f"Page à publier : {SORTIE.relative_to(RACINE)}")
 
 

@@ -1,7 +1,10 @@
-"""Joueur visé par un échange Hockey Nation : quel choix de draft on peut donner sans y perdre (29/12, cas Þórsson).
+"""Joueur visé par un échange Hockey Nation : ce qu'on peut donner sans y perdre, un choix de draft (29/12, cas Þórsson) ou un de nos joueurs
+(30/12, cas Sveinbjörnsson).
 
-Ne juge que les joueurs que l'utilisateur demande : outputs/hockeynation/cibles-echange.json, une entrée par joueur (nom, tour_demande par
-l'autre club, fiche relevée à la main ; "statut": "clos" quand c'est fini). Aucun échange n'est envoyé. Lecture seule.
+Ne juge que les joueurs que l'utilisateur demande : outputs/hockeynation/cibles-echange.json, une entrée par joueur, affichée chaque jour jusqu'à
+"statut": "clos". Aucun échange n'est envoyé : l'utilisateur décide. Lecture seule. Clés d'une entrée :
+- nom ; club (ville de l'autre club, pour écarter un homonyme) ; fiche (relevée à la main, ou null : lue en base puis gardée ici) ;
+- ce que l'autre club demande : tour_demande (choix de draft) ou demande {"postes": ["LW", "RW"], "equipe": "U21"} (un de nos joueurs).
 
   python -I pipelines/echange_hockeynation.py     le détail, choix par choix (lit la base)
 
@@ -13,6 +16,8 @@ Joueur qu'un choix rapporte : un des 3 meilleurs dans 3 saisons parmi les joueur
 connus à ce rang ; sinon les classes passées complètent, et c'est dit.
 On donne un choix quand le joueur visé a au moins SEUIL chances d'être meilleur dans 3 saisons, et autant de finir plus haut ; on propose
 d'abord le choix suivant, moins cher. SEUIL fixé par Claude, à valider : au-dessus d'une chance sur deux, la mesure n'étant pas exacte.
+Un de nos joueurs demandé : même simulation, même SEUIL ; on propose d'abord celui qui vaudra le moins dans 3 saisons. Ne se donnent jamais :
+celui contre qui le joueur visé n'atteint pas SEUIL, et celui dont le départ laisse moins de joueurs que de places au poste.
 « Entre en PRO » : sa note dans 3 saisons atteint celle de notre dernier joueur PRO au même poste (projection_hockeynation).
 """
 import datetime as dt
@@ -33,16 +38,23 @@ VUES_MIN = 7   # compétences lisibles : 8 ou 9 pour un patineur, 7 pour un gard
 COMPETENCES = {"SKA": "patinage", "END": "endurance", "PWR": "puissance", "SHO": "tir", "PAS": "passe", "DEF": "défense", "CHK": "mise en échec",
                "DSC": "discipline", "FOF": "mises au jeu", "REF": "réflexes", "POS": "placement", "PAD": "jambières", "BLO": "bloqueur", "GLO": "mitaine", "STK": "crosse"}
 
-Q_CIBLES = """with x as (select body as p, captured_at from silver.hn_api where route = '/player/:id' and captured_at > now() - interval '30 days'
+Q_CIBLES = """with x as (select body as p, body->'team' as club, captured_at from silver.hn_api where route = '/player/:id' and captured_at > now() - interval '30 days'
  and body->>'lastname' in ({noms})
- union all select e, a.captured_at from silver.hn_api a, jsonb_array_elements(case when jsonb_typeof(a.body) = 'array' then a.body else '[]'::jsonb end) e
+ union all select e, e->'team', a.captured_at from silver.hn_api a, jsonb_array_elements(case when jsonb_typeof(a.body) = 'array' then a.body else '[]'::jsonb end) e
  where a.route = '/trade-center/search' and a.captured_at > now() - interval '7 days' and e->>'lastname' in ({noms})
- union all select e, a.captured_at from silver.hn_api a, jsonb_array_elements(case when jsonb_typeof(a.body->'players') = 'array' then a.body->'players' else '[]'::jsonb end) e
- where a.route = '/team/:id/roster' and a.captured_at > now() - interval '7 days' and e->>'lastname' in ({noms}))
+ union all select e, a.body - 'players', a.captured_at from silver.hn_api a, jsonb_array_elements(case when jsonb_typeof(a.body->'players') = 'array' then a.body->'players' else '[]'::jsonb end) e
+ where a.route = '/team/:id/roster' and a.captured_at > now() - interval '7 days' and e->>'lastname' in ({noms})
+ union all select b->'player', b->'player'->'team', a.captured_at from silver.hn_api a, jsonb_array_elements(case when jsonb_typeof(a.body) = 'array' then a.body else '[]'::jsonb end) o,
+ jsonb_each(case when jsonb_typeof(o->'assets') = 'object' then o->'assets' else '{{}}'::jsonb end) s, jsonb_array_elements(case when jsonb_typeof(s.value) = 'array' then s.value else '[]'::jsonb end) b
+ where a.route = '/trade-center/trade-offers' and a.captured_at > now() - interval '7 days' and b->'player'->>'lastname' in ({noms})),
+ ou as (select p->>'id' as id, string_agg(distinct concat_ws(' ', club->>'city', club->>'nickname', club->>'level'), ', ') as clubs from x group by 1)
 select distinct on (x.p->>'id') x.p->>'id' as id, x.p->>'lastname' as nom, x.p->>'firstname' as prenom, (x.p->>'age')::int as age, (x.p->>'rating')::int as note,
- x.p->'positions' as postes, x.p->'skills' as skills, q.pot_min, q.pot_max, to_char(x.captured_at at time zone 'Europe/Paris', 'YYYY-MM-DD') as jour
- from x left join lateral gold.hn_potential(case when jsonb_typeof(x.p->'skills') = 'array' then x.p->'skills' end, x.p->'talents', (x.p->>'rating')::int) q
- on jsonb_typeof(x.p->'skills') = 'array' order by x.p->>'id', x.captured_at desc"""
+ x.p->'positions' as postes, x.p->'skills' as skills, q.pot_min, q.pot_max, to_char(x.captured_at at time zone 'Europe/Paris', 'YYYY-MM-DD') as jour, ou.clubs
+ from x join ou on ou.id = x.p->>'id' left join lateral gold.hn_potential(case when jsonb_typeof(x.p->'skills') = 'array' then x.p->'skills' end, x.p->'talents', (x.p->>'rating')::int) q
+ on jsonb_typeof(x.p->'skills') = 'array' order by x.p->>'id', (jsonb_typeof(x.p->'skills') = 'array') desc nulls last, x.captured_at desc"""
+Q_NOS = """select distinct on (s.player_id) s.name as nom, s.tradable as echangeable, q.pot_min from silver.hn_player_snapshots s
+ left join lateral gold.hn_potential(s.skills, s.talents, s.rating) q on true
+ where s.team_level in ({equipes}) and s.day >= current_date - 14 order by s.player_id, s.day desc, s.captured_at desc"""
 
 
 def lire_cibles():
@@ -54,25 +66,57 @@ def requete(cibles):
     return Q_CIBLES.format(noms=", ".join("'" + c["nom"].replace("'", "''") + "'" for c in cibles))
 
 
+def equipes_demandees(cibles):
+    """Nos équipes où l'autre club demande un joueur."""
+    return sorted({c["demande"]["equipe"] for c in cibles if c.get("demande")})
+
+
+def requete_nos(equipes):
+    return Q_NOS.format(equipes=", ".join("'" + e.replace("'", "''") + "'" for e in equipes))
+
+
 def _json(x):
     return json.loads(x) if isinstance(x, str) else x
 
 
 def fiche(cible, lus):
-    """Fiche du joueur : le dernier relevé en base (même nom, même poste, âge à un an près), sinon celle du fichier."""
-    f = cible["fiche"]
-    bons = [x for x in lus or [] if x["nom"] == cible["nom"] and f["poste"] in (_json(x["postes"]) or []) and x["note"] is not None
-            and x["age"] is not None and abs(x["age"] - f["age"]) <= 1]
+    """Fiche du joueur : le dernier relevé en base (même nom, même club s'il est dit, même poste et âge à un an près si la fiche du fichier les
+    donne), sinon celle du fichier. Ni l'un ni l'autre : None ; vu sans ses compétences : pot_max absent."""
+    f, club = cible.get("fiche") or {}, (cible.get("club") or "").lower()
+    bons = [x for x in lus or [] if x["nom"] == cible["nom"] and x["note"] is not None and x["age"] is not None and _json(x["postes"])
+            and club in (x.get("clubs") or "").lower() and (not f or f["poste"] in _json(x["postes"]) and abs(x["age"] - f["age"]) <= 1)]
     if not bons:
-        return dict(f)
+        return dict(f) or None
     x = max(bons, key=lambda b: str(b["jour"]))
     comp = {s["id"]: s for s in _json(x["skills"]) or [] if s.get("lvl") is not None}
+    f = f or {"poste": _json(x["postes"])[0], "prenom": x.get("prenom")}
     res = {**f, "age": x["age"], "note": x["note"], "jour": str(x["jour"])}
     if comp:
         res.update(comp={**f.get("comp", {}), **{k: s["lvl"] for k, s in comp.items()}}, plafonnees=sum(bool(s.get("max")) for s in comp.values()))
     if x["pot_max"] is not None:
         res.update(pot_min=x["pot_min"], pot_max=x["pot_max"])
     return res
+
+
+def fiches_nouvelles(cibles, lus):
+    """{nom: fiche} des joueurs visés sans fiche au fichier et vus en base avec leurs compétences."""
+    return {c["nom"]: f for c in cibles if not c.get("fiche") and (f := fiche(c, lus)) and f.get("pot_max") is not None}
+
+
+def garder_fiches(nouvelles, fichier=None):
+    """Écrit ces fiches dans cibles-echange.json : la base n'est relue que sur quelques jours, la demande dure plus longtemps."""
+    chemin = Path(fichier or CIBLES)
+    tout = json.loads(chemin.read_text(encoding="utf-8"))
+    for c in tout:
+        if not c.get("fiche") and c["nom"] in nouvelles:
+            c["fiche"] = nouvelles[c["nom"]]
+    chemin.write_text("[\n" + ",\n".join(" " + json.dumps(c, ensure_ascii=False) for c in tout) + "\n]\n", encoding="utf-8", newline="\n")
+
+
+def a_exporter(cibles, lus):
+    """Pages à exporter pour pouvoir répondre ; base pas lue : rien, on ne sait pas."""
+    return [f"page de joueur de {c['nom']}" + (f" ({c['club']})" if c.get("club") else "") for c in cibles
+            if lus is not None and (fiche(c, lus) or {}).get("pot_max") is None]
 
 
 def simuler(j, R, cache=None):
@@ -120,12 +164,55 @@ def note_pour_entrer(poste, annees, R):
     return min(v[-1], R["niveau_pro"]["fond"]) if len(v) >= ph.QUOTA[poste] else R["niveau_pro"]["fond"]
 
 
+def _le_vise(cible, lus, joueurs, annees, R, cache):
+    """(ce qu'on sait du joueur visé, ses tirages)."""
+    f = fiche(cible, lus)
+    lui = simuler({**f, "nom": cible["nom"]}, R, cache)
+    rivaux = [j for j in joueurs if j["equipe"] == "U21" and f["poste"] in j["postes"] and j["note"] is not None]
+    besoin = [p for p, v in ph.besoins(annees, R) if v[-1]]
+    return {"nom": cible["nom"], "fiche": f, "note": _moy([n for n, _ in lui]), "arret": _moy([a for _, a in lui]), "entre_pro": _entre(lui, f["poste"], annees, R),
+            "rival": max((j["note"] for j in rivaux), default=None), "rang_besoin": besoin.index(f["poste"]) + 1 if f["poste"] in besoin else None}, lui
+
+
+def _entre(tirages, poste, annees, R):
+    seuil = note_pour_entrer(poste, annees, R)
+    return _moy([n >= seuil for n, _ in tirages])
+
+
+def etudier_joueurs(cible, lus, nos, joueurs, annees, R, cache=None):
+    """L'autre club demande un de nos joueurs : chacun comparé au joueur visé, du moins cher au plus cher. nos : lignes de Q_NOS."""
+    cache = {} if cache is None else cache
+    e, lui = _le_vise(cible, lus, joueurs, annees, R, cache)
+    equipe, postes = cible["demande"]["equipe"], cible["demande"]["postes"]
+    ici = [j for j in joueurs if j["equipe"] == equipe]
+    plus = {x["nom"]: x for x in nos or []}
+    besoin = {p: v[-1] for p, v in ph.besoins(annees, R)}
+    lignes, inconnus = [], []
+    for j in ici:
+        pris = [p for p in postes if p in j["postes"]]
+        if not pris:
+            continue
+        if j["note"] is None or j["pot_max"] is None:
+            inconnus.append(j["nom"])
+            continue
+        x, poste = plus.get(j["nom"], {}), j["poste"]
+        t = simuler({**j, "pot_min": min(x["pot_min"] if x.get("pot_min") is not None else j["note"], j["pot_max"])}, R, cache)
+        reste = sum(k["poste"] == poste for k in ici) - 1
+        lignes.append({"nom": j["nom"], "poste": poste, "age": j["age"], "avant": j["note"], "pot_max": j["pot_max"], "note": _moy([n for n, _ in t]),
+                       "arret": _moy([a for _, a in t]), "chance": _moy([a[0] > b[0] for a, b in zip(lui, t)]), "plafond": _moy([a[1] > b[1] for a, b in zip(lui, t)]),
+                       "entre_pro": _entre(t, poste, annees, R), "reste": reste, "besoin": besoin.get(poste, 0),
+                       "refus": "pas échangeable" if x.get("echangeable") is False else "trop peu au poste" if reste < ph.QUOTA[poste]
+                       else "" if min(_moy([a[0] > b[0] for a, b in zip(lui, t)]), _moy([a[1] > b[1] for a, b in zip(lui, t)])) >= SEUIL else "vaut trop"})
+    lignes.sort(key=lambda x: (x["note"], x["arret"], x["nom"]))
+    bons = [x for x in lignes if not x["refus"]]
+    return {**e, "joueurs": lignes, "inconnus": inconnus, "proposer": bons[0] if bons else None, "au_plus": bons[-1] if bons else None, "demande": cible["demande"]}
+
+
 def etudier(cible, lus, classe, choix, joueurs, annees, R, cache=None):
     """Tout ce qu'il faut pour répondre à l'autre club."""
     cache = {} if cache is None else cache
-    f = fiche(cible, lus)
-    lui = simuler({**f, "nom": cible["nom"]}, R, cache)
-    entre = lambda tirages, poste: _moy([n >= note_pour_entrer(poste, annees, R) for n, _ in tirages])  # noqa: E731
+    vise, lui = _le_vise(cible, lus, joueurs, annees, R, cache)
+    entre = lambda tirages, poste: _entre(tirages, poste, annees, R)  # noqa: E731
     lignes = []
     for c in sorted((c for c in choix if c.get("rang")), key=lambda c: c["rang"]):
         cibles, seule = au_rang(classe, c["rang"], R, cache)
@@ -138,14 +225,10 @@ def etudier(cible, lus, classe, choix, joueurs, annees, R, cache=None):
         lignes[-1]["donner"] = min(lignes[-1]["chance"], lignes[-1]["plafond"]) >= SEUIL
     bons = [x for x in lignes if x["donner"]]
     au_plus = bons[0] if bons else None
-    rivaux = [j for j in joueurs if j["equipe"] == "U21" and f["poste"] in j["postes"] and j["note"] is not None]
-    besoin = [p for p, v in ph.besoins(annees, R) if v[-1]]
-    return {"nom": cible["nom"], "fiche": f, "note": _moy([n for n, _ in lui]), "arret": _moy([a for _, a in lui]), "entre_pro": entre(lui, f["poste"]), "choix": lignes,
-            "au_plus": au_plus, "proposer": bons[1] if len(bons) > 1 else au_plus,
+    return {**vise, "choix": lignes, "au_plus": au_plus, "proposer": bons[1] if len(bons) > 1 else au_plus,
             "demande": next((c for c in choix if c["tour"] == cible.get("tour_demande") and c.get("rang")), None),
             # note d'un joueur de 17 ans qui, dans 3 saisons, le vaut en moyenne
-            "note_egale": _moy([n for n, _ in lui]) - sum(ph.croissance(17 + k, R) for k in range(SAISONS)),
-            "rival": max((j["note"] for j in rivaux), default=None), "rang_besoin": besoin.index(f["poste"]) + 1 if f["poste"] in besoin else None}
+            "note_egale": vise["note"] - sum(ph.croissance(17 + k, R) for k in range(SAISONS))}
 
 
 def _tour(x):
@@ -176,22 +259,71 @@ def arguments(e, R):
     pour.append(f"note {e['note']:.0f} dans 3 saisons, {_pct(e['entre_pro'])} de chances d'entrer en PRO")
     contre = [f"{COMPETENCES.get(k, k)} {v}" for k, v in sorted(comp.items(), key=lambda x: x[1]) if v <= 2]
     if f.get("plafonnees"):
-        contre.append(f"{f['plafonnees']} compétences déjà au plafond")
+        contre.append(f"{f['plafonnees']} compétence{'s' if f['plafonnees'] > 1 else ''} déjà au plafond")
     if e["arret"] < R["niveau_pro"]["titulaire"]:
         contre.append(f"il s'arrête vers {e['arret']:.0f}, sous un titulaire PRO ({R['niveau_pro']['titulaire']})")
     return pour, contre
 
 
-def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour):
-    """Lignes du plan : une ligne par joueur visé, puis pourquoi en deux phrases. lus ou classe None : base non lue."""
+def _notre(x):
+    return f"{x['nom']} ({x['poste']}, {x['age']} ans, {x['avant']:.0f}, max {x['pot_max']})"
+
+
+def _lignes_joueur(e, R):
+    """(ligne du tableau, phrases) quand l'autre club demande un de nos joueurs."""
+    f, p, haut, d = e["fiche"], e["proposer"], e["au_plus"], e["demande"]
+    quoi = " ou ".join(d["postes"])
+    ligne = (f"| {e['nom']} ({f['poste']}, {f['age']} ans, {f['note']}, potentiel {f['pot_min']}-{f['pot_max']}) | un {quoi} de ton {d['equipe']} | "
+             f"{'possible à ces prix' if p else 'refuse, aucun à donner'} | {_notre(p) if p else '—'} | {_notre(haut) if haut else '—'} | {_pct(haut['chance']) if haut else '—'} |")
+    pour, contre = arguments(e, R)
+    suite = [f"{e['nom']}, pour : {', '.join(pour)}. Contre : {', '.join(contre) or 'rien de net'} (fiche du {dt.date.fromisoformat(f['jour'][:10]):%d/%m})."]
+    if p:
+        bons = [x for x in e["joueurs"] if not x["refus"]]
+        futurs = [f"{x['nom']} {_pct(x['entre_pro'])}" for x in bons if x["entre_pro"] >= 0.1]
+        suite.append(f"À donner pour {e['nom']}, du moins cher au plus cher, avec leur note dans 3 saisons ({e['note']:.0f} pour lui) : "
+                     + ", ".join(f"{x['nom']} {x['note']:.0f}" for x in bons) + ". Chances d'entrer en PRO : " + (", ".join(futurs) or "moins de 10 % pour chacun") + ".")
+        suite.append("Après l'échange, en U21 : " + " ; ".join(f"il reste {n} {q} pour {ph.QUOTA[q]} places" + (f" (en PRO, {b} {q} à trouver d'ici 3 saisons)" if b else "")
+                                                               for q, n, b in sorted({(x["poste"], x["reste"], x["besoin"]) for x in bons})) + ".")
+    jamais = [x["nom"] for x in reversed(e["joueurs"]) if x["refus"] in ("vaut trop", "trop peu au poste")]
+    bloques = [x["nom"] for x in e["joueurs"] if x["refus"] == "pas échangeable"]
+    if jamais:
+        suite.append(f"À ne jamais donner pour {e['nom']} : {', '.join(jamais)}.")
+    if bloques or e["inconnus"]:
+        suite.append(" ; ".join(([f"Pas échangeable : {', '.join(bloques)}"] if bloques else []) + ([f"Pas comparé, potentiel inconnu : {', '.join(e['inconnus'])}"] if e["inconnus"] else [])) + ".")
+    return ligne, suite
+
+
+def _pas_vu(c, lus):
+    """Joueur visé sans fiche complète : la page exacte à exporter."""
+    f, quoi = fiche(c, lus), f"{c['nom']}" + (f" ({c['club']})" if c.get("club") else "")
+    demande = f"l'autre club demande un {' ou '.join(c['demande']['postes'])} de ton {c['demande']['equipe']}" if c.get("demande") else "demande de l'autre club en attente"
+    if lus is None:
+        return f"{quoi}, {demande} : base non lue à ce passage, aucune réponse à donner aujourd'hui."
+    autres = [x for x in lus if x["nom"] == c["nom"]] if not f else []
+    vu = f"vu à {f['note']}, compétences pas lues" if f else "pas encore vu en base" + (
+        f" ({', '.join(str(x['prenom']) for x in autres)} {c['nom']} : pas de {c.get('club')})" if autres else "")
+    return f"{quoi}, {demande} : {vu}. Exporte sa page de joueur (clique sur son nom dans l'échange), je te dis qui donner."
+
+
+def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None):
+    """Lignes du plan : une ligne par joueur visé, puis pourquoi en quelques phrases. lus ou classe None : base non lue. nos : lignes de Q_NOS."""
     cibles = [c for c in cibles if c.get("statut") != "clos"]
     if not cibles:
         return []
     out = ["### Échanges demandés", ""]
-    if classe is None or annees is None:
-        return out + [f"{', '.join(c['nom'] for c in cibles)} : classe de draft ou effectifs, base non lue à ce passage, aucune réponse à donner aujourd'hui.", ""]
+    non_lus = [c for c in cibles if annees is None or classe is None and not c.get("demande")]
+    if non_lus:
+        out += [f"{', '.join(c['nom'] for c in non_lus)} : classe de draft ou effectifs, base non lue à ce passage, aucune réponse à donner aujourd'hui.", ""]
     cache, tableau, suite = {}, [], []
-    for c in cibles:
+    for c in (c for c in cibles if c not in non_lus):
+        if (fiche(c, lus) or {}).get("pot_max") is None:
+            suite.append(_pas_vu(c, lus))
+            continue
+        if c.get("demande"):
+            ligne, phrases = _lignes_joueur(etudier_joueurs(c, lus, nos, joueurs, annees, R, cache), R)
+            tableau.append(ligne)
+            suite += phrases
+            continue
         e = etudier(c, lus, classe, choix, joueurs, annees, R, cache)
         if not e["choix"]:
             suite.append(f"{c['nom']} : pas assez de joueurs repérés pour comparer : exporte Draft class.")
@@ -203,8 +335,12 @@ def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour):
         pour, contre = arguments(e, R)
         suite.append(f"{c['nom']}, pour : {', '.join(pour)}. Contre : {', '.join(contre) or 'rien de net'} (fiche du {dt.date.fromisoformat(f['jour'][:10]):%d/%m}).")
         seuil = int(-(-e["note_egale"] // 1))
+        voulu = e["demande"] and next((x for x in e["choix"] if x["rang"] == e["demande"]["rang"]), None)
+        if voulu and not voulu["donner"]:  # 30/12 (utilisateur : « j'hésite vraiment pour le 1 ») : ce qui ferait basculer, en une phrase
+            suite.append(f"Pour donner ton {_tour(voulu)} contre {c['nom']}, il faudrait que plus personne de la classe noté {seuil} ou plus ne soit à prendre à ce rang "
+                         f"(aujourd'hui {c['nom']} y est meilleur {round(100 * min(voulu['chance'], voulu['plafond']))} fois sur 100, il en faut {round(100 * SEUIL)}).")
         if e["au_plus"]:
-            mieux = [x for x in e["choix"] if x["rang"] < e["au_plus"]["rang"]]
+            mieux = [x for x in e["choix"] if x["rang"] < e["au_plus"]["rang"] and x is not voulu]
             suite.append(f"Change d'avis si un joueur de la classe noté {seuil} ou plus reste à prendre au n° {e['au_plus']['rang']} : garde ce choix"
                          + (f" ; ou si personne n'est noté {seuil} au n° {mieux[-1]['rang']} : ce choix se donne aussi." if mieux else "."))
         else:
@@ -212,7 +348,8 @@ def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour):
         if not all(x["actuelle"] for x in e["choix"]):
             suite.append("Comparé en partie à la classe de la saison passée, celle-ci n'étant pas encore assez vue : refait à chaque export Draft class.")
     if tableau:
-        out += ["| Joueur | L'autre club demande | Réponse | Propose d'abord | Au plus | Chances qu'il soit meilleur que le joueur de ce choix |", "|---|---|---|---|---|---|"] + tableau + [""]
+        out += ["| Joueur | L'autre club demande | Conseil | Propose d'abord | Au plus | Chances qu'il soit meilleur que ce « au plus » |", "|---|---|---|---|---|---|"] + tableau + [""]
+        suite.append("Rien n'est envoyé : c'est toi qui décides.")
     return out + [y for x in dict.fromkeys(suite) for y in (x, "")]
 
 
@@ -221,6 +358,27 @@ def detail(e):
     return [f"{e['nom']} : note {e['note']:.1f} dans {SAISONS} saisons, s'arrête vers {e['arret']:.1f}, entre en PRO {_pct(e['entre_pro'])}.", "",
             "| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |", "|---|---|---|---|---|---|"] + [
         f"| n° {x['rang']} (tour {x['tour']}) | {', '.join(x['noms'])} | {x['note']:.1f} | {_pct(x['chance'])} | {_pct(x['plafond'])} | {_pct(x['entre_pro'])} |" for x in e["choix"]]
+
+
+def detail_joueurs(e):
+    """Tableau complet, un de nos joueurs par ligne."""
+    return [f"{e['nom']} : note {e['note']:.1f} dans {SAISONS} saisons, s'arrête vers {e['arret']:.1f}, entre en PRO {_pct(e['entre_pro'])}.", "",
+            "| Notre joueur | Poste | Note | Dans 3 saisons | S'arrête vers | Entre en PRO | Le joueur visé est meilleur | Il finit plus haut | Reste au poste | À donner |",
+            "|---|---|---|---|---|---|---|---|---|---|"] + [
+        f"| {x['nom']} | {x['poste']} | {x['avant']:.0f} | {x['note']:.1f} | {x['arret']:.1f} | {_pct(x['entre_pro'])} | {_pct(x['chance'])} | {_pct(x['plafond'])} | {x['reste']} | "
+        f"{'non, ' + x['refus'] if x['refus'] else 'oui'} |" for x in e["joueurs"]]
+
+
+def details(cibles, lus, classe, choix, joueurs, annees, R, nos=None):
+    """Comparaison complète de chaque joueur visé dont on sait assez."""
+    out, cache = [], {}
+    for c in cibles:
+        if not annees or (fiche(c, lus) or {}).get("pot_max") is None or not (c.get("demande") or classe):
+            continue
+        out += ["Joueur visé par un échange", ""]
+        out += detail_joueurs(etudier_joueurs(c, lus, nos, joueurs, annees, R, cache)) if c.get("demande") else detail(etudier(c, lus, classe, choix, joueurs, annees, R, cache))
+        out.append("")
+    return out
 
 
 def main():
@@ -235,9 +393,10 @@ def main():
     annees = [ph.annee(joueurs, n, R) for n in range(R["saisons"] + 1)]
     jour1 = str(sqlmod.executer("select day1 from gold.hn_today")[1][0][0])[:10]
     e = rc.entrees(sqlmod.executer(rc.Q_RECRUTEURS), sqlmod.executer(rc.Q_CLASSE.format(jour1=jour1)))
-    cols, rows = sqlmod.executer(requete(cibles))
-    for c in cibles:
-        print("\n".join(detail(etudier(c, [dict(zip(cols, x)) for x in rows], e["classe"], e["choix"], joueurs, annees, R))) + "\n")
+    dicts = lambda lu: [dict(zip(lu[0], x)) for x in lu[1]]  # noqa: E731
+    lus, equipes = dicts(sqlmod.executer(requete(cibles))), equipes_demandees(cibles)
+    print("\n".join(details(cibles, lus, e["classe"], e["choix"], joueurs, annees, R, dicts(sqlmod.executer(requete_nos(equipes))) if equipes else None)))
+    print("\n".join(_pas_vu(c, lus) for c in cibles if (fiche(c, lus) or {}).get("pot_max") is None))
     return 0
 
 
