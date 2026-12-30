@@ -690,7 +690,7 @@ def lire_entrainement(hn, donnees, joueurs, bouger) -> dict:
     for eq in CLUB:
         o = ordres.get(eq)
         gel = (f"Effectif d'avant la nouvelle saison : exporte Roster {eq}, ne saisis rien avant." if eq in vieux else
-               "Ne touche à rien aujourd'hui : on attend que les joueurs qui changent d'équipe aient bougé." if donnees.get("mouvements_en_attente") and eq != "U17" else None)
+               "Ne touche à rien aujourd'hui : on attend que les joueurs qui changent d'équipe aient bougé." if eq in hn.gel_entrainement(donnees) else None)
         e = {"plan": plan.get(eq) or [], "noms": (o.get("noms") or []) if o else None, "releve": hn.vers_dt(o["releve"]) if o else None,
              "reglage": {norme(k): v for k, v in reglages[eq].items()} if eq in reglages else None, "gel": gel,
              "joueurs": joueurs, "ou": {j["nom"]: bouger.get(j["nom"], (j["equipe"],))[0] for j in joueurs}}

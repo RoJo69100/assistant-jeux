@@ -944,8 +944,8 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     plan = {eq: v for eq, v in plan.items() if eq not in attente}  # 27/12 : jamais d'entraînement sur l'effectif d'avant
     saisi = ecarts_entrainement(donnees, plan)
     attend = donnees.get("mouvements_en_attente")  # 28/12 (utilisateur) : entraînement après les changements d'équipe
-    if attend:
-        plan, saisi = {k: v for k, v in plan.items() if k == "U17"}, {k: v for k, v in saisi.items() if k == "U17"}
+    gel = gel_entrainement(donnees)  # 30/12 : aussi quand un joueur est en route d'une de nos équipes à une autre
+    plan, saisi = {k: v for k, v in plan.items() if k not in gel}, {k: v for k, v in saisi.items() if k not in gel}
     for eq in EQUIPES_CLUB:
         if eq in saisi:
             if saisi[eq][1]:
@@ -987,6 +987,9 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
             saisies += [f"Entraînement {eq} : après l'export Roster {eq} (effectif relevé avant la nouvelle saison)", ""]
     if attend:
         saisies = [*saisies, "Entraînement PRO, FRM et U21 : on attend que les joueurs qui changent d'équipe aient bougé.", ""]
+    elif gel:
+        noms = ", ".join(sorted({n for n, _, _ in donnees["en_mouvement"]}))
+        saisies = [*saisies, f"Entraînement {' et '.join(e for e in EQUIPES_CLUB if e in gel)} : on attend que {noms} ait changé d'équipe.", ""]
     essai = donnees.get("essai_lignes") or []  # 29/12 (utilisateur) : l'échange décidé reste au plan tant que la base ne le montre pas
     if any("pas encore saisi" in x for x in essai):
         saisies = [x for x in saisies if x != "Rien à saisir."]
@@ -1002,6 +1005,12 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     qf = que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, [*mouvements, *saisies], a_faire, matchs, nouvelles, capture, inconnus, accord)
     return {"temps1": liens.lier("\n".join(t1)), "temps2": liens.lier("\n".join(t2)), "que_faire": liens.lier(qf), "a_faire": a_faire,
             "inconnus": inconnus, "motifs": motifs, "actions": acts, "a_generer": a_generer, "par_match": par_match}
+
+
+def gel_entrainement(donnees) -> set:
+    """Équipes dont l'entraînement attend : offres aux agents libres en cours, ou joueur en route."""
+    gel = {"PRO", "FRM", "U21"} if donnees.get("mouvements_en_attente") else set()
+    return gel | {e for _, de, vers in donnees.get("en_mouvement") or () for e in (de, vers)}
 
 
 def cases_dites(donnees, eq, plan, saisi):
@@ -1401,6 +1410,10 @@ def main() -> int:
                 ouverts = ds.sujets_ouverts(saison, releves, fin, donnees["maintenant"])  # 30/12 : ce qui sert encore d'être exporté
                 donnees.setdefault("ouverts", {}).update(ouverts)
                 donnees["mouvements_en_attente"] = ouverts["agents_libres"]
+                try:
+                    donnees["en_mouvement"] = ds.ph.en_mouvement(sqlmod.executer)
+                except (Exception, SystemExit) as e:  # noqa: BLE001 - joueurs en route pas lus : le reste du début de saison est rendu
+                    erreurs["joueurs en route"] = str(e)
                 donnees["debut_saison"] = ds.section(ds.apres_frenzy(saison, fin, donnees["maintenant"], releves.get(ds.RECHERCHE)), donnees["maintenant"])
         except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
             erreurs["début de saison"] = str(e)

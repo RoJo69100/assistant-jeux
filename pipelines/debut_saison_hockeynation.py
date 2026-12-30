@@ -209,7 +209,8 @@ def tableau_exports(a_faire, releves, today, maintenant=None, ouverts=None):
 
 def _etat(reste):
     etat = "offre faite" if "déclarée faite" in reste else "**à offrir**"
-    return etat + "".join(f" · {m}" for m in ("part à la retraite", "au-delà du profil jeune") if m in reste)
+    plus = re.findall(r"potentiel \d+ contre \d+|retraite dans \d+ saisons?|part à la retraite|repli : [^,]+? \(\d+ ans\)", reste)
+    return etat + "".join(f" · {m}" for m in plus)
 
 
 Q_TOURNOI = """select to_char(g.scheduled_at at time zone 'Europe/Paris', 'DD/MM HH24:MI') as quand,

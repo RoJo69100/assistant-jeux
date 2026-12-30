@@ -28,11 +28,11 @@ Q_AGENTS = """select name, age, rating, positions, fa_salary, skills from silver
  and day = (select max(day) from silver.hn_market_players where source = 'free_agent') order by rating desc, name"""
 Q_RELEVES = """select route, max(captured_at) at time zone 'Europe/Paris' from silver.hn_api
  where route in ('/free-agent-center/search', '/coach-center/search', '/club/:id/coaching-staff') group by route"""
-Q_LIBRES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
+Q_LIBRES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents, skills from silver.hn_free_coaches
  where rating >= 38 order by ofp + dfp + bat + pp + pk desc, training_rating desc, name limit 200"""
-Q_LIBRES_JEUNES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
+Q_LIBRES_JEUNES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents, skills from silver.hn_free_coaches
  where age <= 45 and xp <= 3 order by ofp + dfp + bat + pp + pk desc, name limit 300"""
-Q_LIBRES_U21 = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
+Q_LIBRES_U21 = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents, skills from silver.hn_free_coaches
  where rating <= 69 and xp <= 7 order by training_rating desc, ofp + dfp + bat + pp + pk desc, name limit 40"""
 Q_STAFF = """select team_level, name, head_coach, training_rating, ofp, dfp, bat, pp, pk from silver.hn_club_staff
  where own and day = (select max(day) from silver.hn_club_staff where own)"""
@@ -47,7 +47,7 @@ DROITS = {"U17": (54, 4), "U21": (69, 7)}
 ORDRE = ("U17", "U21", "FRM", "PRO")  # un coach monte, il ne descend jamais (skill coachs-entrainement, 01-coachs)
 Q_ETAT_STAFF = """select k.key as eq, c->>'lastname' as nom, (c->>'age')::int as age, (c->>'rating')::int as note, (c->>'xp')::int as xp,
  coalesce((c->>'retiring')::boolean, false) as retraite, coalesce((c->>'interim')::boolean, false) as interim, c->'job'->>'id' as poste,
- c->'talents' as talents from (select body from silver.hn_api where route = '/club/:id/coaching-staff' order by captured_at desc limit 1) a,
+ c->'talents' as talents, c->'skills' as skills from (select body from silver.hn_api where route = '/club/:id/coaching-staff' order by captured_at desc limit 1) a,
  jsonb_each(a.body->'staff') k, jsonb_array_elements(k.value) c"""
 Q_OFFRES_COACHS = """select e->'coach'->>'lastname' as nom, e->'job'->>'id' as poste from (select body from silver.hn_api
  where route = '/coach-center/offers' and captured_at > now() - interval '24 hours' order by captured_at desc limit 1) a,
@@ -59,6 +59,32 @@ def potentiel(x) -> int:
     t = x.get("talents") or {}
     t = json.loads(t) if isinstance(t, str) else t
     return sum(n in TALENTS_MATCH for n in t.get("strongest") or ()) - (t.get("weakest") in TALENTS_MATCH)
+
+
+def deux_forces(x) -> bool:
+    """Ses deux talents forts sont des compétences de match (30/12, U17)."""
+    t = x.get("talents") or {}
+    t = json.loads(t) if isinstance(t, str) else t
+    return sum(n in TALENTS_MATCH for n in t.get("strongest") or ()) == 2
+
+
+def plafond(x, interim=False) -> int:
+    """Somme de match la plus haute que le coach peut atteindre (règle des joueurs, skill potentiel-joueurs, comme gold.hn_coach_pot) : plafonnée =
+    définitive ; forte = 10 ; les autres jusqu'au plus bas des deux talents forts ; faible sous toutes les autres. Intérimaire : 5 au plus.
+    Compétences pas lues : la somme d'aujourd'hui. Théorique : une compétence pas encore plafonnée peut s'arrêter avant."""
+    ks = x.get("skills") or []
+    ks = json.loads(ks) if isinstance(ks, str) else ks
+    if not ks:
+        return somme(x)
+    c = min([k["lvl"] if k.get("max") else 10 for k in ks if k.get("strongest")] or [10])
+    haut = {k["id"]: k["lvl"] if k.get("max") else 10 if k.get("strongest") else max(k["lvl"], c) for k in ks}
+    bas = min([haut[k["id"]] for k in ks if not k.get("weakest")] or [10])
+    for k in ks:
+        if k.get("weakest") and not k.get("max"):
+            haut[k["id"]] = max(k["lvl"], bas - 1)
+        if interim:
+            haut[k["id"]] = min(haut[k["id"]], max(k["lvl"], 5))
+    return sum(haut.get(n, 0) for n in ("OFP", "DFP", "BAT", "PP", "PK"))
 
 
 def eligible(x, eq):
@@ -203,15 +229,20 @@ def lignes_coachs(d, maintenant, max_h, declare):
     postes = [("Head coach PRO", "PRO", True, lambda x: True),
               ("Assistant U21", "U21", False, bon),  # avant le PRO et l'U17 : un coach choisit l'équipe la plus haute
               ("Assistant PRO", "PRO", False, lambda x: True),
+              ("Head coach FRM", "FRM", True, bon),
               ("Assistant FRM", "FRM", False, bon),
+              ("Head coach U21", "U21", True, bon),
+              ("Head coach U17", "U17", True, jeune),
               ("Assistant U17", "U17", False, jeune)]
     for titre, eq, head, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
-        forme = potentiel if eq == "U17" else (lambda x: 0)  # 30/12 : les coachs en devenir en U17 seulement ; ailleurs un bon coach, quel que soit l'âge
         dispo = lambda f: [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and f(x) and eligible(x, eq)]  # noqa: E731
-        meilleur = lambda c: max(c, key=lambda k: (forme(k), somme(k), entrain(k), -k["age"], k["name"]), default=None)  # noqa: E731
+        haut = lambda x: plafond(x, bool(x.get("interim")))  # noqa: E731
+        # 30/12 (utilisateur) : U17 = le potentiel seul ; ailleurs la somme d'aujourd'hui, sans jamais perdre en potentiel
+        ordre = (lambda k: (haut(k), somme(k), -k["age"], k["name"])) if eq == "U17" else (lambda k: (somme(k), haut(k), entrain(k), -k["age"], k["name"]))  # noqa: E731
         dit = lambda x, s: (f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {somme(x)} en match) à la place de {s['name']} ({somme(s)}) : "  # noqa: E731
                             f"gain {signe(somme(x) - somme(s))}" + (", compte double" if head else "")
+                            + f", potentiel {haut(x)} contre {plafond({**s, 'skills': info(s).get('skills')}, info(s).get('interim'))}, retraite dans {AGE_RETRAITE - x['age']} saisons"
                             + (", part à la retraite" if info(s).get("retraite") else ""))
         propose = 0
         for s in sorted(nos, key=lambda s: (somme(s), not info(s).get("retraite"), s["name"])):
@@ -226,20 +257,29 @@ def lignes_coachs(d, maintenant, max_h, declare):
                     res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
                 propose += 1
                 continue
-            cand = [x for x in dispo(filtre) if forme(x) >= forme(info(s)) and (filtre is not bon or entrain(x) >= entrain(s))]
+            cand = list(dispo(filtre))
             if info(s).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
                 for autre in d["staff"]:
                     e = info(autre)
                     if ORDRE.index(autre["team_level"]) < ORDRE.index(eq) and e and not e["retraite"] and not e["interim"]:
-                        p = {**autre, "name": f"{autre['name']}, promu de {autre['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"]}
+                        p = {**autre, "name": f"{autre['name']}, promu de {autre['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"],
+                             "talents": e.get("talents"), "skills": e.get("skills")}
                         if p["name"] not in pris and eligible(p, eq):
                             cand.append(p)
-            x = meilleur(cand)
-            if x is None or somme(x) <= somme(s):
-                continue  # jamais un coach à gain nul ou négatif (30/12) : le titulaire reste
+            sortant = {**s, "skills": info(s).get("skills")}
+            seuil, part = plafond(sortant, info(s).get("interim")), info(s).get("retraite")
+            if eq == "U17":  # deux talents forts en match, et un potentiel plus haut que le titulaire
+                cand = [x for x in cand if (deux_forces(x) or "promu de" in x["name"]) and (part or haut(x) > seuil)]
+            else:  # jamais un coach à gain nul ou négatif, ni qui plafonne sous le titulaire (un partant n'a plus d'avenir)
+                cand = [x for x in cand if somme(x) > somme(s) and (part or haut(x) >= seuil) and (filtre is not bon or entrain(x) >= entrain(s))]
+            if not cand:
+                continue
+            x, *suite = sorted(cand, key=ordre, reverse=True)
             pris.add(x["name"])
             propose += 1
-            res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
+            repli = next((k for k in suite if k["name"] not in pris), None) if eq != "PRO" else None  # 30/12 : il prend le poste le plus haut offert
+            res.append(dit(x, s) + (f", repli : {repli['name']} ({repli['age']} ans)" if repli else "")
+                       + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
         if not propose and not any(r.startswith(titre.lower()) for r in rien):
             rien.append(titre.lower() + ("" if nos else " (staff non lu)"))
     if rien:

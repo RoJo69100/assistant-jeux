@@ -4,9 +4,9 @@
 
 Prochain match : inconnu (aucune page de calendrier de l'équipe exportée depuis 3 jours).
 
-Lineup A lue dans l'export Lineups du 30/12 16:12. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 30/12 22:12. 🔁 = case à changer.
 
-**1 case(s) à changer** ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel.
+**Rien ne change** : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu.
 
 | poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |
 |---|---|---|---|---|
@@ -74,7 +74,7 @@ Lineup A lue dans l'export Lineups du 30/12 16:12. 🔁 = case à changer.
 | 4V4-2 FW1 | Perry Spinka | Perry Spinka | SKA+PAS+SHO = 20, END 7 | moyenne |
 | 4V4-2 FW2 | Terrence Stone | Terrence Stone | SKA+PAS+SHO = 20, END 8 | moyenne |
 | 4V4-2 LD | Rudolf Koukal | Rudolf Koukal | SKA+PAS+SHO = 16, END 5 | moyenne |
-| 🔁 4V4-2 RD | Vít Kabát | Thomas Marquardt | −1 à l'unité, END +5 — sort Vít Kabát (20, END 2), entre Thomas Marquardt (19, END 7) | moyenne |
+| 4V4-2 RD | Thomas Marquardt | Thomas Marquardt | SKA+PAS+SHO = 19, END 7 | moyenne |
 | **Gardien retiré** | | | | |
 | EXT FW1 | Paul Lubowitz | Paul Lubowitz | SHO+PAS = 17, END 4 | faible |
 | EXT FW2 | Darryl Bélanger | Darryl Bélanger | SHO+PAS = 16 (dont penalty-killer), END 6 | moyenne |
@@ -94,7 +94,7 @@ Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par typ
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 25 exports Lineups.
+Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 26 exports Lineups.
 
 **(a) Gardiens**
 
@@ -148,7 +148,7 @@ Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace
 | Conte | 67 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
-Réglages d'équipe sur 25 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
+Réglages d'équipe sur 26 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
 
 ## Annexe — composition idéale d'après le fit des postes (HYPOTHÈSE, non saisie)
 

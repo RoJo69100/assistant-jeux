@@ -822,7 +822,28 @@ def decisions_28_12():
     yield "30/12 : en U17, jamais un coach de plus de 45 ans", "Vieux Fort" not in u17
     bons = [{**_coach("Ancien Solide", 30, age=61, rating=68, xp=7, entrain=71), "ofp": 7}, {**_coach("Jeune Faible", 22, age=44, rating=45, xp=1, entrain=39), "ofp": 7}]
     v21 = "\n".join(dh.lignes_coachs({**u21, "coachs": bons}, quand, 30, lambda n: ""))
-    yield "30/12 : en U21, un bon coach même âgé passe avant un jeune faible", "Ancien Solide (61 ans" in v21 and "Jeune Faible" not in v21
+    yield "30/12 : en U21, un bon coach même âgé passe avant un jeune faible", "Assistant U21 : Ancien Solide (61 ans" in v21 and "Assistant U21 : Jeune Faible" not in v21
+    yield "30/12 : le repli est nommé si le coach prend un poste plus haut ailleurs", "repli : Jeune Faible (44 ans)" in v21
+    k = lambda i, lvl, m=False, f=False: {"id": i, "lvl": lvl, "max": m, "strongest": f}  # noqa: E731
+    large = [k("OFP", 3, f=True), k("DFP", 5, f=True), k("BAT", 3), k("PP", 2), k("PK", 3)]
+    etroit = [k("OFP", 5, f=True), k("DFP", 6, True), k("BAT", 6, True, True), k("PP", 5, True), k("PK", 3)]
+    yield "30/12 : le potentiel d un coach compte ses plafonds (BAT fort plafonné à 6 borne les autres)", (dh.plafond({"skills": large}), dh.plafond({"skills": etroit})) == (50, 33)
+    nous = [{**_coach("Nous Robertson", 14), "team_level": "U17", "head_coach": False}]
+    lui = [{"eq": "U17", "nom": "Robertson", "age": 42, "note": 42, "xp": 0, "retraite": False, "interim": False, "poste": "r", "talents": fort, "skills": large}]
+    mou_ = {**_coach("Jeune Etroit", 25, age=44, rating=44, xp=1), "talents": fort, "skills": etroit}
+    r17 = "\n".join(dh.lignes_coachs({"staff": nous, "etat": lui, "coachs": [mou_], "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "30/12 : en U17, un coach plus fort aujourd hui mais de moindre potentiel ne remplace pas (Gafarov contre Robertson)", "Jeune Etroit" not in r17
+    vrai = {**_coach("Jeune Large", 16, age=40, rating=40, xp=0), "talents": fort, "skills": large}
+    pauvre = [{**lui[0], "skills": etroit}]
+    r18 = "\n".join(dh.lignes_coachs({"staff": nous, "etat": pauvre, "coachs": [vrai], "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "30/12 : en U17, un potentiel plus haut suffit, avec le potentiel dit", "Jeune Large" in r18 and "potentiel 50 contre 33" in r18
+    pro = [{**_coach("Nous Fellner", 27), "team_level": "U21", "head_coach": False, "training_rating": 40}]
+    fel = [{"eq": "U21", "nom": "Fellner", "age": 50, "note": 62, "xp": 3, "retraite": False, "interim": False, "poste": "f", "talents": {}, "skills": large}]
+    mic = {**_coach("Vieux Michalak", 29, age=58, rating=61, xp=7, entrain=71), "ofp": 7, "skills": etroit}
+    r21 = "\n".join(dh.lignes_coachs({"staff": pro, "etat": fel, "coachs": [mic], "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "30/12 : un gain aujourd hui ne remplace pas un coach qui peut encore monter plus haut (Michalak contre Fellner)", "Michalak" not in r21
+    import aujourdhui_hockeynation as hn_
+    yield "30/12 : joueur en route PRO vers U21, l entraînement des deux équipes attend", hn_.gel_entrainement({"en_mouvement": [("K J", "PRO", "U21")]}) == {"PRO", "U21"} and hn_.gel_entrainement({}) == set()
     yield "30/12 : un jeune sans talent de match ne remplace pas un coach qui en a", "Jeune Mou" not in u17
     yield "30/12 : sans jeune qui gagne, le titulaire reste", "à la place de Nous Trois" not in u17
     nul = {**u21, "coachs": [{**_coach("Pareil Fort", 17, age=40, xp=2, entrain=37), "ofp": 7, "bat": 7, "dfp": 1, "pp": 1, "pk": 1}]}

@@ -421,6 +421,12 @@ Q_SOUS_CONTRAT = """select distinct (p->>'firstname') || ' ' || (p->>'lastname')
  jsonb_array_elements(coalesce(p->'contracts', '[]'::jsonb)) c where (c->>'active')::boolean"""
 
 
+def en_mouvement(executer):
+    """[(nom, équipe d'où il part, équipe d'arrivée)] des joueurs que le jeu montre en route entre deux de nos équipes."""
+    niveaux = {n: e for n, e in executer("select name, team_level from silver.hn_players")[1]}
+    return [(n, niveaux[n], v) for n, v in executer(Q_EN_ROUTE)[1] if niveaux.get(n) and niveaux[n] != v]
+
+
 # dernier relevé de chaque joueur (sa page ou un de nos rosters) : l'équipe vers laquelle il est en route, s'il y en a une
 Q_EN_ROUTE = """select y.nom, q.niveau from (select distinct on (id) id, nom, vers from (
  select body->>'id' as id, (body->>'firstname') || ' ' || (body->>'lastname') as nom, body->'onTheWayTo'->>'id' as vers, captured_at

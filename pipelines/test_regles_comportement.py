@@ -1913,6 +1913,16 @@ def test_2026_12_30_hockey_tous_les_effectifs():
     assert not rates, rates
 
 
+@regle("2026-12-30", "« il faut regarder le potentiel aussi")
+@regle("2026-12-30", "« si quelqu un lui propose PRO")
+@regle("2026-12-30", "« pour les entraînements on attend")
+def test_2026_12_30_hockey_potentiel_repli_gel():
+    import test_aujourdhui_hockeynation as t
+    mots = ("potentiel", "repli", "en route")
+    rates = [nom for nom, ok in t.decisions_28_12() if nom.startswith("30/12") and any(m in nom for m in mots) and not ok]
+    assert not rates, rates
+
+
 @regle("2026-12-30", "« Hirano ne peut pas monter")
 def test_2026_12_30_hockey_montee_sous_contrat():
     import test_fiche_hockeynation as t

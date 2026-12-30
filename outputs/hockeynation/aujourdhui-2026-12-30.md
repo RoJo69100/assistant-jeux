@@ -1,13 +1,15 @@
-<!-- généré le 2026-12-30 17:27 -->
+<!-- généré le 2026-12-30 22:23 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
 Dernière capture il y a moins d'1 h
 
-Base : 258 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
+Base : 259 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-Aucun export au-delà de son seuil.
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟧 IMPORTANT | Export | Exporte la page du match Huaraz Lamas contre Little Egypt Eclipse (30/12) : résultat et analyse |
 
 ## 2. Scouts
 
@@ -34,7 +36,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 31/12 17:30 contre Jessup Baldos ; 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 17:00, programme relevé le 2026-12-30 16:56 | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -47,15 +49,13 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 305 sur 610 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : page du match Huaraz Lamas contre Little Egypt Eclipse (30/12)
 
 # Hockey Nation — temps 2 : Agir (2026-12-30)
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-30-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-pro.md). 1 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 7 cases, tableau ci-dessous |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-30-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
 
 Cibles des scouts :
 
@@ -71,67 +71,9 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
-
-Entraînement PRO (relevé du jeu le 30/12 16:54)
-
-| Rang | Joueur | Compétence | Dans le jeu |
-|---|---|---|---|
-| 1 | Jasiński | SHO | rang 1, SHO |
-| 2 | Arnold | PAS | rang 2, PAS |
-| 3 | Kabát | SKA | rang 3, SKA |
-| 🔁 4 | Koukal | SHO | rang 5, SHO |
-| 🔁 5 | Hakkarainen | DSC | rang 6, DSC |
-| 🔁 6 | Carpentier | DEF | rang 7, DEF |
-| 🔁 7 | Spinka | SHO | rang 8, SHO |
-| 🔁 8 | Stone | PAS | rang 9, PAS |
-| 🔁 9 | Bélanger | END | rang 10, END |
-| 🔁 10 | Nokelainen | DEF | rang 11, DEF |
-| 🔁 11 | Kovalev | END | rang 12, END |
-| à la fin | Burns | aucune compétence ouverte | pas classé, SKA |
-| à la fin | de Bruin | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Munk | aucune compétence ouverte | pas classé, DSC |
-| à la fin | Stampfli | aucune compétence ouverte | pas classé, FOF |
-| à la fin | Flink | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Papež | aucune compétence ouverte | pas classé, DEF |
-| à la fin | Yokoyama | aucune compétence ouverte | pas classé, PAS |
-| à la fin | Lubowitz | aucune compétence ouverte | pas classé, PWR |
-| à la fin | Marquardt | aucune compétence ouverte | pas classé, CHK |
-| à la fin | Lauper | aucune compétence ouverte | pas classé, PAD |
-| à la fin | Conte | aucune compétence ouverte | pas classé, SHO |
+| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 31/12 17:30 contre Jessup Baldos ; 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 17:00, programme relevé le 2026-12-30 16:56 | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
-
-Entraînement U21 (relevé du jeu le 30/12 16:20)
-
-| Rang | Joueur | Dans le jeu |
-|---|---|---|
-| 1 | Huel | rang 1 |
-| 2 | Rosenbaum | rang 2 |
-| 3 | Beaudin | rang 3 |
-| 4 | Garcia | rang 4 |
-| 5 | Marchenko | rang 5 |
-| 6 | Carbone | rang 6 |
-| 7 | Collins | rang 7 |
-| 8 | Dellandrea | rang 8 |
-| 9 | Signer | rang 9 |
-| 10 | Koudela | rang 10 |
-| 11 | Přikryl | rang 11 |
-| 12 | Dosymkhanov | rang 12 |
-| 13 | Francis | rang 13 |
-| 14 | Barrett | rang 14 |
-| 15 | Berge | rang 15 |
-| 16 | Bischoff | rang 16 |
-| 17 | Hrdlička | rang 17 |
-| 18 | Bashirian | rang 18 |
-| 19 | Hawkins | rang 19 |
-| 🔁 20 | Jóhannesson | pas classé |
-| 🔁 21 | Nakipov | rang 20 |
-| 🔁 22 | Pagac | rang 21 |
-| 🔁 23 | Hirano | rang 22 |
-| 🔁 24 | Kaneda | rang 23 |
-| 🔁 25 | van Hoorn | rang 24 |
-| 🔁 26 | Krenn | rang 25 |
 
 Entraînement U17 : rien à changer (relevé du jeu le 30/12 16:20)
 
@@ -147,7 +89,7 @@ Joueur visé par un échange
 | n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 89 % | 32 % |
 | n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 87 % | 0 % |
 
-Þórsson, pour : meilleur LD de l'U21 (56 contre 47), 1er poste à renforcer (LD), défense 10, note 61 dans 3 saisons, 66 % de chances d'entrer en PRO. Contre : tir 1, patinage 2, 4 compétences déjà au plafond, il s'arrête vers 64, sous un titulaire PRO (70) (fiche du 29/12).
+Þórsson, pour : meilleur LD de l'U21 (56 contre 47), 1er poste à renforcer (LD), défense 10, note 61 dans 3 saisons, 66 % de chances d'entrer en PRO. Contre : tir 1, patinage 2, 4 compétences déjà au plafond, il s'arrête vers 64, sous un titulaire PRO (70) (fiche du 30/12).
 
 Pour donner ton 1er tour (n° 5) contre Þórsson, il faudrait que plus personne de la classe noté 57 ou plus ne soit à prendre à ce rang (aujourd'hui Þórsson y est meilleur 30 fois sur 100, il en faut 55).
 
@@ -183,4 +125,4 @@ Après l'échange, en U21 : il reste 6 LW pour 4 places.
 
 Pas échangeable : Kosuke Kaneda.
 
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : page du match Huaraz Lamas contre Little Egypt Eclipse (30/12)
