@@ -5,6 +5,7 @@ deux. » 29/12 : la forme commune à tous les jeux (sept parties, exports et act
 10 colonnes reste dans le que-faire (lien « Détail »), ses lignes retenues entrent ici comme actions. Sous le tableau : « Agents : … »,
 les agents non lancés, la ligne « git : … ». Fonctions pures. Test : python -I pipelines/test_reponse_finale.py
 """
+import datetime as dt
 import re
 
 import forme
@@ -50,6 +51,19 @@ def _court(t, n=MAX_ACTION) -> str:
     return t if len(t) <= n else t[:n - 1].rstrip() + "…"
 
 
+def marquer_declarees(etats: list, cles: list) -> None:
+    """e["declaree"] : la composition de ce match est déclarée faite au registre (`[clé=<adversaire> jj/mm]`). 30/12 (« je t'ai dit c'est
+    fait ») : elle n'est plus redemandée, sauf fiche périmée."""
+    import aujourdhui as auj
+    for e in etats or []:
+        m = re.match(r"\w+ contre (.+), (\d\d)/(\d\d)$", e.get("evenement") or "")
+        if e.get("type") != "match" or not m or not e.get("echeance") or e.get("perimee"):
+            continue
+        an = e["echeance"].year + (1 if int(m[3]) < e["echeance"].month else 0)
+        if auj.cle_match(cles, m[1], dt.date(an, int(m[3]), int(m[2]))):
+            e["declaree"] = True
+
+
 def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, lien_page=None, une_seule=False) -> list:
     """[(pastille, "Composition", action)] : une ligne par fiche à saisir aujourd'hui, avec son lien (jamais ses écrans). Fiche périmée
     ou régénération en échec : ligne 🟥 « ne la saisis pas ». `a_saisir_aujourdhui(echeance, maintenant)` = horizon_saisie.
@@ -59,7 +73,7 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, li
     out, vus = [], set()
     for e in sorted(etats or [], key=lambda e: (e.get("echeance") is None, e.get("echeance") or maintenant)):
         f, ech = e.get("fiche"), e.get("echeance")
-        if e.get("type") != "match" or not f or f in vus or not a_saisir_aujourdhui(ech, maintenant):
+        if e.get("type") != "match" or not f or f in vus or e.get("declaree") or not a_saisir_aujourdhui(ech, maintenant):
             continue
         vus.add(f)
         r = refaites.get(f)

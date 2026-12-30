@@ -166,7 +166,11 @@ def construire(etats, maintenant: dt.datetime, reponse: str, calendrier: str = "
             r = ref(texte) if ref else None
         except (Exception, SystemExit):  # noqa: BLE001 — base muette : cases blanches, jamais un match en moins
             r = None
-        L += match(texte, ce or verrou + dt.timedelta(minutes=15), verrou, maintenant, r)
+        lignes = match(texte, ce or verrou + dt.timedelta(minutes=15), verrou, maintenant, r)
+        if e.get("declaree"):  # 30/12 : saisie déclarée faite, la compo reste consultable, sans rouge
+            lignes = ["**Saisie déclarée faite.**" if l.startswith("**À saisir") else l.replace(" 🔁", "")
+                      for l in lignes if not l.startswith(("Rouge : ", "Cases blanches"))]
+        L += lignes
     return "\n".join([*L, *entrainement(base, maintenant), *suivi, *exports(calendrier)]).rstrip() + "\n"
 
 

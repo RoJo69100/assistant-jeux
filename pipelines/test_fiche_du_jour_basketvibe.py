@@ -242,9 +242,29 @@ def onglets():
     yield "les couleurs de match restent", '<h2 class="ligue">' in html and '<h2 class="amical">' in html, html[:200]
 
 
+def saisie_declaree():
+    import reponse_finale as rfin
+    etat = {"type": "match", "genre": "amical", "fiche": "briefs/a.md", "evenement": "amical contre Boston Mustangs, 31/12",
+            "echeance": dt.datetime(2026, 12, 30, 19, 45)}
+    cles = [{"nom": "Boston Mustangs", "date": dt.date(2026, 12, 31), "jour": M.date(), "fichier": "fait.md"}]
+    marques = [dict(etat), dict(etat, evenement="amical contre Montreal Frenchies, 01/01"), dict(etat, perimee="blessé")]
+    rfin.marquer_declarees(marques, cles)
+    yield "déclarée faite : marquée ; un autre match ou une fiche périmée non", [bool(x.get("declaree")) for x in marques] == [True, False, False], marques
+    yield "déclarée faite : plus de ligne « saisis et sauvegarde »", rfin.rangs_fiches(marques[:1], M, lambda e, m: True) == [], ""
+    with tempfile.TemporaryDirectory() as d:
+        b = Path(d)
+        (b / "briefs").mkdir()
+        (b / "briefs" / "a.md").write_text(AMICAL, encoding="utf-8")
+        ref = lambda t: {"libelle": "x", "joueurs": {"Personne": {}}, "adversaires": {}}  # noqa: E731 — tout diffère
+        avant = fj.construire([etat], M, "", "", b, ref)
+        apres = fj.construire(marques[:1], M, "", "", b, ref)
+    yield "déclarée faite : la compo reste, sans rouge ni « à saisir »", "🔁" in avant and "🔁" not in apres and "À saisir" not in apres \
+        and "Saisie déclarée faite" in apres and "**Composition**" in apres, apres[:600]
+
+
 def main() -> int:
     ko = 0
-    for nom, ok, *detail in [*cas(), *parties(), *reponse_une_seule_page(), *onglets()]:
+    for nom, ok, *detail in [*cas(), *parties(), *reponse_une_seule_page(), *onglets(), *saisie_declaree()]:
         print(("OK   " if ok else "ECHEC"), nom, *([] if ok else detail))
         ko += not ok
     return 1 if ko else 0

@@ -517,7 +517,7 @@ def a_saisir(etats: list, maintenant, base=BASE, refaites=None) -> str:
     for e in ordre:
         try:
             f, ech = e.get("fiche"), e.get("echeance")
-            if e.get("type") != "match" or not f or not horizon_saisie.a_saisir_aujourdhui(ech, maintenant) or f in vus:
+            if e.get("type") != "match" or not f or e.get("declaree") or not horizon_saisie.a_saisir_aujourdhui(ech, maintenant) or f in vus:
                 continue
             chemin = Path(base) / f
             if not chemin.is_file():
@@ -1118,6 +1118,8 @@ def main() -> int:
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
     capture = {}
     court = plan_court_du_passage(ctx, jour, maintenant, S, capture=capture)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
+    import reponse_finale
+    reponse_finale.marquer_declarees(etats, src.lire_cles(BASE, jour))  # 30/12 : déclaré fait = jamais redemandé
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
     import forme_commune
     import nouveautes_basketvibe
