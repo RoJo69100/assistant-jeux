@@ -1,9 +1,7 @@
--- PAS APPLIQUÉ. À exécuter seulement avec l'accord de l'utilisateur, après 012.
+-- Appliqué le 30/12/2026, accord de l'utilisateur (carte « Supprimer »). Ne pas rejouer.
 -- Supprime la copie à majuscules de chaque message présent sous les deux casses (la copie en minuscules reste), puis renomme en
--- minuscules les messages qui n'existent que sous la casse à majuscules. Mesuré le 30/12 : 4 025 supprimés, 204 renommés.
+-- minuscules les messages qui n'existaient que sous la casse à majuscules : 4 025 supprimés, 204 renommés, puis VACUUM FULL.
 -- Immuabilité levée pour cette seule transaction ; un compte différent annule tout.
--- Après exécution : ajouter ("<date>", 4025) à PURGES["discord_messages"] de pipelines/sauvegarde_bronze.py,
--- puis « vacuum full bronze.discord_messages; » (instruction séparée) pour rendre l'espace.
 set local lock_timeout = '10s';
 alter table bronze.discord_messages disable trigger discord_messages_immutable;
 
