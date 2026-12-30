@@ -2,7 +2,7 @@
 
 Prochain match : **30/12/2026 17:00 (heure de Paris)**, Tournament, contre Little Egypt Eclipse. Verrouillage : **30/12/2026 16:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
-Lineup A lue dans l'export Lineups du 25/12 22:14. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 30/12 16:13. 🔁 = case à changer.
 
 **Rien ne change** : composition calculée sur l'effectif actuel ; le calcul redonne la lineup du jeu.
 

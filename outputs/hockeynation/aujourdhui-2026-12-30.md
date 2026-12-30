@@ -1,18 +1,15 @@
-<!-- généré le 2026-12-30 14:44 -->
+<!-- généré le 2026-12-30 16:19 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
-⏰ Huaraz Lamas : match à 17:00, saisie avant 16:00
+Dernière capture il y a moins d'1 h
 
-Dernière capture il y a 2 h
-
-Base : 255 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
+Base : 257 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-29 11:30, 27 h) |
-| 🟧 IMPORTANT | Export | Exporte la page du match Huaraz Lamas contre Miami Lightning (30/12) : résultat et analyse |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-29 11:30, 29 h) |
 
 ## 2. Scouts
 
@@ -50,7 +47,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 304 sur 608 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Matchs (programme) ; page du match Huaraz Lamas contre Miami Lightning (30/12)
+Exports à faire aujourd'hui : Matchs (programme)
 
 # Hockey Nation — temps 2 : Agir (2026-12-30)
 
@@ -58,7 +55,7 @@ Exports à faire aujourd'hui : Matchs (programme) ; page du match Huaraz Lamas c
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-30-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-pro.md). 1 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 7 cases, tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 6 cases, tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 7 cases, tableau ci-dessous |
 
 Cibles des scouts :
@@ -77,20 +74,20 @@ Fiches tactiques de nos 7 équipes :
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 01:15, programme relevé le 2026-12-29 13:42 ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
-Entraînement PRO (relevé du jeu le 30/12 11:41)
+Entraînement PRO (relevé du jeu le 30/12 16:15)
 
 | Rang | Joueur | Compétence | Dans le jeu |
 |---|---|---|---|
-| 🔁 1 | Jasiński | SHO | rang 1, pas réglée |
-| 🔁 2 | Arnold | PAS | rang 2, pas réglée |
+| 1 | Jasiński | SHO | rang 1, SHO |
+| 2 | Arnold | PAS | rang 2, PAS |
 | 3 | Kabát | SKA | rang 3, SKA |
-| 🔁 4 | Koukal | SHO | rang 5, DEF |
+| 🔁 4 | Koukal | SHO | rang 5, SHO |
 | 🔁 5 | Hakkarainen | DSC | rang 6, DSC |
-| 🔁 6 | Carpentier | DEF | rang 7, PAS |
-| 🔁 7 | Spinka | SHO | rang 9, SHO |
-| 8 | Stone | PAS | rang 8, PAS |
-| 🔁 9 | Bélanger | END | rang 11, CHK |
-| 10 | Nokelainen | DEF | rang 10, DEF |
+| 🔁 6 | Carpentier | DEF | rang 7, DEF |
+| 🔁 7 | Spinka | SHO | rang 8, SHO |
+| 🔁 8 | Stone | PAS | rang 9, PAS |
+| 🔁 9 | Bélanger | END | rang 10, END |
+| 🔁 10 | Nokelainen | DEF | rang 11, DEF |
 | 🔁 11 | Kovalev | END | rang 12, END |
 | à la fin | Burns | aucune compétence ouverte | pas classé, SKA |
 | à la fin | de Bruin | aucune compétence ouverte | pas classé, pas réglée |
@@ -111,12 +108,12 @@ Entraînement FRM (relevé du jeu le 30/12 11:42)
 | 🔁 1 | Roponen | PAS | rang 1, pas réglée |
 | 🔁 2 | Daněk | SKA | rang 2, pas réglée |
 | 3 | Ahtola | CHK | rang 3, CHK |
-| 🔁 4 | Bach | FOF | rang 4, SHO |
+| 4 | Bach | FOF | rang 4, FOF |
 | 5 | Zhitnik | SKA | rang 5, SKA |
 | 6 | Matouš | BLO | rang 6, BLO |
 | 🔁 7 | Hateboer | DEF | rang 8, DEF |
 | 🔁 8 | van den Berg | DEF | rang 9, DEF |
-| 🔁 9 | Fink | DEF | rang 7, SKA |
+| 🔁 9 | Fink | DEF | rang 7, DEF |
 | 10 | von Arx | SKA | rang 10, SKA |
 | 🔁 11 | Arhosuo | DSC | pas classé, pas réglée |
 | à la fin | Kerr | aucune compétence ouverte | pas classé, pas réglée |
@@ -185,27 +182,28 @@ Sveinbjörnsson : note 49.2 dans 3 saisons, s'arrête vers 56.4, entre en PRO 0 
 
 | Notre joueur | Poste | Note | Dans 3 saisons | S'arrête vers | Entre en PRO | Le joueur visé est meilleur | Il finit plus haut | Reste au poste | À donner |
 |---|---|---|---|---|---|---|---|---|---|
-| Tejay Bashirian | LW | 41 | 46.6 | 48.6 | 0 % | 85 % | 97 % | 5 | oui |
-| Ezra Barrett | LW | 42 | 48.2 | 52.7 | 0 % | 62 % | 78 % | 5 | oui |
+| Tejay Bashirian | LW | 41 | 46.6 | 48.6 | 0 % | 85 % | 97 % | 6 | oui |
+| Ezra Barrett | LW | 42 | 48.2 | 52.7 | 0 % | 62 % | 78 % | 6 | oui |
 | Dylan Hawkins | RW | 43 | 49.1 | 51.2 | 0 % | 48 % | 89 % | 4 | non, vaut trop |
 | Luca Carbone | RW | 44 | 50.2 | 58.7 | 0 % | 38 % | 36 % | 4 | non, vaut trop |
 | Jorge Rosenbaum | RW | 45 | 50.5 | 61.0 | 0 % | 33 % | 28 % | 4 | non, vaut trop |
-| Barry Dellandrea | LW | 46 | 51.4 | 58.7 | 0 % | 25 % | 37 % | 5 | non, vaut trop |
-| Aiden van Hoorn | LW | 50 | 52.3 | 52.3 | 0 % | 9 % | 83 % | 5 | non, vaut trop |
-| Radek Přikryl | LW | 48 | 54.0 | 58.8 | 0 % | 5 % | 34 % | 5 | non, vaut trop |
+| Barry Dellandrea | LW | 46 | 51.4 | 58.7 | 0 % | 25 % | 37 % | 6 | non, vaut trop |
+| Aiden van Hoorn | LW | 50 | 52.3 | 52.3 | 0 % | 9 % | 83 % | 6 | non, vaut trop |
+| Radek Přikryl | LW | 48 | 54.0 | 58.8 | 0 % | 5 % | 34 % | 6 | non, vaut trop |
 | Stanley Francis | RW | 48 | 54.7 | 59.2 | 0 % | 5 % | 29 % | 4 | non, vaut trop |
 | Kosuke Kaneda | RW | 56 | 59.1 | 59.1 | 0 % | 0 % | 25 % | 4 | non, pas échangeable |
-| Drew Berge | LW | 53 | 59.2 | 62.8 | 1 % | 0 % | 11 % | 5 | non, vaut trop |
+| Drew Berge | LW | 53 | 59.2 | 62.8 | 1 % | 0 % | 11 % | 6 | non, vaut trop |
+| Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 6 | non, vaut trop |
 | Petr Hrdlička | C | 59 | 65.5 | 68.3 | 99 % | 0 % | 1 % | 3 | non, trop peu au poste |
 
 Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 28/12).
 
 À donner pour Sveinbjörnsson, du moins cher au plus cher, avec leur note dans 3 saisons (49 pour lui) : Tejay Bashirian 47, Ezra Barrett 48. Chances d'entrer en PRO : moins de 10 % pour chacun.
 
-Après l'échange, en U21 : il reste 5 LW pour 4 places.
+Après l'échange, en U21 : il reste 6 LW pour 4 places.
 
-À ne jamais donner pour Sveinbjörnsson : Petr Hrdlička, Drew Berge, Stanley Francis, Radek Přikryl, Aiden van Hoorn, Barry Dellandrea, Jorge Rosenbaum, Luca Carbone, Dylan Hawkins.
+À ne jamais donner pour Sveinbjörnsson : Petr Hrdlička, Kristinn Jóhannesson, Drew Berge, Stanley Francis, Radek Přikryl, Aiden van Hoorn, Barry Dellandrea, Jorge Rosenbaum, Luca Carbone, Dylan Hawkins.
 
 Pas échangeable : Kosuke Kaneda.
 
-Exports à faire aujourd'hui : Matchs (programme) ; page du match Huaraz Lamas contre Miami Lightning (30/12)
+Exports à faire aujourd'hui : Matchs (programme)

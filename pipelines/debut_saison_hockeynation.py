@@ -208,7 +208,8 @@ def tableau_exports(a_faire, releves, today, maintenant=None, ouverts=None):
 
 
 def _etat(reste):
-    return "offre faite" if "déclarée faite" in reste else "**à offrir**"
+    etat = "offre faite" if "déclarée faite" in reste else "**à offrir**"
+    return etat + "".join(f" · {m}" for m in ("part à la retraite", "au-delà du profil jeune") if m in reste)
 
 
 Q_TOURNOI = """select to_char(g.scheduled_at at time zone 'Europe/Paris', 'DD/MM HH24:MI') as quand,

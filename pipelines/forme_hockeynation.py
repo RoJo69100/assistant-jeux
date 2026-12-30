@@ -202,7 +202,8 @@ def ranger(texte: str, maintenant, lien=None) -> dict:
         attend = []
         for x in (dict(zip(t[0], c)) for t in [cellules(lignes)] if t for c in t[1:]):
             if x.get("État") != "offre faite":
-                p["decider"].append(("Coachs", f"{x.get('Poste')} : prends {x.get('Prendre')} ({x.get('Âge')} ans) à la place de {x.get('À la place de')}, gain {x.get('Gain')}"))
+                p["decider"].append(("Coachs", f"{x.get('Poste')} : prends {x.get('Prendre')} ({x.get('Âge')} ans) à la place de {x.get('À la place de')}, gain {x.get('Gain')}"
+                                     + "".join(f", {m}" for m in ("part à la retraite", "au-delà du profil jeune") if m in str(x.get('État')))))
             elif not a_refuse(x.get("Prendre", "")):  # 30/12 : un refus est dit avec les News, et la page à exporter
                 attend.append(x["Prendre"])
         if attend:

@@ -194,11 +194,29 @@ def lignes_coachs(d, maintenant, max_h, declare):
               ("Assistant FRM", "FRM", False, somme, "en match", jeune),
               ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),
               ("Assistant U17", "U17", False, somme, "en match", jeune)]
+    presque = lambda x, eq: x["age"] <= 50 and (x["xp"] or 0) <= 5 and sum((x.get(k) or 0) >= 7 for k in MATCH) >= 2 \
+        and (eq != "U21" or all((x.get(k) or 0) > 0 for k in MATCH))  # noqa: E731
     res, pris, rien = [], set(), []
     for titre, eq, head, mesure, mot, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
-        cand = [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and filtre(x) and eligible(x, eq)]
-        sortant = min(nos, key=lambda s: (mesure(s), not info(s).get("retraite"), s["name"])) if nos else None
+        dispo = lambda f: [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and f(x) and eligible(x, eq)]  # noqa: E731
+        vises = {titulaire.get(p) for p in offres.values()}
+        # 30/12 (utilisateur : « deux assistants doivent être remplacés ») : un partant à la retraite est remplacé, avec ou sans gain
+        partants = sorted((s for s in nos if info(s).get("retraite")), key=lambda s: (mesure(s), s["name"]))
+        for s in (s for s in partants if famille(s["name"]) not in vises):
+            cand, hors = dispo(filtre), ""
+            if not cand:
+                cand, hors = dispo(lambda x: presque(x, eq)), ", au-delà du profil jeune"
+            if not cand:
+                rien.append(f"{titre.lower()} ({s['name']} part à la retraite, aucun coach libre du profil)")
+                continue
+            x = max(cand, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]))
+            pris.add(x["name"])
+            res.append(f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {s['name']} ({mesure(s)}) : "
+                       f"gain {signe(mesure(x) - mesure(s))}, part à la retraite{hors}, salaire non affiché ({quand})" + declare(x["name"]))
+        restants = [s for s in nos if s not in partants]
+        cand = dispo(filtre)
+        sortant = min(restants, key=lambda s: (mesure(s), s["name"])) if restants else None
         if sortant and info(sortant).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
             for s in d["staff"]:
                 e = info(s)
@@ -219,7 +237,9 @@ def lignes_coachs(d, maintenant, max_h, declare):
                        f"gain {signe(mesure(x) - mesure(sortant))}" + (", compte double" if head else "") + f", hors plafond, salaire non affiché ({quand})"
                        + _etat_offre(x["name"], sortant["name"], offres, titulaire, declare))
             continue
-        if not nos or not cand:
+        if partants and not restants:
+            continue
+        if not restants or not cand:
             rien.append(titre.lower() + (" (staff non lu)" if not nos else " (aucun coach libre du profil)"))
             continue
         x = max(cand, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]))

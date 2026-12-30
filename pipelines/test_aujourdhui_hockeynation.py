@@ -810,7 +810,11 @@ def decisions_28_12():
               "coachs": [_coach("Edward Rask", 31, age=57), _coach("Autre Jeune", 45, age=40, xp=2)]}
     t = "\n".join(dh.lignes_coachs(offert, quand, 30, lambda n: ""))
     yield "29/12 : une offre faite ne se remplace ni ne se déplace", \
-        "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune" not in t
+        "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune (40 ans, note 60, 45 en match) à la place de Nous Skaug" not in t
+    yield "30/12 : un partant à la retraite est remplacé même sans gain", "Autre Jeune" in t and "à la place de Nous Blake" in t and "part à la retraite" in t
+    cinquante = {**offert, "offres_coachs": [], "coachs": [{**_coach("Presque Jeune", 20, age=48, xp=3), "ofp": 7, "bat": 7}]}
+    p = "\n".join(dh.lignes_coachs(cinquante, quand, 30, lambda n: ""))
+    yield "30/12 : aucun jeune, le partant a quand même un remplaçant, dit hors profil", "Presque Jeune" in p and "à la place de Nous Blake" in p and "au-delà du profil jeune" in p
     ailleurs = {**jeune_ok, "offres_coachs": [{"nom": "Complet", "poste": "autre"}]}
     yield "29/12 : un coach déjà offert sur un poste n est pas reproposé sur un autre (Boatwright)", "Jeune Complet" not in "\n".join(dh.lignes_coachs(ailleurs, quand, 30, lambda n: ""))
     vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)
