@@ -282,7 +282,7 @@ def reponse_attendue(cible, lus, nos, joueurs, annees, R, cache):
     if not voulu:
         return f"{nom} : tu as demandé quel joueur ils veulent. Écris-moi le nom, je te réponds oui ou non."
     if annees is None or not joueurs or (fiche(cible, lus) or {}).get("pot_max") is None:
-        return f"{nom} contre {voulu} : effectif ou fiche pas lus à ce passage, réponds plus tard."
+        return f"{nom} contre {voulu} : effectif ou fiche pas lus à ce passage, pas de réponse sûre."
     e = etudier_joueurs({**cible, "demande": cible.get("demande") or {"postes": list(ph.QUOTA), "equipe": "U21"}}, lus, nos, joueurs, annees, R, cache)
     x = next((x for x in e["joueurs"] if sv.meme(x["nom"], voulu)), None)
     if x is None:
