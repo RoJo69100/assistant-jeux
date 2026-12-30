@@ -760,6 +760,32 @@ def test_ajustement_de_mi_temps_qui_ne_peut_jamais_partir():
         assert hw.dernier_placement(dossier, dt.datetime(2026, 12, 31, 10, tzinfo=dt.timezone.utc), hw.MOTS_MI_TEMPS)
 
 
+def test_points_declares_places_reportes_dans_la_fiche():
+    """u 30/12 : « j'ai mis le recrutement aussi, change dans la fiche » : la fiche montrait encore 26 points et 0 mis."""
+    import inspect
+    d = j30.vues()
+    vu = hw.instant(next(x["captured_at"] for x in d["pages"] if x["page_type"] == "recruiting_id"))
+    points = d["recrutement"][0]["points"]
+    deux = [b["prospect"] for b in d["board"] if b["class"] in hw.recrues.JUNIORS and not b.get("contacts")][:2]
+    t = vu + dt.timedelta(hours=1)
+    ligne = (f"- [{t:%H:%M} UTC] [clé=Recruiting] Points de recrutement placés : {deux[0].split()[-1]} 7, {deux[1].split()[-1]} 7 "
+             "— source : déclaré par l'utilisateur\n")
+    with tempfile.TemporaryDirectory() as dossier:
+        Path(dossier, f"fait-{t.astimezone(ZoneInfo('Europe/Paris')):%Y-%m-%d}.md").write_text(ligne, encoding="utf-8")
+        mis = hw.points_declares(dossier, t + dt.timedelta(hours=1), vu)
+        assert mis == {n.split()[-1]: 7 for n in deux}, mis
+        assert hw.points_declares(dossier, t + dt.timedelta(hours=1), t + dt.timedelta(hours=1)) == {}      # capture d'après : elle fait foi
+    e = hw.avec_points(d, mis)
+    assert e["recrutement"][0]["points"] == points - 14 and d["recrutement"][0]["points"] == points
+    s = section(hw.construire(e, j30.MAINTENANT, declare=j30.DECLARE, placement=t), "Recrutement : les recrues")
+    assert all(re.search(rf"\| {n} \|[^|]+\|[^|]+\| 7 \| 0 \|", s) for n in deux), s
+    assert "avec_points" in inspect.getsource(hw.main)
+    assert "Solde calculé" in section(hw.construire(e, j30.MAINTENANT, declare=j30.DECLARE, placement=t), "Recrutement : les points")
+    # deux recrues du même nom : rien n'est ajouté au hasard, et c'est dit
+    homonymes = hw.avec_points({**d, "board": d["board"] + [dict(d["board"][0], prospect="Zed " + deux[0].split()[-1])]}, {deux[0].split()[-1]: 7})
+    assert homonymes["a_preciser"] == [deux[0].split()[-1]] and homonymes["recrutement"][0]["points"] == points
+
+
 def test_mi_temps_recopiee_dans_la_fiche():
     """u 30/12 : « tu devrais reproduire les games start half time adjustement avec les parametres et si tu veux les changer tu les changes dans
     la fiche » ; « j'ai rien compris au changement » : cases rouges, et une seule phrase qui dit pourquoi."""

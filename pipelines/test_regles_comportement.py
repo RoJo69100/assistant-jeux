@@ -2607,6 +2607,12 @@ def test_2026_12_30_hardwood_onglets():
     t.test_onglets_en_haut_comme_hockeynation()
 
 
+@regle("2026-12-30", "j'ai mis le recrutement, aussi change dans la fiche")
+def test_2026_12_30_hardwood_recrutement_declare():
+    import test_aujourdhui_hardwood as t
+    t.test_points_declares_places_reportes_dans_la_fiche()
+
+
 @regle("2026-12-30", "il faut parler de ben ahmed")
 def test_2026_12_30_fmp_les_deux_clubs_et_qui_scouter():
     import test_fiche_fmp_joueur as t

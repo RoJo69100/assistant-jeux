@@ -429,11 +429,10 @@ def avec_blesses(d, b) -> dict:
     return dict(d, roster=roster, depth=depth)
 
 
-def dernier_placement(base, maintenant, mots=("points de recrutement", "contacts")):
-    """Instant de la dernière saisie (`mots`, par défaut les points placés) des registres fait-AAAA-MM-JJ.md, ou None.
-    29/12 : « corrige les points » — le solde d'une capture d'avant le placement était redonné à dépenser."""
-    jour, res = local(maintenant).date(), None
-    for f in Path(base).glob("fait-????-??-??.md"):
+def lignes_datees(base, maintenant, mots):
+    """(instant, ligne) des registres fait-AAAA-MM-JJ.md jusqu'à aujourd'hui qui disent la chose (`mots`) faite."""
+    jour = local(maintenant).date()
+    for f in sorted(Path(base).glob("fait-????-??-??.md")):
         d = dt.date.fromisoformat(f.stem[5:])
         if d > jour:
             continue
@@ -445,9 +444,41 @@ def dernier_placement(base, maintenant, mots=("points de recrutement", "contacts
             for utc in (d, d - dt.timedelta(days=1)):
                 t = dt.datetime(utc.year, utc.month, utc.day, int(m[1]), int(m[2]), tzinfo=dt.timezone.utc)
                 if local(t).date() == d:
-                    res = max(res or t, t)
+                    yield t, ligne
                     break
+
+
+def dernier_placement(base, maintenant, mots=("points de recrutement", "contacts")):
+    """Instant de la dernière saisie (`mots`, par défaut les points placés) des registres, ou None.
+    29/12 : « corrige les points » — le solde d'une capture d'avant le placement était redonné à dépenser."""
+    return max((t for t, _ in lignes_datees(base, maintenant, mots)), default=None)
+
+
+def points_declares(base, maintenant, capture) -> dict:
+    """{nom écrit: points} des lignes « … placés : Nom 7, Nom 7 — … » saisies après la capture Recruiting (30/12 : « change dans la fiche »)."""
+    res = {}
+    for t, ligne in lignes_datees(base, maintenant, ("points de recrutement",)):
+        dit = re.search(r"placés\s*:\s*([^—]+)", ligne)
+        if dit and capture and t > capture:
+            for nom, n in re.findall(r"([^,·:0-9+]+?)\s*\+?(\d+)\s*(?=[,·]|$)", dit[1].strip()):
+                res[nom.strip()] = res.get(nom.strip(), 0) + int(n)
     return res
+
+
+def avec_points(d, mis: dict) -> dict:
+    """Le solde et les contacts d'après les points déclarés placés (nom entier ou nom de famille sans homonyme) ; `d` n'est pas modifié."""
+    board, total, a_preciser = [dict(b) for b in d["board"]], 0, []
+    for nom, n in mis.items():
+        trouves = [b for b in board if b["prospect"] == nom or b["prospect"].endswith(" " + nom)]
+        if len(trouves) == 1:
+            trouves[0]["contacts"] = (trouves[0].get("contacts") or 0) + n
+            total += n
+        else:
+            a_preciser.append(nom)
+    if not total:
+        return {**d, "a_preciser": a_preciser} if a_preciser else d
+    etat = [dict(e, points=max((e.get("points") or 0) - total, 0) if e.get("points") is not None else None) for e in d["recrutement"]]
+    return {**d, "board": board, "recrutement": etat, "a_preciser": a_preciser, "solde_calcule": True}
 
 
 def dernier_sim(maintenant) -> dt.datetime:
@@ -755,6 +786,8 @@ def attente_points(d, fait, bloque: bool, placement, points) -> str:
     vu = next((p["captured_at"] for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
     if bloque or points is None:
         return "Les points du jour attendent l'export Recruiting" + ("." if points is None else f" ({points} au dernier export).")
+    if d.get("solde_calcule"):
+        return "Solde calculé d'après les points placés au registre ; le prochain export Recruiting le confirmera."
     if placement and vu and instant(vu) < placement:
         return "Points déjà placés après le dernier export Recruiting : nouveau solde au prochain."
     if deja(fait, "points", "contacts", "recrutement"):
@@ -1055,7 +1088,7 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
         return plan_commun.lecture_incomplete(bloquantes, "hardwood")
-    d = a_l_heure({**{k: (d.get(k) or []) for k in REQUETES}, "pannes": sorted(erreurs)}, maintenant)
+    d = a_l_heure({**{k: (d.get(k) or []) for k in REQUETES}, "pannes": sorted(erreurs), "solde_calcule": d.get("solde_calcule")}, maintenant)
     a_exporter = exports(d, maintenant, fait)
     lignes, notes, sections = lignes_exports(a_exporter), [], []
     bloque = {page for _, _, page, _, b in a_exporter if b}
@@ -1130,8 +1163,12 @@ def main(argv=None, executer=None, base=BASE) -> int:
     def avec_registres(d, maintenant, fait, erreurs):
         registre = Path(base) / "pronostics.json"
         anciens = json.loads(registre.read_text(encoding="utf-8")) if registre.exists() else {}
+        capture = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
+        d = avec_points(d, points_declares(base, maintenant, capture))
         plan = construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
                           dernier_placement(base, maintenant, MOTS_MI_TEMPS), entrainement.reglage_declare(base), anciens)
+        if d.get("a_preciser"):
+            plan["notes"].append(f"Points placés sur « {', '.join(d['a_preciser'])} » : plusieurs recrues ou aucune à ce nom, donne le nom entier.")
         if plan["pronostics"] != anciens:
             registre.parent.mkdir(parents=True, exist_ok=True)
             registre.write_text(json.dumps(plan["pronostics"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
