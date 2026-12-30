@@ -2125,9 +2125,10 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-30'
+  detail:
+  - 'page du match du 2026-11-21 jamais exportée : donnée manquante'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_match_player_lines` (friendly, 2026-11-21) : `defense_tier` = 4 pour tous les joueurs avec `min` > 0 et `min` = 0 pour
     les 5 protégés ; `gold.bv_amical_reglage` : agress_cran 4 ; lecture : `gold.bv_match_report` `opp_fg2_pct`, `pf`, `o_fta` contre la série
@@ -3060,9 +3061,15 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'zone saisie (gold.bv_zone_jouee) = Perimeter (attendu = Perimeter) : oui'
+  - 'Bonnet min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Lefebvre min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'Fournier min saisies et jouées = 0 (attendu = 0) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: reprise de learnings.md (03/12/2026)
   critere_texte: '`gold.bv_saisie_joueurs` (amical 2026-12-04) : `agress` = 3 pour les 11 ; `gold.bv_amical_reglage` : `agress_cran` = 2 ; `gold.bv_match_player_lines`
     (friendly, 2026-12-04) : Bonnet, Lefebvre, Fournier `min` = 0, aucun `over_36` ; mesure : `gold.bv_match_report` `opp_efg_pct`, `opp_ft_rate`,
@@ -3105,9 +3112,10 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-30'
+  detail:
+  - 'page du match du 2026-12-05 jamais exportée : donnée manquante'
   source: fiche_amical
 - id: C-189
   date: '2026-12-05'
@@ -3311,9 +3319,11 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 1 (attendu = 0) : non'
   source: fiche_amical
 - id: C-196
   date: '2026-12-09'
@@ -3340,9 +3350,11 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 1 (attendu = 0) : non'
   source: fiche_amical
 - id: C-197
   date: '2026-12-11'
@@ -5759,6 +5771,64 @@ conseils:
     journee: null
   reglage: 'test E2 niveau A : focus de tir 5 à l''écran (cran 4, 3 pts) sur deux tireurs (Baron et Bourdon) (agressivité écran 3, zone Perimeter,
     focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  source: fiche_amical
+- id: C-243
+  date: '2026-12-30'
+  match:
+    competition: amical
+    jour: '2026-12-31'
+    adversaire: Boston Mustangs
+    journee: null
+  reglage: 'test E2 niveau B : focus de tir 3 à l''écran (cran 2, référence, déjà en base) (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-244
+  date: '2026-12-30'
+  match:
+    competition: amical
+    jour: '2027-01-01'
+    adversaire: Montreal Frenchies
+    journee: null
+  reglage: 'test E2 niveau B : focus de tir 3 à l''écran (cran 2, référence, déjà en base) (agressivité écran 3, zone Perimeter, focus 3)'
   critere:
   - type: e
     mesure: agressivité saisie (cran = écran − 1)
