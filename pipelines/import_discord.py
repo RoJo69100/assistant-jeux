@@ -176,7 +176,7 @@ def importer(game: str, files: list, tz: ZoneInfo, limite: datetime | None, dry_
     """Lit les fichiers et envoie les messages postés à partir de `limite` (tous si None). `envoyer(lot)` : par défaut send."""
     carry = None
     for f in files:
-        items = parse(f, game, tz, carry)
+        items = parse(f, game.lower(), tz, carry)  # une seule casse en base ; le dossier data/discord/ garde celle demandée
         if items:
             carry = items[-1]["channel"]
         lus = len(items)

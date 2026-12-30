@@ -1,7 +1,8 @@
 """import_discord.py (11/12) : un import ne ressuscite jamais des messages purgés.
 Lancer : python -I pipelines/test_import_discord.py   (code 1 si un cas se trompe ; aucune base requise)
 Cas : discord_garder_jours lu dans docs/attentes/jeux/<jeu>.yaml (35 pour hockeynation, absent ailleurs = tout garder) ;
-un export qui contient des messages anciens n'envoie que les récents ; --depuis AAAA-MM-JJ prime sur le yaml."""
+un export qui contient des messages anciens n'envoie que les récents ; --depuis AAAA-MM-JJ prime sur le yaml.
+30/12 : le jeu part en minuscules quelle que soit la casse demandée (4 025 doublons DerbyManager/derbymanager, etc.)."""
 import sys
 import tempfile
 from datetime import datetime, timedelta
@@ -44,6 +45,9 @@ def cas():
         rien = []
         imp.importer("hockeynation", [f], TZ, imp.date_limite("hockeynation", None, MAINTENANT), True, rien.extend)
         yield "--dry-run : rien n'est envoyé", rien == []
+        casse = []
+        imp.importer("HockeyNation", [f], TZ, None, False, casse.extend)
+        yield "jeu demandé avec majuscules : envoyé en minuscules", {i["game"] for i in casse} == {"hockeynation"}
 
 
 if __name__ == "__main__":
