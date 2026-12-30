@@ -3392,9 +3392,11 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: fiche_amical
 - id: C-199
   date: '2026-12-15'
@@ -3789,9 +3791,11 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: fiche_amical
 - id: C-205
   date: '2026-12-17'
@@ -3839,9 +3843,13 @@ conseils:
     - 1
     - 2
     - 3
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non conforme
+  verdict: '2026-12-30'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
+  - 'Lefebvre : quarts en Off. focus 5 sur Q4 = 0 (attendu = 1) : non'
+  - 'Legrand : quarts en Off. focus 5 sur Q1, Q2, Q3 = 0 (attendu = 3) : non'
   source: fiche_amical
 - id: C-206
   date: '2026-12-17'
@@ -5669,9 +5677,10 @@ conseils:
       attendu: 17.9
       bas: 12.4
       haut: 23.4
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-30'
+  detail:
+  - remplacé par C-238, C-245, C-246, C-247 (fiche régénérée)
   source: fiche_ligue
 - id: C-240
   date: '2026-12-29'
@@ -5731,9 +5740,10 @@ conseils:
       attendu: 0.5
       bas: 0
       haut: 3.5
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-30'
+  detail:
+  - remplacé par C-238, C-245, C-246, C-247 (fiche régénérée)
   source: fiche_ligue
 - id: C-241
   date: '2026-12-29'
@@ -5758,9 +5768,10 @@ conseils:
       attendu: 27.7
       bas: 17.0
       haut: 38.4
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: non testé
+  verdict: '2026-12-30'
+  detail:
+  - remplacé par C-238, C-245, C-246, C-247 (fiche régénérée)
   source: fiche_ligue
 - id: C-242
   date: '2026-12-29'
@@ -5849,3 +5860,158 @@ conseils:
   verdict: null
   detail: []
   source: fiche_amical
+- id: C-245
+  date: '2026-12-30'
+  match: &id009
+    competition: ligue
+    jour: '2026-12-30'
+    adversaire: Wrzos Zmigrod
+    journee: 2
+  reglage: Prévision Rôle et Off. focus
+  critere:
+  - type: p
+    mesure: prévisions Rôle et Off. focus dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: Bourdon
+      mesure: tirs36
+      attendu: 11.0
+      bas: 4.9
+      haut: 17.1
+    - qui: Richard
+      mesure: tirs36
+      attendu: 4.9
+      bas: 0.1
+      haut: 9.6
+    - qui: Legrand
+      mesure: tirs36
+      attendu: 14.0
+      bas: 7.4
+      haut: 20.6
+    - qui: Fournier
+      mesure: tirs36
+      attendu: 9.9
+      bas: 3.3
+      haut: 16.6
+    - qui: Bonnet
+      mesure: tirs36
+      attendu: 21.0
+      bas: 13.1
+      haut: 28.9
+    - qui: Boyer
+      mesure: tirs36
+      attendu: 7.7
+      bas: 3.6
+      haut: 11.8
+    - qui: Lefebvre
+      mesure: tirs36
+      attendu: 19.2
+      bas: 10.9
+      haut: 27.4
+    - qui: Bernard
+      mesure: tirs36
+      attendu: 8.1
+      bas: 2.7
+      haut: 13.4
+    - qui: Gimenez
+      mesure: tirs36
+      attendu: 17.9
+      bas: 12.4
+      haut: 23.4
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-246
+  date: '2026-12-30'
+  match: *id009
+  reglage: Prévision Tir
+  critere:
+  - type: p
+    mesure: prévisions Tir dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: Bourdon
+      mesure: tirs3_36
+      attendu: 4.6
+      bas: 1.0
+      haut: 8.2
+    - qui: Richard
+      mesure: tirs3_36
+      attendu: 0
+      bas: 0
+      haut: 0
+    - qui: Legrand
+      mesure: tirs3_36
+      attendu: 1.2
+      bas: 0
+      haut: 3.3
+    - qui: Fournier
+      mesure: tirs3_36
+      attendu: 0
+      bas: 0
+      haut: 3.5
+    - qui: Bonnet
+      mesure: tirs3_36
+      attendu: 14.5
+      bas: 9.3
+      haut: 19.7
+    - qui: Boyer
+      mesure: tirs3_36
+      attendu: 0
+      bas: 0
+      haut: 1.0
+    - qui: Lefebvre
+      mesure: tirs3_36
+      attendu: 1.5
+      bas: 0
+      haut: 5.1
+    - qui: Bernard
+      mesure: tirs3_36
+      attendu: 0
+      bas: 0
+      haut: 2.0
+    - qui: Gimenez
+      mesure: tirs3_36
+      attendu: 0.5
+      bas: 0
+      haut: 3.5
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
+- id: C-247
+  date: '2026-12-30'
+  match: *id009
+  reglage: Prévision Zone
+  critere:
+  - type: p
+    mesure: prévisions Zone dans l'intervalle (%)
+    vue: gold.bv_match_player_lines, silver.bv_match_player_stats
+    comparaison: '>='
+    seuil: 60
+    fenetre: match
+    min_minutes: 10
+    attendus:
+    - qui: adversaire
+      mesure: adv2
+      attendu: 59.4
+      bas: 50.5
+      haut: 68.4
+    - qui: adversaire
+      mesure: adv3
+      attendu: 28.2
+      bas: 17.4
+      haut: 38.9
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_ligue
