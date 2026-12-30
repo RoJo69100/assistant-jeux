@@ -1,4 +1,5 @@
 ## Centre de Haute Performance (HPC) [P:Haute Performance] [F:2026-08-15, 2026-10-10]
+- **Manuel du jeu, exporté le 30/12 (prime sur les lignes de forum ci-dessous)** : un joueur toutes les deux saisons (dès la saison 4) ; 50 TSC minimum, **aucun remboursement**, le total est reporté sur la saison suivante ; promotion à la semaine 9 ; aucune table TSC → niveau publiée.
 - Un jeune spécial par saison, payé en **TSCredits** (monnaie Premium). Chaque semaine (fenêtre du lundi 00:00), un paiement de 0, 10, 25 ou 50 TSC et le choix de **3 compétences** ; plus on paie, plus ses compétences montent (base > 60, jusqu'à 70/80/90/100) et plus il a de chances d'avoir un talent. Un seul paiement par semaine, non modifiable.
 - **Il faut atteindre 50 TSC investis dans la saison**, sinon les TSC sont rendus et tout recommence. Âge du jeune aléatoire.
 - **Depuis la saison 3, un club qui a déjà obtenu son joueur HPC ne peut plus en avoir un second** [F:2026-10-10 Admin-Dev].
