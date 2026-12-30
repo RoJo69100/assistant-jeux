@@ -128,7 +128,9 @@ def cas():
         L = fh.pages_du_passage(etats, MAINT, base=t, lire=lambda *a: saisie())
         yield "nouvel export : même adresse à republier", len(L) == 1 and "https://claude.ai/artifact/abc" in L[0] and "nouvelle page" not in L[0]
         r = rf.rangs_fiches(etats, MAINT, horizon_saisie.a_saisir_aujourdhui, lien_page=lambda f: fh.lien_page(f, base=t))
-        yield "réponse finale : lien de la page à cases rouges et de la fiche", "claude.ai/artifact/abc" in r[0][2] and "2026-12-27-tactique-sierra" in r[0][2]
+        sans = rf.rangs_fiches(etats, MAINT, horizon_saisie.a_saisir_aujourdhui, lien_page=lambda f: None)
+        yield "réponse finale : un seul lien, la page à cases rouges, sinon la fiche (30/12)", "claude.ai/artifact/abc" in r[0][2] and "2026-12-27-tactique-sierra" not in r[0][2] \
+            and "2026-12-27-tactique-sierra" in sans[0][2]
         yield "que-faire : lien de la page dans « À saisir »", "claude.ai/artifact/abc" in pq.a_saisir(etats, MAINT, base=t)
         (t / rel).write_text(FICHE.replace("| 5 | 5 |", "| 4 | 5 |"), encoding="utf-8")
         yield "fiche changée : l'ancienne page n'est plus citée", fh.lien_page(rel, base=t) is None and "claude.ai" not in pq.a_saisir(etats, MAINT, base=t)

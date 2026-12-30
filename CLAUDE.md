@@ -21,6 +21,7 @@ Ancien CLAUDE.md : `docs/regles/archive/CLAUDE-2026-11-02.md` (chaque règle est
 ## Rendu
 - Tableau par jeu et saisie complète : `docs/attentes/attentes.md` R-3 et R-4 ; formats contrôlés par `pipelines/forme.py` (jamais contournés). Catégories fixes : Composition · Tactique · Entraînement · Transferts · Académie/Draft · Finances · Export · Question · Analyse.
 - Détail des attentes R-1 à R-12 et A-1 à A-11 : `docs/attentes/attentes.md`. Réponse de conception : 5 lignes au plus, aucun identifiant interne.
+- **Une réponse s'affiche une seule fois, tout à la fin** (30/12, tous les jeux) : la commande, puis les fichiers, l'envoi sur main et la page ; le plan est le dernier message, aucun texte avant. Un contrôle de sortie qui demande quelque chose : jamais toute la réponse, seulement « Complément : … ».
 - Session : aucun texte entre les appels d'outil ; réponse finale de 5 lignes au plus (fait / faux / prochaine action) ; contrôles de sortie des hooks en une ligne.
 - Prompt d'exécution : plafond d'appels d'outil donné par l'utilisateur, sessions d'exécution en `/model sonnet` et `/effort medium`, Opus et extra-high pour la conception.
 

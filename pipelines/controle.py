@@ -31,7 +31,8 @@ Contrôles sur la réponse finale de la session principale :
   p  « code »   il a dit « code » ou « corrige » et le tour n'a changé aucun code (29/12, « je lui dis tjrs code mais il fait rien ») : une
                 proposition, une question ou un document à approuver ne suffit pas ; sinon « Déjà codé : … » ou « Bloqué : <cause> ».
 Le texte entre « », "", `` ou ``` est ignoré. Une seule relance (stop_hook_active), qui ne demande jamais
-de relancer dossier ni police. Tests : test_controle.py.
+de relancer dossier ni police, ni de redonner la réponse (forme.DEJA_AFFICHEE, 30/12). La sortie d'une commande de jeu recopiée telle quelle
+n'est pas reprise sur sa forme (c, d, e, f, g, j, l, o) : c'est le script et ses tests qui la garantissent. Tests : test_controle.py.
 """
 
 import json
@@ -58,6 +59,7 @@ FERMEES = [
 IDENTIFIANT = re.compile(r"\b[RAGHSE]-?\d{1,2}\b")
 REGLE_N = re.compile(r"\bregles? (apprises? )?\d{1,3}\b")
 SEUIL_LIGNES = 15
+FORME_SEULE = ("c :", "d :", "e :", "f :", "g :", "j :", "l :", "o :")  # 30/12 : sans objet quand la réponse est la sortie de la commande du jeu
 CHIFFRE = re.compile(r"\d")
 SQL = re.compile(r"\bpsql\b|\bselect\b[\s\S]+\bfrom\b", re.I)
 LECTURE = re.compile(r"\b(cat|head|tail|sed|grep|rg|wc)\b")
@@ -247,10 +249,16 @@ FAIT_DECLARE = re.compile(rf"\bj'ai (deja )?(saisi|exporte|fait|vendu|enchere|te
 PHRASE_CODE = re.compile(r"\bsi\b|\bsur main\b|\bcommit|\bpush|\btests?\b|\bfin_etape\b|\bcode\b|\bdis[- ]le\b")
 
 
+# 30/12 : un export se voit en base, il ne va pas au registre ; sinon chaque « j'ai fait les exports » faisait redonner toute la réponse
+EXPORT_SEUL = re.compile(r"\bexport\w*")
+
+
 def fait_declare(nd: str) -> bool:
     """Vrai si une phrase du message déclare une action faite dans le jeu (FAIT_DECLARE) sans être une phrase de demande de code
     (PHRASE_CODE : « si », « sur main », commit, test…)."""
-    return any(FAIT_DECLARE.search(p) and not PHRASE_CODE.search(p) for p in re.split(r"[.!?;\n]+", nd))
+    return any(FAIT_DECLARE.search(p) and not PHRASE_CODE.search(p) and not EXPORT_SEUL.search(p) for p in re.split(r"[.!?;\n]+", nd))
+
+
 REGISTRE = re.compile(r"outputs[/\\]\w+[/\\]fait-\d{4}-\d{2}-\d{2}\.md$")
 QUE_FAIRE = re.compile(r"\bque faire\b|faut\W*faire\b|\bqu'est[- ]ce que je fais\b|\breprenons\b|\bplan du jour\b|"
                        r"\bon fait quoi\b|^\W*(?:ok\W+|c'est\s+)?fait\W*$|\bexports? (?:sont )?faits?\b")
@@ -357,7 +365,7 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
         f.append("k : l'utilisateur dit avoir fait quelque chose — inscris-le dans `outputs/<jeu>/fait-<jour>.md` "
                  "(heure, quoi, « déclaré par l'utilisateur ») avant tout résumé")
     if QUE_FAIRE.search(nd) and not police.CONCEPTION.search(nd) and tableau_plan(text) and (manque := hors_forme(text, ops_tour)):
-        f.append("q : « que faire » hors de la forme commune à tous les jeux (" + " ; ".join(manque) + ") — recopie la sortie de la commande telle quelle")
+        f.append("q : « que faire » hors de la forme commune à tous les jeux (" + " ; ".join(manque) + ") — cette fois, et seulement pour cette raison, donne la sortie de la commande telle quelle")
     if QUE_FAIRE.search(nd) and tableau_plan(text) and not forme_commune.conforme(text):  # la forme commune nomme déjà chaque catégorie
         manque = categories_manquantes(text, requete_base(ops_tour), forme.jeu_de(text, forme.commandes(ents)))
         if manque:
@@ -385,6 +393,8 @@ def fautes_de(text: str, ents: list[dict]) -> list[str]:
         ids = sorted({m.group(0) for m in IDENTIFIANT.finditer(brut)} | {m.group(0) for m in REGLE_N.finditer(n)})
         if ids:
             f.append("e : identifiants internes (" + ", ".join(ids[:5]) + ") — dis ce qu'ils veulent dire en mots")
+    if lance and forme_commune.conforme(text):
+        f = [x for x in f if not x.startswith(FORME_SEULE)]
     return f
 
 
@@ -399,7 +409,7 @@ def main() -> int:
     fautes = fautes_de(text, ents)
     if fautes:
         print(json.dumps({"decision": "block", "reason": "Contrôle de sortie : " + " ; ".join(fautes)
-                          + ". Corrige seulement ces points : ne relance ni le dossier ni l'agent police."},
+                          + ". Corrige seulement ces points : ne relance ni le dossier ni l'agent police." + forme.DEJA_AFFICHEE},
                          ensure_ascii=False))
     return 0
 

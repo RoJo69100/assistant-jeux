@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -1042,6 +1043,8 @@ def main() -> int:
     commit = None if a.sans_git else (lambda fs: commit_push(fs, auj0.heure_paris_naive().date()))
     h0 = auj0.heure_paris_naive()
     executer = auj0.charger_sql().executer
+    CHRONO.clear()
+    chrono("départ")
     panne = sonde_base(executer)  # avant toute écriture (étiquettes, instantané, que-faire)
     if not panne and a.apres_exports and vues_en_attente(executer):
         attendre_rafraichissement(executer)  # 23/12 : pages des exports pas encore prises en compte
@@ -1051,6 +1054,7 @@ def main() -> int:
     depuis = horodatage_passage(BASE, h0.date()) if a.relance else None  # avant que rejouer() réécrive l'instantané
     print(etiqueter_experiences())  # avant le plan : le niveau du prochain amical suit l'étiquette écrite
     jour, maintenant, rendu, etats, S, alerte, cfg, ctx = rejouer()
+    chrono("lecture de la base")
     if alerte:  # échec massif des lectures du plan : rien n'est écrasé
         # 26/12 : les étiquettes sont peut-être écrites → tout outputs/, rien de non suivi
         return sortie_base_indisponible(jour, maintenant, alerte, commit=commit and (lambda fs: commit(["outputs"])))
@@ -1085,13 +1089,20 @@ def main() -> int:
             S = auj0.lire_sources(ctx[0], jour)
             _, rendu = auj0.rendre_jour(auj0.plan(ctx[0], ctx[1], jour, maintenant, ctx[3], S), ctx[0], ctx[1], jour, maintenant, S, fait=ctx[3])
             auj0.ecrire_instantane(BASE / f"aujourdhui-{jour.isoformat()}.md", f"<!-- généré le {maintenant:%Y-%m-%d %H:%M} -->\n{rendu}\n", ctx[1], ctx[2])
-    juges = conseils_juges() if not alerte else []
-    mesures = mesures_tactique(jour)
-    print("\n".join(juges + mesures + etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
+    # 30/12 (« 20 minutes c'est très long ») : jugements et mesures tournent pendant l'étude et la police ; aucun des quatre n'attend l'autre
+    chrono("fiches et rapports")
+    fond = ThreadPoolExecutor(max_workers=2)
+    f_juges, f_mesures = fond.submit(conseils_juges) if not alerte else None, fond.submit(mesures_tactique, jour)
+    print("\n".join(etude_match_engine(cfg, jour, rendu, lancer=not (alerte or a.sans_agents))))
     rendu, polices = passage_police(ctx, jour, maintenant, S, rendu,
                                     refus=alerte or ("passage sans agents (--sans-agents)" if a.sans_agents else None) or alerte_police)
     if any(p.get("lance") for p in polices):  # 28/12 : un « ne pas acheter » écrit par la police ce passage-ci vaut dans le plan court du même passage
         S = auj0.lire_sources(ctx[0], jour)
+    chrono("police")
+    juges, mesures = f_juges.result() if f_juges else [], f_mesures.result()
+    fond.shutdown()
+    print("\n".join(juges + mesures))
+    chrono("fin des mesures")
     texte_agents, sorties_agents = texte_garde(res)  # 15/12 : sorties des agents lancés par ce passage, jamais le détail
     gardes = alertes_fiches + garde_fous(texte_agents, src.lire_police(BASE, jour), sorties_agents)
     gardes += [x for x in [alerte_rafraichissement(executer)] if x]  # 03/12 : durée ou coupure du rafraîchissement des vues
@@ -1101,8 +1112,6 @@ def main() -> int:
     import liens  # 25/11 : tout fichier cité est un lien complet sur main
     capture = {}
     court = plan_court_du_passage(ctx, jour, maintenant, S, capture=capture)  # 09/12 : plan court (08/12 : plan long, 6 exports en rouge, aucune décision)
-    import fiche_html_basketvibe
-    a_publier = fiche_html_basketvibe.pages_du_passage(etats, maintenant)  # 28/12 : page à cases rouges de chaque fiche à saisir
     saisie = a_saisir(etats, maintenant, refaites=refaites_du_passage(res))  # 16/12 (point 1) : fiches périmées jamais recopiées
     import forme_commune
     import nouveautes_basketvibe
@@ -1110,33 +1119,65 @@ def main() -> int:
         etude, question = nouveautes_basketvibe.phrases(executer, auj0.heure_paris_naive(), BASE) if executer is not None else ((), None)
     except (Exception, SystemExit) as e:  # noqa: BLE001
         etude, question = [f"Nouveautés du jeu : non mesurées aujourd'hui ({type(e).__name__})."], None
-    finale = lambda g: reponse_finale_du_passage(  # noqa: E731
-        ctx, jour, maintenant, S, court, etats, res, polices, g, capture.get("res"), BASE,
-        appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")], etude=etude, question=question)
-    forme_commune.ecrire(f, finale("poussé avec ce fichier").replace(MARQUE_FINALE, "", 1).lstrip(),
-                         liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)))
     if executer is not None:  # 29/12 : le calendrier des 8 jours suit chaque passage, produit par le code
         try:
             import calendrier_basketvibe
             calendrier_basketvibe.ecrire(executer, auj0.heure_paris_naive(), BASE / "calendrier.md")
         except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur le calendrier
             print(f"🟥 Calendrier non écrit ({type(e).__name__} : {str(e)[:120]})")
+    finale = lambda g, lien=None: reponse_finale_du_passage(  # noqa: E731
+        ctx, jour, maintenant, S, court, etats, res, polices, g, capture.get("res"), BASE,
+        appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")], etude=etude, question=question, lien_fiche=lien)
+    lien, a_publier = fiche_du_jour(etats, maintenant, finale(""), executer)  # 30/12 : une seule fiche, tous les matchs, cases à changer en rouge
+    chrono("plan et fiche")
+    forme_commune.ecrire(f, finale("poussé avec ce fichier", lien).replace(MARQUE_FINALE, "", 1).lstrip(),
+                         liens.lier(que_faire(jour, court, res, gardes, alerte, polices, saisie)) + f"\n{durees()}\n")
     code = 2 if alerte else 0
     git_txt = "non demandé (--sans-git)"
     if not a.sans_git:
         ok, git_txt = commit_push(["outputs", "docs/etudes", "docs/fiches/basketvibe/resume.md"], jour)  # 02/12 : étude ME
         code = code or (0 if ok else 1)
     if a_publier:
-        print("AVANT LA RÉPONSE FINALE, pour chaque page (à exécuter, ne pas afficher) :\n" + "\n".join(a_publier))
-    print(f"{statut_agents(res)}\ngit : {git_txt}\n")  # pour la session, avant la réponse finale (30/12 : plus rien de technique dedans)
-    print(finale(git_txt))
+        print("AVANT LA RÉPONSE FINALE (à exécuter, ne pas afficher) :\n" + a_publier)
+    print(f"{statut_agents(res)}\ngit : {git_txt}\n{durees()}\n")  # pour la session, avant la réponse finale (30/12 : plus rien de technique dedans)
+    print(finale(git_txt, lien))
     return code
+
+
+CHRONO = []  # [(étape, seconde)] du passage en cours : la durée de chaque étape est écrite dans le fichier du jour
+
+
+def chrono(etape: str) -> None:
+    CHRONO.append((etape, time.monotonic()))
+
+
+def durees() -> str:
+    """« Durée : 4 min 10 s (lecture 1 min 5 s, …) » ; vide si rien n'a été mesuré."""
+    dit = lambda s: f"{int(s) // 60} min {int(s) % 60} s" if s >= 60 else f"{int(s)} s"  # noqa: E731
+    if len(CHRONO) < 2:
+        return ""
+    return f"Durée : {dit(CHRONO[-1][1] - CHRONO[0][1])} (" + ", ".join(f"{b[0]} {dit(b[1] - a[1])}" for a, b in zip(CHRONO, CHRONO[1:])) + ")"
+
+
+def fiche_du_jour(etats, maintenant, reponse, executer, base=None) -> tuple:
+    """(lien de la page, consigne de publication) de la fiche unique du jour ; jamais d'exception : sans elle, la réponse cite la fiche de chaque match."""
+    import fiche_du_jour_basketvibe as fj
+    base = Path(base or BASE)
+    try:
+        cal = base / "calendrier.md"
+        texte = fj.construire(etats, maintenant, reponse, cal.read_text(encoding="utf-8") if cal.is_file() else "", base,
+                              (lambda t: fj.reference(t, maintenant.date(), executer)) if executer is not None else None)
+        _, lien, consigne = fj.ecrire(texte, maintenant, base)
+        return lien, consigne
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur la fiche
+        print(f"🟥 Fiche du jour non écrite ({type(e).__name__} : {str(e)[:160]})")
+        return None, None
 
 
 MARQUE_FINALE = "RÉPONSE FINALE (à recopier telle quelle, rien d'autre)"
 
 
-def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=(), etude=(), question=None) -> str:
+def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=(), etude=(), question=None, lien_fiche=None) -> str:
     """28/12 (utilisateur) : la réponse finale = UN tableau d'actions (reponse_finale.py) et les liens des fiches, jamais les compositions ni
     les consignes. Le tableau Transferts à 10 colonnes est dans le que-faire (lien « Détail »). Erreur de construction : ligne 🟥, jamais
     de silence. Remplace les anciennes lignes (agents, lignes Composition, polices non lancées, git) imprimées une à une."""
@@ -1151,7 +1192,7 @@ def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polic
         texte = rfin.construire(jour, maintenant, court, etats, rangs, statut_agents(res), non_lances(res) + polices_non_lancees(polices), git_txt,
                                 horizon_saisie.a_saisir_aujourdhui, refaites=refaites_du_passage(res),
                                 lien_plan=liens.md(f"outputs/basketvibe/que-faire-{jour.isoformat()}.md"), exports_avant=avant, exports_apres=apres, appris=appris, etude=etude, question=question,
-                                lien_page=fiche_html_basketvibe.lien_page)
+                                lien_page=(lambda f: lien_fiche) if lien_fiche else fiche_html_basketvibe.lien_page)
         faute = rfin.fautes(texte)
     except Exception as x:  # noqa: BLE001 — jamais de silence : la ligne rouge, puis les lignes brutes
         return (f"{MARQUE_FINALE}\n\n🟥 Réponse finale non construite ({type(x).__name__} : {str(x)[:120]}) : ouvre le que-faire "

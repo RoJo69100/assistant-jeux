@@ -26,7 +26,9 @@ Dans tous les cas : aucun interdit des tests docs/attentes/tests/*.yaml. Le text
 Blocs autorisés (refonte v3, S1) : un bloc « Si » ou « Plan de saison » (titre `### Si`, `**Si** :`,
 `Plan de saison :`… jusqu'au titre suivant ou au tableau de plan ; une ligne qui commence par « Si » ; un
 tableau dont la 1re colonne est « Si ») échappe aux interdits : le raisonnement peut porter sur la saison.
-Une seule relance (stop_hook_active). La relance ne demande jamais de relancer dossier ni police.
+Une seule relance (stop_hook_active). La relance ne demande jamais de relancer dossier ni police, ni de redonner la réponse : elle est déjà
+affichée (30/12, « quand je relis les réponses je les vois deux fois »). La sortie d'une commande de jeu à la forme commune ne se rejette pas ici :
+la session n'y change rien, c'est le script et ses tests qui la garantissent.
 """
 
 import json
@@ -36,6 +38,8 @@ import unicodedata
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
+DEJA_AFFICHEE = (" Ta réponse est déjà affichée : ne la redonne pas, ne recopie aucun de ses tableaux déjà justes. Fais ce qui manque, puis écris "
+                 "seulement « Complément : » et ce qui change, en trois lignes au plus (ou le seul tableau corrigé). Rien à changer pour lui : « Complément : fait. »")
 PASTILLES = ["🟥 URGENT", "🟧 IMPORTANT", "🟩 SUIVI"]
 CATEGORIES = ["composition", "tactique", "entrainement", "transferts", "academie/draft", "finances",
               "export", "question", "analyse"]
@@ -428,16 +432,20 @@ def main() -> int:
     data = json.load(sys.stdin)
     if data.get("stop_hook_active"):
         return 0
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import forme_commune
     text = data.get("last_assistant_message") or last_text(data.get("transcript_path", ""))
+    if forme_commune.conforme(text):  # 30/12 : la sortie d'une commande de jeu, recopiée telle quelle
+        return 0
     fautes = fautes_de(text, jeu_de(text, commandes(entrees(data.get("transcript_path", "")))))
     if not fautes:
         return 0
     print(json.dumps({"decision": "block", "reason": (
-        "Forme : réponse hors format (" + " ; ".join(fautes) + "). Réécris-la dans le format fixe validé : "
+        "Forme : réponse hors format (" + " ; ".join(fautes) + "). Redonne le seul tableau fautif, au format fixe validé : "
         "plan = Priorité | Catégorie | Action avec 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI ; entraînement = joueurs dans "
         "l'ordre de l'export (select * from gold.bv_saisie_entrainement order by ordre) ou seulement ceux qui changent ; "
         "tactique et adversaires = une ligne par joueur, ordre PG→C ; voir pipelines/forme.py pour chaque format. "
-        "Corrige seulement la forme : ne relance ni le dossier ni l'agent police.")},
+        "Corrige seulement la forme : ne relance ni le dossier ni l'agent police." + DEJA_AFFICHEE)},
         ensure_ascii=False))
     return 0
 

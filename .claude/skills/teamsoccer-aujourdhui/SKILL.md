@@ -6,7 +6,7 @@ description: Team Soccer — que faire aujourd'hui : plan du jour pour les deux 
 # Team Soccer — que faire aujourd'hui
 
 ## La commande (pas d'agent, pas de modèle)
-1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_teamsoccer.py` (lancer avec un délai de 150 s). **Affiche sa sortie telle quelle**, sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/teamsoccer/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
+1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_teamsoccer.py` (lancer avec un délai de 150 s). **Sa sortie est la réponse, telle quelle, affichée une seule fois et en dernier** (après l'envoi sur main et la page), sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/teamsoccer/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
 2. Commit et pousse ces fichiers, `outputs/teamsoccer/etude-me.md` et `outputs/teamsoccer/pages/fiche.html` : sans cela le lien de la fiche ne s'ouvre pas.
 - **Page à cases rouges** (u 28/12) : si la commande imprime « Page à publier », publie `pages/fiche.html` (même adresse quand elle est donnée), puis `python -I pipelines/fiche_html_teamsoccer.py --publiee <url>` et relance la commande : elle cite la page.
 - La fiche porte **tout** : les actions, la composition de chaque match des 2 prochains jours (u 29/12) et de l'amical, le gymnase ; rouge (🔁) = différent de l'enregistré dans le jeu.

@@ -1832,15 +1832,17 @@ def main() -> int:
         court = plan_court.construire(res, donnees, jour, maintenant, detail, S=S)  # 10/12 : jeunes lus dans res["jeunes"]
         import forme_commune
         try:  # 29/12 : la forme commune à tous les jeux ; en échec, le plan court tel quel plutôt que rien
+            import fiche_du_jour_basketvibe
             import fiche_html_basketvibe
-            p = forme_commune.basketvibe(court, maintenant, lien_page=fiche_html_basketvibe.lien_page,
+            import reponse_finale
+            p = forme_commune.basketvibe(court, maintenant, lien_page=lambda f: fiche_du_jour_basketvibe.lien_du_jour(maintenant.date()) or fiche_html_basketvibe.lien_page(f),
                                          cases=lambda f: fiche_html_basketvibe.cases_a_changer(f, jour, sqlmod.executer))
             if not a.jour and not a.maintenant:  # 29/12 : les 9 nouveautés du jeu, mesurées sur nos données
                 import nouveautes_basketvibe
                 apprises, question = nouveautes_basketvibe.phrases(sqlmod.executer, ref)
                 p["etude"] += apprises
                 p["decider"] += [("Question", question)] if question else []
-            affiche = liens.lier(forme_commune.rendre(p))
+            affiche = liens.lier(forme_commune.rendre(reponse_finale.definitif(p)))
         except Exception as x:  # noqa: BLE001
             affiche = f"🟥 Forme commune non construite ({type(x).__name__} : {str(x)[:120]})\n\n{court}"
         print(affiche, end="")

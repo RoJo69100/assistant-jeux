@@ -98,7 +98,7 @@ def test_le_passage_le_dit_et_ne_tombe_jamais():
         raise subprocess.TimeoutExpired(cmd, 180)
     assert pq.conseils_juges(trop_long) == ["jugement des conseils interrompu (TimeoutExpired)"]
     source = Path(pq.__file__).read_text(encoding="utf-8")
-    assert "juges = conseils_juges()" in source and "appris=juges + [" in source  # lancé et dit dans la réponse finale
+    assert "fond.submit(conseils_juges)" in source and "appris=juges + [" in source  # lancé et dit dans la réponse finale
 
 
 if __name__ == "__main__":

@@ -63,18 +63,17 @@ def rangs_fiches(etats: list, maintenant, a_saisir_aujourdhui, refaites=None, li
         vus.add(f)
         r = refaites.get(f)
         quand = f"{ech:%d/%m %H:%M}" if ech else "heure inconnue"
-        lien = liens.md(f if str(f).startswith("outputs/") else f"outputs/basketvibe/{f}")
-        rouge = (lien_page(f) if lien_page else None) or ""
-        rouge += " · " if rouge else ""
+        rouge = lien_page(f) if lien_page else None  # 30/12 : un seul lien, la page à cases rouges ; sans elle, la fiche du match
+        lien = rouge or liens.md(f if str(f).startswith("outputs/") else f"outputs/basketvibe/{f}")
         genre = e.get("genre")
         if (r is not None and not r["ok"]) or (e.get("perimee") and r is None):
             # 30/12 (« fiche périmée ? je l'ai faite hier ») : jamais « ne la saisis pas » sans rien d'autre ; la dernière fiche reste la meilleure
-            out.append(("🟥 URGENT", "Composition", f"{e['evenement']} : saisis la dernière {rouge}fiche ({lien}) ; je n'ai pas pu la refaire avec "
+            out.append(("🟥 URGENT", "Composition", f"{e['evenement']} : saisis la dernière fiche ({lien}) ; je n'ai pas pu la refaire avec "
                         f"l'effectif du jour, vérifie seulement qu'aucun joueur du cinq n'est blessé"))
             continue
         suite = " ; après la saisie, exporte la page du match sauvegardé" if genre in ("ligue", "coupe") else ""
         out.append(("🟥 URGENT" if genre in ("ligue", "coupe") else "🟧 IMPORTANT", "Composition",
-                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite} — {rouge}fiche : {lien}"))
+                    f"saisis et sauvegarde {e['evenement']} avant {quand}{suite} — {lien}"))
     return out
 
 
@@ -95,6 +94,15 @@ def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
             if p != "🟩 SUIVI" and not PAS_DEFINITIF.search(f"{nom} : {verdict}")]
 
 
+def definitif(p: dict) -> dict:
+    """30/12 : la réponse sans ce qui n'est pas tranché (transfert refusé ou pas encore contrôlé, mesure sur laquelle on ne peut pas conclure)."""
+    p["alertes"] = [x for x in p["alertes"] if not PAS_DEFINITIF.search(str(x))]
+    p["faire"] = [x for x in p["faire"] if not (x[1] == "Transferts" and PAS_DEFINITIF.search(str(x[2])))]
+    p["decider"] = [x for x in p["decider"] if not (x[0] == "Transferts" and PAS_DEFINITIF.search(str(x[1])))]
+    p["etude"] = [x for x in p["etude"] if "pas encore assez" not in x]
+    return p
+
+
 def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, agents: str, non_lances: list, git: str,
                a_saisir_aujourdhui, refaites=None, lien_plan: str = "", exports_avant=(), exports_apres=(), appris=(), lien_page=None, etude=(), question=None) -> str:
     """Réponse finale complète, dans la forme commune à tous les jeux (forme_commune.py). `exports_avant` : exports qui ferment une porte du
@@ -105,11 +113,9 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     lignes += rangs_domaines(court)
     p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
     p["etude"] += [_maj(clair(x)) for x in appris]  # 30/12 : une ligne par chose apprise, en français
-    p["etude"] += [x for x in etude if "pas encore assez" not in x]  # 29/12 : les nouveautés du jeu mesurées ; rien tant qu'on ne peut pas conclure
+    p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
     p["decider"] += [("Question", question)] if question else []
-    p["alertes"] = [x for x in p["alertes"] if not PAS_DEFINITIF.search(str(x))]
-    p["faire"] = [x for x in p["faire"] if not (x[1] == "Transferts" and PAS_DEFINITIF.search(str(x[2])))]
-    p["decider"] = [x for x in p["decider"] if not (x[0] == "Transferts" and PAS_DEFINITIF.search(str(x[1])))]
+    p = definitif(p)
     p["notes"] = [f"🟧 {_maj(x)}" for x in non_lances] + ([] if GIT_BON.search(git) else [f"🟥 Pas envoyé sur main : {git}"]) \
         + ([f"Détail : {lien_plan}"] if lien_plan else [])
     return forme_commune.rendre(p)

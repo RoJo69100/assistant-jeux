@@ -304,6 +304,8 @@ def main() -> int:
                   "dossier et agent `police` pour un achat, une vente ou une enchère au-dessus du seuil (H1/H2) ; "
                   "ligne de journal pour H3 ; aucune police pour les autres décisions. Un manque réel s'écrit : "
                   "« il me manque X — cherché dans : … — on le réunit comme ça : … ».")
+    if principal:
+        raison += forme.DEJA_AFFICHEE  # 30/12 : jamais toute la réponse une deuxième fois
     print(json.dumps({"decision": "block", "reason": raison}, ensure_ascii=False))
     return 0
 

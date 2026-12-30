@@ -54,7 +54,7 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
                     rouge = "🔁" in c
                     n += rouge
                     cls = ' class="chg"' if rouge else ' class="vide"' if "⬜" in c else ""
-                    tds += f"<td{cls}>{inline(re.sub('[🔁⬜]', '', c).strip())}</td>"
+                    tds += f"<td{cls}>{inline(re.sub('[🔁⬜]', '', c).strip()).replace('&lt;br&gt;', '<br>')}</td>"
                 out.append(f"<tr>{tds}</tr>")
             out.append("</tbody></table></div>")
             continue

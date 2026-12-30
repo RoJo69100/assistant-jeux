@@ -6,7 +6,7 @@ description: Hardwood — que faire aujourd'hui : depth chart, Game Tactics, rec
 # Hardwood — que faire aujourd'hui
 
 ## La commande (pas d'agent, pas de modèle)
-1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_hardwood.py` (lancer avec un délai de 150 s). **Affiche sa sortie telle quelle**, sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/hardwood/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
+1. **Première action, avant toute requête et tout autre outil** : `python -I pipelines/aujourdhui_hardwood.py` (lancer avec un délai de 150 s). **Sa sortie est la réponse, telle quelle, affichée une seule fois et en dernier** (après l'envoi sur main et la page), sans reformulation ni tableau de ton cru. Elle écrit aussi `outputs/hardwood/que-faire-AAAA-MM-JJ.md` et `fiche-AAAA-MM-JJ.md`.
 2. Commit et pousse ces deux fichiers : sans cela le lien de la fiche ne s'ouvre pas.
 - « exports » ou « quoi exporter » : même commande avec `--exports` (la liste seule).
 - « fait » après des exports : relance la commande, à n'importe quelle heure. Une action déclarée faite va d'abord au registre (skill `deja-fait`), puis relance.

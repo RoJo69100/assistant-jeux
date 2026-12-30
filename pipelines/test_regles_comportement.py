@@ -1600,7 +1600,7 @@ def test_2026_11_19_police_automatique_trois_au_plus():
 @regle("2026-11-19", "Le contrôle « fait » ne réagit qu'à une déclaration")
 def test_2026_11_19_fait_declare():
     f = controle.fait_declare
-    assert f("j'ai exporte le marche") and f("c'est fait") and not f("si c'est fait, commit sur main") and not f("ecris le code et les tests")
+    assert f("j'ai vendu Baron") and not f("j'ai exporte le marche") and f("c'est fait") and not f("si c'est fait, commit sur main") and not f("ecris le code et les tests")
 
 
 @regle("2026-11-19", "Tout verdict « ne pas vendre »")
@@ -2245,6 +2245,42 @@ def test_2026_12_30_transferts_definitifs():
     import test_reponse_finale as tr
     _cas_28_12_ok(x for x in tr.cas() if x[0].startswith("transferts : le contrôlé"))
     _cas_28_12_ok(tp.cas_police_suivant())
+
+
+@regle("2026-12-30", "crée une même fiche que pour Hockey Nation")
+def test_2026_12_30_une_fiche_basketvibe():
+    import test_fiche_du_jour_basketvibe as t
+    _cas_28_12_ok(t.cas())
+
+
+@regle("2026-12-30", "quand je relis les réponses je les vois deux fois")
+def test_2026_12_30_reponse_affichee_une_fois():
+    """Les trois contrôles de fin de réponse : la sortie d'une commande de jeu passe sans rien, un vrai manque demande un complément, jamais
+    toute la réponse ; aucun skill de jeu ne la fait afficher avant la fin."""
+    import json
+    import tempfile
+    import forme
+    import forme_commune
+    plan = forme_commune.rendre({"jeu": "Six Zero League", "maintenant": dt.datetime(2026, 12, 30, 11, 0), "faire": [("🟥", "Tactique", "Lance le test avant 21:00")]})
+    cmd = {"type": "assistant", "message": {"model": "claude-sonnet", "content": [{"type": "tool_use", "name": "Bash", "input": {
+        "command": "python -I pipelines/aujourdhui_sixzeroleague.py"}}]}}
+
+    def lancer(hook, texte, demande, *ops):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "t.jsonl"
+            f.write_text("\n".join(json.dumps(x) for x in ({"type": "user", "message": {"content": demande}}, *ops)), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(ICI / hook)], input=json.dumps({"last_assistant_message": texte, "transcript_path": str(f), "session_id": ""}),
+                               capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0, r.stderr[-800:]
+        return json.loads(r.stdout)["reason"] if r.stdout.strip() else ""
+    for d in ("que faire", "fait", "j'ai fait les exports", "les exports sont faits"):
+        assert [lancer(h, plan, d, cmd) for h in ("forme.py", "controle.py", "police.py")] == ["", "", ""], d
+    for h, texte, d in (("controle.py", plan, "j'ai vendu Baron"), ("forme.py", "| Priorité | Catégorie | Action |\n|---|---|---|\n| haute | Divers | rien à faire |", "que faire"),
+                        ("police.py", "Je n'ai pas tout lu.", "que faire")):
+        raison = lancer(h, texte, d, cmd)
+        assert forme.DEJA_AFFICHEE.strip() in raison and "Réécris" not in raison, (h, raison)
+    for f in sorted((ICI.parent / ".claude" / "skills").glob("*-aujourdhui/SKILL.md")):
+        assert "Affiche sa sortie telle quelle" not in f.read_text(encoding="utf-8"), f
 
 
 @regle("2026-12-30", "ta question, c'est pas le moment")

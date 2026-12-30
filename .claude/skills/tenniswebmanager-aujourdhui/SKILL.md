@@ -5,7 +5,7 @@ description: Tennis Web Manager — que faire du tour (lundi et jeudi 8 h) et pr
 
 # Tennis Web Manager — que faire
 
-1. **Première action** : `python -I pipelines/aujourdhui_tenniswebmanager.py`. **Affiche sa sortie telle quelle.** Elle écrit `que-faire-` et `fiche-AAAA-MM-JJ.md` et la page dans `outputs/tenniswebmanager/`.
+1. **Première action** : `python -I pipelines/aujourdhui_tenniswebmanager.py`. **Sa sortie est la réponse, telle quelle, affichée une seule fois et en dernier.** Elle écrit `que-faire-` et `fiche-AAAA-MM-JJ.md` et la page dans `outputs/tenniswebmanager/`.
 2. « Page à publier » affiché : publie la page à la même adresse, note-la (`fiche_html_tenniswebmanager.py --publiee <url>`), relance l'étape 1.
 3. Commit, puis `python -I pipelines/fusion_main.py`.
 

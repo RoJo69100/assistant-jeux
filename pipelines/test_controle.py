@@ -140,7 +140,8 @@ CAS = [
      [demande("preview ?"), outil("Bash", {"command": "python -I pipelines/sql.py \"select page_type from bronze.raw_pages\""})], True),
     # k : registre fait
     ("k saisie déclarée sans registre", "Noté, bonne soirée.", [demande("les deux compos sont faites")], False),
-    ("k j'ai exporté sans registre", "Merci.", [demande("j'ai exporté le personnel")], False),
+    ("k j'ai exporté : la base le voit (30/12)", "Merci.", [demande("j'ai exporté le personnel")], True),
+    ("k j'ai fait les exports et j'ai vendu Baron (30/12)", "Merci.", [demande("j'ai fait les exports. j'ai vendu Baron")], False),
     ("k saisie déclarée avec registre", "Noté.", [demande("j'ai saisi l'amical"), EDIT_OUT], True),
     ("k conception qui parle de fait", "Hook ajouté.", [demande("conçois le hook, j'ai fait le plan")], True),
     ("k demande de code « si un point est déjà fait sur main » (19/11)", "Commit poussé.",
