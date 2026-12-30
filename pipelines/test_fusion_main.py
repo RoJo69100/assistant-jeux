@@ -107,7 +107,49 @@ def cas_sans_forcage(_racine):
     return "--force" not in source and '"-f"' not in source and "+HEAD" not in source
 
 
+def concurrence(racine, fichier: str, contenu: str = "autre"):
+    """Une autre session pousse `fichier` pendant le premier passage de la porte. Rend (code, sortie, passages de la porte, travail, origine)."""
+    origine, travail = depot(racine)
+    for cle, v in (("user.name", "test"), ("user.email", "test@test"), ("commit.gpgsign", "false")):
+        g(travail, "config", cle, v)
+    autre, compte = racine / "autre", racine / "passages"
+    g(racine, "clone", str(origine), str(autre))
+    (autre / Path(fichier).parent).mkdir(parents=True, exist_ok=True)
+    (autre / fichier).write_text(contenu, encoding="utf-8")
+    g(autre, "add", ".")
+    g(autre, "commit", "-m", "concurrent")
+    (travail / "pipelines" / "porte_tests.py").write_text(
+        "import subprocess\nfrom pathlib import Path\n"
+        f"f = Path({str(compte)!r})\nn = len(f.read_text()) if f.exists() else 0\nf.write_text('x' * (n + 1))\n"
+        f"if n == 0:\n    subprocess.run(['git', 'push', 'origin', 'main'], cwd={str(autre)!r}, check=True, capture_output=True)\n",
+        encoding="utf-8")
+    g(travail, "add", ".")
+    g(travail, "commit", "-m", "code")
+    code, out = lancer(travail)
+    return code, out, len(compte.read_text()), travail, origine
+
+
+def cas_concurrence_sorties(racine):
+    code, out, n, travail, origine = concurrence(racine, "outputs/autre.md")
+    return code == 0 and n == 1 and distant(origine) == g(travail, "rev-parse", "HEAD") and (travail / "outputs" / "autre.md").is_file()
+
+
+def cas_concurrence_code(racine):
+    code, out, n, travail, origine = concurrence(racine, "pipelines/autre.py")
+    return code == 0 and n == 2 and distant(origine) == g(travail, "rev-parse", "HEAD")
+
+
+def cas_concurrence_conflit(racine):
+    code, out, n, travail, origine = concurrence(racine, "pipelines/porte_tests.py")
+    etat = g(travail, "status")
+    return code == 1 and "conflit" in out and "rebase in progress" not in etat and g(travail, "log", "-1", "--format=%s") == "code" \
+        and g(origine, "log", "-1", "--format=%s", "main") == "concurrent"
+
+
 CAS = [
+    ("poussée concurrente sur outputs/ seuls : repoussé sans rejouer les tests", cas_concurrence_sorties),
+    ("poussée concurrente sur du code : tests rejoués puis poussé", cas_concurrence_code),
+    ("poussée concurrente en conflit : abandon propre, rien de poussé", cas_concurrence_conflit),
     ("fast-forward : main avance et est poussé", cas_fast_forward),
     ("--essai : rien n'est poussé", cas_essai),
     ("divergent : refus, rien ne change", cas_divergent),

@@ -4,6 +4,7 @@ Conçu le 2026-11-09 (critère T3, journal-aujourdhui.md « Garde-fous mécaniqu
   python -I pipelines/fusion_main.py           fetch, contrôle, push de HEAD sur main
   python -I pipelines/fusion_main.py --essai   fetch, contrôle, imprime sans pousser
 28/12 : si le push touche autre chose que le chemin rapide (chemin_rapide.py), porte_tests.py passe d'abord ; rouge = pas de push.
+30/12 : si une autre session pousse pendant ce temps, rebase et nouvel envoi ; les tests ne sont rejoués que si du code est arrivé.
 Refuse sans rien changer si origin/main n'est pas un ancêtre de HEAD (branches divergentes).
 Jamais de forçage. Imprime avant/après les hashs de HEAD et d'origin/main. Code 0 = main == HEAD.
 Tests : test_fusion_main.py.
@@ -15,6 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chemin_rapide import hors_chemin  # noqa: E402
+
+
+ESSAIS = 3
 
 
 def git(cwd, *args) -> subprocess.CompletedProcess:
@@ -63,20 +67,40 @@ def fusion(cwd=None, essai: bool = False) -> int:
     if essai:
         print("Essai : rien n'est poussé.")
         return 0
-    code = hors_chemin(git(cwd, "diff", "--name-only", om, head).stdout.splitlines())
-    if code:
-        print(f"porte de tests ({len(code)} fichier(s) hors chemin rapide, dont {code[0]})")
-        racine = git(cwd, "rev-parse", "--show-toplevel").stdout.strip()
-        r = subprocess.run([sys.executable, "-I", "pipelines/porte_tests.py"], cwd=racine, capture_output=True, text=True, encoding="utf-8")
-        if r.returncode:
-            sortie(r)
-            print("Refusé : porte de tests rouge, rien n'est poussé.")
+    teste = False
+    for essai_n in range(1, ESSAIS + 1):
+        code = hors_chemin(git(cwd, "diff", "--name-only", om, head).stdout.splitlines())
+        if code and not teste:
+            print(f"porte de tests ({len(code)} fichier(s) hors chemin rapide, dont {code[0]})")
+            racine = git(cwd, "rev-parse", "--show-toplevel").stdout.strip()
+            r = subprocess.run([sys.executable, "-I", "pipelines/porte_tests.py"], cwd=racine, capture_output=True, text=True, encoding="utf-8")
+            if r.returncode:
+                sortie(r)
+                print("Refusé : porte de tests rouge, rien n'est poussé.")
+                return 1
+            teste = True
+        r = git(cwd, "push", "origin", "HEAD:refs/heads/main")
+        sortie(r)
+        if not r.returncode:
+            break
+        # 30/12 : une autre session a poussé pendant les tests. Arrivées de sorties ou de doc seules : on repousse sans rejouer.
+        git(cwd, "fetch", "origin")
+        nouveau = hash_de(cwd, "refs/remotes/origin/main")
+        if nouveau == om or essai_n == ESSAIS:
+            print("Échec : git push a échoué.")
             return 1
-    r = git(cwd, "push", "origin", "HEAD:refs/heads/main")
-    sortie(r)
-    if r.returncode:
-        print("Échec : git push a échoué.")
-        return 1
+        arrivees = hors_chemin(git(cwd, "diff", "--name-only", om, nouveau).stdout.splitlines())
+        r = git(cwd, "rebase", "--autostash", "origin/main")
+        if r.returncode:
+            git(cwd, "rebase", "--abort")
+            print("Refusé : conflit avec les commits arrivés sur main, rien n'est poussé. Fais : git pull --rebase origin main, puis relance.")
+            return 1
+        om, head = nouveau, hash_de(cwd, "HEAD")
+        if arrivees:
+            teste = False
+            print(f"main a avancé avec du code ({arrivees[0]}) : tests rejoués.")
+        else:
+            print("main a avancé avec des sorties ou de la doc seulement : repoussé sans rejouer les tests.")
     if branche != "main" and hash_de(cwd, "refs/heads/main"):
         sortie(git(cwd, "fetch", ".", "HEAD:refs/heads/main"))
     r = git(cwd, "fetch", "origin")
