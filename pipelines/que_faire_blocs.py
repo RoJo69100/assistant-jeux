@@ -901,7 +901,9 @@ def bloc_6(donnees, etudes, jour: dt.date, experiences=None, fait: str = "", dos
             lignes.append(f"Confirmé (étude du {d:%d/%m}) : {court(me_veille.acquis(t))}")
         if me_veille.nouveaux(t):
             lignes.append(f"Nouveau (étude du {d:%d/%m}) : {court(me_veille.nouveaux(t))}")
-        lignes += me_veille.exports(t)[:max(0, 5 - len(lignes))]
+        recues = demandes_traitees(f.parent)  # 30/12 (« je t'ai déjà fait les exports du 28/12 ») : jamais redemandé
+        a_faire = [x for x in me_veille.exports(t) if not any(forme.norm(x[len(DEMANDE):]).strip().startswith(r) for r in recues)]
+        lignes += a_faire[:max(0, 5 - len(lignes))]
     if moteur and not amical_auto.actif():  # 18/12 (étape 2) : tests d'amical en pause, compteurs E1 à E5 gardés pour information (jamais bloquants)
         import plan_court
         return lignes[:4] + [f"Tests d'amical en pause (information, aucun blocage) : {plan_court.compteurs_amicaux(moteur)}"], consignes

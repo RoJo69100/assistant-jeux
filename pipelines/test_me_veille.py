@@ -93,6 +93,20 @@ def cas():
         [len(f((m.ETUDES / "2026-12-02-match-engine.md").read_text(encoding="utf-8"))) for f in (m.acquis, m.nouveaux, m.exports)] \
         == [5, 3, 5]  # 15/12 : fichier nommé ; derniere_etude() rend le 09/12 depuis le 09/12 (relance sans section « Acquis confirmés »)
 
+    # 30/12 (utilisateur : « je t'ai déjà fait les exports du 28/12 ») : une demande marquée reçue n'est plus affichée
+    import datetime as dt2
+    import tempfile as tf
+    import que_faire_blocs as q
+    with tf.TemporaryDirectory() as d:
+        P = "Pour comprendre le Match Engine, j'ai besoin de : "
+        (m.Path(d) / "2026-12-28-match-engine.md").write_text(
+            f"# étude\n\n## (c) Exports qui débloquent le plus\n- {P}exporte A, parce que x\n- {P}exporte B, parce que y\n", encoding="utf-8")
+        (m.Path(d) / "demandes-traitees.md").write_text(
+            "| début de la demande | statut | date | question liée | raison |\n|---|---|---|---|---|\n| exporte A | fait | 2026-12-30 | — | reçu |\n",
+            encoding="utf-8")
+        lignes = q.bloc_6({}, [], dt2.date(2026, 12, 30), dossier_me=d)[0]
+    yield "demande déjà reçue : plus affichée ; les autres restent", \
+        not any("exporte A" in x for x in lignes) and any("exporte B" in x for x in lignes)
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
