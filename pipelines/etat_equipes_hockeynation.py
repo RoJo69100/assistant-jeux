@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "pipelines"))  # chargé aussi par chemin (test) : ses voisins doivent se trouver
 SORTIE = RACINE / "outputs" / "hockeynation" / "etat-equipes.html"
 SUIVI = SORTIE.with_suffix(".json")  # 29/12 : « garder cette liste au cours de la saison, avec les changements »
 MATCHS_MAX = 10          # matchs analysés par équipe, les plus récents
@@ -117,9 +118,9 @@ def suivre(suivi, equipes, jour):
 
 
 def reglages():
-    """Bloc `fraicheur` de docs/attentes/jeux/hockeynation.yaml."""
-    import yaml
-    return yaml.safe_load((RACINE / "docs" / "attentes" / "jeux" / "hockeynation.yaml").read_text(encoding="utf-8"))["fraicheur"]
+    """Bloc `fraicheur` de docs/attentes/jeux/hockeynation.yaml (relu des milliers de fois : config_yaml)."""
+    import config_yaml
+    return config_yaml.lire(RACINE / "docs" / "attentes" / "jeux" / "hockeynation.yaml")["fraicheur"]
 
 
 def en_attente(regles=None):

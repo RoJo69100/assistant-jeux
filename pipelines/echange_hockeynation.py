@@ -23,6 +23,7 @@ celui contre qui le joueur visé n'atteint pas SEUIL, et celui dont le départ l
 « Entre en PRO » : sa note dans 3 saisons atteint celle de notre dernier joueur PRO au même poste (projection_hockeynation).
 """
 import datetime as dt
+import functools
 import json
 import random
 import sys
@@ -125,12 +126,21 @@ def a_exporter(cibles, lus):
             if lus is not None and (c.get("statut") not in ATTENTES or c.get("joueur_voulu")) and (fiche(c, lus) or {}).get("pot_max") is None]
 
 
+@functools.lru_cache(maxsize=4096)
+def _tirer(graine, note, pot_min, pot_max, m, k, gains, tirages):
+    """Les tirages d'un joueur : mêmes entrées, même résultat, calculé une fois par processus (30/12 : le plan les refaisait à chaque appel)."""
+    r, res = random.Random(graine), []
+    for _ in range(tirages):
+        arret = max(note, pot_min + (pot_max - pot_min) * r.betavariate(m * k, (1 - m) * k))
+        res.append((min(arret, note + sum(r.choice(g) for g in gains)), arret))
+    return tuple(res)
+
+
 def simuler(j, R, cache=None):
     """[(note dans SAISONS saisons, note à laquelle il s'arrête)] ; mêmes entrées, mêmes tirages. j : {age, note, pot_min, pot_max}."""
     cle = (j.get("nom"), j["age"], j["note"], j["pot_min"], j["pot_max"])
     if cache is not None and cle in cache:
         return cache[cle]
-    r = random.Random(repr(cle))
     m, s = R["plafond_reel"]["moyenne"], R["plafond_reel"]["ecart"]
     k = m * (1 - m) / s ** 2 - 1
     gains = []
@@ -139,10 +149,7 @@ def simuler(j, R, cache=None):
         serie = next((g for a, g in R["gains"] if age <= a), [0])
         moyenne = sum(serie) / len(serie)
         gains.append([x * ph.croissance(age, R) / moyenne if moyenne else 0.0 for x in serie])
-    res = []
-    for _ in range(TIRAGES):
-        arret = max(j["note"], j["pot_min"] + (j["pot_max"] - j["pot_min"]) * r.betavariate(m * k, (1 - m) * k))
-        res.append((min(arret, j["note"] + sum(r.choice(g) for g in gains)), arret))
+    res = list(_tirer(repr(cle), j["note"], j["pot_min"], j["pot_max"], m, k, tuple(map(tuple, gains)), TIRAGES))
     if cache is not None:
         cache[cle] = res
     return res

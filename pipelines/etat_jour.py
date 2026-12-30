@@ -7,14 +7,13 @@ de joueur, de match ou d'adversaire : chaque consigne est un gabarit par état, 
 Chaque événement des 48 h, et chaque match joué non analysé, reçoit exactement UNE ligne : la prochaine transition manquante
 (échéance, consigne exacte, âge des données). Fonctions pures ; la lecture de la base est isolée dans `lire_evenements`.
 """
-import copy
-import functools
 import datetime as dt
 import sys
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))  # python -I n'ajoute pas le dossier du script
+import config_yaml  # noqa: E402
 import heure_paris  # noqa: E402  (28/12 : date de Paris, jamais celle du shell)
 import amical_auto  # noqa: E402  (18/12 : interrupteur de l'amical)
 import fraicheur  # noqa: E402  (30/11 : porte de fraîcheur)
@@ -729,17 +728,9 @@ def matchs_adversaire(donnees, cfg, maintenant, base=None) -> list:
 MARCHE = "Marché (enchères)"
 
 
-@functools.lru_cache(maxsize=8)
-def _analyser_yaml(texte: str):
-    import yaml
-    return yaml.safe_load(texte)
-
-
 def _lire_config(jeu: str, chemin=None) -> dict:
-    """docs/attentes/jeux/<jeu>.yaml, relu des centaines de fois par plan : analysé une fois par contenu (30/12, sous `python -I`
-    PyYAML n'a pas son chargeur C et la porte de tests dépassait son délai). Copie : l'appelant peut modifier le résultat."""
-    texte = Path(chemin or CONFIG / f"{jeu}.yaml").read_text(encoding="utf-8")
-    return copy.deepcopy(_analyser_yaml(texte))
+    """docs/attentes/jeux/<jeu>.yaml, relu des centaines de fois par plan : voir config_yaml."""
+    return config_yaml.lire(chemin or CONFIG / f"{jeu}.yaml")
 
 
 def charger_offres(jeu: str = "basketvibe", chemin=None) -> dict:

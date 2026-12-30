@@ -34,8 +34,8 @@ ENTETE = "# Conseils exécutables — écrits et jugés par le code (pipelines/c
 
 def config(jeu: str, racine=RACINE) -> dict:
     """Clé `conseils` du yaml du jeu, chemins rendus absolus : {fichier, journal, mesures}."""
-    import yaml
-    cfg = (yaml.safe_load((Path(racine) / "docs" / "attentes" / "jeux" / f"{jeu}.yaml").read_text(encoding="utf-8")) or {}).get("conseils")
+    import config_yaml
+    cfg = (config_yaml.lire(Path(racine) / "docs" / "attentes" / "jeux" / f"{jeu}.yaml") or {}).get("conseils")
     if not cfg or not cfg.get("fichier") or not cfg.get("mesures"):
         raise KeyError(f"clé conseils (fichier, mesures) absente de docs/attentes/jeux/{jeu}.yaml")
     out = {k: Path(racine) / v for k, v in cfg.items() if k in ("fichier", "journal", "mesures")}
@@ -51,9 +51,9 @@ def mesures(jeu: str, racine=RACINE):
 # ---- Fichier --------------------------------------------------------------------------------------------------------------------
 
 def charger(fichier) -> list:
-    import yaml
+    import config_yaml
     f = Path(fichier)
-    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("conseils") or [] if f.exists() else []
+    return (config_yaml.lire(f) or {}).get("conseils") or [] if f.exists() else []
 
 
 def ecrire(conseils: list, fichier, entete=ENTETE):
