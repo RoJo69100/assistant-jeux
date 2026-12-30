@@ -13,8 +13,9 @@ def jr(nom, poste, age, note, pot, fin=False, eq="PRO"):
     return {"nom": nom, "equipe": eq, "age": age, "poste": poste, "postes": [poste], "note": note, "pot_max": pot, "fin_de_contrat": fin}
 
 
-def nego(nom, age, actuel, premiere, statut="waiting_for_gm", gardien=False, humeur="happy"):
-    return {"releve": "2026-12-28 22:36:00", "nom": nom, "age": age, "gardien": gardien, "actuel": actuel, "statut": statut, "humeur": humeur, "premiere": premiere}
+def nego(nom, age, actuel, premiere, statut="waiting_for_gm", gardien=False, humeur="happy", demande=None, ans=None, tours=1, releve="2026-12-28 22:36:00"):
+    return {"releve": releve, "nom": nom, "age": age, "gardien": gardien, "actuel": actuel, "statut": statut, "humeur": humeur, "premiere": premiere,
+            "demande": demande, "ans": ans, "tours": tours}
 
 
 def offre(nom, age, salaire, elc, gardien=False):
@@ -32,7 +33,7 @@ def donnees(**plus):
          "libres": [libre("Schmidt", '["RW", "C"]', 19, 59, "(64,97)"), libre("Barnett", '["LD"]', 18, 63, "(67,79)"),
                     libre("Zed", '["LW"]', 19, 40, "(41,60)"), libre("Vieux", '["LD"]', 22, 65, "(65,90)"), libre("Moreau", '["LD"]', 21, 59, "(60,81)"),
                     libre("Futselaar", '["LW"]', 19, 68, "(69,89)")],
-         "elc": {"Schmidt": {"salaire": 1000000, "possible": "true"}}, "negos": [], "potentiel": {}, "scouts": []}
+         "elc": {"Schmidt": {"salaire": 1000000, "possible": "true"}}, "negos": [], "potentiel": {}}
     d.update(plus)
     return d
 
@@ -41,8 +42,7 @@ d = donnees()
 noms = [j["nom"] for j in ds.recrues(d)]
 P = {"Conte": 73, "de Bruin": 72, "Burns": 66, "Jas": 95, "Nul": 58, "A G": 75, "Vieux Def": 66, "Munk": 66}
 n = lambda **k: ds.decision(nego(**k), donnees(potentiel=P))  # noqa: E731
-texte = "\n".join(ds.section(donnees(negos=[nego("Conte", 26, 3830000, 4420000)], potentiel=P,
-                                     scouts=[{"scout": "Rob Gardner", "rang": 12, "joueur": "Roberto Eichmann"}])))
+texte = "\n".join(ds.section(donnees(negos=[nego("Conte", 26, 3830000, 4420000)], potentiel=P)))
 
 CAS = [
     ("recrues : 2 places libres, ni déjà offert, ni 22 ans, ni petit potentiel", len(noms) == 2 and not {"Futselaar", "Vieux", "Zed"} & set(noms)),
@@ -56,9 +56,9 @@ CAS = [
     ("gardien pas commencé avec offre gardien en attente : attendre", n(nom="A G", age=29, actuel=1970000, premiere=None, statut=None, gardien=True) == "attends la réponse de Black"),
     ("pas commencé : lancé seulement si la saison le garde", n(nom="Vieux Def", age=31, actuel=2070000, premiere=None, statut=None).startswith("à lancer : 2 070 000 $")
      and n(nom="Munk", age=30, actuel=2280000, premiere=None, statut=None) == "ne pas lancer"),
-    ("agent plus content : on arrête de relancer", n(nom="Conte", age=26, actuel=1, premiere=2, humeur="neutral").endswith("arrête de relancer et demande-moi")),
+    ("agent plus content : on ne relance plus, on refuse", n(nom="Conte", age=26, actuel=1, premiere=2, humeur="neutral").endswith("sinon refuse")),
     ("si tout signe : marge dite et ELC à descendre nommés", "Si tout signe : -2 578 000 $. Descends en U21 avant le prochain match PRO : Futselaar, Jo (marge 7 000 $)." in texte),
-    ("scouts : chaque joueur avec son numéro de draft", "| Rob Gardner | n° 12 Roberto Eichmann |" in texte),
+    ("scouts : une seule liste, dans aujourdhui_hockeynation (30/12)", "Scout" not in texte and not hasattr(ds, "lignes_scouts")),
 ]
 import datetime as dt  # noqa: E402
 
@@ -75,13 +75,14 @@ def ecrans(releves, n, quand, ouverts=None):
     return [e for _, _, e in ds.exports_du_jour(releves, jour(n), quand, ouverts)]
 
 
-TOUT_FERME = {"coachs": False, "prolongations": False, "agents_libres": False}
+TOUT_FERME = {"coachs": None, "reponses": [], "agents_libres": False}
+OUVERTS = {"coachs": "4 refus : coachs libres à revoir", "reponses": ["Antonio Conte"], "agents_libres": True}
 vue = max((Path(__file__).resolve().parents[1] / "sql" / "gold").glob("*.sql"),
           key=lambda f: ("create or replace view gold.hn_training_plan" in f.read_text(encoding="utf-8"), f.name)).read_text(encoding="utf-8")
 CAS += [
-    ("29/12 : relevés d'hier soir redemandés (réponses et Frenzy du jour)", ecrans(HIER, 3, MAINTENANT) ==
+    ("29/12 : relevés d'hier soir redemandés (réponses et Frenzy du jour)", ecrans(HIER, 3, MAINTENANT, OUVERTS) ==
      ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster", "Free Agent Center"]),
-    ("relevé du jour : pas redemandé", ecrans({r: MAINTENANT for r in HIER}, 3, MAINTENANT) == []),
+    ("relevé du jour : pas redemandé", ecrans({r: MAINTENANT for r in HIER}, 3, MAINTENANT, {"agents_libres": True}) == []),
     ("après le jour 35 : News du club seulement", ecrans(HIER, 36, MAINTENANT) == ["News du club"]),
     ("offres en cours : l'entraînement attend", ds.mouvements_en_attente([offre("X", 20, 1, True)]) and not ds.mouvements_en_attente([{"nom": None}])),
     ("plan d'entraînement : nos rosters seulement, jamais celui d'un adversaire consulté", "(body->>'own')::boolean" in vue),
@@ -132,13 +133,14 @@ def lente(q):
 LOURDE = "select 'a'\nunion all select 'base' from gold.base_taille"
 CAS += [("taille de la base muette : le reste du plan est lu", ds.en_morceaux(lente, LOURDE)(LOURDE)[1] == [(1,)])]
 REFUS = [{"contenu": "{coach} rejected your offer as Head Coach of the {team1}. He accepted the offer as Head Coach of the {team2}.",
-          "liens": '{"coach": "Benjamin Mader", "team1": "Chomelix Cows", "team2": "Humberside Hawks"}'}]
+          "liens": '{"coach": "Benjamin Mader", "team1": "Chomelix Cows", "team2": "Humberside Hawks"}', "quand": "2026-12-29T14:10:00"}]
+REFUS = [ds.refus_de(x) for x in REFUS]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aujourdhui as auj  # noqa: E402
 
 CAS += [
     ("offre refusée : dite, avec le club choisi", "| Benjamin Mader | Head coach des Chomelix Cows | Humberside Hawks |" in ds.lignes_refus(REFUS)
-     and "1 offre(s) refusée(s)" in ds.banniere_refus(REFUS)[0] and ds.lignes_refus([]) == []),
+     and ds.banniere_refus(REFUS)[0] == "Refus reçus : coachs Mader" and ds.lignes_refus([]) == ds.banniere_refus([]) == []),
     ("« tout fait pour Huaraz » : plus rien demandé", ds.huaraz_fait("- 11:31 — huaraz lamas : tout fait", auj.deja, "Huaraz Lamas")
      and not ds.huaraz_fait("- rien", auj.deja, "Huaraz Lamas")),
 ]
@@ -155,7 +157,7 @@ FIN = ds.frenzy(jour(4))
 
 def tableau(releves, n, quand, ouverts=None, saison=None):
     s = saison or jour(n)
-    return ds.tableau_exports([e for _, _, e in ds.exports_du_jour(releves, s, quand, ouverts)], releves, s, quand)
+    return ds.tableau_exports([e for _, _, e in ds.exports_du_jour(releves, s, quand, ouverts)], releves, s, quand, ouverts)
 
 
 def a(j, m, h, mn=0):
@@ -168,13 +170,13 @@ relu = ds.apres_frenzy(donnees(offres=OFFRES), FIN, NUIT, a(30, 12, 0, 5))
 # 30/12 : agents libres vus avant la Frenzy, puis recherche relue après sans eux
 PERIMES = ds.lignes_offres(ds.apres_frenzy(donnees(offres=OFFRES, libres=[libre("Schmidt", '["RW"]', 19, 59, "(64,97)", "2026-12-28")]), FIN, NUIT, a(30, 12, 0, 5)))
 CAS += [
-    ("30/12 : la liste de la nuit, ligne à ligne", tableau(REEL, 4, NUIT)[4:-1] == [
+    ("30/12 : la liste de la nuit, ligne à ligne", tableau(REEL, 4, NUIT, OUVERTS)[4:-1] == [
         "| News du club | réponses, scouting et entraînements | aujourd'hui | 29/12 11:27 |",
-        "| Coach Center | coachs libres et réponses à tes offres | aujourd'hui | 29/12 13:21 |",
-        "| Contract talks, puis Salary cap | la contre-offre n'est pas dans les News | aujourd'hui | 28/12 22:23 |",
+        "| Coach Center | 4 refus : coachs libres à revoir | aujourd'hui | 29/12 13:21 |",
+        "| Contract talks, puis Salary cap | Conte : réponse à ton offre | aujourd'hui | 28/12 22:23 |",
         "| Roster | les 4 équipes à jour | aujourd'hui | 29/12 11:29 |",
         "| Free Agent Center | agents libres restants après la Frenzy | aujourd'hui | 29/12 13:17 |"]),
-    ("30/12 : l'échéance de la veille ne s'affiche jamais, même si la base la donne encore", not any("20:00" in l for l in tableau(REEL, 4, NUIT))),
+    ("30/12 : l'échéance de la veille ne s'affiche jamais, même si la base la donne encore", not any("20:00" in l for l in tableau(REEL, 4, NUIT, OUVERTS))),
     ("30/12 : l'échéance à venir porte sa date et passe devant", tableau(HIER, 3, MAINTENANT)[4] ==
      "| Free Agent Center | tes offres et les places libres | **29/12 20:00** | 28/12 22:00 |"),
     ("échéance vue la veille : datée du lendemain", "**29/12 20:00**" in tableau({r: a(27, 12, 22) for r in HIER}, 2, a(28, 12, 0, 11))[4]),
@@ -185,23 +187,20 @@ CAS += [
         "Free Agent Center" in ecrans({**REEL, ds.RECHERCHE: vu}, n, quand) for vu, n, quand in (
             (a(29, 12, 13), 4, NUIT), (a(30, 12, 9), 5, a(31, 12, 0, 11)), (a(30, 12, 9), 10, a(5, 1, 0, 11)), (a(30, 12, 9), 11, a(6, 1, 0, 11)), (a(5, 1, 9), 36, a(31, 1, 0, 11)))]
      == [True, False, False, True, False]),
-    ("31/12, tout relevé le 30 : ce qui bouge encore, sans Free Agent Center", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11)) ==
+    ("31/12, tout relevé le 30 : ce qui bouge encore, sans Free Agent Center", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), OUVERTS) ==
      ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]),
     ("tout est tranché : News du club seulement", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), TOUT_FERME) == ["News du club"]),
-    ("coachs réglés : Coach Center plus demandé", "Coach Center" not in ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {"coachs": False})),
-    ("une offre d'agent libre attend : Contract talks, Salary cap et Roster restent", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {**TOUT_FERME, "agents_libres": True}) ==
-     ["News du club", "Contract talks, puis Salary cap", "Roster"]),
-    ("Contract talks déjà relevé : Salary cap seul", "Salary cap" in ecrans({**REEL, ds.ROUTES["Contract talks"]: NUIT}, 4, NUIT)),
-    ("plus jamais « pas urgent »", not any("pas urgent" in l for l in tableau(REEL, 4, NUIT))),
+    ("coachs réglés : Coach Center plus demandé", "Coach Center" not in ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {"coachs": None})),
+    ("une offre d'agent libre attend : Salary cap et Roster, pas Contract talks", ecrans(FAIT_LE_30, 5, a(31, 12, 0, 11), {**TOUT_FERME, "agents_libres": True}) ==
+     ["News du club", "Roster", "Salary cap"]),
+    ("Coach Center et Contract talks jamais relevés cette saison : demandés une fois", [e for e in ecrans({**REEL, ds.ROUTES["Coach Center"]: a(26, 12, 9), ds.ROUTES["Contract talks"]: a(26, 12, 9)},
+                                                                                       4, NUIT, TOUT_FERME) if e.startswith("Co")] == ["Coach Center", "Contract talks, puis Salary cap"]),
+    ("plus jamais « pas urgent »", not any("pas urgent" in l for l in tableau(REEL, 4, NUIT, OUVERTS))),
     ("pourquoi : 8 mots au plus", all(len(p.split()) <= 8 for p in [p for _, _, p in ds.EXPORTS_JOUR] + [p for _, p in ds.POURQUOI]
                                       + ["agents libres restants après la Frenzy", "nouveaux agents libres et prix demandés"])),
-    ("demain : les mêmes règles, un jour plus loin", ds.pour_demain(REEL, jour(4), NUIT) == ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]
+    ("demain : les mêmes règles, un jour plus loin ; ni refus ni réponse supposés", ds.pour_demain(REEL, jour(4), NUIT, OUVERTS) == ["News du club", "Roster", "Salary cap"]
      and ds.pour_demain({}, {}, None) == ["News du club"]),
     ("relevés non lus : aucun export inventé", ds.exports_du_jour({}, jour(4), NUIT) == []),
-    ("prolongations : ouvertes tant qu'une décision reste à prendre", ds.prolongations_ouvertes(donnees(negos=[nego("Conte", 26, 1, 2)], potentiel=P))
-     and not ds.prolongations_ouvertes(donnees(negos=[nego("Nul", 21, 635000, None, None)], potentiel=P)) and not ds.prolongations_ouvertes(donnees())),
-    ("Contract talks jamais relevé cette saison : reste demandé", ds.sujets_ouverts(donnees(), {}, jour(4), FIN, NUIT)["prolongations"]
-     and not ds.sujets_ouverts(donnees(), REEL, jour(4), FIN, NUIT)["prolongations"]),
     ("Frenzy finie : l'entraînement attend le Roster d'après, pas plus", ds.mouvements_en_attente(OFFRES, FIN, NUIT, REEL[ds.ROUTES["Roster"]])
      and not ds.mouvements_en_attente(OFFRES, FIN, NUIT, a(30, 12, 9))),
     ("Frenzy finie : plus aucune offre « en cours », ni recrue d'une liste d'avant", "réponses dans les News" in fini[2] and not any("à offrir" in l or "en cours" in l for l in fini)),
@@ -285,9 +284,30 @@ CAS += [
         "Assistant FRM : Edward Rask (57 ans, note 70, 31 en match) à la place de Anders Skaug (29) : gain +2 — offre déjà déclarée faite"])[0])),
     ("Huaraz : tirs lus côté nous, page absente dite", [x for x in ds.tournoi([
         {"quand": "28/12 17:45", "dom": False, "home": "Litija", "away": "Huaraz", "home_score": 0, "away_score": 2, "my_result": "W", "tirs_dom": None, "tirs_ext": None}], MOY)
-        if x.startswith("| 2")] == ["| 28/12 17:45 | Litija | Victoire 2-0 | — | page du match absente : à exporter |"]),
+        if x.startswith("| 2")] == ["| 28/12 17:45 | Litija | Victoire 2-0 | — | page du match pas en base |"]),
     ("choix de draft : le rang de chaque tour", ds.ligne_choix([{"tour": 1, "rang": 2}, {"tour": 3, "rang": 42}])[0]
      == "Tes choix de draft : 1er tour = n° 2 · 3e tour = n° 42"),
+]
+# 30/12 (utilisateur) : « contre-offre pas dans les News, mais dans les News il n'y a pas « le joueur a répondu à votre offre », donc tu ne demandes pas »,
+# « tu n'as pas besoin de me donner les chiffres, tu me diras simplement accepte ou refuse »
+CONTE, BURNS = nego("Antonio Conte", 26, 3830000, 4420000), nego("Gerard Burns", 31, 1940000, 2100000)
+dit = lambda joueur, quand: {"joueur": joueur, "quand": quand}  # noqa: E731
+sujets = lambda **k: ds.sujets_ouverts(donnees(offres=[], negos=[CONTE, BURNS], **k), REEL, FIN, NUIT)  # noqa: E731
+PC = {"Antonio Conte": 73, "Gerard Burns": 66, "Nul": 58}
+recue = lambda nom="Antonio Conte", age=26, demande=4420000, ans=5, **k: ds.contre_offres(  # noqa: E731
+    donnees(negos=[nego(nom, age, 3830000, 4500000, demande=demande, ans=ans, **{"tours": 3, "releve": "2026-12-29T22:00:00", **k})], potentiel=PC), NUIT)
+vide = "\n".join(ds.section(donnees(negos=[CONTE, BURNS], potentiel=PC), NUIT))
+CAS += [
+    ("négociation ouverte, aucune News d'un joueur : Contract talks n'est pas demandé", sujets()["reponses"] == [] and sujets(nouvelles=[dit("Un Autre", "2026-12-29T11:40:00")])["reponses"] == []
+     and "Contract talks, puis Salary cap" not in ecrans(REEL, 4, NUIT, sujets())),
+    ("une News dit qu'un joueur a répondu depuis le relevé : demandé, la raison le nomme", sujets(nouvelles=[dit("Antonio Conte", "2026-12-29T11:40:00")])["reponses"] == ["Antonio Conte"]
+     and any("| Conte : réponse à ton offre |" in l for l in tableau(REEL, 4, NUIT, sujets(nouvelles=[dit("Antonio Conte", "2026-12-29T11:40:00")])))),
+    ("la News date d'avant le relevé de Contract talks : la réponse est déjà lue", sujets(nouvelles=[dit("Antonio Conte", "2026-12-28T11:40:00")])["reponses"] == []),
+    ("pas de contre-offre : aucune ligne à décider, les chiffres restent dans le tableau du détail", ds.contre_offres(donnees(negos=[CONTE, BURNS], potentiel=PC), NUIT) == []
+     and "- Contre-offre" not in vide and "| Antonio Conte | accepte si 4 420 000 $" in vide),
+    ("contre-offre : accepte, refuse, ou relance à X", [recue()[0][1], recue(demande=5000000)[0][1], recue(demande=5000000, humeur="angry")[0][1], recue(nom="Nul", age=21)[0][1]]
+     == ["accepte", "relance à 4 500 000 $, 5 ans au plus", "refuse", "refuse"]),
+    ("contre-offre lue il y a plus d'un jour : on ne sait pas s'il a déjà répondu, rien", recue(releve="2026-12-28T20:00:00") == []),
 ]
 ko = [c for c, ok in CAS if not ok]
 for c in ko:

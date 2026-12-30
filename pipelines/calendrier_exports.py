@@ -145,10 +145,14 @@ def hockeynation(releves, today, maintenant, ouverts=None, matchs=()) -> str:
     if not releves or maintenant is None or not isinstance(today.get("season_day"), int):
         return ""
     demander = lambda e, t: [x for _, _, x in ds.exports_du_jour(e["releves"], {**today, "season_day": today["season_day"] + (local(t).date() - local(maintenant).date()).days},  # noqa: E731
-                                                                 local(t).replace(tzinfo=None), ouverts)]
+                                                                 local(t).replace(tzinfo=None), e["ouverts"])]
 
     def faire(e, pages, t):
         dits, vu = " ; ".join(pages), local(t).replace(tzinfo=None)
+        if "Coach Center" in dits:          # demandé une fois pour choisir : ensuite la raison n'est plus là
+            e["ouverts"]["coachs"] = None
+        if "Contract talks" in dits:
+            e["ouverts"]["reponses"] = None
         e["releves"].update({r: vu for ecran, r in ds.ROUTES.items() if ecran in dits}, **({ds.RECHERCHE: vu} if ds.LIBRES in pages else {}))
         return e
-    return section(derouler(demander, faire, {"releves": dict(releves)}, maintenant), list(matchs))
+    return section(derouler(demander, faire, {"releves": dict(releves), "ouverts": dict(ouverts or {})}, maintenant), list(matchs))

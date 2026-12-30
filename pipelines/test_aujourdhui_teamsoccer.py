@@ -576,23 +576,16 @@ def declaration(relevé, fait, change=True, maintenant=MAINTENANT, match_id=8003
 
 
 def test_composition_declaree_saisie_dit_ce_que_la_fiche_demande_encore():
-    """29/12 : « rien — composition déjà saisie » alors que la fiche faisait entrer deux joueuses et changeait 10 consignes."""
+    """u 30/12 : « si je te dis saisie tu me crois donc enlève-moi toutes ces vérifications »."""
     fait = "- [28/12 11:00] chomelix cows : composition saisie\n"
-    # relevé après la déclaration : les écarts sont réels
-    p = declaration(MAINTENANT - dt.timedelta(hours=1), fait)
-    t = texte(p, "Composition", "Cows : composition contre")
-    assert "déclarée saisie, mais le relevé du 28/12 14:00 montre encore à changer avant 11:50 le 29/12" in t, t
-    assert "entrent : CowDef5 107 ; sortent : CowDef1 103" in t and "rien —" not in t and "Exporte Composition" not in texte(p), t
-    # relevé d'avant la déclaration : à vérifier par un export, écarts dits quand même
-    p = declaration(MAINTENANT - dt.timedelta(hours=6), fait)
-    t = texte(p, "Composition", "Cows : composition contre")
-    assert "déclarée saisie, à vérifier" in t and "relevé du 28/12 09:00, d'avant ta saisie" in t and "entrent : CowDef5 107" in t, t
-    assert [a for a in actions(p, "Export") if "Composition" in a] == [
-        "Exporte Composition — Chomelix Cows : déclarée saisie, relevé du 28/12 09:00, d'avant ta saisie"], actions(p, "Export")
-    # vérifiée conforme, ou rien à lui comparer : pas redemandée
-    for q in (declaration(MAINTENANT - dt.timedelta(hours=6), fait, change=False), plan(donnees(), fait=fait)):
-        assert "rien — composition contre Rival FC déjà saisie" in texte(q, "Composition", "Cows") and "Exporte Composition" not in texte(q)
-    assert forme.fautes_de(p["rendu"], "teamsoccer") == [], forme.fautes_de(p["rendu"], "teamsoccer")
+    for q in (declaration(MAINTENANT - dt.timedelta(hours=1), fait), declaration(MAINTENANT - dt.timedelta(hours=6), fait),
+              plan(donnees(), fait=fait)):
+        t = texte(q, "Composition", "Cows")
+        assert "rien — composition contre Rival FC déjà saisie" in t and "à vérifier" not in t and "montre encore" not in t, t
+        assert "Exporte Composition" not in texte(q), texte(q)
+        s = section(q["fiche"], "Cows – Rival FC")
+        assert "Tu l'as saisie" in s and "🔁" not in s, s
+        assert forme.fautes_de(q["rendu"], "teamsoccer") == [], forme.fautes_de(q["rendu"], "teamsoccer")
 
 
 def test_heure_de_la_declaration_lue_dans_le_registre():
@@ -616,7 +609,7 @@ def test_composition_declaree_la_veille_compte_encore():
             ts.REGISTRES = Path(tmp)
             (Path(tmp) / "fait-2026-12-28.md").write_text("- Chomelix Cows : composition saisie\n", encoding="utf-8")
             p = declaration(MAINTENANT - dt.timedelta(days=1), "", maintenant=nuit)
-            assert "déclarée saisie, à vérifier" in texte(p, "Composition", "Cows"), texte(p, "Composition", "Cows")
+            assert "déjà saisie" in texte(p, "Composition", "Cows"), texte(p, "Composition", "Cows")
             d = donnees()
             next(m for m in d["matchs"] if m["match_id"] == 8002)["match_date"] = essai.utc(MAINTENANT + dt.timedelta(hours=3))
             assert ts.saisie_declaree(d, COWS, nuit, "") is None
@@ -854,31 +847,20 @@ def test_chaque_jeune_complet_a_son_verdict():
 
 
 def test_endurance_trop_basse_ni_entrainement_ni_revelation():
-    """u 30/12 : « des jeunes avec une endurance très basse ne sont pas bons et à vendre » (30 ou moins, le jeu n'entraîne plus rien d'autre)."""
+    """u 30/12 : « que si endurance pourrie on les vire ??? fais une étude » : non, l'Endurance se remonte ; ni vente ni départ."""
     d = donnees()
-    reveler(d, jeune(d, "Espoir"), 9, stamina=30)
+    reveler(d, jeune(d, "Espoir"), 9, stamina=25)
     p = plan(d)
     t = texte(p, "Académie/Draft", "Cows")
-    assert "laisse partir Espoir 18 (Endurance 30, trop basse) — seulement avec ton accord" in t and "chez Espoir" not in t, t
-    assert "| 9/10 | 80 | 30 | laisser partir, avec ton accord 🔁 : Endurance 30, trop basse |" in section(p["fiche"], "Jeunes – Cows")
-    reveler(d, jeune(d, "Espoir"), 9, stamina=31)
-    assert "chez Espoir" in texte(plan(d), "Académie/Draft", "Cows")
-    # une Endurance pas révélée n'est jamais devinée
-    next(r for r in d["revelees"] if r["youth_id"] == jeune(d, "Espoir")["youth_id"])["stamina"] = None
-    assert "chez Espoir" in texte(plan(d), "Académie/Draft", "Cows")
-    # un jeune déjà dans l'effectif : pas de réglage au gymnase, vente proposée ; un joueur de 21 ans garde son entraînement d'Endurance
+    assert "chez Espoir" in t and "laisse partir" not in t and "trop basse" not in t, t
     d = donnees()
     d["gymnase"] = [{"player_id": x["player_id"], "training_type": "pace", "intensity": 100} for x in d["joueurs"]]
-    joueur(d, "CowMil1 109").update(stamina=28, age=17)
-    joueur(d, "CowMil2 110").update(stamina=28, age=21)
+    joueur(d, "CowMil1 109").update(stamina=25, age=17)
     p = plan(d)
-    assert "vends CowMil1 109 (17 ans, titulaire) : Endurance 28, trop basse pour progresser — seulement avec ton accord" in texte(p, "Académie/Draft"), \
-        texte(p, "Académie/Draft")
-    gym = section(p["fiche"], "Gymnase Cows")
-    assert "CowMil1 109" not in gym and "| CowMil2 110 | Vitesse 100 % | Endurance 70 % 🔁 |" in gym, gym
-    assert "À vendre, avec ton accord : CowMil1 109 (17 ans, Endurance 28)" in section(p["fiche"], "Jeunes – Cows")
-    p = plan(d, fait="- CowMil1 109 : gardé\n")
-    assert "vends CowMil1" not in texte(p) and "CowMil1 109 |" in section(p["fiche"], "Gymnase Cows")
+    assert "vends CowMil1" not in texte(p) and "trop basse" not in texte(p) + p["fiche"], texte(p)
+    assert "| CowMil1 109 | Vitesse 100 % | Endurance 70 % 🔁 |" in section(p["fiche"], "Gymnase Cows"), section(p["fiche"], "Gymnase Cows")
+    s = section(p["fiche"], "Jeunes – Cows")
+    assert "Endurance à 30 ou moins : CowMil1 109 (25)" in s and "Aucune vente pour ça" in s and "À vendre" not in s, s
 
 
 def test_haute_performance_seulement_avec_des_tsc_et_avec_accord():
@@ -1098,7 +1080,7 @@ def test_achat_declare_pas_repropose_et_page_introuvable_pas_redemandee():
         if c["endpoint"] == "team_finances":
             c["quand"] = essai.utc(MAINTENANT)
     p = plan(d, mardi, fait="- [29/12] Chomelix Cows : 4900 places basiques achetées\n")
-    assert "achat ou vente déclaré depuis le relevé du 28/12" in texte(p, "Export", "Cows") and "achète" not in texte(p, "Finances", "Cows")
+    assert "achat ou vente déclaré" not in texte(p) and "achète" not in texte(p, "Finances", "Cows")  # u 30/12 : cru, vérifié au relevé de la semaine
     assert "5 000 places sur" not in section(p["fiche"], "Club – Cows") and "disponible 15 000 $" in section(p["fiche"], "Club – Cows"), \
         section(p["fiche"], "Club – Cows")
     passe = dict(next(m for m in d["matchs"] if m["match_id"] == 8003), match_id=9101, status="finished", competition="coupe",
@@ -1340,8 +1322,6 @@ def test_le_test_du_moteur_est_dans_la_fiche_de_l_amical():
     lignes = "\n".join(["Chomelix Cows et Ben Ahmed Donkey", "", "| Priorité | Catégorie | Action |", "|---|---|---|"] + [f"| {ts.SUIVI} | Analyse | {t} |" for t in p["etude"]])
     assert forme.fautes_de(lignes, "teamsoccer") == [] and not re.search(r"\bsi\b|(?i:demain)|\bNone\b|\.py\b", lignes), \
         (forme.fautes_de(lignes, "teamsoccer"), lignes)
-    joueur(d, joueur_).update(age=17, stamina=20)           # à vendre : jamais le joueur d'un test de plusieurs semaines
-    assert f"| {joueur_} |" not in (section(plan(d)["fiche"], "Test du moteur") or "")
     ligue = plan(deroules(donnees(), consigne=True, n=1))
     assert "test du moteur" not in section(ligue["fiche"], "Donkey – BOT") and "BOT du 28/12" not in section(ligue["fiche"], "Test du moteur")
     assert forme.fautes_de(p["fiche"], "teamsoccer") == [], forme.fautes_de(p["fiche"], "teamsoccer")
@@ -1371,14 +1351,14 @@ def test_commande_ecrit_le_plan_et_la_fiche():
         assert code == 0 and (Path(tmp) / "que-faire-2026-12-28.md").exists() and (Path(tmp) / "fiche-2026-12-28.md").exists()
         assert "outputs/teamsoccer/fiche-2026-12-28.md" in sortie
         assert "étude du moteur" in (Path(tmp) / "etude-me.md").read_text(encoding="utf-8")  # refaite à chaque passage
-        assert "manuel_hpc_teamsoccer.py" in consignes and "manuel_hpc" not in sortie
+        assert "Manual HPC absente de la base" in consignes and "manuel_hpc" not in sortie
         # u 30/12 « très très long » : la page a une adresse fixe, citée tout de suite ; publier ne demande plus de relancer la commande
         adresse = "https://claude.ai/artifact/abc123"
         (Path(tmp) / "page.json").write_text(json.dumps({"url": adresse, "empreinte": "ancienne"}), encoding="utf-8")
         (Path(tmp) / ts.HPC_BAREME).write_text('{"tsc_vises": 150, "donne": "un jeune à 90"}', encoding="utf-8")
         _, sortie, consignes = lancer(tmp)
         assert adresse in sortie and "à publier avant de répondre" in consignes and "ne relance pas" in consignes, (sortie, consignes)
-        assert "manuel_hpc" not in consignes and "75 versés sur 150" in sortie, sortie
+        assert "Manual HPC" not in consignes and "75 versés sur 150" in sortie, sortie
         _, sortie, _ = lancer(tmp, "--exports", executer=lambda sql: (["v"], []))
         assert "à exporter**" in sortie and "| **Effectif**" in sortie, sortie
 
@@ -1390,7 +1370,7 @@ def test_la_documentation_dit_la_meme_chose_que_le_code():
     assert "seulement après une défaite" not in skill and "aucune mesure n'est encore codée" not in skill
     finances, academie = ((RACINE / f"docs/fiches/teamsoccer/{n}.md").read_text(encoding="utf-8") for n in ("finances", "academie"))
     assert "21 matchs" not in skill + finances and "relance la commande : elle cite" not in skill  # u 30/12
-    assert "hpc-bareme.json" in skill and "30 ou moins" in skill and "30 ou moins" in academie
+    assert "hpc-bareme.json" in skill and "jamais un motif de vente" in skill and "pas un motif de vente" in academie
     textes = [skill] + [(RACINE / p).read_text(encoding="utf-8") for p in
                         ("docs/fiches/teamsoccer/tactique.md", "docs/fiches/teamsoccer/resume.md",
                          "docs/attentes/jeux/teamsoccer.yaml")]

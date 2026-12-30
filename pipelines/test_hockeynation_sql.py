@@ -23,7 +23,7 @@ import test_essai_lignes_hockeynation as tl  # noqa: E402
 # définitions des vues lues, dans l'ordre où elles ont été créées
 SQL = ["sql/silver/015_hn_base.sql", "sql/gold/019_hn_gold.sql", "sql/silver/016_hn_league.sql", "sql/silver/019_hn_games_team_level.sql",
        "sql/silver/021_hn_fixes_2026_10_25.sql", "sql/gold/021_hn_fixes_2026_10_25.sql", "sql/silver/023_hn_trade_offers.sql", "sql/gold/027_hn_decisions.sql",
-       "sql/silver/056_hn_games_team_level_repli.sql"]
+       "sql/silver/056_hn_games_team_level_repli.sql", "create view gold.hn_today as select current_date - 3 as day1"]
 ISL21, U21 = (next(i for i, e in me.EQUIPES_ID.items() if e == eq) for eq in ("ISL21", "U21"))
 HUA, PRO, LIGUE = hn.ft.ID["HUA"], hn.ft.ID["PRO"], str(uuid.uuid5(uuid.NAMESPACE_DNS, "ligue"))
 NATIONS = {n: str(uuid.uuid5(uuid.NAMESPACE_DNS, n)) for n in ("Canada", "Germany", "Iceland")}
@@ -59,6 +59,17 @@ def evenements():
             {"id": "e3", "num": 3, "time": 303, "period": 1, "type": "Hit", "hitter": t3[1], "victim": "x"}]
 
 
+def nouvelle(quand, contenu, **liens):
+    """Une News comme l'API la rend."""
+    return {"date": quand, "content": contenu, "links": [{"name": n, "text": x} for n, x in liens.items()]}
+
+
+def fin_de_contrat(nom, statut, *offres, humeur="happy", salaire=1000000):
+    """Joueur de la page Contract talks ; offres : salaires demandés, tour après tour."""
+    talk = {"status": statut, "mood": humeur, "logs": [{"salary": x} for x in offres], "salary": offres[-1], "years": 3} if statut else None
+    return {"firstname": "A", "lastname": nom, "age": 26, "rating": 70, "goalie": False, "contracts": [{"salary": salaire}], "contractTalk": talk}
+
+
 def pages():
     maintenant = dt.datetime.now(dt.timezone.utc)
     il_y_a = lambda h: (maintenant - dt.timedelta(hours=h)).isoformat()  # noqa: E731
@@ -70,6 +81,9 @@ def pages():
               "summary": {"scoring": [{"teamId": HUA, "strength": "PP"}, {"teamId": HUA, "strength": "EVEN"}, {"teamId": eux["id"], "strength": "PP"}]},
               "events": evenements(), "boxscore": {}, "players": {"home": [{"id": v, "lastname": v, "skater": True} for l in tl.lignes().values() for v in l.values()], "away": []}}
     sans = {**match, "id": uid("sans"), "scheduledAt": il_y_a(40)}
+    # 30/12 : programme relevé avant le match (aucun score), puis page du match exportée
+    lu = {"id": uid("lu"), "type": "Tournament", "scheduledAt": il_y_a(10), "status": "scheduled", "teams": {"home": eux, "away": nous()}}
+    page_lue = {**detail, "id": uid("lu"), "scheduledAt": il_y_a(10), "result": {"homeScore": 0, "awayScore": 2}, "teams": {"home": detail["teams"]["away"], "away": detail["teams"]["home"]}, "events": []}
     return [
         ("/world", {"nations": [{"id": i, "name": n, "abbr": n[:3]} for n, i in NATIONS.items()]}, VEILLE),
         ("/season-current", {"seasonNumber": 28}, MATIN),
@@ -79,19 +93,27 @@ def pages():
         (f"/club/{PRO}/draft-picks", [{"id": uid(f"p{t}"), "round": t, "rank": r, "leagueId": LIGUE, "team": eux} for t, r in ((1, 2), (2, 22))], MATIN),
         (f"/club/{PRO}/scouting-staff", [{"id": uid("chef"), "firstname": "D", "lastname": "Chef", "age": 60, "position": "RD", "nationId": NATIONS["Canada"], "job": {"head": True, "contract": {"salary": 1500}}},
                                          {"id": uid("adj"), "firstname": "Z", "lastname": "Adjoint", "age": 47, "position": "LW", "nationId": NATIONS["Germany"], "job": {"head": False, "contract": {"salary": 1000}}}], MATIN),
+        (f"/club/{PRO}/scouting-assignments", [{"id": uid("m1"), "scoutId": uid("chef"), "leagueId": LIGUE, "duration": 7, "daysElapsed": 2, "daysLeft": 5}], MATIN),
         ("/office/scout-applications", {"canHire": True, "applications": [{"scout": {"id": uid("cand"), "firstname": "C", "lastname": "Andidat", "age": 50, "position": "G", "nationId": NATIONS["Germany"]}}]}, SOIR),
         (f"/club/{PRO}/scouting-budget-overview", {"numScouts": 2, "maxScouts": 8, "budgetLeft": 595000, "seasonBudget": 300000, "projections": {"budgetNextSeason": 745000}, "headScoutHired": True}, MATIN),
         (f"/player/{THORSSON['id']}", THORSSON, il_y_a(30)),
         ("/trade-center/search", [{**THORSSON, "rating": 55}, patineur("Autre", "C", None, 60, HUIT, ["DEF", "CHK"], "SKA")], il_y_a(60)),
         (f"/team/{HUA}/lineups", [{"id": "A", "lines": tl.lignes(False)}], il_y_a(200)),
         (f"/team/{HUA}/lineups", [{"id": "A", "lines": tl.lignes()}], il_y_a(25)),
-        (f"/team/{HUA}/schedule", [match, sans], il_y_a(1)),
+        (f"/team/{HUA}/schedule", [match, sans, lu], il_y_a(1)),
+        (f"/game/{uid('lu')}", page_lue, il_y_a(1)),
         (f"/game/{uid('match')}", detail, il_y_a(1)),
         (f"/user-tournament-team/{HUA}/roster", {"id": HUA, "own": True, "level": "TOUR", "players": []}, il_y_a(48)),
         (f"/team/{uid('louisville')}/roster", {"id": uid("louisville"), "own": False, "city": "Louisville", "nickname": "Colonels", "level": "U21", "players": [KARL]}, il_y_a(47)),
         (f"/team/{ISL21}/roster", {"id": ISL21, "own": True, "city": "Iceland", "nickname": None, "level": "U21N", "players": [ARNI]}, il_y_a(46)),
         (f"/team/{U21}/roster", {"id": U21, "own": True, "city": "M", "nickname": "Sheep", "level": "U21", "players": [
             {**patineur("Libre", "LW", None, 44, HUIT, ["DEF", "CHK"], "SKA"), "tradable": True}, {**patineur("Bloque", "RW", None, 48, HUIT, ["DEF", "CHK"], "SKA"), "tradable": False}]}, il_y_a(45)),
+        (f"/club/{PRO}/expiring-players", [fin_de_contrat("Attend", "waiting_for_gm", 2000000), fin_de_contrat("Repond", "waiting_for_gm", 2000000, 1800000), fin_de_contrat("Rien", None)], il_y_a(20)),
+        (f"/club/{PRO}/news", {"news": [
+            nouvelle(il_y_a(5), "{coach} rejected your offer as Head Coach of the {team1}. He accepted the offer as Head Coach of the {team2}.", coach="Simo Neuf", team1="Cows", team2="Hawks"),
+            nouvelle(il_y_a(6), "{player} rejected your offer.", player="Dennis Libre"), nouvelle(il_y_a(80), "{coach} rejected your offer as Assistant Coach of the {team1}.", coach="Vieux Refus", team1="Cows"),
+            nouvelle(il_y_a(4), "The agent of {player} answered your contract offer.", player="A Repond"), nouvelle(il_y_a(30), "The agent of {player} answered your contract offer.", player="A Attend"),
+            nouvelle(il_y_a(3), "{player} improved his Skating.", player="A Rien")]}, il_y_a(1)),
         ("/trade-center/trade-offers", [{"id": uid("offre"), "teams": {}, "assets": {"offering": [{"player": {k: v for k, v in KARL.items() if k not in ("skills", "talents")}}], "receiving": [{"draftPick": {"round": 1}}]}}], il_y_a(1)),
     ]
 
@@ -107,7 +129,8 @@ def cas(connexion, executer):
         except Exception as e:  # noqa: BLE001
             return None, str(e)[:300]
     requetes = {"recruteurs": rc.Q_RECRUTEURS, "classe": rc.Q_CLASSE.format(jour1=JOUR1), "cibles": ec.requete([te.CIBLE, SVE, {"nom": "O'Neil"}]), "nos_joueurs": ec.requete_nos(["U21"]),
-                "saisies": el.Q_SAISIES.format(id=HUA, depuis=(dt.date.today() - dt.timedelta(days=3)).isoformat()), "tournoi": hn.ds.Q_TOURNOI}
+                "saisies": el.Q_SAISIES.format(id=HUA, depuis=(dt.date.today() - dt.timedelta(days=3)).isoformat()), "tournoi": hn.ds.Q_TOURNOI,
+                "refus": hn.ds.Q_REFUS, "reponses": hn.ds.Q_REPONSES, "negos": hn.ds.Q_NEGOS}
     pg_jetable.inserer(connexion, "hockeynation", "api", [])
     for nom, q in requetes.items():
         r, x = essai(q)
@@ -145,6 +168,9 @@ def cas(connexion, executer):
     yield "Roster hors club : les deux adresses possibles sont lues, l'équipe jamais vue reste sans date", x is None and bool(vus["HUA"]) and bool(vus["ISL21"]) and vus["ISL"] is None, x or vus
     r, x = essai(next(b for b in hn.Q_DIVERS.split("\nunion all ") if b.startswith("select 'releve'")))
     yield "relevés du plan : lecture sans erreur", x is None, x
+    r, x = essai(next(b for b in hn.Q_DIVERS.split("\nunion all ") if b.startswith("select 'mission'")))
+    m = [hn.json.loads(v) if isinstance(v, str) else v for _, v in (r or [0, []])[1]]
+    yield "missions des scouts : les jours qui restent (30/12)", x is None and [(y["scout"], y["reste"]) for y in m] == [("D Chef", 5)], x or m
     sve = {y["prenom"]: y for y in lignes(lus["cibles"]) if y["nom"] == "Sveinbjörnsson"}
     yield "homonymes : chacun avec les clubs où il est vu", set(sve) == {"Karl", "Árni"} and "Louisville Colonels U21" in sve["Karl"]["clubs"] and "Louisville" not in sve["Árni"]["clubs"], sve
     f = ec.fiche(SVE, lignes(lus["cibles"]))
@@ -162,10 +188,23 @@ def cas(connexion, executer):
     m = el.lire_mesure(executer, joues, releves, tl.CASES, HUA, me)
     yield "trios : tirs lus dans la page du match", m == {"matchs": 1, "L3": {"tirs": (1, 1), "buts": (0, 0)}, "L4": {"tirs": (0, 0), "buts": (0, 0)}}, m
 
+    refus = [hn.ds.refus_de(x) for x in lignes(lus["refus"])]  # 30/12
+    yield "refus : coach et joueur des deux derniers jours, avec leur heure", [(x["nom"], x["role"], x["vers"]) for x in refus] == [("Simo Neuf", "Head coach", "Hawks"), ("Dennis Libre", "Joueur", "?")] \
+        and all(hn.vers_dt(x["quand"]) for x in refus), refus
+    negos = lignes(lus["negos"])
+    yield "prolongations : première demande, demande du moment, nombre de tours", {x["nom"][2:]: (x["statut"], x["premiere"], x["demande"], x["ans"], x["tours"]) for x in negos} == \
+        {"Attend": ("waiting_for_gm", 2000000, 2000000, 3, 1), "Repond": ("waiting_for_gm", 2000000, 1800000, 3, 2), "Rien": (None, None, None, None, None)}, negos
+    yield "réponse d'un joueur : seulement une News de contrat plus récente que la page Contract talks", hn.ds.reponses(negos, lignes(lus["reponses"])) == ["A Repond"], lus["reponses"]
+
+    r, x = essai(hn.Q_JEUX)
+    jeux = {str(y["game_id"]): y for y in (lignes(r) if r else [])}
+    yield "matchs : résultat lu dans la page du match quand le programme date d'avant (30/12, « 10e fois que tu demandes le programme de Huaraz »)", x is None and \
+        {n: (jeux[uid(n)]["equipe"], jeux[uid(n)]["my_result"], jeux[uid(n)]["detail"]) for n in ("match", "sans", "lu")} == {"match": ("HUA", "L", True), "sans": ("HUA", "L", False), "lu": ("HUA", "W", True)}, x or jeux
+
     t = {x["home_score"] is not None and x["tirs_dom"]: x for x in lignes(lus["tournoi"])}
     yield "tournoi : tirs, supériorités et buts en supériorité de chaque côté", (t[33]["tirs_ext"], t[33]["av_dom"], t[33]["av_ext"], t[33]["bav_dom"], t[33]["bav_ext"]) == (29, 5, 1, 1, 1), t
     bloc = hn.ds.tournoi(lignes(lus["tournoi"]), {"reussite": 0.107, "sup": 0.18, "inf": 0.82, "n": 304})
-    yield "tournoi : lecture du match, et la page absente dite", any("perdu dans le but et à la finition : réussite au tir 6 % contre 17 %" in x for x in bloc) and any("page du match absente" in x for x in bloc), bloc
+    yield "tournoi : lecture du match, et la page absente dite", any("perdu dans le but et à la finition : réussite au tir 6 % contre 17 %" in x for x in bloc) and any("page du match pas en base" in x for x in bloc), bloc
 
 
 if __name__ == "__main__":

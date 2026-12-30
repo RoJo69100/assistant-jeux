@@ -62,11 +62,11 @@ def _lire(requete):
     return [dict(zip(cols, r)) for r in rows]
 
 
-def lire(roster, en_route=()):
+def lire(roster, en_route=(), refus=()):
     """Données des décisions, lues en base ; roster : corps du dernier roster PRO."""
     releves = {r: q for r, q in sqlmod.executer(Q_RELEVES)[1]}
     libres = {c["name"]: c for q in (Q_LIBRES, Q_LIBRES_JEUNES, Q_LIBRES_U21) for c in _lire(q)}
-    return {"roster": roster, "en_route": list(en_route), "etat": _lire(Q_ETAT_STAFF), "offres_coachs": _lire(Q_OFFRES_COACHS), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF), "negos": _lire(Q_NEGOS),
+    return {"refuses": [x["nom"] for x in refus if x["role"] != "Joueur"], "roster": roster, "en_route": list(en_route), "etat": _lire(Q_ETAT_STAFF), "offres_coachs": _lire(Q_OFFRES_COACHS), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF), "negos": _lire(Q_NEGOS),
             "releve_agents": releves.get("/free-agent-center/search"), "releve_coachs": releves.get("/coach-center/search")}
 
 
@@ -155,15 +155,24 @@ def somme(co):
     return sum(co.get(k) or 0 for k in MATCH)
 
 
-def coachs_ouverts(d, maintenant, jour1=None):
-    """30/12 (utilisateur) : Coach Center se demande tant qu'un poste est à pourvoir (tenu par un intérimaire, ou un coach libre y gagne) ou
-    qu'une offre attend sa réponse. Page ou staff pas lus cette saison : on ne sait pas, donc ouvert."""
+def refus_de_coachs(refus, releve):
+    """Coachs qui ont refusé depuis le dernier relevé de Coach Center ; date pas lue : compté."""
+    return [r["nom"] for r in refus or () if r["role"] != "Joueur" and not (releve and r.get("quand") and _dt(r["quand"]) <= releve)]
+
+
+def coachs_a_revoir(d, maintenant, refus=(), jour1=None):
+    """Pourquoi exporter Coach Center, ou None. 30/12 (utilisateur : « la réponse, tu l'as lue dans les offres ? ») : la réponse d'un coach est dans
+    les News ; la page ne sert qu'à CHOISIR de nouveaux coachs : après un refus, jamais relevée cette saison, ou une fois par semaine tant qu'un
+    intérimaire tient un poste ou qu'un coach libre y gagne, sauf si nos offres attendent encore leur réponse."""
     vu = _dt(d.get("releve_coachs"))
-    if vu is None or not d.get("staff") or (jour1 and vu.date() < jour1):
-        return True
-    if d.get("offres_coachs") or any(e.get("interim") for e in d.get("etat") or []):
-        return True
-    return any(" à la place de " in x for x in lignes_coachs(d, maintenant, SANS_LIMITE, lambda nom: ""))
+    if vu is None or (jour1 and vu.date() < jour1):
+        return "coachs libres à choisir"
+    if partis := refus_de_coachs(refus, vu):
+        return f"{len(partis)} refus : coachs libres à revoir"
+    if d.get("offres_coachs") or not d.get("staff") or (maintenant.date() - vu.date()).days < fraicheur.config("hockeynation")["agents_libres_tous_les_j"]:
+        return None
+    mieux = any(e.get("interim") for e in d.get("etat") or []) or any(" à la place de " in x for x in lignes_coachs(d, maintenant, SANS_LIMITE, lambda nom: ""))
+    return "coachs libres à choisir, la liste a plus d'une semaine" if mieux else None
 
 
 def lignes_coachs(d, maintenant, max_h, declare):
@@ -171,12 +180,13 @@ def lignes_coachs(d, maintenant, max_h, declare):
     if vieux:
         return [vieux]
     quand = f"relevé du {_dt(d['releve_coachs']):%d/%m %H:%M}"
-    libres = [x for x in d["coachs"] if (x["age"] or 0) < AGE_RETRAITE - 1]
+    partis = {n.split()[-1] for n in d.get("refuses") or ()}  # 30/12 : un coach qui a refusé n'est ni reproposé ni « offre faite »
+    libres = [x for x in d["coachs"] if (x["age"] or 0) < AGE_RETRAITE - 1 and x["name"].split()[-1] not in partis]
     entrain = lambda x: x.get("training_rating") or 0  # noqa: E731
     etat = {(e["eq"], e["nom"]): e for e in d.get("etat") or []}
     famille = lambda nom: nom.split()[-1]  # noqa: E731
     info = lambda s: etat.get((s["team_level"], famille(s["name"]))) or {}  # noqa: E731
-    offres = {o["nom"]: o["poste"] for o in d.get("offres_coachs") or []}
+    offres = {o["nom"]: o["poste"] for o in d.get("offres_coachs") or [] if o["nom"] not in partis}
     titulaire = {e["poste"]: e["nom"] for e in etat.values()}
     jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3 and sum((x.get(k) or 0) >= 7 for k in MATCH) >= 2  # noqa: E731
     complet = lambda x: jeune(x) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — 29/12 : Wilton (60 ans, aucune compétence de match à 7) proposé en U21
@@ -232,16 +242,14 @@ def _etat_offre(nom, sortant, offres, titulaire, declare):
 
 
 def lignes_negos(d, maintenant):
-    """28/12 (utilisateur) : « en début de saison tu dois me demander chaque jour les négociations » : une ligne par état, et l'export du jour."""
+    """30/12 (utilisateur : « ça fait la 10e fois », « tu n'as pas besoin de me donner les chiffres ») : rien à demander chaque jour ; les noms, seulement
+    si la page est du jour. L'accord ou le refus d'une contre-offre vient de debut_saison_hockeynation.contre_offres."""
     ls = d["negos"]
     releve = _dt(ls[0]["releve"]) if ls else None
     if releve is None or releve.date() != maintenant.date():
-        vu = f"dernier relevé le {releve:%d/%m %H:%M}" if releve else "jamais relevées"
-        return [f"Négociations : où en es-tu ? Exporte la page Contract talks ({vu})"]
-    offre = lambda x: f"{x['nom']} ({argent(x['salaire'])}, {x['ans']} ans)" if x["salaire"] else x["nom"]  # noqa: E731
-    groupes = (("à toi de répondre", [x for x in ls if x["statut"] == "waiting_for_gm"]), ("l'agent réfléchit", [x for x in ls if x["statut"] == "waiting_for_agent"]),
-               ("pas commencées", [x for x in ls if x["statut"] not in ("waiting_for_gm", "waiting_for_agent")]))
-    return [f"Négociations, {titre} : {', '.join(offre(x) for x in v)} (relevé du {releve:%d/%m %H:%M})" for titre, v in groupes if v]
+        return []
+    groupes = (("à toi de répondre", "waiting_for_gm"), ("l'agent réfléchit", "waiting_for_agent"))
+    return [f"Négociations, {titre} : {', '.join(v)} (relevé du {releve:%d/%m %H:%M})" for titre, statut in groupes if (v := [x["nom"] for x in ls if x["statut"] == statut])]
 
 
 def lignes(d, marge, maintenant, jour_saison, fait=(), fin=None, jour1=None):
@@ -256,7 +264,7 @@ def lignes(d, marge, maintenant, jour_saison, fait=(), fin=None, jour1=None):
         ligne = next((x for x in fait if "offre" in x.lower() and nom.split()[-1].lower() in x.lower()), None)
         return " — offre déjà déclarée faite" if ligne else ""
     negos = lignes_negos(d, maintenant) if "negos" in d else []
-    coachs = lignes_coachs(d, maintenant, seuils["coachs_max_h"] if coachs_ouverts(d, maintenant, jour1) else SANS_LIMITE, declare)
+    coachs = lignes_coachs(d, maintenant, seuils["coachs_max_h"] if d.get("revoir_coachs") else SANS_LIMITE, declare)
     vu, max_h = _dt(d["releve_agents"]), seuils["agents_libres_max_h"]
     if fin and maintenant >= fin[1]:  # 30/12 : la Frenzy a vidé la liste d'avant ; ensuite la page se relève une fois par semaine
         if vu and vu < fin[1]:

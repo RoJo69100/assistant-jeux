@@ -1,9 +1,10 @@
 """Routine de début de saison Hockey Nation, jusqu'au jour 35 (28/12, utilisateur : « code tout ça pour que la prochaine fois on fasse comme ça »).
 
-Une décision finale par ligne, sans le raisonnement : offres aux agents libres, prolongations (accepter ou relancer), joueurs à repérer par scout
-avec leur numéro de draft. Lecture seule : aucune offre n'est faite.
+Une décision finale par ligne, sans le raisonnement : offres aux agents libres, réponse à chaque contre-offre reçue (accepte, refuse ou relance à X).
+30/12 (utilisateur) : tant qu'aucune contre-offre n'est en base, les prolongations restent au détail ; les scouts ont une seule liste, dans
+aujourdhui_hockeynation. Lecture seule : aucune offre n'est faite.
 
-Seuils des prolongations (l'agent propose, on accepte ou on relance) :
+Seuils des prolongations (l'agent demande, on accepte, on relance ou on refuse) :
 - moins de l'âge de départ l'an prochain et potentiel max au niveau d'un titulaire : accepter jusqu'à sa première demande, 5 ans au plus ;
 - potentiel max sous la note des remplaçants : ne pas prolonger ;
 - sinon (vétéran ou joueur plafonné) : au plus le salaire actuel (ou sa première demande si elle est plus basse), 2 ans au plus ;
@@ -42,14 +43,13 @@ Q_ELC = """select distinct on (endpoint) split_part(endpoint, '/', 3) as id, (bo
 Q_NEGOS = """select x.releve, (e->>'firstname') || ' ' || (e->>'lastname') as nom, (e->>'age')::int as age,
  coalesce((e->>'goalie')::boolean, false) as gardien, (e->'contracts'->0->>'salary')::bigint as actuel,
  e->'contractTalk'->>'status' as statut, e->'contractTalk'->>'mood' as humeur,
- (e->'contractTalk'->'logs'->0->>'salary')::bigint as premiere
+ (e->'contractTalk'->'logs'->0->>'salary')::bigint as premiere, (e->'contractTalk'->>'salary')::bigint as demande, (e->'contractTalk'->>'years')::int as ans,
+ case when jsonb_typeof(e->'contractTalk'->'logs') = 'array' then jsonb_array_length(e->'contractTalk'->'logs') end as tours
  from (select body, captured_at at time zone 'Europe/Paris' as releve from silver.hn_api where route = '/club/:id/expiring-players'
  order by captured_at desc limit 1) x, jsonb_array_elements(x.body) e order by (e->>'rating')::int desc, 2"""
 Q_CHOIX = """select round as tour, overall_rank as rang from silver.hn_draft_picks
  where day = (select max(day) from silver.hn_draft_picks) order by overall_rank"""
 Q_POTENTIEL = "select name as nom, pot_max from gold.hn_player_potential"
-Q_SCOUTS = """select scout, rang, joueur from gold.hn_scout_targets where categorie = 'A poste + nation' and coalesce(rapports, 0) = 0
- order by scout, rang"""
 Q_MARGE = "select cap_space from silver.hn_cap_now order by captured_at desc limit 1"
 
 
@@ -58,31 +58,47 @@ def _lire(requete):
     return [dict(zip(cols, r)) for r in rows]
 
 
-Q_REFUS = """select x->>'content' as contenu, (select jsonb_object_agg(l->>'name', l->>'text') from jsonb_array_elements(x->'links') l)::text as liens
- from (select body from silver.hn_api where route = '/club/:id/news' order by captured_at desc limit 1) n,
- jsonb_array_elements(case when jsonb_typeof(n.body) = 'array' then n.body else n.body->'news' end) x
- where x->>'content' like '%rejected your offer%' and (x->>'date')::timestamptz > now() - interval '2 days'"""
+_NEWS = """(select body from silver.hn_api where route = '/club/:id/news' order by captured_at desc limit 1) n,
+ jsonb_array_elements(case when jsonb_typeof(n.body) = 'array' then n.body when jsonb_typeof(n.body->'data') = 'array' then n.body->'data' else n.body->'news' end) x"""
+_DATE = """to_char((x->>'date')::timestamptz at time zone 'Europe/Paris', 'YYYY-MM-DD"T"HH24:MI:SS') as quand"""
+Q_REFUS = f"""select x->>'content' as contenu, (select jsonb_object_agg(l->>'name', l->>'text') from jsonb_array_elements(x->'links') l)::text as liens, {_DATE}
+ from {_NEWS} where x->>'content' like '%rejected your offer%' and (x->>'date')::timestamptz > now() - interval '2 days'"""
+# 30/12 : une News de contrat qui cite un joueur ; reponses() ne garde que nos joueurs en fin de contrat
+Q_REPONSES = f"""select (select string_agg(l->>'text', ' ; ') from jsonb_array_elements(x->'links') l where l->>'name' like 'player%') as joueur, {_DATE}
+ from {_NEWS} where x->>'content' ~* '(contract|extension|your offer|agent)' and (x->>'date')::timestamptz > now() - interval '10 days'"""
 
 
 def lire_refus():
-    return _lire(Q_REFUS)
+    """[{nom, role, de, vers, quand}] : les offres refusées dans les News des deux derniers jours."""
+    return [refus_de(r) for r in _lire(Q_REFUS)]
+
+
+def refus_de(r):
+    liens = r["liens"] if isinstance(r["liens"], dict) else json.loads(r["liens"] or "{}")
+    role = re.search(r"rejected your offer(?: as (Head Coach|Assistant Coach))?", r["contenu"] or "")
+    return {"nom": liens.get("coach") or liens.get("player") or "inconnu", "role": {"Head Coach": "Head coach", "Assistant Coach": "Assistant"}.get(role.group(1) if role else None, "Joueur"),
+            "de": liens.get("team1", "?"), "vers": liens.get("team2", "?"), "quand": r.get("quand")}
 
 
 def lignes_refus(refus):
     """29/12 (utilisateur : « corrige ta grossière erreur ») : une offre refusée se dit, avec où la personne est partie."""
-    rangs = []
-    for r in refus:
-        liens = r["liens"] if isinstance(r["liens"], dict) else json.loads(r["liens"] or "{}")
-        role = re.search(r"rejected your offer(?: as (Head Coach|Assistant Coach))?", r["contenu"] or "")
-        poste = {"Head Coach": "Head coach", "Assistant Coach": "Assistant"}.get(role.group(1) if role else None, "Joueur")
-        rangs.append(f"| {liens.get('coach') or liens.get('player') or 'inconnu'} | {poste} des {liens.get('team1', '?')} | {liens.get('team2', '?')} |")
-    if not rangs:
+    if not refus:
         return []
-    return ["### Offres refusées", "", "| Qui | Ton offre | Parti chez |", "|---|---|---|"] + rangs + [""]
+    return ["### Offres refusées", "", "| Qui | Ton offre | Parti chez |", "|---|---|---|"] + [
+        f"| {r['nom']} | {r['role']} des {r['de']} | {r['vers']} |" for r in refus] + [""]
 
 
 def banniere_refus(refus):
-    return [f"🟥 {len(refus)} offre(s) refusée(s) : nouvelles propositions plus bas, rien n'est pris.", ""] if refus else []
+    """30/12 : les refus reçus, en une ligne, dite une fois ; ce qu'il faut faire ensuite est dans les exports (Coach Center) ou les coachs proposés."""
+    dit = [f"{mot} {', '.join(r['nom'].split()[-1] for r in v)}" for mot, v in (("coachs", [r for r in refus if r["role"] != "Joueur"]),
+                                                                              ("agents libres", [r for r in refus if r["role"] == "Joueur"])) if v]
+    return [f"Refus reçus : {' ; '.join(dit)}", ""] if dit else []
+
+
+def reponses(negos, nouvelles):
+    """30/12 (utilisateur : « dans les News il n'y a pas « le joueur a répondu à votre offre », donc tu ne demandes pas ») : nos joueurs en fin de
+    contrat cités par une News de contrat plus récente que le dernier relevé de Contract talks."""
+    return [n["nom"] for n in negos if any(x["joueur"] and n["nom"].split(" ", 1)[-1] in x["joueur"] and _heure(x["quand"]) > _heure(n["releve"]) for x in nouvelles or [])]
 
 
 def huaraz_fait(texte, deja, nom):
@@ -98,7 +114,7 @@ def lire():
     marge = _lire(Q_MARGE)
     return {"R": R, "annees": annees, "joueurs": joueurs, "marge": marge[0]["cap_space"] if marge else None,
             "offres": _lire(Q_OFFRES), "libres": _lire(Q_LIBRES), "elc": {x["id"]: x for x in _lire(Q_ELC)},
-            "choix": _lire(Q_CHOIX), "tournoi": _lire(Q_TOURNOI), "negos": _lire(Q_NEGOS), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}, "scouts": _lire(Q_SCOUTS)}
+            "choix": _lire(Q_CHOIX), "tournoi": _lire(Q_TOURNOI), "negos": _lire(Q_NEGOS), "nouvelles": _lire(Q_REPONSES), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}}
 
 
 # relevés du plan, dans l'ordre du tableau ; quand chacun se demande : exports_du_jour (30/12, utilisateur : « roster, est-ce nécessaire chaque jour ? »)
@@ -106,14 +122,14 @@ LIBRES, RECHERCHE = "Free Agent Center", "/free-agent-center/search"
 CONTRATS = ("Contract talks", "Salary cap")
 CONTRATS_PUIS = "Contract talks, puis Salary cap"  # 30/12 (utilisateur) : une seule ligne
 EXPORTS_JOUR = [("News du club", "/club/:id/news", "réponses, scouting et entraînements"),
-                ("Coach Center", "/coach-center/search", "coachs libres et réponses à tes offres"),
-                ("Contract talks", "/club/:id/expiring-players", "la contre-offre n'est pas dans les News"),
+                ("Coach Center", "/coach-center/search", "coachs libres à choisir"),
+                ("Contract talks", "/club/:id/expiring-players", "fins de contrat de la saison"),
                 ("Salary cap", "/office/salary-cap-overview", "marge après signatures"),
                 ("Roster", "/team/:id/roster", "les 4 équipes à jour"),
                 (LIBRES, "/free-agent-center/free-agent-offers", "tes offres et les places libres")]
 ROUTES = {e: r for e, r, _ in EXPORTS_JOUR}
 POURQUOI = [("Roster Huaraz", "effectif de 30 jours ou plus"), ("Roster Islande", "effectif de la sélection"),
-            ("page de joueur", "joueur demandé en échange"), ("programme", "matchs passés sans résultat"), ("page du match", "bilan du match"), ("Matchs", "résultats des matchs"),
+            ("page de joueur", "joueur demandé en échange"), ("page du match", "résultat et analyse, demandé une seule fois"), ("programme", "prochains matchs"), ("Matchs", "résultats des matchs"),
             ("Lineups", "lineup en place"), ("Draft class", "cibles des scouts"), ("Scouting staff", "scouts en poste"),
             ("Scouting budget", "nombre de scouts"), ("Club finances", "salaires et plafond"), ("Coaching staff", "coachs en poste"),
             ("Training", "entraînement saisi"), ("Roster", "effectif")]
@@ -151,8 +167,11 @@ def agents_libres_dus(releves, today, maintenant):
     return None
 
 
-def _infos(ecran, releves, today, maintenant):
+def _infos(ecran, releves, today, maintenant, ouverts=None):
     """(pourquoi, échéance à venir ou None, dernier relevé ou None) d'un écran. « A, puis B » : le plus vieux des deux relevés."""
+    if pourquoi := (ouverts or {}).get({"Coach Center": "coachs", CONTRATS_PUIS: "reponses"}.get(ecran)):  # 30/12 : la raison du jour
+        _, limite, r = _infos(ecran, releves, today, maintenant)
+        return pourquoi if isinstance(pourquoi, str) else f"{', '.join(n.split(' ', 1)[-1] for n in pourquoi)} : réponse à ton offre", limite, r
     f = frenzy(today)
     avant = bool(f and maintenant and maintenant < f[0])
     if ecran == LIBRES:
@@ -165,7 +184,7 @@ def _infos(ecran, releves, today, maintenant):
     return pourquoi, None, releves.get(ROUTES.get(ecran)) or next((r for k, r in releves.items() if k.startswith(ecran)), None)
 
 
-def tableau_exports(a_faire, releves, today, maintenant=None):
+def tableau_exports(a_faire, releves, today, maintenant=None, ouverts=None):
     """29/12 (utilisateur : « les exports propres, avec une belle mise en forme ») : un tableau, la seule vraie échéance devant.
     releves : {route ou écran: date-heure de Paris} ; today : ligne de gold.hn_today. « Avant » = « aujourd'hui », ou une échéance à venir avec sa
     date ; une échéance passée ne s'affiche jamais (30/12)."""
@@ -174,7 +193,7 @@ def tableau_exports(a_faire, releves, today, maintenant=None):
     ordre = [CONTRATS_PUIS if e == CONTRATS[0] else e for e in ROUTES]
     rangs = []
     for ecran in a_faire:
-        pourquoi, limite, r = _infos(ecran, releves, today, maintenant)
+        pourquoi, limite, r = _infos(ecran, releves, today, maintenant, ouverts)
         place = -1 if limite else ordre.index(ecran) if ecran in ordre else ordre.index(CONTRATS_PUIS) if ecran in CONTRATS else len(ordre)
         avant = f"**{limite:%d/%m %H:%M}**" if limite else "aujourd'hui"
         rangs.append((place, f"| {ecran[:1].upper() + ecran[1:]} | {pourquoi} | {avant} | {f'{r:%d/%m %H:%M}' if r else '—'} |"))
@@ -187,13 +206,14 @@ def _etat(reste):
 
 
 Q_TOURNOI = """select to_char(g.scheduled_at at time zone 'Europe/Paris', 'DD/MM HH24:MI') as quand,
- g.teams->'home'->>'id' = '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' as dom, g.home, g.away, g.home_score, g.away_score, g.my_result,
- (d.teams->'home'->'stats'->>'shots')::int as tirs_dom, (d.teams->'away'->'stats'->>'shots')::int as tirs_ext,
+ g.teams->'home'->>'id' = '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' as dom, g.home, g.away, coalesce(g.home_score, (d.result->>'homeScore')::int) as home_score,
+ coalesce(g.away_score, (d.result->>'awayScore')::int) as away_score, case when (coalesce(g.home_score, (d.result->>'homeScore')::int) > coalesce(g.away_score, (d.result->>'awayScore')::int))
+ = (g.teams->'home'->>'id' = '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280') then 'W' else 'L' end as my_result, (d.teams->'home'->'stats'->>'shots')::int as tirs_dom, (d.teams->'away'->'stats'->>'shots')::int as tirs_ext,
  (d.teams->'home'->'stats'->>'ppAttempts')::int as av_dom, (d.teams->'away'->'stats'->>'ppAttempts')::int as av_ext, b.bav_dom, b.bav_ext
  from silver.hn_games g left join silver.hn_game_detail d using (game_id)
  left join lateral (select count(*) filter (where s->>'teamId' = d.teams->'home'->>'id') as bav_dom, count(*) filter (where s->>'teamId' = d.teams->'away'->>'id') as bav_ext
  from jsonb_array_elements(case when jsonb_typeof(d.summary->'scoring') = 'array' then d.summary->'scoring' else '[]'::jsonb end) s where s->>'strength' = 'PP') b on true
- where g.my_result is not null and g.scheduled_at > now() - interval '7 days'
+ where coalesce(g.home_score, (d.result->>'homeScore')::int) is not null and g.scheduled_at > now() - interval '7 days'
  and '18f5fa55-a9ae-4ece-ba1c-a2866ff8d280' in (g.teams->'home'->>'id', g.teams->'away'->>'id') order by g.scheduled_at"""
 ECART_BUT = (0.5, 1.0)  # poids en buts contre la moyenne pour nommer la première cause, puis la deuxième
 
@@ -255,7 +275,7 @@ def tournoi(matchs, moy=None):
         res = "Victoire" if m["my_result"] == "W" else "Défaite"
         score = f" {nous}-{eux}" if nous is not None and eux is not None else ""
         if None in t or not score:
-            tirs, dit = "—", "page du match absente : à exporter"
+            tirs, dit = "—", "page du match pas en base"
         else:
             tirs = f"{t[0]} - {t[1]}"
             dit = lecture(m["my_result"] == "W", (nous, eux), t, (m.get(f"bav_{n}"), m.get(f"av_{n}")), (m.get(f"bav_{e}"), m.get(f"av_{e}")), moy)
@@ -353,35 +373,38 @@ def resume_lineup(texte, cases, attend, jour_match, jour):
 
 
 def exports_du_jour(releves, today, maintenant, ouverts=None):
-    """[(priorité, action, écran)] : écrans à relever aujourd'hui, tant qu'ils servent (30/12, utilisateur). releves : {route: date-heure de Paris}.
-    - News du club : chaque jour de la saison.
+    """[(priorité, action, écran)] : écrans à relever aujourd'hui, seulement ce qui sert (30/12, utilisateur). releves : {route: date-heure de Paris}.
+    - News du club : chaque jour de la saison ; les réponses des coachs et des joueurs y sont.
     Jusqu'au jour 35 seulement :
-    - Coach Center : tant qu'un poste de coach est à pourvoir ou qu'une offre attend ;
-    - Contract talks, puis Salary cap (une ligne), et Roster : tant qu'une prolongation est à trancher ou qu'une offre à un agent libre attend ;
+    - Coach Center : pour choisir de nouveaux coachs (ouverts["coachs"] : la raison), jamais pour lire une réponse ;
+    - Contract talks, puis Salary cap (une ligne) : quand les News disent qu'un joueur a répondu (ouverts["reponses"] : ses noms) ;
+    - Roster et Salary cap : tant qu'une offre à un agent libre attend ;
     - Free Agent Center : agents_libres_dus.
-    ouverts : {"coachs", "prolongations", "agents_libres": bool} ; un sujet absent (pas lu) reste ouvert. Roster et Lineups PRO d'un match à préparer
-    viennent de la porte de fraîcheur, pas d'ici."""
-    jour = today.get("season_day")
+    Coach Center et Contract talks jamais relevés cette saison : demandés une fois. Un sujet pas lu ne se demande pas (« pas d'export sans preuve »).
+    Roster et Lineups PRO d'un match à préparer viennent de la porte de fraîcheur, pas d'ici."""
+    jour, ouverts = today.get("season_day"), ouverts or {}
     if not releves or maintenant is None or not isinstance(jour, int):
         return []
-    ouvert = lambda quoi: (ouverts or {}).get(quoi) is not False  # noqa: E731
-    vieux = lambda e: releves.get(ROUTES[e]) is None or releves[ROUTES[e]].date() < maintenant.date()  # noqa: E731
+    lu = lambda e: releves.get(ROUTES[e])  # noqa: E731
+    vieux = lambda e: lu(e) is None or lu(e).date() < maintenant.date()  # noqa: E731
+    jour1 = _heure(f"{str(today['day1'])[:10]}T00:00:00") if today.get("day1") else None
+    jamais = lambda e: lu(e) is None or jour1 and lu(e) < jour1  # noqa: E731
     debut = jour <= DERNIER_JOUR
-    contrats = debut and (ouvert("prolongations") or ouvert("agents_libres"))
-    manque = [e for e in CONTRATS if contrats and vieux(e)]
-    ecrans = [e for e, du in (("News du club", True), ("Coach Center", debut and ouvert("coachs"))) if du and vieux(e)]
-    ecrans += [CONTRATS_PUIS] if len(manque) == 2 else manque
-    ecrans += ["Roster"] if contrats and vieux("Roster") else []
-    ecrans += [LIBRES] if debut and agents_libres_dus(releves, today, maintenant) else []
+    dus = [("News du club", vieux("News du club")), ("Coach Center", debut and (jamais("Coach Center") or ouverts.get("coachs"))),
+           (CONTRATS_PUIS, debut and (jamais("Contract talks") or ouverts.get("reponses"))),
+           *((e, debut and ouverts.get("agents_libres") and vieux(e)) for e in ("Roster", "Salary cap")),
+           (LIBRES, debut and agents_libres_dus(releves, today, maintenant))]
+    ecrans = [e for e, du in dus if du]
     out = []
-    for e in ecrans:
-        pourquoi, _, r = _infos(e, releves, today, maintenant)
+    for e in (x for x in ecrans if not (x == "Salary cap" and CONTRATS_PUIS in ecrans)):
+        pourquoi, _, r = _infos(e, releves, today, maintenant, ouverts)
         out.append(("🟥 URGENT", f"Exporte {e} (" + (f"relevé du {r:%d/%m %H:%M}" if r else "jamais relevé") + f") — {pourquoi}", e))
     return out
 
 
 def pour_demain(releves, today, maintenant, ouverts=None):
-    """Écrans que les mêmes règles demanderont demain, si ceux d'aujourd'hui sont faits."""
+    """Écrans que les mêmes règles demanderont demain, si ceux d'aujourd'hui sont faits. Une réponse ou un refus de demain n'est pas connu."""
+    ouverts = {k: v for k, v in (ouverts or {}).items() if k == "agents_libres"}
     if not releves or maintenant is None or not isinstance(today.get("season_day"), int):
         return ["News du club"]
     faits = " ; ".join(e for _, _, e in exports_du_jour(releves, today, maintenant, ouverts))
@@ -415,17 +438,9 @@ def apres_frenzy(d, fin, maintenant, recherche):
     return d
 
 
-def prolongations_ouvertes(d):
-    """Reste-t-il une prolongation à trancher ? Seules « ne pas prolonger » et « ne pas lancer » sont tranchées."""
-    return any(decision(n, d) not in ("ne pas prolonger", "ne pas lancer") for n in d["negos"])
-
-
-def sujets_ouverts(d, releves, today, fin, maintenant):
-    """{sujet: encore ouvert} pour exports_du_jour ; une page pas relevée depuis le jour 1 ne ferme rien."""
-    negos, jour1 = releves.get(ROUTES["Contract talks"]), today.get("day1")
-    lu = negos is not None and jour1 and negos.date() >= _heure(f"{str(jour1)[:10]}T00:00:00").date()
-    return {"prolongations": prolongations_ouvertes(d) if lu else True,
-            "agents_libres": mouvements_en_attente(d["offres"], fin, maintenant, releves.get(ROUTES["Roster"]))}
+def sujets_ouverts(d, releves, fin, maintenant):
+    """{sujet: ce qui rend l'export utile} pour exports_du_jour."""
+    return {"reponses": reponses(d["negos"], d.get("nouvelles")), "agents_libres": mouvements_en_attente(d["offres"], fin, maintenant, releves.get(ROUTES["Roster"]))}
 
 
 def faits_recents(lire, jour, jours=3):
@@ -529,47 +544,65 @@ def lignes_offres(d):
     return out
 
 
-def decision(n, d):
-    """Décision finale pour une prolongation."""
-    R = d["R"]
-    pot = d["potentiel"].get(n["nom"])
+def limites(n, d):
+    """(salaire au plus, saisons au plus, à garder pour la reconstruction ?) d'une prolongation ; None : on ne prolonge pas."""
+    R, pot = d["R"], d["potentiel"].get(n["nom"])
     pot = None if pot in (None, "") else int(pot)
-    jeune = n["age"] + 1 < R["age_depart"] and pot is not None and pot >= R["niveau_pro"]["titulaire"]
     if pot is not None and pot < R["niveau_pro"]["fond"]:
+        return None
+    jeune = n["age"] + 1 < R["age_depart"] and pot is not None and pot >= R["niveau_pro"]["titulaire"]
+    if jeune:
+        return n["premiere"], ANS_JEUNE, True
+    return min((x for x in (n["actuel"], n["premiere"]) if x), default=None), ANS_AUTRE, False
+
+
+def decision(n, d):
+    """Décision finale pour une prolongation, au détail."""
+    if (lim := limites(n, d)) is None:
         return "ne pas prolonger"
-    plafond, ans = (n["premiere"], ANS_JEUNE) if jeune else (min(x for x in (n["actuel"], n["premiere"]) if x) if n["actuel"] or n["premiere"] else None, ANS_AUTRE)
+    plafond, ans, jeune = lim
     if not n["statut"]:
         attente = [o["nom"] for o in d["offres"] + (d.get("frenzy_finie") or (None, []))[1] if o["nom"] and _vrai(o["gardien"]) and not _vrai(o["elc"])]
         if _vrai(n["gardien"]) and attente:
             return f"attends la réponse de {attente[0]}"
-        garder = {v["nom"] for v, _ in ph.a_garder(d["annees"], d["joueurs"], R)}
+        garder = {v["nom"] for v, _ in ph.a_garder(d["annees"], d["joueurs"], d["R"])}
         if not (jeune or n["nom"] in garder):
             return "ne pas lancer"
         return "à lancer" + (f" : {argent(plafond)} au plus, {ans} ans au plus" if plafond else "")
     if plafond is None:
         return "montant pas lu : exporte Contract talks"
-    suite = "arrête de relancer et demande-moi" if n["humeur"] not in (None, "", "happy") else "sinon relance"
-    return f"accepte si {argent(plafond)} au plus et {ans} ans au plus, {suite}"
+    suite = "refuse" if n["humeur"] not in (None, "", "happy") else "relance"
+    return f"accepte si {argent(plafond)} au plus et {ans} ans au plus, sinon {suite}"
+
+
+def contre_offres(d, maintenant=None):
+    """[(nom, réponse)] : « accepte », « refuse » ou « relance à X » (30/12, utilisateur : « pas besoin de me donner les chiffres, tu me diras simplement
+    accepte ou refuse »). Contre-offre = l'agent a répondu à notre offre (deux tours ou plus) et attend le club ; relevé de moins d'un jour :
+    plus vieux, on ne sait pas si l'utilisateur a déjà répondu."""
+    out = []
+    for n in d["negos"]:
+        if n["statut"] != "waiting_for_gm" or (n.get("tours") or 0) < 2 or not n.get("demande") or \
+                maintenant and maintenant - _heure(n["releve"]) > dt.timedelta(days=1):
+            continue
+        lim = limites(n, d)
+        if lim is None or lim[0] is None:
+            out.append((n["nom"], "refuse"))
+        elif n["demande"] <= lim[0] and (n.get("ans") or 1) <= lim[1]:
+            out.append((n["nom"], "accepte"))
+        else:
+            out.append((n["nom"], f"relance à {argent(lim[0])}, {lim[1]} ans au plus" if n["humeur"] in (None, "", "happy") else "refuse"))
+    return out
 
 
 def lignes_negos(d):
     if not d["negos"]:
-        return ["### Prolongations", "", "Jamais relevées : exporte Contract talks."]
+        return ["### Prolongations", "", "Aucun joueur en fin de contrat dans le dernier relevé."]
     return [f"### Prolongations (relevé du {quand(d['negos'][0]['releve'])})", "", "| Joueur | Décision |", "|---|---|"] + [
         f"| {n['nom']} | {decision(n, d)} |" for n in d["negos"]]
 
 
-def lignes_scouts(d):
-    par = {}
-    for x in d["scouts"]:
-        par.setdefault(x["scout"], []).append(f"n° {x['rang']} {x['joueur']}")
-    if not par:
-        return ["### Scouts", "", "Plus aucun joueur du bon poste et du bon pays à voir."]
-    return ["### Scouts : joueurs à voir, avec leur numéro de draft", "", "| Scout | Dans l'ordre |", "|---|---|"] + [
-        f"| {s} | {', '.join(v)} |" for s, v in par.items()]
-
-
-def section(d):
+def section(d, maintenant=None):
     """Lignes du que-faire, jusqu'au jour 35."""
-    trop = ph.phrase_en_trop(d["annees"])
-    return ["## Début de saison", ""] + lignes_offres(d) + [""] + lignes_negos(d) + [""] + ligne_choix(d.get("choix")) + lignes_scouts(d) + [""] + tournoi(d.get("tournoi"), d.get("moyennes")) + ([""] + [trop] if trop else []) + [""]
+    recues = [f"- Contre-offre de {nom} : {quoi}" for nom, quoi in contre_offres(d, maintenant)]
+    return ["## Début de saison", ""] + (recues + [""] if recues else []) + lignes_offres(d) + [""] + lignes_negos(d) + [""] + ligne_choix(d.get("choix")) + \
+        tournoi(d.get("tournoi"), d.get("moyennes")) + [""]

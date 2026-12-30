@@ -4,7 +4,9 @@
 Ne juge que les joueurs que l'utilisateur demande : outputs/hockeynation/cibles-echange.json, une entrée par joueur, affichée chaque jour jusqu'à
 "statut": "clos". Aucun échange n'est envoyé : l'utilisateur décide. Lecture seule. Clés d'une entrée :
 - nom ; club (ville de l'autre club, pour écarter un homonyme) ; fiche (relevée à la main, ou null : lue en base puis gardée ici) ;
-- ce que l'autre club demande : tour_demande (choix de draft) ou demande {"postes": ["LW", "RW"], "equipe": "U21"} (un de nos joueurs).
+- ce que l'autre club demande : tour_demande (choix de draft) ou demande {"postes": ["LW", "RW"], "equipe": "U21"} (un de nos joueurs) ;
+- statut (30/12, utilisateur) : « on attend » (il l'intéresse, rien à proposer pour l'instant) ; « réponse attendue » (il a demandé quel joueur l'autre
+  club veut), puis joueur_voulu quand il donne le nom : le plan répond oui ou non, avec la contre-proposition. Une seule ligne au plan, le reste au détail.
 
   python -I pipelines/echange_hockeynation.py     le détail, choix par choix (lit la base)
 
@@ -28,11 +30,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import projection_hockeynation as ph  # noqa: E402
+import suivi_hockeynation as sv  # noqa: E402
 
 CIBLES = Path(__file__).resolve().parent.parent / "outputs" / "hockeynation" / "cibles-echange.json"
 TIRAGES = 3000
 SAISONS = 3
 CONNUS_MIN = 3
+EQUIPES = 20   # clubs de la ligue : choix par tour (skill hockeynation-draft-scouting) ; ordre de draft = inverse du classement final
+MATCHS_CLASSEMENT = 10   # 30/12 : avant 10 matchs de ligue joués, le rang du jour ne dit pas où l'on finira
+ATTENTES = ("on attend", "réponse attendue")
 SEUIL = 0.55
 VUES_MIN = 7   # compétences lisibles : 8 ou 9 pour un patineur, 7 pour un gardien ; moins = rapports incomplets, potentiel faux
 COMPETENCES = {"SKA": "patinage", "END": "endurance", "PWR": "puissance", "SHO": "tir", "PAS": "passe", "DEF": "défense", "CHK": "mise en échec",
@@ -116,7 +122,7 @@ def garder_fiches(nouvelles, fichier=None):
 def a_exporter(cibles, lus):
     """Pages à exporter pour pouvoir répondre ; base pas lue : rien, on ne sait pas."""
     return [f"page de joueur de {c['nom']}" + (f" ({c['club']})" if c.get("club") else "") for c in cibles
-            if lus is not None and (fiche(c, lus) or {}).get("pot_max") is None]
+            if lus is not None and (c.get("statut") not in ATTENTES or c.get("joueur_voulu")) and (fiche(c, lus) or {}).get("pot_max") is None]
 
 
 def simuler(j, R, cache=None):
@@ -231,6 +237,70 @@ def etudier(cible, lus, classe, choix, joueurs, annees, R, cache=None):
             "note_egale": vise["note"] - sum(ph.croissance(17 + k, R) for k in range(SAISONS))}
 
 
+def rangs_probables(choix, rangs):
+    """30/12 (utilisateur : « je suis numéro 2, mais je ne pense pas que je serai dernier ») : nos choix au meilleur rang de l'hypothèse (le choix y vaut
+    le plus). rangs : [meilleur, moins bon] rang de draft du 1er tour, ou None (saison avancée : le rang du jour compte). Un choix venu d'un autre
+    club, à une autre place dans son tour, garde son rang."""
+    if not rangs or not any(c.get("rang") for c in choix or ()):
+        return choix
+    places = [(c["rang"] - 1) % EQUIPES + 1 for c in choix if c.get("rang")]
+    nous = max(set(places), key=lambda x: (places.count(x), -x))
+    return [{**c, "rang": c["rang"] - nous + rangs[0]} if c.get("rang") and (c["rang"] - 1) % EQUIPES + 1 == nous else c for c in choix]
+
+
+def premier_rang(cible, lus, classe, joueurs, annees, R, cache):
+    """Le plus petit rang du 1er tour à partir duquel on donnerait ce choix, et tous les suivants ; None : aucun."""
+    lignes = etudier(cible, lus, classe, [{"tour": 1, "rang": n} for n in range(1, EQUIPES + 1)], joueurs, annees, R, cache)["choix"]
+    bon = None
+    for x in reversed(lignes):
+        if not x["donner"]:
+            break
+        bon = x["rang"]
+    return bon
+
+
+def _ordre(n):
+    return "1er" if n == 1 else f"{n}e"
+
+
+def on_attend(cible, lus, classe, choix, joueurs, annees, R, cache, rangs):
+    """« on attend » : à partir de quel rang on donnerait le 1er tour, avec l'hypothèse dite en une phrase."""
+    seuil, moi = premier_rang(cible, lus, classe, joueurs, annees, R, cache), next((c["rang"] for c in choix if c["tour"] == 1 and c.get("rang")), None)
+    dit = f"{cible['nom']} : on attend, il t'intéresse"
+    hypothese = (f" Tu es n° {moi} aujourd'hui, la saison n'a pas commencé : je compte entre n° {rangs[0]} et n° {rangs[1]}." if rangs and moi else f" Tu es n° {moi}." if moi else "")
+    if seuil == 1:
+        return f"{dit}. Ton 1er tour se donne pour lui à n'importe quel rang."
+    if seuil:
+        return f"{dit}. Je donnerais ton 1er tour s'il tombe au n° {seuil} ou plus loin.{hypothese}"
+    plus = etudier(cible, lus, classe, rangs_probables(choix, rangs), joueurs, annees, R, cache)["au_plus"]
+    return f"{dit}. Je ne donnerais ton 1er tour à aucun rang" + (f", au plus ton {_ordre(plus['tour'])} tour.{hypothese}" if plus else ".")
+
+
+def reponse_attendue(cible, lus, nos, joueurs, annees, R, cache):
+    """« réponse attendue » : rien à faire ; puis oui ou non au joueur qu'ils ont nommé, avec la contre-proposition."""
+    nom, voulu = cible["nom"], cible.get("joueur_voulu")
+    if not voulu:
+        return f"{nom} : tu as demandé quel joueur ils veulent. Écris-moi le nom, je te réponds oui ou non."
+    if annees is None or not joueurs or (fiche(cible, lus) or {}).get("pot_max") is None:
+        return f"{nom} contre {voulu} : effectif ou fiche pas lus à ce passage, réponds plus tard."
+    e = etudier_joueurs({**cible, "demande": cible.get("demande") or {"postes": list(ph.QUOTA), "equipe": "U21"}}, lus, nos, joueurs, annees, R, cache)
+    x = next((x for x in e["joueurs"] if sv.meme(x["nom"], voulu)), None)
+    if x is None:
+        qui = next((j for j in joueurs if sv.meme(j["nom"], voulu)), None)
+        if qui is None:
+            return f"{nom} contre {voulu} : ce joueur n'est pas dans nos effectifs, vérifie le nom."
+        e = etudier_joueurs({**cible, "demande": {"postes": qui["postes"], "equipe": qui["equipe"]}}, lus, nos, joueurs, annees, R, cache)
+        x = next((x for x in e["joueurs"] if x["nom"] == qui["nom"]), None)
+        if x is None:
+            return f"{nom} contre {voulu} : potentiel de {voulu} pas lu, exporte sa page de joueur."
+    if not x["refus"]:
+        return f"{nom} contre {x['nom']} : oui, accepte ({nom} vaudra {e['note']:.0f} dans 3 saisons, {x['nom']} {x['note']:.0f})."
+    pourquoi = {"pas échangeable": "il n'est pas échangeable", "trop peu au poste": f"il ne resterait que {x['reste']} {x['poste']}"}.get(
+        x["refus"], f"il vaudra {x['note']:.0f} dans 3 saisons et finira vers {x['arret']:.0f}, {nom} {e['note']:.0f} puis {e['arret']:.0f}")
+    contre = "" if not e["proposer"] else f" Contre-propose {e['proposer']['nom']}" + (f", au plus {e['au_plus']['nom']}" if e["au_plus"] is not e["proposer"] else "") + "."
+    return f"{nom} contre {x['nom']} : non, {pourquoi}.{contre}"
+
+
 def _tour(x):
     return f"{'1er' if x['tour'] == 1 else str(x['tour']) + 'e'} tour (n° {x['rang']})"
 
@@ -305,48 +375,65 @@ def _pas_vu(c, lus):
     return f"{quoi}, {demande} : {vu}. Exporte sa page de joueur (clique sur son nom dans l'échange), je te dis qui donner."
 
 
-def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None):
-    """Lignes du plan : une ligne par joueur visé, puis pourquoi en quelques phrases. lus ou classe None : base non lue. nos : lignes de Q_NOS."""
+def dossier(c, lus, classe, choix, joueurs, annees, R, cache, nos=None):
+    """(ligne du tableau, phrases, réponse en une ligne) d'un joueur visé dont on connaît la fiche ; (None, [phrase], phrase) sinon."""
+    if (fiche(c, lus) or {}).get("pot_max") is None:
+        return None, [], _pas_vu(c, lus)
+    if c.get("demande"):
+        e = etudier_joueurs(c, lus, nos, joueurs, annees, R, cache)
+        ligne, phrases = _lignes_joueur(e, R)
+        p, haut = e["proposer"], e["au_plus"]
+        court = f"propose {p['nom']}" + (f", au plus {haut['nom']}" if haut is not p else "") if p else "refuse, aucun de nos joueurs à donner"
+        return ligne, phrases, f"{c['nom']}, ils demandent un {' ou '.join(c['demande']['postes'])} de ton {c['demande']['equipe']} : {court}."
+    e = etudier(c, lus, classe, choix, joueurs, annees, R, cache)
+    if not e["choix"]:
+        return None, [], f"{c['nom']} : pas assez de joueurs repérés pour comparer : exporte Draft class."
+    f, p = e["fiche"], e["proposer"]
+    demande = _tour(e["demande"]) if e["demande"] else f"{c.get('tour_demande')}e tour, plus à nous" if c.get("tour_demande") else "rien de dit"
+    ligne = (f"| {c['nom']} ({f['poste']}, {f['age']} ans, {f['note']}, potentiel {f['pot_min']}-{f['pot_max']}) | {demande} | {decision(e)} | "
+             f"{_tour(p) if p else '—'} | {_tour(e['au_plus']) if e['au_plus'] else '—'} | {_pct(e['au_plus']['chance']) if e['au_plus'] else '—'} |")
+    pour, contre = arguments(e, R)
+    suite = [f"{c['nom']}, pour : {', '.join(pour)}. Contre : {', '.join(contre) or 'rien de net'} (fiche du {dt.date.fromisoformat(f['jour'][:10]):%d/%m})."]
+    seuil = int(-(-e["note_egale"] // 1))
+    voulu = e["demande"] and next((x for x in e["choix"] if x["rang"] == e["demande"]["rang"]), None)
+    if voulu and not voulu["donner"]:  # 30/12 (utilisateur : « j'hésite vraiment pour le 1 ») : ce qui ferait basculer, en une phrase
+        suite.append(f"Pour donner ton {_tour(voulu)} contre {c['nom']}, il faudrait que plus personne de la classe noté {seuil} ou plus ne soit à prendre à ce rang "
+                     f"(aujourd'hui {c['nom']} y est meilleur {round(100 * min(voulu['chance'], voulu['plafond']))} fois sur 100, il en faut {round(100 * SEUIL)}).")
+    if e["au_plus"]:
+        mieux = [x for x in e["choix"] if x["rang"] < e["au_plus"]["rang"] and x is not voulu]
+        suite.append(f"Change d'avis si un joueur de la classe noté {seuil} ou plus reste à prendre au n° {e['au_plus']['rang']} : garde ce choix"
+                     + (f" ; ou si personne n'est noté {seuil} au n° {mieux[-1]['rang']} : ce choix se donne aussi." if mieux else "."))
+    else:
+        suite.append(f"Change d'avis si personne n'est noté {seuil} dans la classe au rang d'un de nos choix.")
+    if not all(x["actuelle"] for x in e["choix"]):
+        suite.append("Comparé en partie à la classe de la saison passée, celle-ci n'étant pas encore assez vue : refait à chaque export Draft class.")
+    court = "accepte" if decision(e) == "accepte" else f"refuse, propose ton {_ordre(p['tour'])} tour" + (
+        f", au plus ton {_ordre(e['au_plus']['tour'])}" if e["au_plus"] is not p else "") if p else "refuse, aucun de nos choix"
+    return ligne, suite, f"{c['nom']}, ils demandent ton {demande} : {court}."
+
+
+def bloc(cibles, lus, classe, choix, joueurs, annees, R, jour, nos=None, rangs=None):
+    """Lignes du plan. 30/12 : une ligne « - » par joueur visé ; tableau et pourquoi seulement pour ceux qui n'attendent rien (statut absent), mis au
+    détail par la forme. lus ou classe None : base non lue. nos : lignes de Q_NOS ; rangs : hypothèse de fin de saison (rangs_probables)."""
     cibles = [c for c in cibles if c.get("statut") != "clos"]
     if not cibles:
         return []
-    out = ["### Échanges demandés", ""]
-    non_lus = [c for c in cibles if annees is None or classe is None and not c.get("demande")]
-    if non_lus:
-        out += [f"{', '.join(c['nom'] for c in non_lus)} : classe de draft ou effectifs, base non lue à ce passage, aucune réponse à donner aujourd'hui.", ""]
-    cache, tableau, suite = {}, [], []
-    for c in (c for c in cibles if c not in non_lus):
-        if (fiche(c, lus) or {}).get("pot_max") is None:
-            suite.append(_pas_vu(c, lus))
-            continue
-        if c.get("demande"):
-            ligne, phrases = _lignes_joueur(etudier_joueurs(c, lus, nos, joueurs, annees, R, cache), R)
-            tableau.append(ligne)
-            suite += phrases
-            continue
-        e = etudier(c, lus, classe, choix, joueurs, annees, R, cache)
-        if not e["choix"]:
-            suite.append(f"{c['nom']} : pas assez de joueurs repérés pour comparer : exporte Draft class.")
-            continue
-        f, p = e["fiche"], e["proposer"]
-        demande = _tour(e["demande"]) if e["demande"] else f"{c.get('tour_demande')}e tour, plus à nous" if c.get("tour_demande") else "rien de dit"
-        tableau.append(f"| {c['nom']} ({f['poste']}, {f['age']} ans, {f['note']}, potentiel {f['pot_min']}-{f['pot_max']}) | {demande} | {decision(e)} | "
-                       f"{_tour(p) if p else '—'} | {_tour(e['au_plus']) if e['au_plus'] else '—'} | {_pct(e['au_plus']['chance']) if e['au_plus'] else '—'} |")
-        pour, contre = arguments(e, R)
-        suite.append(f"{c['nom']}, pour : {', '.join(pour)}. Contre : {', '.join(contre) or 'rien de net'} (fiche du {dt.date.fromisoformat(f['jour'][:10]):%d/%m}).")
-        seuil = int(-(-e["note_egale"] // 1))
-        voulu = e["demande"] and next((x for x in e["choix"] if x["rang"] == e["demande"]["rang"]), None)
-        if voulu and not voulu["donner"]:  # 30/12 (utilisateur : « j'hésite vraiment pour le 1 ») : ce qui ferait basculer, en une phrase
-            suite.append(f"Pour donner ton {_tour(voulu)} contre {c['nom']}, il faudrait que plus personne de la classe noté {seuil} ou plus ne soit à prendre à ce rang "
-                         f"(aujourd'hui {c['nom']} y est meilleur {round(100 * min(voulu['chance'], voulu['plafond']))} fois sur 100, il en faut {round(100 * SEUIL)}).")
-        if e["au_plus"]:
-            mieux = [x for x in e["choix"] if x["rang"] < e["au_plus"]["rang"] and x is not voulu]
-            suite.append(f"Change d'avis si un joueur de la classe noté {seuil} ou plus reste à prendre au n° {e['au_plus']['rang']} : garde ce choix"
-                         + (f" ; ou si personne n'est noté {seuil} au n° {mieux[-1]['rang']} : ce choix se donne aussi." if mieux else "."))
+    cache, courtes, tableau, suite = {}, [], [], []
+    for c in cibles:
+        statut = c.get("statut")
+        if statut == "réponse attendue":
+            courtes.append(reponse_attendue(c, lus, nos, joueurs, annees, R, cache))
+        elif annees is None or classe is None and not c.get("demande"):
+            courtes.append(f"{c['nom']} : on attend, il t'intéresse." if statut == "on attend" else
+                           f"{c['nom']} : classe de draft ou effectifs, base non lue à ce passage, aucune réponse à donner aujourd'hui.")
+        elif statut == "on attend":
+            courtes.append(on_attend(c, lus, classe, choix, joueurs, annees, R, cache, rangs) if (fiche(c, lus) or {}).get("pot_max") is not None else f"{c['nom']} : on attend, il t'intéresse.")
         else:
-            suite.append(f"Change d'avis si personne n'est noté {seuil} dans la classe au rang d'un de nos choix.")
-        if not all(x["actuelle"] for x in e["choix"]):
-            suite.append("Comparé en partie à la classe de la saison passée, celle-ci n'étant pas encore assez vue : refait à chaque export Draft class.")
+            ligne, phrases, court = dossier(c, lus, classe, rangs_probables(choix, rangs), joueurs, annees, R, cache, nos)
+            courtes.append(court)
+            tableau += [ligne] if ligne else []
+            suite += phrases
+    out = ["### Échanges demandés", ""] + [f"- {x}" for x in courtes] + [""]
     if tableau:
         out += ["| Joueur | L'autre club demande | Conseil | Propose d'abord | Au plus | Chances qu'il soit meilleur que ce « au plus » |", "|---|---|---|---|---|---|"] + tableau + [""]
         suite.append("Rien n'est envoyé : c'est toi qui décides.")
@@ -369,15 +456,15 @@ def detail_joueurs(e):
         f"{'non, ' + x['refus'] if x['refus'] else 'oui'} |" for x in e["joueurs"]]
 
 
-def details(cibles, lus, classe, choix, joueurs, annees, R, nos=None):
-    """Comparaison complète de chaque joueur visé dont on sait assez."""
-    out, cache = [], {}
+def details(cibles, lus, classe, choix, joueurs, annees, R, nos=None, rangs=None):
+    """Comparaison complète de chaque joueur visé dont on sait assez ; pour et contre compris (30/12 : ceux qui attendent n'ont qu'une ligne au plan)."""
+    out, cache, choix = [], {}, rangs_probables(choix, rangs)
     for c in cibles:
         if not annees or (fiche(c, lus) or {}).get("pot_max") is None or not (c.get("demande") or classe):
             continue
         out += ["Joueur visé par un échange", ""]
         out += detail_joueurs(etudier_joueurs(c, lus, nos, joueurs, annees, R, cache)) if c.get("demande") else detail(etudier(c, lus, classe, choix, joueurs, annees, R, cache))
-        out.append("")
+        out += [""] + [y for x in dossier(c, lus, classe, choix, joueurs, annees, R, cache, nos)[1] for y in (x, "")]
     return out
 
 

@@ -273,4 +273,8 @@ projection:   # 28/12 (utilisateur : « en début de saison une fiche avec les c
   # points perdus par l'écart, du 25/10 au 29/12), écart-type sur les 10 dont l'écart a fondu de moitié
   plafond_reel: { moyenne: 0.27, ecart: 0.12 }
   niveau_pro: { titulaire: 70, fond: 65 }   # seuils fixés par Claude : moyenne de nos deux premiers par poste en S28 (70), reste du banc (65)
+  # 30/12 (utilisateur : « je suis numéro 2 mais je ne pense pas que je serai dernier ») : rang de draft de notre 1er tour en fin de saison, au mieux et au
+  # pire. Hypothèse, pas une mesure : milieu de tableau d'une ligue de 20 (l'ordre de draft est l'inverse du classement final) ; sert tant que
+  # moins de 10 matchs de ligue sont joués, ensuite le rang du jour compte (echange_hockeynation).
+  rang_du_1er_tour: [5, 15]
   age_depart: 30   # on reconstruit : 30 ans ou plus = départ à la fin du contrat (à revoir une fois l'équipe construite)

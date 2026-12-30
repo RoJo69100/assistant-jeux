@@ -468,7 +468,7 @@ def test_2026_12_25_hn_scout_place_pas_redonne():
     d = TH.ajoute_divers(d, "news", {"quand": "2026-11-06T09:00:00", "type": "scoute", "joueur": "Autre", "scout": "A"})
     assert TH.lignes_table(TH.plan(copy.deepcopy(d), fait=[])["que_faire"], "Scout |")  # libéré par les News : une cible
     p = TH.plan(d, fait=["- 11:00 — scouts faits (déclaré par l'utilisateur)."])
-    assert not TH.lignes_table(p["que_faire"], "Scout |") and not TH.lignes_table(p["temps1"], "Scout |")
+    assert [l[2] for l in TH.lignes_table(p["que_faire"], "Scout |")] == ["—"] and not TH.lignes_table(p["temps1"], "Scout |")  # plus rien à placer
 
 
 # ---- 23/12 ----------------------------------------------------------------------------------------------------------------
@@ -656,8 +656,9 @@ def test_2026_12_28_routine_debut_de_saison():
 @regle("2026-12-28", "« Quand tu me donnes les recrues à voir")
 def test_2026_12_28_numero_de_draft():
     import debut_saison_hockeynation as ds
-    t = "\n".join(ds.lignes_scouts({"scouts": [{"scout": "S", "rang": 12, "joueur": "X"}]}))
-    assert "n° 12 X" in t
+    import aujourdhui_hockeynation as hn
+    t = "\n".join(hn.tableau_scouts([{"scout": "S", "reste": None, "cibles": [{"rang": 12, "joueur": "X", "poste": "C"}]}]))
+    assert "n° 12 X" in t and ds
 
 
 @regle("2026-12-28", "« Affiche le que-faire tel quel")
@@ -1338,7 +1339,8 @@ def test_2026_12_02_hn_seulement_ce_qui_change():
             d = TH.ajoute_divers(d, k, {"team_level": "PRO", "releve": "2026-11-05T14:42:00", **v})
         return TH.plan(d, fait=[])["temps2"]
     assert "Entraînement PRO : rien à changer" in t2(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "DEF"})
-    assert TH.lignes_table(t2(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "SHO"}), "Quoi | Saisi en jeu") == [["Compétence de Beta", "SHO", "DEF"]]
+    x = t2(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "SHO"})
+    assert "Change l'entraînement PRO : 1 case" in x and "| 🔁 2 | Beta | DEF | rang 2, SHO |" in x, x  # 30/12 : liste entière, la case à changer marquée
 
 
 @regle("2026-12-03", "« Disponibilité de la cible de l'Intense »")
@@ -2306,7 +2308,7 @@ def test_2026_12_30_sixzeroleague_test_accepte():
         f()
 
 
-@regle("2026-12-30", "des jeunes avec endurance ou chose comme ca tres basse")
+@regle("2026-12-30", "que si endurance pourrie on les vire")
 def test_2026_12_30_teamsoccer_endurance_basse():
     import test_aujourdhui_teamsoccer as t
     t.test_endurance_trop_basse_ni_entrainement_ni_revelation()
@@ -2494,6 +2496,20 @@ def test_2026_12_30_fmp_fiche_du_club_entier():
     t.test_tous_les_joueurs_par_equipe()
     t.test_scouts_tous_avec_leurs_six_notes()
     t.test_un_releve_ancien_est_dit_ancien()
+
+
+@regle("2026-12-30", "si je te dis saisie tu me crois")
+def test_2026_12_30_declare_vaut_fait():
+    import test_aujourdhui_teamsoccer as t
+    t.test_composition_declaree_saisie_dit_ce_que_la_fiche_demande_encore()
+
+
+@regle("2026-12-30", "tu n'as toujours pas lu le tsc")
+def test_2026_12_30_teamsoccer_page_tsc_donnee_a_lire():
+    import aujourdhui_teamsoccer as ts
+    assert ts.page_hpc(lambda sql: (["q"], [("30/12 10:00", "dom", "u", "Manual HPC", "150 TSC = 90")])) == ("30/12 10:00", "150 TSC = 90")
+    assert ts.page_hpc(lambda sql: (["q"], [])) == () and ts.page_hpc(lambda sql: 1 / 0) == ()
+    assert "page_hpc(executer" in (ICI / "aujourdhui_teamsoccer.py").read_text(encoding="utf-8")
 
 
 def test_couverture_de_toutes_les_regles():

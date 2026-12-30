@@ -27,6 +27,7 @@ import calendrier_exports  # noqa: E402
 import fiche_html_teamsoccer  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
+import sql  # noqa: E402
 from plan_commun import (IMPORTANT, RANG, SUIVI, URGENT, age_h, dernier, instant, jour_heure, lignes_exports,  # noqa: E402,F401
                          local)
 
@@ -346,9 +347,6 @@ def exports(d, maintenant, fait=""):
         finances = releve_finances(d, team_id)
         if finances is None or finances < lundi:
             ajoute(IMPORTANT, team_id, "Finances", "une fois par semaine, après lundi")
-        elif any(declarations(registre, team_id, mots, verbes, local(finances).date())
-                 for mots, verbes in ((("place", "entraîneur"), ("achet", "mont")), (("vente", "vendu"), ()))):
-            ajoute(IMPORTANT, team_id, "Finances", f"achat ou vente déclaré depuis le relevé du {local(finances):%d/%m}")
         if capture(d, "stadiums", team_id) is None:
             ajoute(IMPORTANT, team_id, "Stade", "jamais reçu : places et entretien")
         if age_h(capture(d, "youth_academies", team_id), maintenant) > ACADEMIE_MAX_H \
@@ -724,22 +722,9 @@ def composition(d, team_id, court, maintenant, fait, joueurs, et=None):
     if limite.date() > aujourdhui + dt.timedelta(days=1):
         lignes.append((SUIVI, "Composition", f"{court} : rien — prochain match le {coup:%d/%m} ({adversaire_de(m)}) ; "
                                              "composition prête dans la fiche"))
-    elif conforme or declare and not ecarts:
+    elif conforme or declare:  # 30/12 : « si je te dis saisie tu me crois » : aucune vérification, aucun export
         preuve = ("identique à la mienne" if conforme else "registre du jour" if declare.date() == aujourdhui else f"registre du {declare:%d/%m}")
         lignes.append((SUIVI, "Composition", f"{court} : rien — composition contre {adversaire_de(m)} déjà saisie ({preuve})"))
-    elif declare:  # 29/12 : « rien » alors que la fiche demandait deux entrées et dix consignes
-        releve = releve_compo(d, team_id, saisie) if saisie else None
-        demande = " ; ".join(detail + vider)
-        if releve is None or releve < declare:
-            raison = f"relevé du {releve:%d/%m %H:%M}, d'avant ta saisie" if releve else "pas encore en base"
-            nom = next(n for t, n, _, _ in CLUBS if t == team_id)
-            lignes.append((prio, "Export", f"Exporte Composition — {nom} : déclarée saisie, {raison}"))
-            lignes.append((prio, "Composition", f"{court} : composition contre {adversaire_de(m)}{genre} déclarée saisie, à vérifier par l'export "
-                                                f"({raison}) avant {limite:%H:%M} {quand} ; la fiche demande : {demande}"))
-        else:
-            lignes.append((prio, "Composition", f"{court} : composition contre {adversaire_de(m)}{genre} déclarée saisie, mais le relevé du "
-                                                f"{releve:%d/%m %H:%M} montre encore à changer avant {limite:%H:%M} {quand} "
-                                                f"({formation}, {style}) : {demande}"))
     else:
         quoi = "saisis les changements" if saisie else "saisis la composition"
         detail += vider
@@ -780,7 +765,10 @@ def composition(d, team_id, court, maintenant, fait, joueurs, et=None):
         s = [f"## {court} – {adversaire_de(x)} ({x['competition']}, {x['venue']}, {'bot' if est_bot(d, team_id, x) else 'humain ou inconnu'})",
              "", f"Coup d'envoi {jour_heure(x['match_date'], maintenant)}, limite le {c:%d/%m %H:%M}. "
                  f"**{formation}, style {style}, mode Avancé.**"]
-        if x is m and detail:
+        saisie_dite = x is m and declare
+        if saisie_dite:
+            s.append("Tu l'as saisie : rien à recopier.")
+        elif x is m and detail:
             s.append("Par rapport à la composition enregistrée : " + " ; ".join(detail) + ".")
         if g["autres"]:
             s.append("Mêmes cases pour : " + " ; ".join(
@@ -789,7 +777,7 @@ def composition(d, team_id, court, maintenant, fait, joueurs, et=None):
             s.append(renvoi_test(g["essai"]))
             essais.append({"quand": f"{court}, amical contre {adversaire_de(x)} du {local(x['match_date']):%d/%m %H:%M}",
                            "test": g["essai"], "fiche": True})
-        sections.append("\n".join(s + [""] + g["tableaux"]))
+        sections.append("\n".join(s + [""] + [l.replace(" 🔁", "") if saisie_dite else l for l in g["tableaux"]]))
     if amical(d, team_id, court, maintenant):
         fa = feuille(compos, joueurs, {"match_id": None}, formation, False, titulaires, et, style_brut)
         if "manque" not in fa:
@@ -862,15 +850,14 @@ def gymnase(d, team_id, court, joueurs, maintenant, fait):
     if vu is None or vu < dernier(maintenant, 4, 3):
         return [(SUIVI, "Entraînement", f"{court} : en attente de l'export Gymnase")], None
     changements = []
-    epuises = {j["player_id"] for j in endurance_trop_basse(joueurs)}   # 30/12 : ni entraînement ni scouting en plus, vente proposée
-    for j in sorted((j for j in joueurs if indisponible(j) != "en vente" and j["player_id"] not in epuises), key=ordre_ecran):
+    for j in sorted((j for j in joueurs if indisponible(j) != "en vente"), key=ordre_ecran):
         cible, intensite = reglage(j)
         a = actuels.get(j["player_id"])
         if not a or a.get("training_type") != cible or a.get("intensity") != intensite:
             avant = f"{COMPETENCES.get(a['training_type'], a['training_type'])} {a['intensity']} %" if a else "aucun"
             changements.append((j["name"], avant, f"{COMPETENCES[cible]} {intensite} %"))
     if not changements:
-        return [(SUIVI, "Entraînement", f"{court} : rien — {len(joueurs) - len(epuises)} réglages vérifiés, tous bons")], None
+        return [(SUIVI, "Entraînement", f"{court} : rien — {len(joueurs)} réglages vérifiés, tous bons")], None
     if fait_pour(fait, team_id, ("gymnase", "entraînement"), ("saisi", "réglé", "fait", "changé")):
         return [(SUIVI, "Entraînement", f"{court} : rien — réglages saisis aujourd'hui (registre)")], None
     prio = URGENT if local(maintenant).weekday() == 3 else IMPORTANT
@@ -1135,6 +1122,17 @@ def haute_performance(d, team_id, court, maintenant, bareme=None):
                                 f"{f' pour {but}' if but else ''}, {v['compte']} sur le compte — seulement avec ton accord")]
 
 
+def page_hpc(executer) -> tuple:
+    """La page « Manual HPC » exportée : (quand, texte), ou () si elle n'est pas en base ; jamais d'exception (le plan passe avant)."""
+    try:
+        import manuel_hpc_teamsoccer as manuel
+        for quand, _, _, _, texte in (executer(manuel.REQUETE)[1] or [])[:1]:
+            return quand, manuel.COURRIEL.sub("[adresse masquée]", texte or "")
+    except Exception as x:  # noqa: BLE001
+        print(f"page Manual HPC pas lue : {type(x).__name__}", file=sys.stderr)
+    return ()
+
+
 def phrase_hpc(d, maintenant, bareme=None) -> str | None:
     """La ligne honnête tant que la page « Manual HPC » n'est pas lue."""
     v = versement(d, HPC_CLUB)
@@ -1256,9 +1254,7 @@ def suivi_jeunes(d, team_id, joueurs) -> list:
         ordre = [c for c in (*ORDRE_REVELATION.get(y["position"], ()), *COMPETENCES) if c not in connues]
         y = dict(y, manque=max(0, 10 - int(y["revealed_count"] or 0)), endurance=r.get("stamina"),
                  prochaine=COMPETENCES[ordre[0]] if ordre else "la dernière", pro=None, raison="")
-        if y["endurance"] is not None and float(y["endurance"]) <= ENDURANCE_MINIMUM:
-            y.update(faire="partir", raison=f"Endurance {int(y['endurance'])}, trop basse")
-        elif not y["manque"]:
+        if not y["manque"]:
             y["faire"], y["raison"], y["pro"] = verdict_jeune(d, y, joueurs)
         else:
             y["faire"] = "révéler"
@@ -1279,10 +1275,6 @@ def deja_revele(d, team_id, fait) -> bool:
 
 def academie(d, team_id, court, maintenant, fait, joueurs):
     lignes = []
-    for j in endurance_trop_basse(joueurs):
-        titulaire = any(b["player_id"] == j["player_id"] and b["statut"] == "titulaire" for b in d["bilan"])
-        lignes.append((SUIVI, "Académie/Draft", f"{court} : vends {j['name']} ({j['age']} ans{', titulaire' if titulaire else ''}) : Endurance "
-                                                f"{int(j['stamina'])}, trop basse pour progresser — seulement avec ton accord"))
     jeunes = suivi_jeunes(d, team_id, joueurs)
     vu = capture(d, "youth_academies", team_id)
     if not jeunes or vu is None or age_h(vu, maintenant) > 24 * 7:
@@ -1333,8 +1325,9 @@ def section_jeunes(d, team_id, court, joueurs, fait=""):
     if caches:
         f += ["", f"Pas encore commencés : {', '.join(caches)}."]
     if epuises:
-        f += ["", "À vendre, avec ton accord : " + ", ".join(f"{j['name']} ({j['age']} ans, Endurance {int(j['stamina'])})" for j in epuises)
-                  + f". À {ENDURANCE_MINIMUM} ou moins, le jeu n'entraîne plus que l'Endurance ; aucun réglage à changer d'ici là."]
+        f += ["", f"Endurance à {ENDURANCE_MINIMUM} ou moins : " + ", ".join(f"{j['name']} ({int(j['stamina'])})" for j in epuises)
+                  + ". Le jeu n'entraîne que leur Endurance tant qu'elle n'est pas repassée au-dessus (réglée dans le Gymnase). "
+                    "Aucune vente pour ça."]
     return "\n".join(f) if len(f) > 2 else None
 
 
@@ -1469,7 +1462,7 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None):
         if bloque_matchs or perime or not joueurs:
             lignes.append((URGENT, "Question", f"{nom} : j'attends les exports ci-dessus avant de décider ; dis « fait » ensuite"))
             continue
-        for j in (*endurance_trop_basse(joueurs), *en_trop(d, team_id, joueurs)):
+        for j in en_trop(d, team_id, joueurs):
             j["partant"] = not j.get("garde")       # jamais choisi pour le test du moteur, qui dure plusieurs semaines
         l, fiche, e = composition(d, team_id, court, maintenant, fait, joueurs, et)
         lignes += l
@@ -1570,9 +1563,14 @@ def main(argv=None, executer=None, base=BASE) -> int:
     def construire_et_noter(*a):
         bareme = lire_bareme(base)
         plan = construire(*a, bareme=bareme)
-        if not bareme and plan["fiche"]:
-            print(f"Page « Manual HPC » pas encore lue : python -I pipelines/manuel_hpc_teamsoccer.py, puis note le barème dans {HPC_BAREME}.",
-                  file=sys.stderr)
+        if not bareme and plan["fiche"]:  # 30/12 : « tu n'as toujours pas lu le TSC » : la commande donne la page, la session la lit avant de répondre
+            lue = page_hpc(executer or sql.executer)
+            if lue:
+                print(f"À FAIRE AVANT DE RÉPONDRE : lis la page Manual HPC ci-dessous (exportée le {lue[0]}), écris {HPC_BAREME} puis relance la "
+                      f"commande.\n{lue[1]}", file=sys.stderr)
+            else:
+                print("Page Manual HPC absente de la base : dis-le à l'utilisateur (menu Haute Performance, page Manual, bouton du script).",
+                      file=sys.stderr)
         if plan.get("rapport_etude"):
             base.mkdir(parents=True, exist_ok=True)
             (base / etude.RAPPORT).write_text(plan["rapport_etude"], encoding="utf-8", newline="\n")

@@ -17,7 +17,7 @@ import test_essai_lignes_hockeynation as tl  # noqa: E402
 import test_recruteurs_hockeynation as tr  # noqa: E402
 
 SOIR = dt.datetime(2026, 11, 6, 18, 0)  # jour du relevé figé
-TITRES = ("Huaraz Lamas : ", "Recruteurs", "Échanges demandés")
+TITRES = (("Huaraz Lamas : ", "Échange L3/L4"), ("Recruteurs",), ("Échanges demandés", "Þórsson : "))  # 30/12 : une ligne par joueur visé, sans titre
 AUTRES = ("News : ", "Finances", "À exporter pour demain : ", "[Détail](")  # dans la forme commune à tous les jeux (forme_hockeynation)
 
 
@@ -67,8 +67,7 @@ def lectures_en_echec():
         for temps in ("1", "2"):
             q, s = plan_de_nuit(base, temps)
             yield f"base {nom}, temps {temps} : les autres blocs du plan sont tous là", all(x in q for x in AUTRES) and forme_commune.fautes(q) == []
-            yield f"base {nom}, temps {temps} : chaque bloc nouveau est là et dit ce qui manque", all(x in q for x in TITRES) and \
-                sum(q.count(x) for x in ("non lu à ce passage", "non lue à ce passage", "pas calculé à ce passage")) == 3
+            yield f"base {nom}, temps {temps} : chaque bloc nouveau est là et dit ce qui manque", all(any("à ce passage" in l and any(x in l for x in t) for l in q.splitlines()) for t in TITRES)
             yield f"base {nom}, temps {temps} : l'échange L3/L4 reste rappelé (ou son échec dit)", "À saisir dès maintenant" in q or base is bizarre
             yield f"base {nom}, temps {temps} : pas d'attente ({s:.1f} s)", s < 10
     essais = []
@@ -92,11 +91,11 @@ def tout_va_bien():
         hn.complements(d, dt.date(2026, 12, 30), lus, {"R": te.R, "joueurs": te.JOUEURS, "annees": te.ANNEES})
     p = hn.plan_du_jour(d, dt.date(2026, 12, 30), [], "", dt.date(2026, 12, 28))
     q = p["que_faire"]
-    yield "les trois blocs sont dans le plan", all(x in q for x in TITRES) and "pas calculé" not in q
+    yield "les trois blocs sont dans le plan", all(any(x in q for x in t) for t in TITRES) and "pas calculé" not in q
     yield "recruteurs : décidé", "On garde les 6 recruteurs" in q
-    yield "joueur visé : une ligne", sum(x.startswith("| Þórsson") for x in q.splitlines()) == 1
+    yield "joueur visé : une ligne, au rang où nous finirons sans doute (n° 5 au mieux, 30/12)", "- Þórsson, ils demandent ton 1er tour (n° 5) : refuse, propose ton 3e tour, au plus ton 2e." in q and sum(x.startswith("| Þórsson") for x in q.splitlines()) == 1
     yield "« Rien à saisir » ne contredit pas l'échange à saisir", "Rien à saisir." not in q
-    yield "la comparaison complète est dans le détail, les exports restent la dernière ligne", "| n° 22 (tour 2) |" in p["temps2"] and \
+    yield "la comparaison complète est dans le détail, les exports restent la dernière ligne", "| n° 25 (tour 2) |" in p["temps2"] and \
         p["temps2"].splitlines()[-1].startswith("Exports à faire aujourd'hui : ")
     yield "format commun", th.forme.fautes_de(q, "hockeynation") == [] and th.forme.fautes_de(p["temps2"], "hockeynation") == []
     yield "aucun nom de table ni de vue dans le plan", not any(x in q for x in ("silver.", "gold.", "hn_"))
@@ -122,14 +121,14 @@ def nuit_du_30_12():
             dit = th.executer_main(Path(t), ["--temps", "1"], nuit)
             return dit, (Path(t) / "que-faire-2026-12-30.md").read_text(encoding="utf-8")
     try:
-        ouverte = tds.donnees(offres=tds.OFFRES, negos=[tds.nego("Conte", 26, 3830000, 4420000)], potentiel=tds.P)
-        dit, q = une_nuit(ouverte, True, th.RELEVES_30_12)
+        ouverte = tds.donnees(offres=tds.OFFRES, negos=[tds.CONTE], nouvelles=[tds.dit("Antonio Conte", "2026-12-29T18:00:00")], potentiel=tds.P)
+        dit, q = une_nuit(ouverte, "4 refus : coachs libres à revoir", th.RELEVES_30_12)
         rangs = exports_affiches(q)
         yield "nuit du 30/12, plan entier : les cinq exports", rangs == ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster", "Free Agent Center"]
         yield "nuit du 30/12 : début de saison calculé, Frenzy dite finie", "début de saison (" not in dit and "Frenzy finie" in q and "réponses dans les News" in q
         yield "nuit du 30/12 : l'entraînement attend le Roster d'après la Frenzy", "on attend que les joueurs qui changent d'équipe aient bougé" in q
-        reglee = tds.donnees(offres=[], negos=[tds.nego("Nul", 21, 635000, None, None)], potentiel=tds.P)
-        dit, q = une_nuit(reglee, False, {**th.RELEVES_30_12, hn.ds.RECHERCHE: "2026-12-29T23:30:00"})
+        reglee = tds.donnees(offres=[], negos=[tds.CONTE], potentiel=tds.P)  # négociation ouverte, aucune News : rien à demander
+        dit, q = une_nuit(reglee, None, {**th.RELEVES_30_12, hn.ds.RECHERCHE: "2026-12-29T23:30:00"})
         rangs = exports_affiches(q)
         yield "tout est tranché, plan entier : News du club seulement", rangs == ["News du club"] and "début de saison (" not in dit
     finally:

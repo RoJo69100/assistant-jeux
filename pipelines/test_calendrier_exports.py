@@ -65,9 +65,9 @@ def cas():
 
     vu = dt.datetime(2026, 12, 30, 9, 0)
     releves = {r: vu for r in ds.ROUTES.values()}
-    t = ce.hockeynation(releves, {"season_day": 3, "season_number": 28}, dt.datetime(2026, 12, 30, 10, 0), {"coachs": True, "prolongations": False, "agents_libres": False},
+    t = ce.hockeynation(releves, {"season_day": 3, "season_number": 28}, dt.datetime(2026, 12, 30, 10, 0), {"coachs": "4 refus : coachs libres à revoir", "reponses": None, "agents_libres": None},
                         [(dt.datetime(2026, 12, 30, 16, tzinfo=dt.timezone.utc), "Huaraz Lamas contre X", "page du match X")])
-    yield "Hockey Nation : News du club et Coach Center chaque jour tant qu'un poste est ouvert", "Chaque jour : News du club, Coach Center" in t, t
+    yield "Hockey Nation : News du club chaque jour ; Coach Center une fois, pour choisir", "News du club" in t and t.count("Coach Center") <= 1, t
     yield "Hockey Nation : la page du match de ce soir demandée demain", "page du match X" in rangs(t)["jeu 31/12"][1], t
     yield "Hockey Nation : sans relevé, aucun tableau", ce.hockeynation({}, {"season_day": 3}, dt.datetime(2026, 12, 30, 10), None) == ""
 

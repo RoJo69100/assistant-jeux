@@ -428,8 +428,8 @@ def executer_main(dossier, argv, maintenant_paris):
     fixée (heure_paris.paris), rapports de match coupés. Renvoie la sortie imprimée."""
     import contextlib
     import io
-    sauve = (hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv)
-    hn.BASE, hn.JOURNAL = dossier, dossier / "journal.md"
+    sauve = (hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv, hn.sv.FICHIER)
+    hn.BASE, hn.JOURNAL, hn.sv.FICHIER = dossier, dossier / "journal.md", dossier / "suivi-plan.json"  # 30/12 : la mémoire du plan non plus
     hn.auj.lire_tout = lambda executer, requetes: (charger_frais(), {}, len(requetes))
     hn.rmh.ecrire = lambda *a, **k: []
     hn.heure_paris.paris = lambda utc=None: maintenant_paris
@@ -442,7 +442,7 @@ def executer_main(dossier, argv, maintenant_paris):
         with contextlib.redirect_stdout(sortie):
             hn.main()
     finally:
-        hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv = sauve
+        hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv, hn.sv.FICHIER = sauve
     return sortie.getvalue()
 
 
@@ -664,7 +664,7 @@ def regles_26_12():
     fini = {"quand": "2026-11-06T09:00:00", "type": "scoute", "joueur": "Autre", "scout": "A"}
     p = scouts([fini])
     yield "26/12 : seul le scout libéré par les News reçoit une cible", \
-        [l[0] for l in lignes_table(p["que_faire"], "Scout |")] == ["A"]
+        [(l[0], l[2]) for l in lignes_table(p["que_faire"], "Scout |")] == [("A", "n° 1 Un"), ("B", "—")]
     yield "26/12 : les autres sont dits en mission, rien à placer", "En mission, rien à placer : B" in p["que_faire"]
     p = scouts([fini], fait=["- 11:00 — scouts faits (déclaré par l'utilisateur)."])
     yield "26/12 : cible déclarée placée après la News = plus redonnée", \
@@ -686,17 +686,19 @@ def regles_26_12():
         d = ajoute_divers(d, "saisi_ordre", {"team_level": "PRO", "noms": ordre, "releve": "2026-11-05T14:42:00"})
         d = ajoute_divers(d, "saisi_reglage", {"team_level": "PRO", "reglage": reglage, "releve": "2026-11-05T14:42:00"})
         return plan(d, fait=[])["temps2"]
-    t2 = entrainement(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "DEF", "Gamma": "PAS"})
+    t2 = entrainement(["Alpha", "Beta", "Gamma"], {"Alpha": "SKA", "Beta": "DEF", "Gamma": "PAS"})
     yield "26/12 : ordre et compétences déjà saisis = aucune action d'entraînement", \
         "| Entraînement |" not in t2 and "Ordre de choix PRO" not in t2
     yield "26/12 : l'entraînement conforme est dit, avec la date du relevé", \
         "Entraînement PRO : rien à changer (relevé du jeu le 05/11 14:42)" in t2
-    t2 = entrainement(["Beta", "Alpha"], {"Alpha": "SKA", "Beta": "DEF", "Gamma": "SHO"})
-    lignes = lignes_table(t2, "Quoi | Saisi en jeu")
-    yield "26/12 : seuls les écarts sont listés (2 rangs, 1 compétence)", lignes == [
-        ["Rang 1", "Beta", "Alpha"], ["Rang 2", "Alpha", "Beta"], ["Compétence de Gamma", "SHO", "PAS"]]
+    t2 = entrainement(["Beta", "Alpha", "Gamma"], {"Alpha": "DEF", "Beta": "DEF", "Gamma": "PAS"})
+    yield "30/12 : toute l'équipe est dans l'ordre à saisir, ce qui change est marqué, le reste aussi est là", lignes_table(t2, "Rang | Joueur") == [
+        ["🔁 1", "Alpha", "SKA", "rang 2, DEF"], ["🔁 2", "Beta", "DEF", "rang 1, DEF"], ["3", "Gamma", "PAS", "rang 3, PAS"]]
     yield "26/12 : une seule action d'entraînement, comptée", \
-        "Change l'entraînement PRO : 3 case(s), tableau ci-dessous" in t2 and "ressaisis" not in t2
+        "Change l'entraînement PRO : 2 cases, tableau ci-dessous" in t2 and "ressaisis" not in t2
+    t2 = entrainement(["Alpha", "Beta"], {"Alpha": "SKA", "Beta": "DEF"})
+    yield "30/12 : un joueur absent de l'ordre du jeu est à classer, il n'est plus oublié", "PRO : 1 case, tableau" in t2 and \
+        ["🔁 3", "Gamma", "PAS", "pas classé, pas réglée"] in lignes_table(t2, "Rang | Joueur")
 
     # une fiche comparée au jeu sans aucune case à changer n'est pas une action
     lue = "Lineup A lue dans l'export Lineups du 05/11 22:14. 🔁 = case à changer.\n\n| poste | dans le jeu | à saisir |\n|---|---|---|\n"
@@ -746,8 +748,8 @@ def forme_basketvibe():
         d = ajoute_divers(d, "saisi_ordre", {"team_level": "U21", "noms": ordre, "releve": "2026-11-05T14:54:00"})
         return court(d)
     q = entrainement(4, ["J2", "J1", "J4", "J3"])
-    yield "forme : plusieurs rangs = tableau horizontal", "| Rang | 1 | 2 | 3 | 4 |" in q and "| À mettre | J1 | J2 | J3 | J4 |" in q
-    yield "forme : deux rangs = une ligne", "Rang 1 : J1 · Rang 2 : J2" in entrainement(2, ["J2", "J1"])
+    yield "forme : un joueur par ligne, jamais un tableau qui défile de droite à gauche (30/12)", "| Rang | Joueur | Dans le jeu |" in q and "| 🔁 4 | J4 | rang 3 |" in q \
+        and "| Rang | 1 | 2 |" not in q and "4 cases à changer" in q
     yield "forme : entraînement conforme = « rien à changer » daté", \
         "Entraînement U21 : rien à changer (relevé du jeu le 05/11 14:54)" in entrainement(2, ["J1", "J2"])
 
@@ -818,17 +820,15 @@ def decisions_28_12():
 
 
 def negociations_28_12():
-    """28/12 (utilisateur) : « en début de saison tu dois me demander chaque jour les négociations »."""
+    """30/12 (utilisateur) : « ça fait la 10e fois », « tu n'as pas besoin de me donner les chiffres » ; remplace la question de chaque jour du 28/12."""
     dh, quand = hn.dh, dt.datetime(2026, 11, 6, 18)
     n = lambda nom, statut, salaire=None, ans=None: {"releve": "2026-11-06T17:00:00", "nom": nom, "statut": statut, "salaire": salaire, "ans": ans}  # noqa: E731
     negos = [n("Conte", "waiting_for_gm", 4420000, 7), n("Noke", "waiting_for_agent", 4460000, 5), n("Burns", None)]
-    ls = dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 13)
-    yield "négociations : réponse attendue de nous en premier, avec montant et durée", ls[0] == "Négociations, à toi de répondre : Conte (4 420 000 $, 7 ans) (relevé du 06/11 17:00)"
-    yield "négociations : agent qui réfléchit et pas commencées, dites aussi", "l'agent réfléchit : Noke" in ls[1] and "pas commencées : Burns" in ls[2]
-    demain = dh.lignes(_entree_decisions(negos=negos), 3000000, quand + dt.timedelta(days=1), 14)
-    yield "négociations : relevé de la veille = la question est reposée", demain[0].startswith("Négociations : où en es-tu ?") and "06/11 17:00" in demain[0]
-    yield "négociations : jamais relevées = demandées aussi", "jamais relevées" in dh.lignes(_entree_decisions(negos=[]), 3000000, quand, 13)[0]
-    yield "négociations : plus demandées après le jour 35", not any("Négociations" in x for x in dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 36))
+    ls = [x for x in dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 13) if "Négociations" in x]
+    yield "négociations : les noms seulement, jamais un montant", ls == ["Négociations, à toi de répondre : Conte (relevé du 06/11 17:00)", "Négociations, l'agent réfléchit : Noke (relevé du 06/11 17:00)"]
+    demain = dh.lignes(_entree_decisions(negos=negos), 3000000, quand + dt.timedelta(days=1), 14) + dh.lignes(_entree_decisions(negos=[]), 3000000, quand, 13)
+    yield "négociations : relevé de la veille ou jamais relevé, aucune question ni export", not any("Négociations" in x or "Contract talks" in x for x in demain)
+    yield "négociations : plus dites après le jour 35", not any("Négociations" in x for x in dh.lignes(_entree_decisions(negos=negos), 3000000, quand, 36))
 
 
 def rendu_28_12():
@@ -880,11 +880,11 @@ def nouvelle_saison():
     yield "nouvelle saison : coachs, scouts, finances et agents libres demandés", \
         {"Coaching staff", "Scouting staff", "Club finances", "Free Agent Center"} <= set(p["a_faire"])
     yield "nouvelle saison : aucun entraînement sur un effectif de la saison d'avant", \
-        "Rang 1 : J1" not in p["que_faire"] and "Entraînement U21 : après l'export Roster U21" in p["que_faire"]
+        "| J1 |" not in p["que_faire"] and "Entraînement U21 : après l'export Roster U21" in p["que_faire"]
     p = plan(base("2026-11-06", {"PRO": neuf, "FRM": vieux, "U21": neuf, "U17": neuf}), fait=[])
     yield "nouvelle saison : seul l'effectif pas réexporté reste demandé", \
         [f for f in p["a_faire"] if f.startswith("Roster ")] == ["Roster FRM"]
-    yield "nouvelle saison : effectif réexporté = entraînement rendu", "Rang 1 : J1" in p["que_faire"]
+    yield "nouvelle saison : effectif réexporté = entraînement rendu", "| 🔁 1 | J1 | rang 2 |" in p["que_faire"]
     p = plan(base("2026-10-25", dict.fromkeys(club, vieux)), fait=[])
     yield "en cours de saison : effectifs relevés après le jour 1 = rien de plus", \
         not any(f.startswith("Roster") or f == "Free Agent Center" for f in p["a_faire"])
@@ -1012,17 +1012,20 @@ def _exports_30_12():
     """30/12 (utilisateur) : relecture de la liste sortie à 00:11 ; tout vient du code, plus rien n'est ajouté à la main."""
     huaraz = [match_a_venir("HUA", "2026-12-30T17:00:00", "Eclipse")]
     pro = lambda quand: match_a_venir("PRO", quand, "Ours")  # noqa: E731
-    toujours = ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"]
-    d, jour = saison_28(4, RELEVES_30_12, jeux=huaraz + [pro("2027-01-03T17:15:00")])
+    toujours, ouverts = ["News du club", "Coach Center", "Contract talks, puis Salary cap", "Roster"], {
+        "coachs": "4 refus : coachs libres à revoir", "reponses": ["Antonio Conte"], "agents_libres": True}
+    d, jour = saison_28(4, RELEVES_30_12, ouverts, huaraz + [pro("2027-01-03T17:15:00")])
     faire, table_, p = exports_de(d, jour)
     yield "30/12 : les cinq lignes, ni Islande ni Huaraz", faire == toujours + ["Free Agent Center"]
+    yield "30/12 : Coach Center et Contract talks disent pourquoi aujourd'hui", "| Coach Center | 4 refus : coachs libres à revoir |" in p["que_faire"] \
+        and "| Contract talks, puis Salary cap | Conte : réponse à ton offre |" in p["que_faire"]
     yield "30/12 : aucune échéance de la veille, chaque ligne avec son dernier relevé", "20:00" not in "\n".join(table_) and all(re.search(r"\| \d\d/12 \d\d:\d\d \|$", l) for l in table_)
-    yield "30/12 : la liste de demain suit les mêmes règles", "À exporter pour demain : News du club (après 09:00) ; Coach Center ; Contract talks, puis Salary cap ; Roster\n" in p["que_faire"]
+    yield "30/12 : la liste de demain suit les mêmes règles, sans refus ni réponse supposés", "À exporter pour demain : News du club (après 09:00) ; Roster ; Salary cap\n" in p["que_faire"]
     faits = {r: "2026-12-30T09:30:00" for r in RELEVES_30_12}
-    d, jour = saison_28(5, faits, jeux=huaraz)
+    d, jour = saison_28(5, faits, ouverts, huaraz)
     yield "31/12 : Free Agent Center n'est plus demandé", exports_de(d, jour)[0] == toujours
-    d, jour = saison_28(5, faits, {"coachs": False, "prolongations": False, "agents_libres": False}, huaraz)
-    yield "31/12, tout est tranché : News du club seulement", exports_de(d, jour)[0] == ["News du club"]
+    d, jour = saison_28(5, faits, {"coachs": None, "reponses": [], "agents_libres": False}, huaraz)
+    yield "31/12, ni refus, ni réponse, ni offre qui attend : News du club seulement", exports_de(d, jour)[0] == ["News du club"]
     faits = {r: "2027-02-03T09:30:00" for r in RELEVES_30_12}
     vieillis = lambda d: modifier(modifier(d, "divers", vieillir("Roster", 200)), "divers", vieillir("Lineups PRO", 200))  # noqa: E731
     d, jour = saison_28(40, faits, jeux=[pro("2027-02-08T17:15:00")])
@@ -1042,7 +1045,7 @@ def _exports_30_12():
             faire, _, p = exports_de(*saison_28(4, RELEVES_30_12, jeux=huaraz + isl))
         voulu = [x for x in faire if "Islande" in x]
         if ouvert:
-            yield "nations ouvertes : page du match, programme et effectif demandés", len(voulu) == 6 and "Roster Islande" in voulu and "contre Suède, 20:00" in p["que_faire"]
+            yield "nations ouvertes : page du dernier match et effectif demandés, le programme non (un match à venir est connu)", len(voulu) == 4 and "Roster Islande" in voulu and "contre Suède, 20:00" in p["que_faire"]
         else:
             yield "nations en attente : aucun export pour l'Islande ni l'Islande U21", voulu == []
             yield "nations en attente : ni fiche, ni saisie, ni heure limite", "contre Suède, 20:00" not in p["que_faire"] and not {"ISL", "ISL21"} & set(p["a_generer"]) \
@@ -1069,10 +1072,19 @@ def _exports_30_12():
     faible = {**coach, "name": "Libre Faible", "age": 40, "xp": 1, "ofp": 7, "dfp": 7, "training_rating": 20}
     e = {"roster": {"players": []}, "en_route": [], "etat": [], "offres_coachs": [], "agents": [], "coachs": [faible], "staff": staff, "negos": [],
          "releve_agents": "2026-12-29T13:17:00", "releve_coachs": "2026-12-27T13:21:00"}
-    yield "coachs : tous au-dessus des coachs libres, sujet réglé", not dh.coachs_ouverts(e, nuit)
-    yield "coachs : offre sans réponse, intérimaire, meilleur coach libre ou page jamais lue = encore ouvert", all(dh.coachs_ouverts({**e, **x}, nuit) for x in (
-        {"offres_coachs": [{"nom": "Rask", "poste": "p"}]}, {"etat": [{"eq": "PRO", "nom": "Coach", "interim": True, "poste": "p"}]}, {"releve_coachs": None}, {"staff": []},
-        {"coachs": [{**faible, "ofp": 10, "dfp": 10, "bat": 10}]})) and dh.coachs_ouverts(e, nuit, dt.date(2026, 12, 28))
+    refus = [{"nom": n, "role": r, "quand": "2026-12-29T18:00:00"} for n, r in (("Simo Kangassalo", "Head coach"), ("Edward Rask", "Assistant"), ("Dennis Black", "Joueur"))]
+    semaine, offert = nuit + dt.timedelta(days=8), {"offres_coachs": [{"nom": "Rask", "poste": "p"}]}
+    interim = {"etat": [{"eq": "PRO", "nom": "Coach", "interim": True, "poste": "p"}]}
+    yield "coachs : une offre sans réponse ne demande rien, la réponse sera dans les News", all(dh.coachs_a_revoir({**e, **x}, nuit) is None for x in ({}, offert, interim))
+    yield "coachs : un refus depuis le relevé = de nouveaux coachs à choisir, et la raison le dit", dh.coachs_a_revoir(e, nuit, refus) == "2 refus : coachs libres à revoir"
+    yield "coachs : refus d'avant le relevé de la page, déjà pris en compte", dh.coachs_a_revoir({**e, "releve_coachs": "2026-12-29T19:00:00"}, nuit, refus) is None
+    yield "coachs : page jamais relevée cette saison, demandée une fois", dh.coachs_a_revoir({**e, "releve_coachs": None}, nuit) == "coachs libres à choisir" \
+        == dh.coachs_a_revoir(e, nuit, (), dt.date(2026, 12, 28))
+    yield "coachs : intérimaire en poste, une fois par semaine, jamais pendant qu'une offre attend", "plus d'une semaine" in dh.coachs_a_revoir({**e, **interim}, semaine) \
+        and dh.coachs_a_revoir({**e, **interim, **offert}, semaine) is None and dh.coachs_a_revoir(e, semaine) is None
+    kang = {**coach, "name": "Simo Kangassalo", "ofp": 15, "dfp": 15, "rating": 75}
+    propose = lambda **x: "\n".join(dh.lignes({**e, "coachs": [kang], "releve_coachs": "2026-12-29T13:21:00", **x}, 1, nuit, 4, fin=fin))  # noqa: E731
+    yield "coachs : celui qui a refusé n'est ni reproposé ni « offre faite »", "Kangassalo" in propose() and "Kangassalo" not in propose(refuses=["Simo Kangassalo"])
     t = "\n".join(dh.lignes(e, 1, nuit, 4, fin=fin))
     yield "coachs réglés : « aucun meilleur », jamais « relevé trop vieux »", "Coachs, aucun meilleur" in t and "Coachs : non regardé" not in t
     yield "agents libres relevés avant la fin de la Frenzy : aucun nom proposé", "Agents libres : non regardé, relevé du 29/12 13:17 d'avant la fin de la Frenzy" in t
