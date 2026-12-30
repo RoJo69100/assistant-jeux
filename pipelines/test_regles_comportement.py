@@ -2052,6 +2052,16 @@ def test_2026_12_29_hockey_echange_simule():
     _couples_ok(t.simulation, t.fiches, t.rendu, c.lectures_en_echec, c.tout_va_bien)
 
 
+@regle("2026-12-30", "une vérification chaque nuit à 00:55")
+def test_2026_12_30_verification_de_nuit():
+    import datetime as dt
+    import tempfile
+    import verifier_jeux as v
+    with tempfile.TemporaryDirectory() as d:
+        etat = v.verifier("teamsoccer", v.taches()["teamsoccer"], dt.datetime(2026, 12, 30, 0, 55), d)
+    assert etat[0] == "probleme", etat
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
