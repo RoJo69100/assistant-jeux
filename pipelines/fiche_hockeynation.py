@@ -355,8 +355,8 @@ def partie_places(joueurs) -> list:
         vides = []
         for p, q in ph.QUOTA.items():
             for r in range(len(postes[p]), q):
-                bas = sorted((j for j in joueurs if j["equipe"] == dessous.get(e) and p in j["postes"] and j["nom"] not in pris),
-                             key=lambda j: (-(j["note"] or 0), j["nom"]))
+                bas = sorted((j for j in joueurs if j["equipe"] == dessous.get(e) and p in j["postes"] and j["nom"] not in pris and not j.get("bloque")),
+                             key=lambda j: (j["poste"] != p, -(j["note"] or 0), j["nom"]))  # le poste principal d abord : rien à échanger
                 pris.update(j["nom"] for j in bas[:1])
                 vides.append(f"{p}{r + 1}" + (f" : monte {_dit(bas[0])} de {dessous[e]}" if bas else ""))
         trop = ", ".join(f"{ph.court(j)} {j['poste']} {ph.fmt(j['note'])}" for j in reste)

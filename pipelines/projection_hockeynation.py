@@ -411,7 +411,14 @@ def effectif_base():
     vus = {n: str(v) for n, v in s.executer(Q_VU_ROSTER)[1]}
     f = HN / "mouvements-declares.json"
     vers.update(declares(json.loads(f.read_text(encoding="utf-8")) if f.exists() else [], vus))
-    return arrivees([{**j, "note": j["note"] or None} for j in inter.lire()], vers)
+    bloques = {n for n, in s.executer(Q_BLOQUES)[1]}
+    return [{**j, "bloque": j["nom"] in bloques} for j in arrivees([{**j, "note": j["note"] or None} for j in inter.lire()], vers)]
+
+
+# 30/12 (Hrdlička) : un contrat Farm signé pour la saison suivante bloque la montée
+Q_BLOQUES = """select distinct (p->>'firstname') || ' ' || (p->>'lastname') from (select distinct on (endpoint) body from silver.hn_api
+ where route = '/team/:id/roster' and body->>'own' = 'true' order by endpoint, captured_at desc) r, jsonb_array_elements(r.body->'players') p,
+ jsonb_array_elements(coalesce(p->'contracts', '[]'::jsonb)) c where (c->>'frm')::boolean and not (c->>'active')::boolean"""
 
 
 # dernier relevé de chaque joueur (sa page ou un de nos rosters) : l'équipe vers laquelle il est en route, s'il y en a une

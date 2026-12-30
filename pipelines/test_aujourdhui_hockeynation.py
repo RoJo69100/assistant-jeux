@@ -811,12 +811,17 @@ def decisions_28_12():
     t = "\n".join(dh.lignes_coachs(offert, quand, 30, lambda n: ""))
     yield "29/12 : une offre faite ne se remplace ni ne se déplace", \
         "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune (40 ans, note 60, 45 en match) à la place de Nous Skaug" not in t
+    fort, mou = {"strongest": ["Offensive Play", "Puck Battling"], "weakest": "Stick"}, {"strongest": ["Skating", "Pads"], "weakest": "Passing"}
     trois = [{**_coach(f"Nous {n}", v), "team_level": "U17", "head_coach": False} for n, v in (("Un", 14), ("Deux", 16), ("Trois", 28))]
-    vieux_forts = [{**_coach(f"Ancien {n}", 29, age=58, rating=50, xp=3), "ofp": 7} for n in ("A", "B", "C")]
-    u17 = "\n".join(dh.lignes_coachs({"staff": trois, "etat": [], "coachs": vieux_forts, "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
-    yield "30/12 : chaque assistant nettement faible a son remplaçant, même sans jeune coach", \
-        "à la place de Nous Un" in u17 and "à la place de Nous Deux" in u17 and "au-delà du profil jeune" in u17
-    yield "30/12 : hors profil jeune, un petit gain ne fait pas changer de coach", "à la place de Nous Trois" not in u17
+    en_place = [{"eq": "U17", "nom": n, "age": 43, "note": 42, "xp": 0, "retraite": False, "interim": False, "poste": n, "talents": fort} for n in ("Un", "Deux", "Trois")]
+    libres = [{**_coach("Vieux Fort", 29, age=58, rating=50, xp=3), "talents": fort}, {**_coach("Jeune Alpha", 24, age=44, rating=45, xp=1), "talents": fort},
+              {**_coach("Jeune Beta", 23, age=43, rating=44, xp=0), "talents": fort}, {**_coach("Jeune Mou", 27, age=40, rating=44, xp=0), "talents": mou}]
+    u17 = "\n".join(dh.lignes_coachs({"staff": trois, "etat": en_place, "coachs": libres, "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "30/12 : des jeunes à fort potentiel de match remplacent chaque assistant qu ils dépassent", \
+        "Jeune Alpha" in u17 and "Jeune Beta" in u17 and "à la place de Nous Un" in u17 and "à la place de Nous Deux" in u17
+    yield "30/12 : jamais un coach de plus de 45 ans hors PRO", "Vieux Fort" not in u17
+    yield "30/12 : un jeune sans talent de match ne remplace pas un coach qui en a", "Jeune Mou" not in u17
+    yield "30/12 : sans jeune qui gagne, le titulaire reste", "à la place de Nous Trois" not in u17
     nul = {**u21, "coachs": [{**_coach("Pareil Fort", 17, age=40, xp=2, entrain=37), "ofp": 7, "bat": 7, "dfp": 1, "pp": 1, "pk": 1}]}
     yield "30/12 : jamais un coach à gain nul ou négatif", "Pareil Fort" not in "\n".join(dh.lignes_coachs(nul, quand, 30, lambda n: ""))
     ailleurs = {**jeune_ok, "offres_coachs": [{"nom": "Complet", "poste": "autre"}]}

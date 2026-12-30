@@ -282,6 +282,8 @@ def cas_places():
     places = "\n".join(fg.partie_places(joueurs))
     yield "30/12 : la place vide dit qui monte de l'équipe d'en dessous, en rouge", "| FRM | 3 |" in places and "C4 : monte U4 44 de U21" in places, places[:900]
     yield "30/12 : les joueurs en trop sont nommés en rouge", "| U21 | 5 | " + fg.CHANGER + "U0 C 40" in places, places
+    signe = "\n".join(fg.partie_places([{**x, "bloque": x["nom"] == "X U4"} for x in joueurs]))
+    yield "30/12 : un joueur qui a signé un contrat Farm n'est pas proposé à la montée", "C4 : monte U3 43 de U21" in signe, signe[:900]
     prevus = "\n".join(fg.partie_prevus(joueurs))
     yield "30/12 : un effectif prévu pour FRM, U21 et U17, places vides marquées", all(f"## Effectif prévu {e}" in prevus for e in ("FRM", "U21", "U17")) and fg.CHANGER + "vide" in prevus, prevus[:600]
 

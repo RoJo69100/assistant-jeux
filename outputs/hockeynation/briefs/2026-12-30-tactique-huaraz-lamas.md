@@ -1,6 +1,6 @@
 # Hockey Nation — fiche tactique Huaraz Lamas (tournoi) du 2026-12-30
 
-Prochain match : **30/12/2026 17:00 (heure de Paris)**, Tournament, contre Little Egypt Eclipse. Verrouillage : **30/12/2026 16:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
+Prochain match : **31/12/2026 17:30 (heure de Paris)**, Tournament, contre Jessup Baldos. Verrouillage : **31/12/2026 16:30** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
 Lineup A lue dans l'export Lineups du 30/12 16:13. 🔁 = case à changer.
 

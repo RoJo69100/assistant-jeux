@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-30 16:33 -->
+<!-- généré le 2026-12-30 17:06 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
 Dernière capture il y a moins d'1 h
@@ -9,7 +9,7 @@ Base : 257 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-29 11:30, 29 h) |
+| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-29 11:30, 30 h) |
 
 ## 2. Scouts
 
@@ -36,15 +36,17 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 01:15, programme relevé le 2026-12-29 13:42 ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
-Aucun match joué depuis le dernier passage.
+| Équipe | Match | Résultat | Mérité ou non | Règle du registre |
+|---|---|---|---|---|
+| HUA | match de tournoi n° 7 du 2026-12-30 contre Miami Lightning | Victoire | mérité, sur 6 matchs | aucune règle concernée |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 304 sur 608 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 304 sur 608 équipes-matchs ; D 50.0 % ; V 50.0 %)
-- PK plus bas en défaite : confirmé (n = 287 sur 608 équipes-matchs ; PK D 76.0 % (1251 sup. adverses) ; PK V 87.4 % ; 34 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 304 sur 608 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 305 sur 610 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 305 sur 610 équipes-matchs ; D 50.0 % ; V 50.0 %)
+- PK plus bas en défaite : confirmé (n = 287 sur 610 équipes-matchs ; PK D 76.0 % (1251 sup. adverses) ; PK V 87.4 % ; 36 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 305 sur 610 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
 Exports à faire aujourd'hui : Matchs (programme)
@@ -55,7 +57,6 @@ Exports à faire aujourd'hui : Matchs (programme)
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-30-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-pro.md). 1 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 3 cases, tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 7 cases, tableau ci-dessous |
 
 Cibles des scouts :
@@ -72,9 +73,9 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 28/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 30/12 01:15, programme relevé le 2026-12-29 13:42 ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
+| Huaraz Lamas | 1 joué(s) depuis le 28/12 (1 V, 0 D) ; prochain le 30/12 17:00 contre Little Egypt Eclipse | fiche du jour : [outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-huaraz-lamas.md) |
 
-Entraînement PRO (relevé du jeu le 30/12 16:15)
+Entraînement PRO (relevé du jeu le 30/12 16:54)
 
 | Rang | Joueur | Compétence | Dans le jeu |
 |---|---|---|---|
@@ -101,29 +102,7 @@ Entraînement PRO (relevé du jeu le 30/12 16:15)
 | à la fin | Lauper | aucune compétence ouverte | pas classé, PAD |
 | à la fin | Conte | aucune compétence ouverte | pas classé, SHO |
 
-Entraînement FRM (relevé du jeu le 30/12 16:19)
-
-| Rang | Joueur | Compétence | Dans le jeu |
-|---|---|---|---|
-| 🔁 1 | Roponen | PAS | rang 1, pas réglée |
-| 🔁 2 | Daněk | SKA | rang 2, pas réglée |
-| 3 | Ahtola | CHK | rang 3, CHK |
-| 4 | Bach | FOF | rang 4, FOF |
-| 5 | Zhitnik | SKA | rang 5, SKA |
-| 6 | Matouš | BLO | rang 6, BLO |
-| 7 | Hateboer | DEF | rang 7, DEF |
-| 8 | van den Berg | DEF | rang 8, DEF |
-| 9 | Fink | DEF | rang 9, DEF |
-| 10 | von Arx | SKA | rang 10, SKA |
-| 🔁 11 | Arhosuo | DSC | rang 11, pas réglée |
-| à la fin | Kerr | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Suomela | aucune compétence ouverte | pas classé, SKA |
-| à la fin | Chromý | aucune compétence ouverte | pas classé, DEF |
-| à la fin | Busch | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Juras | aucune compétence ouverte | pas classé, DSC |
-| à la fin | Jaworski | aucune compétence ouverte | pas classé, SHO |
-| à la fin | Ahmala | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Višňovský | aucune compétence ouverte | pas classé, pas réglée |
+Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
 
 Entraînement U21 (relevé du jeu le 30/12 16:20)
 

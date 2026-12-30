@@ -9,6 +9,7 @@ Relevé plus vieux que hockeynation.yaml `decisions` : « non regardé », sans 
   jour (07) : elle va au PRO. Coach qui prend sa retraite dans la saison (64 ans et plus, retraite à 65) : écarté.
 """
 import datetime as dt
+import json
 import sys
 from pathlib import Path
 
@@ -20,18 +21,18 @@ import sql as sqlmod  # noqa: E402
 DERNIER_JOUR = 35  # fermeture de la fenêtre I : agents libres et embauches (skill match-calendrier, 03-calendrier)
 MATCH = ("ofp", "dfp", "bat", "pp", "pk")
 AGE_RETRAITE = 65
-ECART_FAIBLE = 10  # hors profil jeune, un assistant n'est remplacé que si le gain atteint ce nombre de points
+TALENTS_MATCH = ("Offensive Play", "Defensive Play", "Puck Battling", "Power Play", "Penalty Kill")
 SANS_LIMITE = 24 * 365  # heures : la page n'est plus demandée, son dernier relevé reste le bon
 
 Q_AGENTS = """select name, age, rating, positions, fa_salary, skills from silver.hn_market_players m where source = 'free_agent'
  and day = (select max(day) from silver.hn_market_players where source = 'free_agent') order by rating desc, name"""
 Q_RELEVES = """select route, max(captured_at) at time zone 'Europe/Paris' from silver.hn_api
  where route in ('/free-agent-center/search', '/coach-center/search', '/club/:id/coaching-staff') group by route"""
-Q_LIBRES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk from silver.hn_free_coaches
+Q_LIBRES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
  where rating >= 38 order by ofp + dfp + bat + pp + pk desc, training_rating desc, name limit 200"""
-Q_LIBRES_JEUNES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk from silver.hn_free_coaches
- where age <= 45 and xp <= 3 order by ofp + dfp + bat + pp + pk desc, name limit 60"""
-Q_LIBRES_U21 = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk from silver.hn_free_coaches
+Q_LIBRES_JEUNES = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
+ where age <= 45 and xp <= 3 order by ofp + dfp + bat + pp + pk desc, name limit 300"""
+Q_LIBRES_U21 = """select name, age, xp, rating, training_rating, ofp, dfp, bat, pp, pk, talents from silver.hn_free_coaches
  where rating <= 69 and xp <= 7 order by training_rating desc, ofp + dfp + bat + pp + pk desc, name limit 40"""
 Q_STAFF = """select team_level, name, head_coach, training_rating, ofp, dfp, bat, pp, pk from silver.hn_club_staff
  where own and day = (select max(day) from silver.hn_club_staff where own)"""
@@ -45,12 +46,19 @@ Q_NEGOS = """select x.releve, e->>'lastname' as nom, e->'contractTalk'->>'status
 DROITS = {"U17": (54, 4), "U21": (69, 7)}
 ORDRE = ("U17", "U21", "FRM", "PRO")  # un coach monte, il ne descend jamais (skill coachs-entrainement, 01-coachs)
 Q_ETAT_STAFF = """select k.key as eq, c->>'lastname' as nom, (c->>'age')::int as age, (c->>'rating')::int as note, (c->>'xp')::int as xp,
- coalesce((c->>'retiring')::boolean, false) as retraite, coalesce((c->>'interim')::boolean, false) as interim, c->'job'->>'id' as poste
- from (select body from silver.hn_api where route = '/club/:id/coaching-staff' order by captured_at desc limit 1) a,
+ coalesce((c->>'retiring')::boolean, false) as retraite, coalesce((c->>'interim')::boolean, false) as interim, c->'job'->>'id' as poste,
+ c->'talents' as talents from (select body from silver.hn_api where route = '/club/:id/coaching-staff' order by captured_at desc limit 1) a,
  jsonb_each(a.body->'staff') k, jsonb_array_elements(k.value) c"""
 Q_OFFRES_COACHS = """select e->'coach'->>'lastname' as nom, e->'job'->>'id' as poste from (select body from silver.hn_api
  where route = '/coach-center/offers' and captured_at > now() - interval '24 hours' order by captured_at desc limit 1) a,
  jsonb_array_elements(a.body) e"""
+
+
+def potentiel(x) -> int:
+    """Potentiel en match lu aux talents du coach : forts dans une compétence de match, moins le faible s'il en est une ; talents non lus : 0."""
+    t = x.get("talents") or {}
+    t = json.loads(t) if isinstance(t, str) else t
+    return sum(n in TALENTS_MATCH for n in t.get("strongest") or ()) - (t.get("weakest") in TALENTS_MATCH)
 
 
 def eligible(x, eq):
@@ -189,29 +197,28 @@ def lignes_coachs(d, maintenant, max_h, declare):
     info = lambda s: etat.get((s["team_level"], famille(s["name"]))) or {}  # noqa: E731
     offres = {o["nom"]: o["poste"] for o in d.get("offres_coachs") or [] if o["nom"] not in partis}
     titulaire = {e["poste"]: e["nom"] for e in etat.values()}
-    jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3 and sum((x.get(k) or 0) >= 7 for k in MATCH) >= 2  # noqa: E731
-    complet = lambda x: jeune(x) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — 29/12 : Wilton (60 ans, aucune compétence de match à 7) proposé en U21
+    jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3  # noqa: E731 — le potentiel se lit aux talents (30/12)
+    complet = lambda x: jeune(x) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — U21 : aucune compétence de match à 0
     postes = [("Head coach PRO", "PRO", True, somme, "en match", lambda x: True), ("Assistant PRO", "PRO", False, somme, "en match", lambda x: True),
               ("Assistant FRM", "FRM", False, somme, "en match", jeune),
               ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),
               ("Assistant U17", "U17", False, somme, "en match", jeune)]
-    # 30/12 (utilisateur : « comment on remplace pas Petrov ? ») : sans jeune coach, un assistant nettement faible est quand même remplacé
-    de_match = lambda x, eq: any((x.get(k) or 0) >= 7 for k in MATCH) and (eq != "U21" or all((x.get(k) or 0) > 0 for k in MATCH))  # noqa: E731
     res, pris, rien = [], set(), []
-    postes = [("Head coach PRO", "PRO", True, somme, "en match", lambda x: True),
-              ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),  # avant le PRO : c'est là que l'écart est le plus grand
-              ("Assistant PRO", "PRO", False, somme, "en match", lambda x: True),
-              ("Assistant FRM", "FRM", False, somme, "en match", jeune),
-              ("Assistant U17", "U17", False, somme, "en match", jeune)]
-    for titre, eq, head, mesure, mot, filtre in postes:
+    postes = [("Head coach PRO", "PRO", True, lambda x: True),
+              ("Assistant U21", "U21", False, complet),  # avant le PRO et l'U17 : un coach choisit l'équipe la plus haute
+              ("Assistant PRO", "PRO", False, lambda x: True),
+              ("Assistant FRM", "FRM", False, jeune),
+              ("Assistant U17", "U17", False, jeune)]
+    for titre, eq, head, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
+        forme = potentiel if eq != "PRO" else (lambda x: 0)  # 30/12 : hors PRO, des jeunes à fort potentiel de match, jamais un vieux en remplacement
         dispo = lambda f: [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and f(x) and eligible(x, eq)]  # noqa: E731
-        meilleur = lambda c: max(c, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]), default=None)  # noqa: E731
-        dit = lambda x, s: (f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {s['name']} ({mesure(s)}) : "  # noqa: E731
-                            f"gain {signe(mesure(x) - mesure(s))}" + (", compte double" if head else "")
+        meilleur = lambda c: max(c, key=lambda k: (forme(k), somme(k), entrain(k), -k["age"], k["name"]), default=None)  # noqa: E731
+        dit = lambda x, s: (f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {somme(x)} en match) à la place de {s['name']} ({somme(s)}) : "  # noqa: E731
+                            f"gain {signe(somme(x) - somme(s))}" + (", compte double" if head else "")
                             + (", part à la retraite" if info(s).get("retraite") else ""))
         propose = 0
-        for s in sorted(nos, key=lambda s: (mesure(s), not info(s).get("retraite"), s["name"])):
+        for s in sorted(nos, key=lambda s: (somme(s), not info(s).get("retraite"), s["name"])):
             # une offre faite ne se remplace pas (29/12, utilisateur) : le poste garde le coach offert, sur le titulaire visé
             fait = next((n for n, p in offres.items() if titulaire.get(p) == famille(s["name"])), None)
             if fait:
@@ -223,7 +230,7 @@ def lignes_coachs(d, maintenant, max_h, declare):
                     res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
                 propose += 1
                 continue
-            cand = dispo(filtre)
+            cand = [x for x in dispo(filtre) if forme(x) >= forme(info(s))]
             if info(s).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
                 for autre in d["staff"]:
                     e = info(autre)
@@ -231,14 +238,12 @@ def lignes_coachs(d, maintenant, max_h, declare):
                         p = {**autre, "name": f"{autre['name']}, promu de {autre['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"]}
                         if p["name"] not in pris and eligible(p, eq):
                             cand.append(p)
-            x, hors = meilleur(cand), ""
-            if x is None or mesure(x) <= mesure(s):
-                x, hors = meilleur(dispo(lambda k: de_match(k, eq))), ", au-delà du profil jeune"
-                if x is None or mesure(x) - mesure(s) < ECART_FAIBLE:
-                    continue  # jamais un coach à gain nul ou négatif (30/12) : le titulaire reste
+            x = meilleur(cand)
+            if x is None or somme(x) <= somme(s):
+                continue  # jamais un coach à gain nul ou négatif (30/12) : le titulaire reste
             pris.add(x["name"])
             propose += 1
-            res.append(dit(x, s) + f"{hors}, hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
+            res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
         if not propose and not any(r.startswith(titre.lower()) for r in rien):
             rien.append(titre.lower() + ("" if nos else " (staff non lu)"))
     if rien:
