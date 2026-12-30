@@ -64,8 +64,14 @@ _DATE = """to_char((x->>'date')::timestamptz at time zone 'Europe/Paris', 'YYYY-
 Q_REFUS = f"""select x->>'content' as contenu, (select jsonb_object_agg(l->>'name', l->>'text') from jsonb_array_elements(x->'links') l)::text as liens, {_DATE}
  from {_NEWS} where x->>'content' like '%rejected your offer%' and (x->>'date')::timestamptz > now() - interval '2 days'"""
 # 30/12 : une News de contrat qui cite un joueur ; reponses() ne garde que nos joueurs en fin de contrat
-Q_REPONSES = f"""select (select string_agg(l->>'text', ' ; ') from jsonb_array_elements(x->'links') l where l->>'name' like 'player%') as joueur, {_DATE}
- from {_NEWS} where x->>'content' ~* '(contract|extension|your offer|agent)' and (x->>'date')::timestamptz > now() - interval '10 days'"""
+Q_REPONSES = f"""select x->>'content' as contenu, (x->'links')::text as liens, {_DATE}
+ from {_NEWS} where (x->>'date')::timestamptz > now() - interval '10 days'"""
+
+
+def lire_reponses():
+    """[{joueur, quand}] des News de contrat. Le tri se fait ici : en SQL, le pare-feu refusait la requête (403) et tout le début de saison tombait."""
+    return [{"joueur": " ; ".join(l["text"] for l in json.loads(r["liens"] or "[]") if str(l.get("name", "")).startswith("player")), "quand": r["quand"]}
+            for r in _lire(Q_REPONSES) if re.search("contract|extension|your offer|agent", str(r["contenu"]), re.I)]
 
 
 def lire_refus():
@@ -114,7 +120,7 @@ def lire():
     marge = _lire(Q_MARGE)
     return {"R": R, "annees": annees, "joueurs": joueurs, "marge": marge[0]["cap_space"] if marge else None,
             "offres": _lire(Q_OFFRES), "libres": _lire(Q_LIBRES), "elc": {x["id"]: x for x in _lire(Q_ELC)},
-            "choix": _lire(Q_CHOIX), "tournoi": _lire(Q_TOURNOI), "negos": _lire(Q_NEGOS), "nouvelles": _lire(Q_REPONSES), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}}
+            "choix": _lire(Q_CHOIX), "tournoi": _lire(Q_TOURNOI), "negos": _lire(Q_NEGOS), "nouvelles": lire_reponses(), "potentiel": {x["nom"]: x["pot_max"] for x in _lire(Q_POTENTIEL)}}
 
 
 # relevés du plan, dans l'ordre du tableau ; quand chacun se demande : exports_du_jour (30/12, utilisateur : « roster, est-ce nécessaire chaque jour ? »)

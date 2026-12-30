@@ -63,6 +63,14 @@ CAS = [
 import datetime as dt  # noqa: E402
 
 MAINTENANT = dt.datetime(2026, 12, 29, 0, 12)
+
+# 30/12 : les News de contrat sont triées en Python (le pare-feu refusait le filtre SQL)
+_lu = ds._lire
+ds._lire = lambda q: [{"contenu": "{player} replied to your offer", "liens": '[{"name": "player", "text": "Antonio Conte"}]', "quand": "2026-12-29T11:40:00"},
+                     {"contenu": "{skill} of {player} increased", "liens": '[{"name": "player", "text": "Drew Berge"}]', "quand": "2026-12-29T11:40:00"}]
+REPONSES = ds.lire_reponses()
+ds._lire = _lu
+CAS += [("News de contrat : seules celles d'une offre, avec le joueur cité", REPONSES == [{"joueur": "Antonio Conte", "quand": "2026-12-29T11:40:00"}] and "~*" not in ds.Q_REPONSES)]
 HIER = {r: dt.datetime(2026, 12, 28, 22, 0) for r in (*ds.ROUTES.values(), ds.RECHERCHE)}
 SAISON = {"season_day": 3, "day1": "2026-12-27", "next_event": "frenzy", "next_event_paris": "2026-12-29T21:00:00"}
 

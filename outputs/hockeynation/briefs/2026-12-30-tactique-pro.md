@@ -4,9 +4,9 @@
 
 Prochain match : inconnu (aucune page de calendrier de l'équipe exportée depuis 3 jours).
 
-Lineup A lue dans l'export Lineups du 23/12 11:57. 🔁 = case à changer.
+Lineup A lue dans l'export Lineups du 30/12 11:38. 🔁 = case à changer.
 
-**24 case(s) à changer** ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel.
+**1 case(s) à changer** ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel.
 
 | poste | dans le jeu aujourd'hui | à saisir | raison en une phrase | confiance |
 |---|---|---|---|---|
@@ -17,63 +17,63 @@ Lineup A lue dans l'export Lineups du 23/12 11:57. 🔁 = case à changer.
 | L1 LW | Soma Yokoyama | Soma Yokoyama | note 69, END 9 (seuil L1 7+, toléré à −1), XP 6 | moyenne |
 | L1 C | Alexander de Bruin | Alexander de Bruin | note 72, END 8 (seuil L1 7+, toléré à −1), XP 8 | moyenne |
 | L1 RW | Perry Spinka | Perry Spinka | note 74, END 7 (seuil L1 7+, toléré à −1), XP 5 | moyenne |
-| 🔁 L1 LD | Joakim Seppälä (parti) | Gerard Burns | case comblée, note 66 — sort Joakim Seppälä (parti), entre Gerard Burns (note 66, END 5, vient de L2 LD) | faible |
+| L1 LD | Gerard Burns | Gerard Burns | note 66, END 5 (seuil D1 8+, toléré à −1), XP 7 ; sous le seuil : condition plus vite perdue, garder s'il reste le meilleur du poste | faible |
 | L1 RD | Jukka Nokelainen | Jukka Nokelainen | note 73, END 9 (seuil D1 8+, toléré à −1), XP 4 | moyenne |
 | **Ligne 2 (attaque + paire D)** | | | | |
 | L2 LW | Darryl Bélanger | Darryl Bélanger | note 63, END 6 (seuil L2 6+, toléré à −1), XP 5 | moyenne |
 | L2 C | Vladislav Papež | Vladislav Papež | note 70, END 6 (seuil L2 6+, toléré à −1), XP 5 | moyenne |
 | L2 RW | Terrence Stone | Terrence Stone | note 66, END 8 (seuil L2 6+, toléré à −1), XP 8 | moyenne |
-| 🔁 L2 LD | Gerard Burns | Rudolf Koukal | note −3, END 0 — sort Gerard Burns (note 66, END 5, passe en L1 LD), entre Rudolf Koukal (note 63, END 5, n'était pas dans les lignes) | moyenne |
+| L2 LD | Rudolf Koukal | Rudolf Koukal | note 63, END 5 (seuil D2 6+, toléré à −1), XP 3 | moyenne |
 | L2 RD | Thomas Marquardt | Thomas Marquardt | note 71, END 7 (seuil D2 6+, toléré à −1), XP 8 | moyenne |
 | **Ligne 3 (attaque + paire D)** | | | | |
 | L3 LW | Antonio Conte | Antonio Conte | note 73, END 4, XP 6 | moyenne |
-| 🔁 L3 C | Slava Blednov (parti) | Mason Flink | case comblée, note 70 — sort Slava Blednov (parti), entre Mason Flink (note 70, END 5, vient de L4 C) | moyenne |
+| L3 C | Mason Flink | Mason Flink | note 70, END 5, XP 6 | moyenne |
 | L3 RW | Paul Lubowitz | Paul Lubowitz | note 66, END 4, XP 7 | moyenne |
 | L3 LD | Poul Munk | Poul Munk | note 66, END 4, XP 7 | moyenne |
 | L3 RD | Vít Kabát | Vít Kabát | note 69, END 2, XP 5 | moyenne |
 | **Ligne 4 (attaque)** | | | | |
 | L4 LW | Jimi Hakkarainen | Jimi Hakkarainen | note 70, END 2, XP 2 | moyenne |
-| 🔁 L4 C | Mason Flink | Gabriel Jasiński | note −16, END 0 — sort Mason Flink (note 70, END 5, passe en L3 C), entre Gabriel Jasiński (note 54, END 5, vient de L4 RW) | moyenne |
-| 🔁 L4 RW | Gabriel Jasiński | Lukas Arnold | note +3, END +2 — sort Gabriel Jasiński (note 54, END 5, passe en L4 C), entre Lukas Arnold (note 57, END 7, n'était pas dans les lignes) | moyenne |
+| L4 C | Gabriel Jasiński | Gabriel Jasiński | note 54, END 5, XP 2 | moyenne |
+| L4 RW | Lukas Arnold | Lukas Arnold | note 57, END 7, XP 2 | moyenne |
 | **Jeu de puissance 1** | | | | |
 | PP1 C | Alexander de Bruin | Alexander de Bruin | SHO+PAS+SKA = 23, END 8 | moyenne |
-| 🔁 PP1 LW | Darryl Bélanger | Jimi Hakkarainen | +4 à l'unité, END −4 — sort Darryl Bélanger (20, END 6), entre Jimi Hakkarainen (24, END 2) | faible |
+| PP1 LW | Jimi Hakkarainen | Jimi Hakkarainen | SHO+PAS+SKA = 24, END 2 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PP1 RW | Paul Lubowitz | Paul Lubowitz | SHO+PAS+SKA = 22, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
-| 🔁 PP1 D | Joakim Seppälä (parti) | Vít Kabát | case comblée — sort Joakim Seppälä (parti), entre Vít Kabát (20, END 2) | faible |
-| 🔁 PP1 ANY | Slava Blednov (parti) | Vladislav Papež | case comblée — sort Slava Blednov (parti), entre Vladislav Papež (22, END 6) | moyenne |
+| PP1 D | Vít Kabát | Vít Kabát | SHO+PAS+SKA = 20, END 2 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
+| PP1 ANY | Vladislav Papež | Vladislav Papež | SHO+PAS+SKA = 22, END 6 | moyenne |
 | **Jeu de puissance 2** | | | | |
-| 🔁 PP2 C | Vladislav Papež | Mason Flink | −3 à l'unité, END −1 — sort Vladislav Papež (22, END 6), entre Mason Flink (19, END 5) | moyenne |
-| 🔁 PP2 LW | Jimi Hakkarainen | Terrence Stone | −4 à l'unité, END +6 — sort Jimi Hakkarainen (24, END 2), entre Terrence Stone (20, END 8) | moyenne |
-| 🔁 PP2 RW | Mason Flink | Perry Spinka | +1 à l'unité, END +2 — sort Mason Flink (19, END 5), entre Perry Spinka (20, END 7) | moyenne |
+| PP2 C | Mason Flink | Mason Flink | SHO+PAS+SKA = 19, END 5 | moyenne |
+| PP2 LW | Terrence Stone | Terrence Stone | SHO+PAS+SKA = 20, END 8 | moyenne |
+| PP2 RW | Perry Spinka | Perry Spinka | SHO+PAS+SKA = 20, END 7 | moyenne |
 | PP2 D | Thomas Marquardt | Thomas Marquardt | SHO+PAS+SKA = 19, END 7 | moyenne |
-| 🔁 PP2 ANY | Soma Yokoyama | Darryl Bélanger | +3 à l'unité, END −3 — sort Soma Yokoyama (17, END 9), entre Darryl Bélanger (20, END 6) | moyenne |
+| PP2 ANY | Darryl Bélanger | Darryl Bélanger | SHO+PAS+SKA = 20 (dont penalty-killer), END 6 | moyenne |
 | **Infériorité 1 (4 joueurs)** | | | | |
 | PK4-1 FW1 | Perry Spinka | Perry Spinka | DEF+CHK+SKA+PWR = 32, END 7 | moyenne |
-| 🔁 PK4-1 FW2 | Slava Blednov (parti) | Alexander de Bruin | case comblée — sort Slava Blednov (parti), entre Alexander de Bruin (25, END 8) | moyenne |
+| PK4-1 FW2 | Alexander de Bruin | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
 | PK4-1 LD | Gerard Burns | Gerard Burns | DEF+CHK+SKA+PWR = 26, END 5 | moyenne |
-| 🔁 PK4-1 RD | Thomas Marquardt | Jukka Nokelainen | +1 à l'unité, END +2 — sort Thomas Marquardt (27, END 7), entre Jukka Nokelainen (28, END 9) | moyenne |
+| PK4-1 RD | Jukka Nokelainen | Jukka Nokelainen | DEF+CHK+SKA+PWR = 28, END 9 | moyenne |
 | **Infériorité 2 (4 joueurs)** | | | | |
 | PK4-2 FW1 | Mason Flink | Mason Flink | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
-| 🔁 PK4-2 FW2 | Alexander de Bruin | Antonio Conte | −2 à l'unité, END −4 — sort Alexander de Bruin (25, END 8), entre Antonio Conte (23, END 4) | faible |
+| PK4-2 FW2 | Antonio Conte | Antonio Conte | DEF+CHK+SKA+PWR = 23, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
 | PK4-2 LD | Poul Munk | Poul Munk | DEF+CHK+SKA+PWR = 26, END 4 (sous le seuil des unités 5 : une seule unité spéciale pour lui) | faible |
-| 🔁 PK4-2 RD | Jukka Nokelainen | Thomas Marquardt | −1 à l'unité, END −2 — sort Jukka Nokelainen (28, END 9), entre Thomas Marquardt (27, END 7) | moyenne |
+| PK4-2 RD | Thomas Marquardt | Thomas Marquardt | DEF+CHK+SKA+PWR = 27, END 7 | moyenne |
 | **Infériorité à 3, unité 1** | | | | |
 | PK3-1 FW | Perry Spinka | Perry Spinka | DEF+CHK+SKA+PWR = 32, END 7 | moyenne |
 | PK3-1 LD | Gerard Burns | Gerard Burns | DEF+CHK+SKA+PWR = 26, END 5 | moyenne |
-| 🔁 PK3-1 RD | Thomas Marquardt | Jukka Nokelainen | +1 à l'unité, END +2 — sort Thomas Marquardt (27, END 7), entre Jukka Nokelainen (28, END 9) | moyenne |
+| PK3-1 RD | Jukka Nokelainen | Jukka Nokelainen | DEF+CHK+SKA+PWR = 28, END 9 | moyenne |
 | **Infériorité à 3, unité 2** | | | | |
-| 🔁 PK3-2 FW | Slava Blednov (parti) | Alexander de Bruin | case comblée — sort Slava Blednov (parti), entre Alexander de Bruin (25, END 8) | moyenne |
-| 🔁 PK3-2 LD | Joakim Seppälä (parti) | Rudolf Koukal | case comblée — sort Joakim Seppälä (parti), entre Rudolf Koukal (25, END 5) | moyenne |
-| 🔁 PK3-2 RD | Jukka Nokelainen | Thomas Marquardt | −1 à l'unité, END −2 — sort Jukka Nokelainen (28, END 9), entre Thomas Marquardt (27, END 7) | moyenne |
+| PK3-2 FW | Alexander de Bruin | Alexander de Bruin | DEF+CHK+SKA+PWR = 25, END 8 | moyenne |
+| PK3-2 LD | Rudolf Koukal | Rudolf Koukal | DEF+CHK+SKA+PWR = 25, END 5 | moyenne |
+| PK3-2 RD | Thomas Marquardt | Thomas Marquardt | DEF+CHK+SKA+PWR = 27, END 7 | moyenne |
 | **4 contre 4, unité 1** | | | | |
 | 4V4-1 FW1 | Alexander de Bruin | Alexander de Bruin | SKA+PAS+SHO = 23, END 8 | moyenne |
-| 🔁 4V4-1 FW2 | Soma Yokoyama | Vladislav Papež | +5 à l'unité, END −3 — sort Soma Yokoyama (17, END 9), entre Vladislav Papež (22, END 6) | moyenne |
+| 4V4-1 FW2 | Vladislav Papež | Vladislav Papež | SKA+PAS+SHO = 22, END 6 | moyenne |
 | 4V4-1 LD | Gerard Burns | Gerard Burns | SKA+PAS+SHO = 18, END 5 | moyenne |
 | 4V4-1 RD | Jukka Nokelainen | Jukka Nokelainen | SKA+PAS+SHO = 19, END 9 | moyenne |
 | **4 contre 4, unité 2** | | | | |
-| 🔁 4V4-2 FW1 | Vladislav Papež | Perry Spinka | −2 à l'unité, END +1 — sort Vladislav Papež (22, END 6), entre Perry Spinka (20, END 7) | moyenne |
+| 4V4-2 FW1 | Perry Spinka | Perry Spinka | SKA+PAS+SHO = 20, END 7 | moyenne |
 | 4V4-2 FW2 | Terrence Stone | Terrence Stone | SKA+PAS+SHO = 20, END 8 | moyenne |
-| 🔁 4V4-2 LD | Joakim Seppälä (parti) | Rudolf Koukal | case comblée — sort Joakim Seppälä (parti), entre Rudolf Koukal (16, END 5) | moyenne |
+| 4V4-2 LD | Rudolf Koukal | Rudolf Koukal | SKA+PAS+SHO = 16, END 5 | moyenne |
 | 🔁 4V4-2 RD | Vít Kabát | Thomas Marquardt | −1 à l'unité, END +5 — sort Vít Kabát (20, END 2), entre Thomas Marquardt (19, END 7) | moyenne |
 | **Gardien retiré** | | | | |
 | EXT FW1 | Paul Lubowitz | Paul Lubowitz | SHO+PAS = 17, END 4 | faible |
@@ -94,7 +94,7 @@ Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par typ
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 22 exports Lineups.
+Base : 67 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 24 exports Lineups.
 
 **(a) Gardiens**
 
@@ -109,12 +109,12 @@ Décision : indéterminé : intervalles qui se chevauchent, on garde le titulair
 | Unité (composition en vigueur) | matchs prouvés | temps de glace / match | +/- moyen / match (IC95) | part des tirs de l'équipe (IC95) | décision |
 |---|---|---|---|---|---|
 | attaque L1 (Spinka, Yokoyama, de Bruin) | 33 | 19:07 | -0,01 (-0,41 à +0,39) | 26.7 % (IC95 24.2–29.4 %) | indéterminé : l'IC95 contient 0 |
-| paire D1 (Nokelainen, Seppälä) | 33 | 22:27 | -0,14 (-0,68 à +0,41) | 8.1 % (IC95 6.6–9.8 %) | indéterminé : l'IC95 contient 0 |
+| paire D1 (Burns, Nokelainen) | 0 | — | — | — | indéterminé : aucun match joué avec cette composition prouvée |
 | attaque L2 (Bélanger, Papež, Stone) | 33 | 16:32 | -0,07 (-0,53 à +0,38) | 20.2 % (IC95 18.0–22.7 %) | indéterminé : l'IC95 contient 0 |
-| paire D2 (Burns, Marquardt) | 33 | 19:48 | -0,05 (-0,47 à +0,38) | 8.1 % (IC95 6.6–9.8 %) | indéterminé : l'IC95 contient 0 |
-| attaque L3 (Blednov, Conte, Lubowitz) | 33 | 14:46 | +0,32 (-0,08 à +0,72) | 20.9 % (IC95 18.6–23.4 %) | indéterminé : l'IC95 contient 0 |
+| paire D2 (Marquardt, e5bbe8) | 0 | — | — | — | indéterminé : aucun match joué avec cette composition prouvée |
+| attaque L3 (Conte, Flink, Lubowitz) | 0 | — | — | — | indéterminé : aucun match joué avec cette composition prouvée |
 | paire D3 (Kabát, Munk) | 33 | 13:55 | +0,30 (-0,11 à +0,71) | 5.5 % (IC95 4.3–7.0 %) | indéterminé : l'IC95 contient 0 |
-| attaque L4 (Flink, Hakkarainen, Jasiński) | 33 | 9:43 | -0,26 (-0,63 à +0,11) | 10.4 % (IC95 8.8–12.3 %) | indéterminé : l'IC95 contient 0 |
+| attaque L4 (9f3ee7, Hakkarainen, Jasiński) | 0 | — | — | — | indéterminé : aucun match joué avec cette composition prouvée |
 Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace par tir en base) ; le +/- compte les buts sur la glace à force égale.
 
 | Unité spéciale | mesure | n | valeur (IC95) | décision |
@@ -148,7 +148,7 @@ Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace
 | Conte | 67 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
-Réglages d'équipe sur 22 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
+Réglages d'équipe sur 24 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.
 
 ## Annexe — composition idéale d'après le fit des postes (HYPOTHÈSE, non saisie)
 
@@ -157,7 +157,7 @@ Verdicts de `gold.hn_player_fit` (talents contre compétences clés du poste, hy
 | ligne | LW | C | RW | LD | RD |
 |---|---|---|---|---|---|
 | L1 | 🔁 Jimi Hakkarainen (correct) | Alexander de Bruin (idéal) | 🔁 Paul Lubowitz (idéal) | 🔁 Poul Munk (correct) | 🔁 Aaron Carpentier (idéal) |
-| L2 | 🔁 Soma Yokoyama (correct) | Vladislav Papež (idéal) | 🔁 Lukas Arnold (idéal) | Gerard Burns (correct) | 🔁 Jukka Nokelainen (correct) |
-| L3 | 🔁 Terrence Stone (correct) | 🔁 Mason Flink (correct) | 🔁 Perry Spinka (correct) | 🔁 Rudolf Koukal (correct) | 🔁 Thomas Marquardt (correct) |
-| L4 | 🔁 Darryl Bélanger (correct) | 🔁 Gabriel Jasiński (correct) | 🔁 Jean-Pierre Stampfli (correct) | — | — |
+| L2 | 🔁 Soma Yokoyama (correct) | Vladislav Papež (idéal) | 🔁 Lukas Arnold (idéal) | 🔁 Gerard Burns (correct) | 🔁 Jukka Nokelainen (correct) |
+| L3 | 🔁 Terrence Stone (correct) | Mason Flink (correct) | 🔁 Perry Spinka (correct) | 🔁 Rudolf Koukal (correct) | 🔁 Thomas Marquardt (correct) |
+| L4 | 🔁 Darryl Bélanger (correct) | Gabriel Jasiński (correct) | 🔁 Jean-Pierre Stampfli (correct) | — | — |
 Le fit prime ici sur la note : un joueur noté bas peut monter en première ligne. C'est pourquoi cette composition reste une hypothèse.
