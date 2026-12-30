@@ -28,7 +28,7 @@ TABLES = {"raw_pages": "bronze.raw_pages", "discord_messages": "bronze.discord_m
 LOT = 100
 JOURS_ALERTE = 10
 # Lignes supprimées de la base APRÈS avoir été sauvegardées : (date, nombre). La sauvegarde les garde ; la base ne les a plus.
-# Toute nouvelle purge ajoute une ligne ici, sinon la vérification signale un écart.
+# Toute purge à la main ajoute une ligne ici ; la purge mensuelle (sql/bronze/014) est lue dans bronze.purge_journal.
 PURGES = {"discord_messages": [("2026-12-11", 155938), ("2026-12-30", 4025)], "raw_pages": [("2026-12-26", 6083), ("2026-12-29", 2424), ("2026-12-29", 2713)]}
 
 
@@ -123,21 +123,46 @@ def verifier(nom: str, table: str, etat: dict) -> tuple[bool, str]:
         return False, f"{nom} : jamais sauvegardé"
     cfg = config_rpc()
     if cfg:
-        en_base = int(appel_rpc(cfg, table.split(".")[1], e["last_id"], 0)[0]["n"])
+        r = appel_rpc(cfg, table.split(".")[1], e["last_id"], 0)[0]
+        en_base, auto = int(r["n"]), int(r.get("purgees", 0))
     else:
-        _, lignes = executer(f"select count(*) as n from {table} where id <= {int(e['last_id'])}")
+        journal = (f", (select coalesce(sum(lignes), 0) from bronze.purge_journal where table_name = 'raw_pages'"
+                   f" and id_max <= {int(e['last_id'])}) as purgees") if nom == "raw_pages" else ""
+        _, lignes = executer(f"select count(*) as n{journal} from {table} where id <= {int(e['last_id'])}")
         en_base = int(lignes[0][0])
-    purgees = sum(n for _, n in PURGES.get(nom, []))
+        auto = int(lignes[0][1]) if len(lignes[0]) > 1 else 0
+    purgees = sum(n for _, n in PURGES.get(nom, [])) + auto
     ok = en_base == e["count"] - purgees
     detail = f" ({purgees} purgées après sauvegarde)" if purgees else ""
     return ok, (f"{nom} : {e['count']} lignes sauvegardées, {en_base} en base jusqu'à l'id {e['last_id']}{detail}"
                 f" — {'identique' if ok else 'ÉCART'}")
 
 
+def purger(dossier: Path) -> int:
+    """Purge mensuelle (sql/bronze/014), bornée au dernier id sauvegardé ; le workflow ne l'appelle qu'après le push."""
+    cfg, e = config_rpc(), etat_lu(dossier).get("raw_pages")
+    if not cfg or not e:
+        print("❌ purge : transport RPC ou état de sauvegarde absent")
+        return 1
+    url, cle, jeton = cfg
+    corps = json.dumps({"p_token": jeton, "p_id_max": int(e["last_id"]), "p_simuler": False}).encode("utf-8")
+    req = urllib.request.Request(url.rstrip("/") + "/rest/v1/rpc/purger_pages_match", data=corps, method="POST",
+                                 headers={"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            rep = json.load(r)
+    except urllib.error.HTTPError as x:
+        print(f"❌ purge : https {x.code} {x.read().decode('utf-8', 'replace')[:160]}")
+        return 1
+    print("purge : déjà faite ce mois-ci" if rep["deja_ce_mois"] else f"purge : {rep['lignes']} pages de match supprimées")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--dossier", default=str(Path.home() / "backups" / "assistant-jeux"))
     p.add_argument("--verifier-seulement", action="store_true")
+    p.add_argument("--purger", action="store_true", help="après le push de la sauvegarde : purge mensuelle (sql/bronze/014)")
     p.add_argument("--lot", type=int, default=LOT)
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -146,6 +171,8 @@ def main() -> int:
           file=sys.stderr)
     dossier = Path(a.dossier)
     dossier.mkdir(parents=True, exist_ok=True)
+    if a.purger:
+        return purger(dossier)
     etat = etat_lu(dossier)
     if not a.verifier_seulement:
         for nom, table in TABLES.items():

@@ -77,6 +77,9 @@ jobs:
             git push
           fi
 
+      - name: Purge mensuelle des pages de match (après la sauvegarde poussée)
+        run: python -I code/pipelines/sauvegarde_bronze.py --dossier sauvegardes/bronze --purger
+
       - name: Échec
         if: failure()
         run: echo "::error::La sauvegarde du bronze a échoué, voir les étapes ci-dessus (rien n'a été poussé si l'échec précède l'étape de push)."
