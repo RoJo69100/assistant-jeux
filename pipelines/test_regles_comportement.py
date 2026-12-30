@@ -2695,6 +2695,13 @@ def test_2026_12_30_fmp_actions_lisibles():
     t.test_les_actions_se_lisent_dans_l_onglet_a_faire()
 
 
+@regle("2026-12-30", "quels sont les postes qui nous manquent")
+def test_2026_12_30_joueurs_reperes_au_plan():
+    import test_echange_hockeynation as t
+    cas = [(n, ok) for n, ok in t.rendu() if "repéré" in n]
+    assert len(cas) == 3 and all(ok for _, ok in cas), cas
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
