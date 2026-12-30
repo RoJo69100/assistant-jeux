@@ -613,6 +613,11 @@ null
 "Darryl Bélanger",
 63,
 67
+],
+"fa0d5fec-2ec2-4b9b-9a83-1dc5b30ed0ec": [
+"Kristinn Jóhannesson",
+59,
+80
 ]
 },
 "U17": {
@@ -730,8 +735,8 @@ null
 ],
 "0328d52a-0655-49f9-84cf-ad8105b8ddb0": [
 "Drew Berge",
-51,
-80
+53,
+81
 ],
 "06e5d71b-ca70-48cb-983e-55d2545b4674": [
 "Stephan Bischoff",
@@ -850,5 +855,21 @@ null
 ]
 }
 },
-"journal": []
+"journal": [
+[
+"2026-12-30",
+"PRO",
+"Kristinn Jóhannesson : arrivé"
+],
+[
+"2026-12-30",
+"U21",
+"Drew Berge : note 51 → 53"
+],
+[
+"2026-12-30",
+"U21",
+"Drew Berge : potentiel max 80 → 81"
+]
+]
 }
