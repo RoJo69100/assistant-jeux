@@ -428,6 +428,12 @@ def executer_main(dossier, argv, maintenant_paris):
     fixée (heure_paris.paris), rapports de match coupés. Renvoie la sortie imprimée."""
     import contextlib
     import io
+    import urllib.request
+    reseau = urllib.request.urlopen
+
+    def coupe(*a, **k):  # 30/12 : « sans base » pour de vrai ; des lectures partaient sur le réseau et la porte dépassait son délai
+        raise OSError("réseau coupé pendant le test")
+    urllib.request.urlopen = coupe
     sauve = (hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv, hn.sv.FICHIER)
     hn.BASE, hn.JOURNAL, hn.sv.FICHIER = dossier, dossier / "journal.md", dossier / "suivi-plan.json"  # 30/12 : la mémoire du plan non plus
     hn.auj.lire_tout = lambda executer, requetes: (charger_frais(), {}, len(requetes))
@@ -443,6 +449,7 @@ def executer_main(dossier, argv, maintenant_paris):
             hn.main()
     finally:
         hn.BASE, hn.JOURNAL, hn.auj.lire_tout, hn.rmh.ecrire, hn.heure_paris.paris, sys.argv, hn.sv.FICHIER = sauve
+        urllib.request.urlopen = reseau
     return sortie.getvalue()
 
 
