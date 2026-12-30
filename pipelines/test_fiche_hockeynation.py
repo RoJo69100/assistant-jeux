@@ -250,7 +250,7 @@ def cas_recrutement(t):
         "Darren McDonald": ["🔁 n° 6 Dennis Grewal (RD)", "n° 98 Ed Parrott"], "Frank Löffler": ["en mission, encore 3 jours", "n° 56 Jona Straub"], "Rob Gardner": ["plus personne à voir", ""]}, x
     yield "choix de draft et échanges demandés, sans chiffre inventé", "1er tour = n° 2" in r and "| Þórsson (LD, 18 ans, 56, potentiel 59-77) | 1er tour (n° 2) |" in r, r
     c = partie(t, "Coachs et recruteurs")
-    yield "coachs en place, et ceux qui ont refusé", "| Head coach PRO | Esteban Soriano | Simo Kangassalo (+15) | a refusé" in c and "Coachs qui ont refusé : Jacob Boatwright" in c, c
+    yield "coachs en place, et ceux qui ont refusé", "| Head coach PRO | Esteban Soriano | Simo Kangassalo, 62 ans (+15) | a refusé" in c and "Coachs qui ont refusé : Jacob Boatwright" in c, c
     k = partie(t, "Calendrier")
     yield "calendrier : les matchs à préparer et les dates de la saison", "| dimanche 03/01 16:15 |" in k and "| jusqu'au samedi 30/01 |" in k and "| samedi 27/02 |" in k, k
 
@@ -277,13 +277,15 @@ def rendu():
 
 
 def cas_places():
-    j = lambda nom, eq, poste, note: {"nom": f"X {nom}", "equipe": eq, "poste": poste, "postes": [poste], "note": note}  # noqa: E731
+    j = lambda nom, eq, poste, note: {"nom": f"X {nom}", "equipe": eq, "poste": poste, "postes": [poste], "note": note, "contrat": True}  # noqa: E731
     joueurs = [j(f"C{i}", "FRM", "C", 50 + i) for i in range(3)] + [j(f"U{i}", "U21", "C", 40 + i) for i in range(5)]
     places = "\n".join(fg.partie_places(joueurs))
     yield "30/12 : la place vide dit qui monte de l'équipe d'en dessous, en rouge", "| FRM | 3 |" in places and "C4 : monte U4 44 de U21" in places, places[:900]
     yield "30/12 : les joueurs en trop sont nommés en rouge", "| U21 | 5 | " + fg.CHANGER + "U0 C 40" in places, places
-    signe = "\n".join(fg.partie_places([{**x, "bloque": x["nom"] == "X U4"} for x in joueurs]))
-    yield "30/12 : un joueur qui a signé un contrat Farm n'est pas proposé à la montée", "C4 : monte U3 43 de U21" in signe, signe[:900]
+    signe = "\n".join(fg.partie_places([{**x, "contrat": x["nom"] == "X U3"} for x in joueurs]))
+    yield "30/12 : seul un joueur sous contrat est proposé à la montée", "C4 : monte U3 43 de U21" in signe, signe[:900]
+    aucun = "\n".join(fg.partie_places([{**x, "contrat": False} for x in joueurs]))
+    yield "30/12 : personne sous contrat, la place est dite vide", "C4 : personne sous contrat" in aucun, aucun[:900]
     prevus = "\n".join(fg.partie_prevus(joueurs))
     yield "30/12 : un effectif prévu pour FRM, U21 et U17, places vides marquées", all(f"## Effectif prévu {e}" in prevus for e in ("FRM", "U21", "U17")) and fg.CHANGER + "vide" in prevus, prevus[:600]
 

@@ -1,15 +1,13 @@
-<!-- généré le 2026-12-30 17:06 -->
+<!-- généré le 2026-12-30 17:27 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
 Dernière capture il y a moins d'1 h
 
-Base : 257 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
+Base : 258 Mo sur 500 (plan gratuit), croissance -4,8 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟧 IMPORTANT | Export | Exporte Matchs (programme) (relevé du 2026-12-29 11:30, 30 h) |
+Aucun export au-delà de son seuil.
 
 ## 2. Scouts
 
@@ -49,7 +47,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 305 sur 610 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Matchs (programme)
+Exports à faire aujourd'hui : aucun
 
 # Hockey Nation — temps 2 : Agir (2026-12-30)
 
@@ -175,7 +173,7 @@ Sveinbjörnsson : note 49.2 dans 3 saisons, s'arrête vers 56.4, entre en PRO 0 
 | Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 6 | non, vaut trop |
 | Petr Hrdlička | C | 59 | 65.5 | 68.3 | 99 % | 0 % | 1 % | 3 | non, trop peu au poste |
 
-Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 28/12).
+Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 30/12).
 
 À donner pour Sveinbjörnsson, du moins cher au plus cher, avec leur note dans 3 saisons (49 pour lui) : Tejay Bashirian 47, Ezra Barrett 48. Chances d'entrer en PRO : moins de 10 % pour chacun.
 
@@ -185,4 +183,4 @@ Après l'échange, en U21 : il reste 6 LW pour 4 places.
 
 Pas échangeable : Kosuke Kaneda.
 
-Exports à faire aujourd'hui : Matchs (programme)
+Exports à faire aujourd'hui : aucun

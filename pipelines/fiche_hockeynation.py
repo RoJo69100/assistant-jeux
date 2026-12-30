@@ -355,10 +355,10 @@ def partie_places(joueurs) -> list:
         vides = []
         for p, q in ph.QUOTA.items():
             for r in range(len(postes[p]), q):
-                bas = sorted((j for j in joueurs if j["equipe"] == dessous.get(e) and p in j["postes"] and j["nom"] not in pris and not j.get("bloque")),
+                bas = sorted((j for j in joueurs if j["equipe"] == dessous.get(e) and p in j["postes"] and j["nom"] not in pris and j.get("contrat")),
                              key=lambda j: (j["poste"] != p, -(j["note"] or 0), j["nom"]))  # le poste principal d abord : rien à échanger
                 pris.update(j["nom"] for j in bas[:1])
-                vides.append(f"{p}{r + 1}" + (f" : monte {_dit(bas[0])} de {dessous[e]}" if bas else ""))
+                vides.append(f"{p}{r + 1}" + (f" : monte {_dit(bas[0])} de {dessous[e]}" if bas else " : personne sous contrat à monter"))
         trop = ", ".join(f"{ph.court(j)} {j['poste']} {ph.fmt(j['note'])}" for j in reste)
         rangs.append((e, sum(j["equipe"] == e for j in joueurs), CHANGER + trop if trop else "aucun", CHANGER + " ; ".join(vides) if vides else "aucune"))
     detail = " ".join(f"{n} {p}," for p, n in ph.QUOTA.items()).rstrip(",")
@@ -456,7 +456,7 @@ def partie_coachs(blocs, staff, etat) -> list:
         c = prevus.get(nom)
         if not c:
             return "", ""
-        qui = f"{c.get('Prendre', '?')} ({c.get('Gain', '?')})"
+        qui = f"{c.get('Prendre', '?')}" + (f", {c['Âge']} ans" if c.get("Âge") else "") + f" ({c.get('Gain', '?')})"
         if c.get("Prendre") in partis:
             return qui, "a refusé, le suivant vient avec l'export Coach Center"
         return (qui, "offre faite, réponse attendue") if "faite" in c.get("État", "") else (CHANGER + qui, "offre à faire")

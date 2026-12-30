@@ -198,20 +198,16 @@ def lignes_coachs(d, maintenant, max_h, declare):
     offres = {o["nom"]: o["poste"] for o in d.get("offres_coachs") or [] if o["nom"] not in partis}
     titulaire = {e["poste"]: e["nom"] for e in etat.values()}
     jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3  # noqa: E731 — le potentiel se lit aux talents (30/12)
-    complet = lambda x: jeune(x) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — U21 : aucune compétence de match à 0
-    postes = [("Head coach PRO", "PRO", True, somme, "en match", lambda x: True), ("Assistant PRO", "PRO", False, somme, "en match", lambda x: True),
-              ("Assistant FRM", "FRM", False, somme, "en match", jeune),
-              ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),
-              ("Assistant U17", "U17", False, somme, "en match", jeune)]
+    bon = lambda x: any((x.get(k) or 0) >= 7 for k in MATCH) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — au moins un 7, aucun 0
     res, pris, rien = [], set(), []
     postes = [("Head coach PRO", "PRO", True, lambda x: True),
-              ("Assistant U21", "U21", False, complet),  # avant le PRO et l'U17 : un coach choisit l'équipe la plus haute
+              ("Assistant U21", "U21", False, bon),  # avant le PRO et l'U17 : un coach choisit l'équipe la plus haute
               ("Assistant PRO", "PRO", False, lambda x: True),
-              ("Assistant FRM", "FRM", False, jeune),
+              ("Assistant FRM", "FRM", False, bon),
               ("Assistant U17", "U17", False, jeune)]
     for titre, eq, head, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
-        forme = potentiel if eq != "PRO" else (lambda x: 0)  # 30/12 : hors PRO, des jeunes à fort potentiel de match, jamais un vieux en remplacement
+        forme = potentiel if eq == "U17" else (lambda x: 0)  # 30/12 : les coachs en devenir en U17 seulement ; ailleurs un bon coach, quel que soit l'âge
         dispo = lambda f: [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and f(x) and eligible(x, eq)]  # noqa: E731
         meilleur = lambda c: max(c, key=lambda k: (forme(k), somme(k), entrain(k), -k["age"], k["name"]), default=None)  # noqa: E731
         dit = lambda x, s: (f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {somme(x)} en match) à la place de {s['name']} ({somme(s)}) : "  # noqa: E731
@@ -230,7 +226,7 @@ def lignes_coachs(d, maintenant, max_h, declare):
                     res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
                 propose += 1
                 continue
-            cand = [x for x in dispo(filtre) if forme(x) >= forme(info(s))]
+            cand = [x for x in dispo(filtre) if forme(x) >= forme(info(s)) and (filtre is not bon or entrain(x) >= entrain(s))]
             if info(s).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
                 for autre in d["staff"]:
                     e = info(autre)

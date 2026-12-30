@@ -819,7 +819,10 @@ def decisions_28_12():
     u17 = "\n".join(dh.lignes_coachs({"staff": trois, "etat": en_place, "coachs": libres, "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
     yield "30/12 : des jeunes à fort potentiel de match remplacent chaque assistant qu ils dépassent", \
         "Jeune Alpha" in u17 and "Jeune Beta" in u17 and "à la place de Nous Un" in u17 and "à la place de Nous Deux" in u17
-    yield "30/12 : jamais un coach de plus de 45 ans hors PRO", "Vieux Fort" not in u17
+    yield "30/12 : en U17, jamais un coach de plus de 45 ans", "Vieux Fort" not in u17
+    bons = [{**_coach("Ancien Solide", 30, age=61, rating=68, xp=7, entrain=71), "ofp": 7}, {**_coach("Jeune Faible", 22, age=44, rating=45, xp=1, entrain=39), "ofp": 7}]
+    v21 = "\n".join(dh.lignes_coachs({**u21, "coachs": bons}, quand, 30, lambda n: ""))
+    yield "30/12 : en U21, un bon coach même âgé passe avant un jeune faible", "Ancien Solide (61 ans" in v21 and "Jeune Faible" not in v21
     yield "30/12 : un jeune sans talent de match ne remplace pas un coach qui en a", "Jeune Mou" not in u17
     yield "30/12 : sans jeune qui gagne, le titulaire reste", "à la place de Nous Trois" not in u17
     nul = {**u21, "coachs": [{**_coach("Pareil Fort", 17, age=40, xp=2, entrain=37), "ofp": 7, "bat": 7, "dfp": 1, "pp": 1, "pk": 1}]}

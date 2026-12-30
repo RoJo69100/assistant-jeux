@@ -1913,6 +1913,13 @@ def test_2026_12_30_hockey_tous_les_effectifs():
     assert not rates, rates
 
 
+@regle("2026-12-30", "« Hirano ne peut pas monter")
+def test_2026_12_30_hockey_montee_sous_contrat():
+    import test_fiche_hockeynation as t
+    rates = [nom for nom, ok, _ in t.cas_places() if not ok]
+    assert not rates, rates
+
+
 @regle("2026-12-29", "« Quels joueurs dans chaque équipe")
 def test_2026_12_29_etat_des_equipes():
     import test_etat_equipes_hockeynation as t
