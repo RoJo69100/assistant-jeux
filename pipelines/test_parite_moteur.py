@@ -130,9 +130,10 @@ def hockeynation():
             jeux = hn.lignes(d, "jeux")
             lignes.append(f"[{f.name} / {k}] {hn.bloc_exports(d, fait, th.JOUR, jeux)!r}")
     out["hn_bloc_exports"] = "\n".join(lignes)
-    out["hn_temps1_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps1"]
-    out["hn_temps1_roster_30"] = th.plan(variantes["roster_30"])["temps1"]
-    out["hn_temps2_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps2"]
+    with th.nations(True):  # 30/12 : sorties figées avant l'interrupteur `nations.ouvert`, et qui ne doivent pas en dépendre
+        out["hn_temps1_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps1"]
+        out["hn_temps1_roster_30"] = th.plan(variantes["roster_30"])["temps1"]
+        out["hn_temps2_frais"] = th.plan(th.avec_match_pro(th.charger()))["temps2"]
     return out
 
 

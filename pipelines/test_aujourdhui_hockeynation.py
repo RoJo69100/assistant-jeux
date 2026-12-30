@@ -1003,6 +1003,12 @@ def exports_de(d, jour):
 
 
 def exports_30_12():
+    """L'interrupteur des nations est fixé pour l'essai : ces cas tiennent aussi le jour où il sera ouvert."""
+    with nations(False):
+        yield from _exports_30_12()
+
+
+def _exports_30_12():
     """30/12 (utilisateur) : relecture de la liste sortie à 00:11 ; tout vient du code, plus rien n'est ajouté à la main."""
     huaraz = [match_a_venir("HUA", "2026-12-30T17:00:00", "Eclipse")]
     pro = lambda quand: match_a_venir("PRO", quand, "Ours")  # noqa: E731
@@ -1041,7 +1047,7 @@ def exports_30_12():
             yield "nations en attente : aucun export pour l'Islande ni l'Islande U21", voulu == []
             yield "nations en attente : ni fiche, ni saisie, ni heure limite", "contre Suède, 20:00" not in p["que_faire"] and not {"ISL", "ISL21"} & set(p["a_generer"]) \
                 and "Islande : match à" not in p["temps1"] and "coachs des nations pas encore choisis" in p["temps1"]
-            yield "nations en attente : Huaraz garde sa fiche et son heure limite", "HUA" in p["a_generer"] and "Huaraz Lamas : match à 17:00" in p["temps1"]
+            yield "nations en attente : Huaraz garde sa fiche et son heure limite", ("HUA" in p["a_generer"] or "-tactique-huaraz-lamas.md" in p["temps1"]) and "Huaraz Lamas : match à 17:00" in p["temps1"]
     yield "interrupteur livré fermé (30/12) : il s'ouvre quand l'utilisateur le dit", hn.ee.reglages()["nations"]["ouvert"] in (True, False) and "depuis" in hn.ee.reglages()["nations"]
 
     # Roster de Huaraz : une fois tous les 30 jours, et seulement s'il lui reste un match

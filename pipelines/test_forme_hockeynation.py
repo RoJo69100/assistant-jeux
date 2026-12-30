@@ -63,6 +63,17 @@ def cas():
         and "Constat de départ" not in t, partie(t, fc.FAIRE)[:900]
     t = fh.rendre(s.replace("---\n", bloc.replace("pas encore saisi", "2 matchs sur 5 avant le jugement"), 1), M)
     yield "une fois saisi : dans ce que j'apprends", "2 matchs sur 5" in partie(t, fc.ETUDE) and "échange L3/L4 :" not in partie(t, fc.FAIRE), partie(t, fc.ETUDE)
+    ech = ("### Échanges demandés\n\n| Joueur | L'autre club demande | Conseil | Propose d'abord | Au plus | Chances qu'il soit meilleur que ce « au plus » |\n|---|---|---|---|---|---|\n"
+           "| Þórsson (LD) | 1er tour (n° 2) | refuse, contre-propose | 3e tour (n° 42) | 2e tour (n° 22) | 92 % |\n\nÞórsson, pour : défense 10. Contre : patinage 2 (fiche du 29/12).\n\n"
+           "Pour donner ton 1er tour (n° 2) contre Þórsson, il faudrait que plus personne ne soit noté 57.\n\nÀ ne jamais donner pour Sveinbjörnsson : Berge.\n\n"
+           "Sveinbjörnsson (Louisville) : pas encore vu en base. Exporte sa page de joueur.\n\nRien n'est envoyé : c'est toi qui décides.\n\n")
+    tout = fh.fichier(s.replace("### Prolongations", ech + "### Prolongations", 1), M)
+    t, bas = tout.split(fc.SEPARATION)
+    d = partie(t, fc.DECIDER)
+    yield "échanges demandés : tableau court, ce qui ferait basculer, qui garder, la page qui manque ; le pour et le contre au détail (30/12)", \
+        "| Þórsson (LD) | 1er tour (n° 2) | refuse, contre-propose | 3e tour (n° 42) | 2e tour (n° 22) |" in d and all(x in d for x in ("Pour donner ton 1er tour", "À ne jamais donner", "Exporte sa page")) \
+        and "patinage 2" not in t and "patinage 2" in bas and "92 %" in bas, d
+    yield "scouts et nombre de cases : ni titre répété, ni « case(s) » (30/12)", "Scouts : Scouts" not in t and "case(s)" not in fh.rendre(s.replace("---\n", "### PRO contre Ours, 03/01 17:15 — avant 03/01 16:15\n\nSaisis la lineup PRO. 24 case(s) à changer.\n\n---\n", 1), M), ""
     yield "base muette : le message passe tel quel", fh.rendre("# Que faire — Hockey Nation\n\n🟥 Plan non fiable", M).startswith("# Que faire — Hockey Nation\n\n🟥 Plan non fiable"), ""
     yield "urgence au passage d'année", fh._urgence("PRO — avant 03/01 16:15", M) == "🟧 IMPORTANT" and fh._urgence("PRO — avant 03/01 16:15", dt.datetime(2027, 1, 2, 20, 0)) == "🟥 URGENT", ""
 

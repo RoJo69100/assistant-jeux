@@ -72,6 +72,17 @@ def cases_en_bref(lignes) -> list:
     return [next(court) if l.startswith("|") else l for l in lignes]
 
 
+def echanges_en_bref(lignes) -> list:
+    """Échanges demandés : le tableau sans la colonne des chances, puis seulement ce qui ferait changer d'avis sur le choix demandé, ceux à ne
+    jamais donner et la page qui manque. Le pour, le contre et les listes complètes sont au détail du jour."""
+    tab = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lignes if l.startswith("|")]
+    if tab and tab[0][-1].startswith("Chances"):
+        tab = [["Joueur", "Ils demandent", *c[2:-1]] if i == 0 else c[:-1] for i, c in enumerate(tab)]
+    garde = [l for l in lignes if re.match(r"(Pour donner ton |À ne jamais donner |Sans )", l) or re.search(r"\bexporte\b|base non lue|aucun", l, re.I) and not l.startswith("|")]
+    return ["| " + " | ".join(c) + " |" if i != 1 else "|" + "---|" * len(c) for i, c in enumerate(tab)] + [
+        y for l in dict.fromkeys(garde) if not l.startswith("Comparé en partie") for y in ("", l)]
+
+
 def _echange(textes, titre, maintenant) -> tuple:
     """L'échange de trios pas encore saisi, en une ligne : quoi, avant quand, les liens."""
     quoi = re.sub(r"^(?:🟥|🟧|🟩) ", "", textes[0])
@@ -200,7 +211,8 @@ def ranger(texte: str, maintenant) -> dict:
                 else:
                     n = max(0, len(tableaux) - 2)
                     quoi = premier or (f"{n} ligne{'s' if n > 1 else ''} à recopier, tableau dessous" if n else "voir le détail")
-                    p["faire"].append((_urgence(titre, maintenant), cat, f"{titre} : {quoi}"))
+                    dit = quoi if quoi.startswith(f"{titre} : ") else f"{titre} : {quoi}"
+                    p["faire"].append((_urgence(titre, maintenant), cat, re.sub(r"\b(\d+) case\(s\)", lambda m: f"{m[1]} case{'s' if int(m[1]) > 1 else ''}", dit)))
                 if tableaux or len(textes) > 1:
                     detail(fc.FAIRE, titre, cases_en_bref(_propre([l for l in lignes if l not in hors and l != premier])))
                 libre(hors + suite)
@@ -211,6 +223,9 @@ def ranger(texte: str, maintenant) -> dict:
                 if partie == fc.MATCHS and (court := matchs_en_bref(tableaux)):
                     cacher(titre, corps)
                     corps = court
+                elif titre.startswith("Échanges demandés") and tableaux:  # sans tableau : la page à exporter ou la lecture manquée, telle quelle
+                    cacher(titre, corps)
+                    corps = _propre(echanges_en_bref(corps))
                 detail(partie, titre, corps)
                 libre(fin + suite)
     p["faire"].sort(key=lambda l: fc.RANG.get(l[0][:1], 3))
