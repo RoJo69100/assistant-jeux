@@ -182,6 +182,15 @@ def test_2026_12_26_purge_autres_jeux():
         assert not sauvegarde_bronze.verifier("raw_pages", "bronze.raw_pages", etat)[0]
 
 
+@regle("2026-12-30", "« oui prepare et fait »")
+def test_2026_12_30_purge_mensuelle():
+    sql = (RACINE / "sql/bronze/014_purge_mensuelle.sql").read_text(encoding="utf-8")
+    assert "r.game = 'basketvibe'" in sql and "interval '30 days'" in sql and "(preview|match-tactics)" in sql
+    assert "from silver.bv_fixture_api_t t where t.capture_id = r.id" in sql and "r.id <= p_id_max" in sql
+    flux = (RACINE / ".github/workflows/sauvegarde.yml").read_text(encoding="utf-8")
+    assert 0 < flux.find("git push") < flux.find("--purger")  # jamais avant la sauvegarde poussée
+
+
 @regle("2026-12-26", "on a aucune piste d amélioration")
 def test_2026_12_26_suivi_des_fiches():
     cols = ["fixture_id", "jour", "competition", "opponent", "my_result", "margin", "name", "min", "off", "role", "tir", "agress"]
