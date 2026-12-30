@@ -2422,6 +2422,44 @@ def test_2026_12_30_hardwood_que_faire_court():
     e.test_rapport_commence_par_le_clair()
 
 
+def _fiche_hockey(*debuts):
+    """Les cas de la grande fiche Hockey Nation qui commencent ainsi : chacun existe et passe (un seul rendu pour toutes les règles)."""
+    import test_fiche_hockeynation as t
+    if not hasattr(_fiche_hockey, "cas"):
+        _fiche_hockey.cas = t.rendu()
+    for debut in debuts:
+        _tous_ok([(n, ok) for n, ok in _fiche_hockey.cas if n.startswith(debut)] or [(f"cas disparu : {debut}", False)])
+
+
+@regle("2026-12-30", "pourquoi il m'a pas donné une fiche comme les autres jeux")
+def test_2026_12_30_hockey_la_grande_fiche():
+    _fiche_hockey("toutes les parties", "des tableaux", "du français simple", "le que-faire donne", "il ne recopie plus", "les mêmes nombres", "« À faire »",
+                  "chaque joueur du club", "une seule page", "la légende", "aucun carré", "page publiée", "avant « fait »", "au passage suivant", "si la fiche échoue")
+    code = (RACINE / "pipelines" / "aujourdhui_hockeynation.py").read_text(encoding="utf-8")
+    assert "fiche_hockeynation.passer(" in code and "fiche_hockeynation.rendre(" in code and "fiche_hockeynation.fichier(" in code  # appelée par la commande du jour
+
+
+@regle("2026-12-30", "fais dans l'ordre que je t'exporte")
+def test_2026_12_30_hockey_composition_dans_l_ordre_des_onglets():
+    _fiche_hockey("PRO contre", "Huaraz Lamas contre", "en rouge les cases", "rien ne change", "le jour où l'adversaire", "composition du jeu jamais", "plan de jeu des unités")
+
+
+@regle("2026-12-30", "même si Jasiński change pas il faut le mettre")
+def test_2026_12_30_hockey_entrainement_complet_des_quatre_equipes():
+    _fiche_hockey("PRO commence", "PRO : un tableau", "FRM : un tableau", "U21 : un tableau", "U17 : un tableau", "Arhosuo est", "Arnold est", "Jóhannesson est", "van Hoorn est", "Krenn est",
+                  "l'ordre U17", "contrôle : le joueur absent", "ordre jamais relevé", "avant tes exports")
+
+
+@regle("2026-12-30", "dans la grosse fiche tu verrais du blanc")
+def test_2026_12_30_hockey_ce_qui_manque_se_voit_en_blanc():
+    _fiche_hockey("un nouveau sans compétence", "contrôle : le joueur absent", "composition du jeu jamais")
+
+
+@regle("2026-12-30", "remettre chaque jour jusqu'au premier match la fiche des équipes")
+def test_2026_12_30_hockey_equipes_sur_quatre_saisons_chaque_jour():
+    _fiche_hockey("effectifs n à n+3", "un joueur aligné", "Jóhannesson : l'équipe", "le lendemain", "deuxième passage", "après le premier match PRO", "effectifs pas lus", "le joueur qui doit changer")
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))

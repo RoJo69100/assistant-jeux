@@ -1,0 +1,1981 @@
+{
+"source": "reconstitué le 30/12 : effectifs de la page des équipes du 29/12, écarts d'entraînement et que-faire réels du 30/12 ; compétences sans écart et coachs : exemples",
+"joueurs": [
+{
+"nom": "Alexander de Bruin",
+"equipe": "PRO",
+"age": 32,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 72,
+"pot_max": 72,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Vladislav Papež",
+"equipe": "PRO",
+"age": 25,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 70,
+"pot_max": 70,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Antonio Conte",
+"equipe": "PRO",
+"age": 26,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 73,
+"pot_max": 73,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Jimi Hakkarainen",
+"equipe": "PRO",
+"age": 20,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 70,
+"pot_max": 83,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Soma Yokoyama",
+"equipe": "PRO",
+"age": 24,
+"poste": "LW",
+"postes": [
+"LW",
+"RW"
+],
+"note": 69,
+"pot_max": 69,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Terrence Stone",
+"equipe": "PRO",
+"age": 32,
+"poste": "LW",
+"postes": [
+"LW",
+"RW"
+],
+"note": 66,
+"pot_max": 76,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Darryl Bélanger",
+"equipe": "PRO",
+"age": 25,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 63,
+"pot_max": 67,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Perry Spinka",
+"equipe": "PRO",
+"age": 26,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 74,
+"pot_max": 83,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Mason Flink",
+"equipe": "PRO",
+"age": 25,
+"poste": "RW",
+"postes": [
+"RW",
+"C"
+],
+"note": 70,
+"pot_max": 70,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Paul Lubowitz",
+"equipe": "PRO",
+"age": 27,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 66,
+"pot_max": 66,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Lukas Arnold",
+"equipe": "PRO",
+"age": 21,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 57,
+"pot_max": 89,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Gabriel Jasiński",
+"equipe": "PRO",
+"age": 19,
+"poste": "RW",
+"postes": [
+"RW",
+"C"
+],
+"note": 54,
+"pot_max": 95,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Jean-Pierre Stampfli",
+"equipe": "PRO",
+"age": 26,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 52,
+"pot_max": 52,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Gerard Burns",
+"equipe": "PRO",
+"age": 29,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 66,
+"pot_max": 66,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Poul Munk",
+"equipe": "PRO",
+"age": 30,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 66,
+"pot_max": 66,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Rudolf Koukal",
+"equipe": "PRO",
+"age": 23,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 63,
+"pot_max": 79,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Jukka Nokelainen",
+"equipe": "PRO",
+"age": 24,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 73,
+"pot_max": 76,
+"elc": true,
+"fin_de_contrat": true
+},
+{
+"nom": "Thomas Marquardt",
+"equipe": "PRO",
+"age": 31,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 71,
+"pot_max": 71,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Vít Kabát",
+"equipe": "PRO",
+"age": 23,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 69,
+"pot_max": 89,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Aaron Carpentier",
+"equipe": "PRO",
+"age": 21,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 47,
+"pot_max": 58,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Vasiliy Kovalev",
+"equipe": "PRO",
+"age": 29,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 73,
+"pot_max": 75,
+"elc": false,
+"fin_de_contrat": true
+},
+{
+"nom": "Jean-Marc Lauper",
+"equipe": "PRO",
+"age": 29,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 69,
+"pot_max": 69,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Kamil Chromý",
+"equipe": "FRM",
+"age": 33,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 57,
+"pot_max": 57,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Alfréd Višňovský",
+"equipe": "FRM",
+"age": 23,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 55,
+"pot_max": 55,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Levi Bach",
+"equipe": "FRM",
+"age": 24,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 55,
+"pot_max": 69,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Jani Ahtola",
+"equipe": "FRM",
+"age": 24,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 63,
+"pot_max": 83,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Michel Kerr",
+"equipe": "FRM",
+"age": 32,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 59,
+"pot_max": 59,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Fyodor Zhitnik",
+"equipe": "FRM",
+"age": 24,
+"poste": "LW",
+"postes": [
+"LW",
+"RW"
+],
+"note": 51,
+"pot_max": 65,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Roman Daněk",
+"equipe": "FRM",
+"age": 22,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 42,
+"pot_max": 74,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Szymon Jaworski",
+"equipe": "FRM",
+"age": 27,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 65,
+"pot_max": 65,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Ricky Hateboer",
+"equipe": "FRM",
+"age": 26,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 61,
+"pot_max": 69,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Heinrich Fink",
+"equipe": "FRM",
+"age": 25,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 59,
+"pot_max": 61,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Matias Roponen",
+"equipe": "FRM",
+"age": 22,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 51,
+"pot_max": 88,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Tino Juras",
+"equipe": "FRM",
+"age": 27,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 67,
+"pot_max": 67,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Robin Busch",
+"equipe": "FRM",
+"age": 26,
+"poste": "LD",
+"postes": [
+"LD",
+"RD"
+],
+"note": 61,
+"pot_max": 61,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Rafael von Arx",
+"equipe": "FRM",
+"age": 24,
+"poste": "LD",
+"postes": [
+"LD",
+"RD"
+],
+"note": 58,
+"pot_max": 60,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Daniel Suomela",
+"equipe": "FRM",
+"age": 34,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 65,
+"pot_max": 65,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "John van den Berg",
+"equipe": "FRM",
+"age": 24,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 54,
+"pot_max": 59,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Kaste Arhosuo",
+"equipe": "FRM",
+"age": 22,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 46,
+"pot_max": 47,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Jindřich Matouš",
+"equipe": "FRM",
+"age": 25,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 54,
+"pot_max": 60,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Kimmo Ahmala",
+"equipe": "FRM",
+"age": 27,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 53,
+"pot_max": 53,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Petr Hrdlička",
+"equipe": "U21",
+"age": 21,
+"poste": "C",
+"postes": [
+"C",
+"LW"
+],
+"note": 59,
+"pot_max": 77,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Aoto Hirano",
+"equipe": "U21",
+"age": 20,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 47,
+"pot_max": 56,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Clinton Huel",
+"equipe": "U21",
+"age": 18,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 43,
+"pot_max": 100,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Patrick Beaudin",
+"equipe": "U21",
+"age": 19,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 41,
+"pot_max": 90,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Drew Berge",
+"equipe": "U21",
+"age": 20,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 51,
+"pot_max": 80,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Aiden van Hoorn",
+"equipe": "U21",
+"age": 18,
+"poste": "LW",
+"postes": [
+"LW",
+"RW"
+],
+"note": 50,
+"pot_max": 56,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Radek Přikryl",
+"equipe": "U21",
+"age": 19,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 48,
+"pot_max": 83,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Barry Dellandrea",
+"equipe": "U21",
+"age": 18,
+"poste": "LW",
+"postes": [
+"LW",
+"C"
+],
+"note": 46,
+"pot_max": 90,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Ezra Barrett",
+"equipe": "U21",
+"age": 19,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 42,
+"pot_max": 68,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Tejay Bashirian",
+"equipe": "U21",
+"age": 19,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 41,
+"pot_max": 61,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Kosuke Kaneda",
+"equipe": "U21",
+"age": 19,
+"poste": "RW",
+"postes": [
+"RW",
+"LW"
+],
+"note": 56,
+"pot_max": 65,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Stanley Francis",
+"equipe": "U21",
+"age": 21,
+"poste": "RW",
+"postes": [
+"RW",
+"C"
+],
+"note": 48,
+"pot_max": 79,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Jorge Rosenbaum",
+"equipe": "U21",
+"age": 18,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 45,
+"pot_max": 99,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Luca Carbone",
+"equipe": "U21",
+"age": 19,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 44,
+"pot_max": 88,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Dylan Hawkins",
+"equipe": "U21",
+"age": 20,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 43,
+"pot_max": 60,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Fabio Krenn",
+"equipe": "U21",
+"age": 20,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 47,
+"pot_max": 53,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Amir Dosymkhanov",
+"equipe": "U21",
+"age": 19,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 43,
+"pot_max": 79,
+"elc": true,
+"fin_de_contrat": false
+},
+{
+"nom": "Phil Garcia",
+"equipe": "U21",
+"age": 18,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 42,
+"pot_max": 93,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Milan Koudela",
+"equipe": "U21",
+"age": 19,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 39,
+"pot_max": 73,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Seth Pagac",
+"equipe": "U21",
+"age": 20,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 51,
+"pot_max": 62,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Dennis Collins",
+"equipe": "U21",
+"age": 18,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 47,
+"pot_max": 86,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Stephan Bischoff",
+"equipe": "U21",
+"age": 21,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 43,
+"pot_max": 68,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Mefodyi Marchenko",
+"equipe": "U21",
+"age": 18,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 42,
+"pot_max": 86,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Ilnur Nakipov",
+"equipe": "U21",
+"age": 18,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 42,
+"pot_max": 57,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Oliver Signer",
+"equipe": "U21",
+"age": 19,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 39,
+"pot_max": 75,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Louie Moss",
+"equipe": "U17",
+"age": 17,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 55,
+"pot_max": 102,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Joakim Matomäki",
+"equipe": "U17",
+"age": 17,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 41,
+"pot_max": 91,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Josh Johnston",
+"equipe": "U17",
+"age": 15,
+"poste": "C",
+"postes": [
+"C"
+],
+"note": 41,
+"pot_max": 72,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Sampo Koivu",
+"equipe": "U17",
+"age": 16,
+"poste": "C",
+"postes": [
+"C",
+"LW"
+],
+"note": 34,
+"pot_max": 96,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Dave Stewart",
+"equipe": "U17",
+"age": 15,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 49,
+"pot_max": 85,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Emil Lauridsen",
+"equipe": "U17",
+"age": 17,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 44,
+"pot_max": 95,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Jens Peter",
+"equipe": "U17",
+"age": 16,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 40,
+"pot_max": 90,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Alexandre Roy",
+"equipe": "U17",
+"age": 15,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 38,
+"pot_max": 90,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Abel Caron",
+"equipe": "U17",
+"age": 16,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 33,
+"pot_max": 84,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Aldiyar Sauytbay",
+"equipe": "U17",
+"age": 17,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 49,
+"pot_max": 60,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Frank Antonsen",
+"equipe": "U17",
+"age": 16,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 40,
+"pot_max": 80,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Dwayne Blais",
+"equipe": "U17",
+"age": 15,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 38,
+"pot_max": 99,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Phillip Leipheimer",
+"equipe": "U17",
+"age": 15,
+"poste": "RW",
+"postes": [
+"RW"
+],
+"note": 31,
+"pot_max": 96,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Sven van Gerwen",
+"equipe": "U17",
+"age": 17,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 38,
+"pot_max": 85,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Bernard Davison",
+"equipe": "U17",
+"age": 15,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 35,
+"pot_max": 51,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Luděk Lebeda",
+"equipe": "U17",
+"age": 16,
+"poste": "LD",
+"postes": [
+"LD"
+],
+"note": 33,
+"pot_max": 80,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Taito Varjus",
+"equipe": "U17",
+"age": 17,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 48,
+"pot_max": 58,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Robert Vandervort",
+"equipe": "U17",
+"age": 16,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 44,
+"pot_max": 61,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Bob Lamb",
+"equipe": "U17",
+"age": 15,
+"poste": "RD",
+"postes": [
+"RD"
+],
+"note": 37,
+"pot_max": 91,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Robert Sluka",
+"equipe": "U17",
+"age": 16,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 57,
+"pot_max": 84,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Darren Palmer",
+"equipe": "U17",
+"age": 17,
+"poste": "G",
+"postes": [
+"G"
+],
+"note": 34,
+"pot_max": 81,
+"elc": false,
+"fin_de_contrat": false
+},
+{
+"nom": "Kristinn Jóhannesson",
+"equipe": "PRO",
+"age": 20,
+"poste": "LW",
+"postes": [
+"LW"
+],
+"note": 59,
+"pot_max": 80,
+"elc": true,
+"fin_de_contrat": false
+}
+],
+"plan": [
+[
+"PRO",
+1,
+"Jasiński",
+"SHO",
+"Baier"
+],
+[
+"PRO",
+2,
+"Arnold",
+"SHO",
+"Baier"
+],
+[
+"PRO",
+3,
+"Kabát",
+"SKA",
+"Soriano"
+],
+[
+"PRO",
+4,
+"Jóhannesson",
+"SKA",
+"Soriano"
+],
+[
+"PRO",
+5,
+"Koukal",
+"SHO",
+"Baier"
+],
+[
+"PRO",
+6,
+"Hakkarainen",
+"DSC",
+"Soriano"
+],
+[
+"PRO",
+7,
+"Carpentier",
+"DEF",
+"Soriano"
+],
+[
+"PRO",
+8,
+"Spinka",
+"SHO",
+"Baier"
+],
+[
+"PRO",
+9,
+"Stone",
+"PAS",
+"Baier"
+],
+[
+"PRO",
+10,
+"Bélanger",
+"END",
+"Baier"
+],
+[
+"PRO",
+11,
+"Nokelainen",
+"DEF",
+"Soriano"
+],
+[
+"PRO",
+12,
+"Kovalev",
+"END",
+"Baier"
+],
+[
+"PRO",
+null,
+"de Bruin",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Papež",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Conte",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Yokoyama",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Flink",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Lubowitz",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Stampfli",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Burns",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Munk",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Marquardt",
+"toutes plafonnées",
+null
+],
+[
+"PRO",
+null,
+"Lauper",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+1,
+"Roponen",
+"SKA",
+"Skaug"
+],
+[
+"FRM",
+2,
+"Daněk",
+"SKA",
+"Skaug"
+],
+[
+"FRM",
+3,
+"Ahtola",
+"PWR",
+"Skaug"
+],
+[
+"FRM",
+4,
+"Bach",
+"FOF",
+"Skaug"
+],
+[
+"FRM",
+5,
+"Zhitnik",
+"SKA",
+"Skaug"
+],
+[
+"FRM",
+6,
+"Matouš",
+"POS",
+"Skaug"
+],
+[
+"FRM",
+7,
+"Hateboer",
+"DEF",
+"Skaug"
+],
+[
+"FRM",
+8,
+"van den Berg",
+"SHO",
+"Skaug"
+],
+[
+"FRM",
+9,
+"Fink",
+"DEF",
+"Skaug"
+],
+[
+"FRM",
+10,
+"von Arx",
+"SKA",
+"Skaug"
+],
+[
+"FRM",
+11,
+"Arhosuo",
+"END",
+"Skaug"
+],
+[
+"FRM",
+null,
+"Chromý",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Višňovský",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Kerr",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Jaworski",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Juras",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Busch",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Suomela",
+"toutes plafonnées",
+null
+],
+[
+"FRM",
+null,
+"Ahmala",
+"toutes plafonnées",
+null
+],
+[
+"U21",
+1,
+"Huel",
+"SKA",
+null
+],
+[
+"U21",
+2,
+"Rosenbaum",
+"SKA",
+null
+],
+[
+"U21",
+3,
+"Beaudin",
+"END",
+null
+],
+[
+"U21",
+4,
+"Garcia",
+"SKA",
+null
+],
+[
+"U21",
+5,
+"Marchenko",
+"SKA",
+null
+],
+[
+"U21",
+6,
+"Carbone",
+"SKA",
+null
+],
+[
+"U21",
+7,
+"Collins",
+"PWR",
+null
+],
+[
+"U21",
+8,
+"Dellandrea",
+"SKA",
+null
+],
+[
+"U21",
+9,
+"Signer",
+"REF",
+null
+],
+[
+"U21",
+10,
+"Koudela",
+"PWR",
+null
+],
+[
+"U21",
+11,
+"Přikryl",
+"SKA",
+null
+],
+[
+"U21",
+12,
+"Dosymkhanov",
+"END",
+null
+],
+[
+"U21",
+13,
+"Francis",
+"SKA",
+null
+],
+[
+"U21",
+14,
+"Barrett",
+"SKA",
+null
+],
+[
+"U21",
+15,
+"Berge",
+"PWR",
+null
+],
+[
+"U21",
+16,
+"Bischoff",
+"END",
+null
+],
+[
+"U21",
+17,
+"Hrdlička",
+"SKA",
+null
+],
+[
+"U21",
+18,
+"Bashirian",
+"SKA",
+null
+],
+[
+"U21",
+19,
+"Hawkins",
+"SKA",
+null
+],
+[
+"U21",
+20,
+"Nakipov",
+"PAD",
+null
+],
+[
+"U21",
+21,
+"Pagac",
+"SKA",
+null
+],
+[
+"U21",
+22,
+"Hirano",
+"END",
+null
+],
+[
+"U21",
+23,
+"Kaneda",
+"END",
+null
+],
+[
+"U21",
+24,
+"van Hoorn",
+"PAS",
+null
+],
+[
+"U21",
+25,
+"Krenn",
+"SKA",
+null
+],
+[
+"U17",
+1,
+"Blais",
+"SKA",
+null
+],
+[
+"U17",
+2,
+"Koivu",
+"SKA",
+null
+],
+[
+"U17",
+3,
+"Leipheimer",
+"SKA",
+null
+],
+[
+"U17",
+4,
+"Lauridsen",
+"SKA",
+null
+],
+[
+"U17",
+5,
+"Matomäki",
+"SKA",
+null
+],
+[
+"U17",
+6,
+"Lebeda",
+"SKA",
+null
+],
+[
+"U17",
+7,
+"Moss",
+"SKA",
+null
+],
+[
+"U17",
+8,
+"Lamb",
+"SKA",
+null
+],
+[
+"U17",
+9,
+"Peter",
+"SKA",
+null
+],
+[
+"U17",
+10,
+"Roy",
+"END",
+null
+],
+[
+"U17",
+11,
+"Caron",
+"SKA",
+null
+],
+[
+"U17",
+12,
+"Palmer",
+"REF",
+null
+],
+[
+"U17",
+13,
+"van Gerwen",
+"END",
+null
+],
+[
+"U17",
+14,
+"Antonsen",
+"SKA",
+null
+],
+[
+"U17",
+15,
+"Stewart",
+"END",
+null
+],
+[
+"U17",
+16,
+"Johnston",
+"SKA",
+null
+],
+[
+"U17",
+17,
+"Sluka",
+"END",
+null
+],
+[
+"U17",
+18,
+"Davison",
+"SKA",
+null
+],
+[
+"U17",
+19,
+"Vandervort",
+"SKA",
+null
+],
+[
+"U17",
+20,
+"Sauytbay",
+"SKA",
+null
+],
+[
+"U17",
+21,
+"Varjus",
+"SKA",
+null
+]
+],
+"saisi_ordre": [
+{
+"team_level": "PRO",
+"releve": "2026-12-24T14:42:00",
+"noms": [
+"Jasiński",
+"Kabát",
+"Hakkarainen",
+"Carpentier",
+"Spinka",
+"Stone",
+"Nokelainen",
+"Bélanger",
+"Kovalev"
+]
+},
+{
+"team_level": "FRM",
+"releve": "2026-12-24T14:47:00",
+"noms": [
+"Ahtola",
+"Koukal",
+"Bach",
+"Zhitnik",
+"Kaneda",
+"Fink",
+"Matouš",
+"Hateboer",
+"van den Berg"
+]
+},
+{
+"team_level": "U21",
+"releve": "2026-12-24T14:54:00",
+"noms": [
+"Carbone",
+"Beaudin",
+"Francis",
+"Roponen",
+"Signer",
+"Koudela",
+"Berge",
+"Arnold",
+"Přikryl",
+"Dosymkhanov",
+"Bischoff",
+"Daněk",
+"Hrdlička",
+"Bashirian",
+"Hawkins",
+"Barrett",
+"Krejčí",
+"Drouin",
+"Pagac",
+"Cooper",
+"Arhosuo",
+"Hirano",
+"Krenn"
+]
+},
+{
+"team_level": "U17",
+"releve": "2026-12-28T10:09:00",
+"noms": [
+"Blais",
+"Koivu",
+"Leipheimer",
+"Lauridsen",
+"Matomäki",
+"Lebeda",
+"Moss",
+"Lamb",
+"Peter",
+"Roy",
+"Caron",
+"Palmer",
+"van Gerwen",
+"Antonsen",
+"Stewart",
+"Johnston",
+"Sluka",
+"Davison",
+"Vandervort",
+"Sauytbay",
+"Varjus"
+]
+}
+],
+"saisi_reglage": [
+{
+"team_level": "PRO",
+"releve": "2026-12-28T10:00:00",
+"reglage": {
+"Jasiński": "SHO",
+"Arnold": "SHO",
+"Kabát": "SKA",
+"Koukal": "DEF",
+"Hakkarainen": "DSC",
+"Carpentier": "PAS",
+"Spinka": "SHO",
+"Stone": "PAS",
+"Bélanger": "CHK",
+"Nokelainen": "DEF",
+"Kovalev": "END"
+}
+},
+{
+"team_level": "FRM",
+"releve": "2026-12-28T10:00:00",
+"reglage": {
+"Ahtola": "PWR",
+"Bach": "SHO",
+"Zhitnik": "SKA",
+"Matouš": "POS",
+"Hateboer": "DEF",
+"van den Berg": "SHO",
+"Fink": "SKA",
+"von Arx": "SKA"
+}
+}
+],
+"staff": [
+{
+"team_level": "PRO",
+"name": "Esteban Soriano",
+"head_coach": true
+},
+{
+"team_level": "PRO",
+"name": "Wolfgang Baier",
+"head_coach": false
+},
+{
+"team_level": "FRM",
+"name": "Anders Skaug",
+"head_coach": false
+},
+{
+"team_level": "U17",
+"name": "Jack Robertson",
+"head_coach": false
+}
+],
+"board": [
+[
+"Darren McDonald",
+"RD",
+"United States"
+],
+[
+"Frank Löffler",
+"LD",
+"Germany"
+],
+[
+"Patrik Táborský",
+"C",
+"Czechia"
+],
+[
+"Rob Gardner",
+"RW",
+"United States"
+],
+[
+"Ruben Koelewijn",
+"LW",
+"Netherlands"
+],
+[
+"Zachary Guindon",
+"LW",
+"Canada"
+]
+],
+"jeux": [
+{
+"equipe": "HUA",
+"game_type": "Tournament",
+"scheduled_at": "2026-12-30T16:00:00+00:00",
+"home": "Huaraz Lamas",
+"away": "Little Egypt Eclipse",
+"home_is_mine": true
+},
+{
+"equipe": "PRO",
+"game_type": "League",
+"scheduled_at": "2027-01-03T16:15:00+00:00",
+"home": "Chomelix Cows",
+"away": "Forest Hills Rangers",
+"home_is_mine": true
+},
+{
+"equipe": "U17",
+"game_type": "League",
+"scheduled_at": "2027-01-03T16:00:00+00:00",
+"home": "Martigny Saint Bernard",
+"away": "Blackwater Grobians U17",
+"home_is_mine": true
+}
+]
+}

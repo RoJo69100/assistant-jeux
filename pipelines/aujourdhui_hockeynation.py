@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I n'ajoute p
 import aujourdhui as auj  # noqa: E402  (03/12 : lecteur unique lire_tout, registre « fait » unique lire_fait / deja)
 import debut_saison_hockeynation as ds  # noqa: E402  (28/12)
 import decisions_hockeynation as dh  # noqa: E402  (28/12)
+import fiche_hockeynation  # noqa: E402  (30/12 : la grande fiche, une page pour tout)
 import forme_hockeynation  # noqa: E402
 import echange_hockeynation as ec  # noqa: E402  (29/12 : joueurs visés par un échange)
 import etat_equipes_hockeynation as ee  # noqa: E402  (30/12 : équipes en attente, effectifs à relever)
@@ -1050,6 +1051,7 @@ def lire_decisions(donnees, jour, fait):
     en_route = [x[0] for x in sqlmod.executer(ft.Q_EN_ROUTE.format(id=ft.ID["PRO"]))[1]]
     d, jour1 = dh.lire(ft._json(r[0][0]) if r else {"players": []}, en_route), jour1_saison(donnees)
     donnees.setdefault("ouverts", {})["coachs"] = dh.coachs_ouverts(d, donnees["maintenant"], jour1)  # 30/12 : Coach Center demandé ou non
+    donnees["staff"] = {k: d.get(k) for k in ("staff", "etat")}  # 30/12 : coachs en place, pour la grande fiche
     return dh.lignes(d, cap[0].get("cap_space") if cap else None, donnees["maintenant"], today[0].get("season_day") if today else None,
                      fait + ds.faits_recents(lambda j: auj.lire_fait(j, base=BASE), jour - dt.timedelta(days=1)),
                      ds.frenzy(today[0]) if today else None, jour1)
@@ -1203,16 +1205,16 @@ def main() -> int:
         if a.temps == 2:
             try:
                 if numero := fiche_saison_due(donnees, jour, BASE / "briefs"):
-                    _, page = projection.ecrire(numero, jour, projection.effectif_base())
-                    print(f"Page à publier : {page.relative_to(RACINE)} (fiche de saison S{numero})", file=sys.stderr)
+                    projection.ecrire(numero, jour, projection.effectif_base())
             except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan reste rendu, l'échec est dit
                 erreurs["fiche de saison"] = str(e)
             donnees["fiches"], ko = fiches_du_jour(donnees, jour, fait, res)
             erreurs.update(ko)
         res = plan_du_jour(donnees, jour, fait, learnings, depuis)
-        for eq, txt in donnees.get("fiches", {}).items():
-            if ft.cases_changees(txt) and (donnees.get("pages") or {}).get(eq, {}).get("empreinte") != ft.empreinte(txt):
-                print(f"Page à publier : {ft.chemin(eq, jour).relative_to(RACINE)} (équipe {eq}, empreinte {ft.empreinte(txt)})", file=sys.stderr)
+        try:  # 30/12 (utilisateur : « une belle fiche avec en rouge quand tu changes quelque chose ») : une seule page à publier pour tout
+            donnees["grande"] = fiche_hockeynation.passer(sys.modules[__name__], donnees, res["que_faire"], saison, jour, a.temps, sqlmod.executer)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - le plan sort avec ses tableaux, l'échec est dit
+            erreurs["grande fiche"] = f"{type(e).__name__} {e}"
     sys.stdout.reconfigure(encoding="utf-8")
     if panne := ds.non_fiable(donnees, jour):
         print(panne)
@@ -1221,7 +1223,7 @@ def main() -> int:
     if a.temps == 1:
         print(forme_hockeynation.exports_seuls(res["que_faire"], donnees["maintenant"]) + "\n<!-- détail du temps 1, à garder pour toi -->\n" + res["temps1"])
     else:
-        print(forme_hockeynation.rendre(res["que_faire"], donnees["maintenant"]), end="")
+        print(fiche_hockeynation.rendre(res["que_faire"], donnees["maintenant"], donnees.get("grande")), end="")
     try:  # 03/12 : un rapport par match PRO joué (fichier), conseils jugés à la fin de leur fenêtre
         for f in rmh.ecrire(res["par_match"], date=jour.isoformat()):
             print(f"Rapport de match écrit : {f.relative_to(RACINE)}")
@@ -1233,7 +1235,7 @@ def main() -> int:
     fichier.parent.mkdir(parents=True, exist_ok=True)
     fichier.write_text(f"<!-- généré le {maintenant_paris():%Y-%m-%d %H:%M} -->\n{res['temps1']}\n\n{res['temps2']}\n", encoding="utf-8")
     # 16/12 : que-faire du jour, celui que compte la porte P (avancement.porte_plan)
-    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(forme_hockeynation.fichier(res["que_faire"], donnees["maintenant"]), encoding="utf-8")
+    (BASE / f"que-faire-{jour.isoformat()}.md").write_text(fiche_hockeynation.fichier(res["que_faire"], donnees["maintenant"], donnees.get("grande")), encoding="utf-8")
     secondes = time.time() - debut
     journaliser(f"hockeynation temps {a.temps} ({jour})", secondes, n)
     if secondes > 60:
