@@ -18,6 +18,7 @@ import fiche_html_teamsoccer as commun  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent / "outputs" / "fmp"
 EQUIPES = {"9054": "Chomelix Cows", "10380": "Ben Ahmed Donkey"}
+PAYS = {9054: "fr", 10380: "ma"}  # pays du club : France Ligue 3, Maroc Botola
 DESCRIPTION = "Fiche de saisie pour un jeu de gestion de football : composition et banc en tableaux, cases à changer en rouge."
 # code de poste du jeu : ligne (4 D, 8 MD, 16 M, 32 MO, 64 A) + côté (1 gauche, 2 droite)
 POSTES = {0: "GK", 4: "DC", 5: "DL", 6: "DR", 8: "DMC", 9: "DML", 10: "DMR", 16: "MC", 17: "ML", 18: "MR",
@@ -101,7 +102,7 @@ def composer(compo: dict) -> dict:
         if x.get("idin") and x.get("idout") and (x["idout"] not in terrain or x["idin"] not in assis):
             alertes.append(f"remplacement programmé à revoir : {noms.get(x['idin'], '?')} pour {noms.get(x['idout'], '?')}")
     ids = terrain | assis
-    pays = sum(1 for i in _joueurs(compo) if i["id"] in ids and i.get("nationCode") == "fr")
+    pays = sum(1 for i in _joueurs(compo) if i["id"] in ids and i.get("nationCode") == PAYS.get(int(compo.get("teamID") or 9054)))
     return {"onze": onze, "banc": banc, "alertes": alertes, "pays": pays}
 
 

@@ -41,6 +41,12 @@ def test_rouge_sur_la_seule_case_qui_change():
     assert "Ben Ahmed Donkey : ouvre la page Composition" in texte
 
 
+def test_joueurs_du_pays_de_l_equipe():
+    assert f.composer(dict(COMPO, teamID=9054))["pays"] == 3
+    maroc = dict(COMPO, teamID=10380, field=[joueur(7, "Atlas", 4, {"DC": 120}, pays="ma")], reserves=[], tribune=[])
+    assert f.composer(maroc)["pays"] == 1
+
+
 def test_kine_les_trois_formes_les_plus_basses_sous_16():
     assert f.kine(COMPO) == [("A.Las", 10.0)]
 
