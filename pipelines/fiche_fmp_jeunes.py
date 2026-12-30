@@ -78,10 +78,7 @@ def sections(liste: list, scouts: dict, effectifs: dict) -> list:
         if not suivis:
             continue
         s = scouts.get(groupe) or []
-        plan = plan_du_jour(suivis, s)
-        out += [f"## {groupe} — scouts du jour", "", "| Scout libre | À envoyer sur |", "|---|---|"]
-        out += [f"| {nom} | 🔁 {qui} |" for nom, qui in plan] or ["| — | aucun scout libre ou rien à scouter |"]
-        out += ["", f"## {groupe} — jeunes à suivre ({len(suivis)})", "",
+        out += [f"## {groupe} — jeunes à suivre ({len(suivis)})", "",
                 "| Joueur | Équipe | Âge | Potentiel | Pro | Scouter encore ? | Entraînement | Compo |", "|---|---|---|---|---|---|---|---|"]
         for j in suivis:
             manque = joueurs.a_envoyer(j, s)
@@ -111,6 +108,34 @@ def controle(groupe: str, liste: list, equipes: tuple, effectif: list) -> list:
     return out + [""]
 
 
+def a_faire(liste: list, scouts: dict) -> list:
+    """Sections de l'onglet « À faire » (30/12 « j'ai rien compris ») : qui envoyer où, quel programme, qui doit jouer."""
+    out = []
+    for groupe, (principale, u23) in joueurs.GROUPES:
+        suivis = jeunes_suivis(liste, (principale, u23))
+        plan = plan_du_jour(suivis, scouts.get(groupe) or [])
+        if plan:
+            cibles = dict.fromkeys(qui for _, qui in plan)
+            out += [f"## À faire — scouts à envoyer ({groupe})", "",
+                    "Ouvre la fiche du joueur, bloc « Rapports de Scouts », bouton « Envoyer » sur la ligne du scout.", "",
+                    "| Joueur à ouvrir | Scout à envoyer |", "|---|---|"]
+            out += [f"| {qui} | {', '.join('🔁 ' + s for s, j in plan if j == qui)} |" for qui in cibles] + [""]
+        train = [j for j in suivis if a_changer(j)]
+        if train:
+            out += [f"## À faire — entraînement à changer ({groupe})", "", "| Joueur | Mettre | Au lieu de |", "|---|---|---|"]
+            out += [f"| {j['nom']} | 🔁 {programme(j)} | {j.get('programme') or '?'} |" for j in train] + [""]
+        bas = [j for j in suivis if compo(j, liste, principale, u23).startswith("🔁")]
+        if bas:
+            court = u23.split()[-1]
+            out += [f"## À faire — jeunes à passer en {court} ({groupe})", "",
+                    f"Ils ne sont pas dans les 17 des {principale.split()[-1]}. En {court} : sur le banc, puis les faire entrer avec un "
+                    "remplacement programmé. Routine par match de championnat : 0,05 s'il entre, 0,02 s'il reste sur le banc "
+                    "([manuel](https://footballmanagerproject.com/Community/Guide/Topic?id=12)).", "",
+                    "| Joueur | Bouton sur sa fiche | Dans la compo |", "|---|---|---|"]
+            out += [f"| {j['nom']} | 🔁 « Changer d'Equipe » → {u23} | 🔁 remplaçant qui entre |" for j in bas] + [""]
+    return out
+
+
 def actions(liste: list, scouts: dict) -> list:
     """Lignes « À faire » : scouts du jour, entraînement à changer, jeunes à déplacer en U23."""
     out = []
@@ -118,11 +143,11 @@ def actions(liste: list, scouts: dict) -> list:
         suivis = jeunes_suivis(liste, (principale, u23))
         plan = plan_du_jour(suivis, scouts.get(groupe) or [])
         if plan:
-            out.append(("🟧 IMPORTANT", "Académie/Draft", f"{groupe}, scouts du jour : " + " ; ".join(f"{_court(a)} → {_court(b)}" for a, b in plan)))
-        train = [f"{_court(j['nom'])} → {programme(j)}" for j in suivis if a_changer(j)]
+            out.append(("🟧 IMPORTANT", "Académie/Draft", f"{groupe} : envoyer {len(plan)} scouts (tableau « scouts à envoyer » plus bas)"))
+        train = sum(a_changer(j) for j in suivis)
         if train:
-            out.append(("🟧 IMPORTANT", "Entraînement", f"{groupe}, programme à changer : " + " ; ".join(train)))
+            out.append(("🟧 IMPORTANT", "Entraînement", f"{groupe} : {train} programmes à changer (tableau « entraînement à changer » plus bas)"))
         bas = [_court(j["nom"]) for j in suivis if compo(j, liste, principale, u23).startswith("🔁")]
         if bas:
-            out.append(("🟩 SUIVI", "Composition", f"{principale} : déplacer {', '.join(bas)} vers {u23} (fiche du joueur, « Changer d'Equipe »)"))
+            out.append(("🟩 SUIVI", "Composition", f"{', '.join(bas)} : passer en {u23} et les faire entrer en match (tableau plus bas)"))
     return out

@@ -87,6 +87,16 @@ def test_entrainement_compo_et_controle():
     assert not fj.a_changer(joueur("Ok", 18.0, prog="Défenseur (110%)"))
 
 
+def test_les_actions_se_lisent_dans_l_onglet_a_faire():
+    cows = [joueur(f"Titulaire {i}", None, club="Chomelix Cows", age="28.00", niveau=12.0) for i in range(11)]
+    haut = joueur("Cle Haut", 20.0)
+    jeune = joueur("Al Jeune", 16.8, club="Chomelix Cows", niveau=3.0)
+    t = "\n".join(fj.a_faire(cows + [haut, jeune], {"Chomelix": SCOUTS}))
+    assert "## À faire — scouts à envoyer (Chomelix)" in t and "Rapports de Scouts" in t and "| Cle Haut | 🔁 B Mur, 🔁 C Phy" in t
+    assert "| Al Jeune | 🔁 Défenseur | Standard (100%) Généraliste |" in t
+    assert "## À faire — jeunes à passer en Calf" in t and "0,05" in t and "0,02" in t and "remplacement programmé" in t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cas = [v for k, v in list(globals().items()) if k.startswith("test_")]

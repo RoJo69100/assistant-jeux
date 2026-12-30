@@ -249,7 +249,7 @@ def main() -> None:
     liste = joueurs.lire(tuple(n for c in club.CLUBS for n in (c[0], c[2])))
     effectifs = {g: [p["info"]["name"] for c in (eq[0],) for k in ("joueurs", "jeunes") for p in (clubs.get(c) or {}).get(k) or []]
                  for g, eq in joueurs.GROUPES}
-    suite = suivi.sections(liste, scouts, effectifs) + joueurs.section(liste, scouts) + suite
+    suite = suivi.a_faire(liste, scouts) + suivi.sections(liste, scouts, effectifs) + joueurs.section(liste, scouts) + suite
     texte = fiche(compos, f"{maintenant:%d/%m %H:%M}", suite, actions_jeunes(clubs, liste, scouts) + suivi.actions(liste, scouts))
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")

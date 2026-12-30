@@ -2672,6 +2672,12 @@ def test_2026_12_30_fmp_jeunes_a_suivre_avec_controle():
     t.test_entrainement_compo_et_controle()
 
 
+@regle("2026-12-30", "ils doivent pas rentrer")
+def test_2026_12_30_fmp_actions_lisibles():
+    import test_fiche_fmp_jeunes as t
+    t.test_les_actions_se_lisent_dans_l_onglet_a_faire()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
