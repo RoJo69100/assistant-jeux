@@ -327,6 +327,13 @@ def test_2026_12_29_teamsoccer_moteur_au_calendrier():
     t.test_moteur_de_match_au_calendrier()
 
 
+@regle("2026-12-30", "Crée la tâche planifiée « Team Soccer plan du jour »")
+def test_2026_12_30_teamsoccer_tache_planifiee():
+    import yaml
+    t = yaml.safe_load((Path(__file__).resolve().parent.parent / "docs/attentes/taches.yaml").read_text(encoding="utf-8"))["teamsoccer"]
+    assert t["heure"] == "00:41" and t["jours"] == "tous" and t["creee"] not in (False, None), t
+
+
 @regle("2026-12-29", "demain je dois faire quoi")
 def test_2026_12_29_teamsoccer_demain_et_routines():
     import test_aujourdhui_teamsoccer as t
