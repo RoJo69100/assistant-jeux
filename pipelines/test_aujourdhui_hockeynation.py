@@ -811,10 +811,14 @@ def decisions_28_12():
     t = "\n".join(dh.lignes_coachs(offert, quand, 30, lambda n: ""))
     yield "29/12 : une offre faite ne se remplace ni ne se déplace", \
         "Edward Rask" in t and "à la place de Nous Skaug" in t and "déplacer" not in t and "Autre Jeune (40 ans, note 60, 45 en match) à la place de Nous Skaug" not in t
-    yield "30/12 : un partant à la retraite est remplacé même sans gain", "Autre Jeune" in t and "à la place de Nous Blake" in t and "part à la retraite" in t
-    cinquante = {**offert, "offres_coachs": [], "coachs": [{**_coach("Presque Jeune", 20, age=48, xp=3), "ofp": 7, "bat": 7}]}
-    p = "\n".join(dh.lignes_coachs(cinquante, quand, 30, lambda n: ""))
-    yield "30/12 : aucun jeune, le partant a quand même un remplaçant, dit hors profil", "Presque Jeune" in p and "à la place de Nous Blake" in p and "au-delà du profil jeune" in p
+    trois = [{**_coach(f"Nous {n}", v), "team_level": "U17", "head_coach": False} for n, v in (("Un", 14), ("Deux", 16), ("Trois", 28))]
+    vieux_forts = [{**_coach(f"Ancien {n}", 29, age=58, rating=50, xp=3), "ofp": 7} for n in ("A", "B", "C")]
+    u17 = "\n".join(dh.lignes_coachs({"staff": trois, "etat": [], "coachs": vieux_forts, "releve_coachs": "2026-11-06T10:06:00"}, quand, 30, lambda n: ""))
+    yield "30/12 : chaque assistant nettement faible a son remplaçant, même sans jeune coach", \
+        "à la place de Nous Un" in u17 and "à la place de Nous Deux" in u17 and "au-delà du profil jeune" in u17
+    yield "30/12 : hors profil jeune, un petit gain ne fait pas changer de coach", "à la place de Nous Trois" not in u17
+    nul = {**u21, "coachs": [{**_coach("Pareil Fort", 17, age=40, xp=2, entrain=37), "ofp": 7, "bat": 7, "dfp": 1, "pp": 1, "pk": 1}]}
+    yield "30/12 : jamais un coach à gain nul ou négatif", "Pareil Fort" not in "\n".join(dh.lignes_coachs(nul, quand, 30, lambda n: ""))
     ailleurs = {**jeune_ok, "offres_coachs": [{"nom": "Complet", "poste": "autre"}]}
     yield "29/12 : un coach déjà offert sur un poste n est pas reproposé sur un autre (Boatwright)", "Jeune Complet" not in "\n".join(dh.lignes_coachs(ailleurs, quand, 30, lambda n: ""))
     vieux = dh.lignes(_entree_decisions(releve_agents="2026-11-04T12:00:00", releve_coachs=None), 3000000, quand, 13)

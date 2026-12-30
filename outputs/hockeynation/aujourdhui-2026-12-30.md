@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-30 16:19 -->
+<!-- généré le 2026-12-30 16:33 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 4, 2026-12-30)
 
 Dernière capture il y a moins d'1 h
@@ -55,7 +55,7 @@ Exports à faire aujourd'hui : Matchs (programme)
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-30-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-30-tactique-pro.md). 1 case(s) à changer ; début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel. |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 6 cases, tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement FRM : 3 cases, tableau ci-dessous |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 7 cases, tableau ci-dessous |
 
 Cibles des scouts :
@@ -101,7 +101,7 @@ Entraînement PRO (relevé du jeu le 30/12 16:15)
 | à la fin | Lauper | aucune compétence ouverte | pas classé, PAD |
 | à la fin | Conte | aucune compétence ouverte | pas classé, SHO |
 
-Entraînement FRM (relevé du jeu le 30/12 11:42)
+Entraînement FRM (relevé du jeu le 30/12 16:19)
 
 | Rang | Joueur | Compétence | Dans le jeu |
 |---|---|---|---|
@@ -111,11 +111,11 @@ Entraînement FRM (relevé du jeu le 30/12 11:42)
 | 4 | Bach | FOF | rang 4, FOF |
 | 5 | Zhitnik | SKA | rang 5, SKA |
 | 6 | Matouš | BLO | rang 6, BLO |
-| 🔁 7 | Hateboer | DEF | rang 8, DEF |
-| 🔁 8 | van den Berg | DEF | rang 9, DEF |
-| 🔁 9 | Fink | DEF | rang 7, DEF |
+| 7 | Hateboer | DEF | rang 7, DEF |
+| 8 | van den Berg | DEF | rang 8, DEF |
+| 9 | Fink | DEF | rang 9, DEF |
 | 10 | von Arx | SKA | rang 10, SKA |
-| 🔁 11 | Arhosuo | DSC | pas classé, pas réglée |
+| 🔁 11 | Arhosuo | DSC | rang 11, pas réglée |
 | à la fin | Kerr | aucune compétence ouverte | pas classé, pas réglée |
 | à la fin | Suomela | aucune compétence ouverte | pas classé, SKA |
 | à la fin | Chromý | aucune compétence ouverte | pas classé, DEF |
@@ -125,7 +125,7 @@ Entraînement FRM (relevé du jeu le 30/12 11:42)
 | à la fin | Ahmala | aucune compétence ouverte | pas classé, pas réglée |
 | à la fin | Višňovský | aucune compétence ouverte | pas classé, pas réglée |
 
-Entraînement U21 (relevé du jeu le 30/12 11:46)
+Entraînement U21 (relevé du jeu le 30/12 16:20)
 
 | Rang | Joueur | Dans le jeu |
 |---|---|---|
@@ -153,10 +153,10 @@ Entraînement U21 (relevé du jeu le 30/12 11:46)
 | 🔁 22 | Pagac | rang 21 |
 | 🔁 23 | Hirano | rang 22 |
 | 🔁 24 | Kaneda | rang 23 |
-| 🔁 25 | van Hoorn | pas classé |
-| 🔁 26 | Krenn | pas classé |
+| 🔁 25 | van Hoorn | rang 24 |
+| 🔁 26 | Krenn | rang 25 |
 
-Entraînement U17 : rien à changer (relevé du jeu le 28/12 10:09)
+Entraînement U17 : rien à changer (relevé du jeu le 30/12 16:20)
 
 Joueur visé par un échange
 

@@ -1901,9 +1901,16 @@ def test_2026_12_29_coachs_jeunes_avec_competences_de_match():
 
 
 @regle("2026-12-30", "« Y a déjà deux coachs")
-def test_2026_12_30_coachs_partants_remplaces():
+def test_2026_12_30_coachs_faibles_remplaces():
     import test_aujourdhui_hockeynation as t
     _cas_28_12_ok([(n, ok) for n, ok in t.decisions_28_12() if n.startswith("30/12")])
+
+
+@regle("2026-12-30", "« Je veux tous les effectifs")
+def test_2026_12_30_hockey_tous_les_effectifs():
+    import test_fiche_hockeynation as t
+    rates = [nom for nom, ok, _ in t.cas_places() if not ok]
+    assert not rates, rates
 
 
 @regle("2026-12-29", "« Quels joueurs dans chaque équipe")

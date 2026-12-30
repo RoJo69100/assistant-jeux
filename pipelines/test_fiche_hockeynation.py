@@ -100,6 +100,7 @@ def cas():
         yield from cas_que_faire(t, q, g)
         yield from cas_page(t, html)
     yield from cas_effectifs()
+    yield from cas_places()
     yield from cas_recrutement(t)
     yield from cas_robustesse()
 
@@ -107,7 +108,7 @@ def cas():
 def cas_sections(t, html):
     titres = [l[3:].split(" contre ")[0].split(",")[0].split(" : ")[0] for l in t.splitlines() if l.startswith("## ")]
     yield "toutes les parties, dans l'ordre : à faire, matchs, entraînement, effectifs, recrutement, coachs, calendrier", titres == [
-        "À faire", "PRO", "Huaraz Lamas", *(f"Entraînement {e}" for e in fg.CLUB), "Effectifs", *(f"Effectif {e}" for e in fg.CLUB), "Recrutement",
+        "À faire", "Joueurs en trop et places vides", "PRO", "Huaraz Lamas", *(f"Effectif prévu {e}" for e in fg.CLUB[1:]), *(f"Entraînement {e}" for e in fg.CLUB), "Effectifs", *(f"Effectif {e}" for e in fg.CLUB), "Recrutement",
         "Coachs et recruteurs", "Calendrier des contrôles"], titres
     long = [l for bloc in re.split(r"^## .*$", t, flags=re.M)[1:] for l in [x for x in bloc.splitlines() if x and not x.startswith("|")][:1] if len(l) > 330]
     yield "des tableaux, une phrase courte par partie", long == [], long
@@ -183,7 +184,7 @@ def cas_que_faire(t, q, g):
 def cas_page(t, html):
     yield "une seule page, à la même adresse, aux couleurs des équipes", all(f'class="eq-{e} demi"' in html for e in ("pro", "frm", "u21", "u17")) \
         and 'class="eq-hua"' in html and all(f"hsl({fg.ee.TEINTES[e]} 65% 86%)" in html for e in (*fg.CLUB, "HUA")) and html.count("<h1") == 1, ""
-    a_saisir = fg.rouges([l for bloc in re.split(r"^(?=## )", t, flags=re.M) if not bloc.startswith("## Effectif") for l in bloc.splitlines()])
+    a_saisir = fg.rouges([l for bloc in re.split(r"^(?=## )", t, flags=re.M) if not bloc.startswith(("## Effectif", "## Joueurs en trop")) for l in bloc.splitlines()])
     yield "la légende compte les cases à saisir, pas les effectifs", f"En rouge : {a_saisir} cases à changer" in html, (a_saisir, re.findall(r'legend">[^<]+', html))
     yield "aucun carré ni flèche laissé dans les cases", not re.search(r"<td[^>]*>[^<]*[🔁⬜🟦🟪⬛]", html), ""
     with tempfile.TemporaryDirectory() as b:
@@ -273,6 +274,16 @@ def cas_robustesse():
 
 def rendu():
     return [(n, bool(ok)) for n, ok, _ in cas()]
+
+
+def cas_places():
+    j = lambda nom, eq, poste, note: {"nom": f"X {nom}", "equipe": eq, "poste": poste, "postes": [poste], "note": note}  # noqa: E731
+    joueurs = [j(f"C{i}", "FRM", "C", 50 + i) for i in range(3)] + [j(f"U{i}", "U21", "C", 40 + i) for i in range(5)]
+    places = "\n".join(fg.partie_places(joueurs))
+    yield "30/12 : la place vide dit qui monte de l'équipe d'en dessous, en rouge", "| FRM | 3 |" in places and "C4 : monte U4 44 de U21" in places, places[:900]
+    yield "30/12 : les joueurs en trop sont nommés en rouge", "| U21 | 5 | " + fg.CHANGER + "U0 C 40" in places, places
+    prevus = "\n".join(fg.partie_prevus(joueurs))
+    yield "30/12 : un effectif prévu pour FRM, U21 et U17, places vides marquées", all(f"## Effectif prévu {e}" in prevus for e in ("FRM", "U21", "U17")) and fg.CHANGER + "vide" in prevus, prevus[:600]
 
 
 def main() -> int:

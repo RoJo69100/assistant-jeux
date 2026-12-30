@@ -20,6 +20,7 @@ import sql as sqlmod  # noqa: E402
 DERNIER_JOUR = 35  # fermeture de la fenêtre I : agents libres et embauches (skill match-calendrier, 03-calendrier)
 MATCH = ("ofp", "dfp", "bat", "pp", "pk")
 AGE_RETRAITE = 65
+ECART_FAIBLE = 10  # hors profil jeune, un assistant n'est remplacé que si le gain atteint ce nombre de points
 SANS_LIMITE = 24 * 365  # heures : la page n'est plus demandée, son dernier relevé reste le bon
 
 Q_AGENTS = """select name, age, rating, positions, fa_salary, skills from silver.hn_market_players m where source = 'free_agent'
@@ -194,63 +195,52 @@ def lignes_coachs(d, maintenant, max_h, declare):
               ("Assistant FRM", "FRM", False, somme, "en match", jeune),
               ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),
               ("Assistant U17", "U17", False, somme, "en match", jeune)]
-    presque = lambda x, eq: x["age"] <= 50 and (x["xp"] or 0) <= 5 and sum((x.get(k) or 0) >= 7 for k in MATCH) >= 2 \
-        and (eq != "U21" or all((x.get(k) or 0) > 0 for k in MATCH))  # noqa: E731
+    # 30/12 (utilisateur : « comment on remplace pas Petrov ? ») : sans jeune coach, un assistant nettement faible est quand même remplacé
+    de_match = lambda x, eq: any((x.get(k) or 0) >= 7 for k in MATCH) and (eq != "U21" or all((x.get(k) or 0) > 0 for k in MATCH))  # noqa: E731
     res, pris, rien = [], set(), []
+    postes = [("Head coach PRO", "PRO", True, somme, "en match", lambda x: True),
+              ("Assistant U21", "U21", False, entrain, "à l'entraînement", complet),  # avant le PRO : c'est là que l'écart est le plus grand
+              ("Assistant PRO", "PRO", False, somme, "en match", lambda x: True),
+              ("Assistant FRM", "FRM", False, somme, "en match", jeune),
+              ("Assistant U17", "U17", False, somme, "en match", jeune)]
     for titre, eq, head, mesure, mot, filtre in postes:
         nos = [s for s in d["staff"] if s["team_level"] == eq and bool(s["head_coach"]) == head]
         dispo = lambda f: [x for x in libres if x["name"] not in pris and famille(x["name"]) not in offres and f(x) and eligible(x, eq)]  # noqa: E731
-        vises = {titulaire.get(p) for p in offres.values()}
-        # 30/12 (utilisateur : « deux assistants doivent être remplacés ») : un partant à la retraite est remplacé, avec ou sans gain
-        partants = sorted((s for s in nos if info(s).get("retraite")), key=lambda s: (mesure(s), s["name"]))
-        for s in (s for s in partants if famille(s["name"]) not in vises):
-            cand, hors = dispo(filtre), ""
-            if not cand:
-                cand, hors = dispo(lambda x: presque(x, eq)), ", au-delà du profil jeune"
-            if not cand:
-                rien.append(f"{titre.lower()} ({s['name']} part à la retraite, aucun coach libre du profil)")
+        meilleur = lambda c: max(c, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]), default=None)  # noqa: E731
+        dit = lambda x, s: (f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {s['name']} ({mesure(s)}) : "  # noqa: E731
+                            f"gain {signe(mesure(x) - mesure(s))}" + (", compte double" if head else "")
+                            + (", part à la retraite" if info(s).get("retraite") else ""))
+        propose = 0
+        for s in sorted(nos, key=lambda s: (mesure(s), not info(s).get("retraite"), s["name"])):
+            # une offre faite ne se remplace pas (29/12, utilisateur) : le poste garde le coach offert, sur le titulaire visé
+            fait = next((n for n, p in offres.items() if titulaire.get(p) == famille(s["name"])), None)
+            if fait:
+                x = next((k for k in d["coachs"] if famille(k["name"]) == fait), None)
+                if x is None:
+                    rien.append(f"{titre.lower()} (offre faite à {fait})")
+                else:
+                    pris.add(x["name"])
+                    res.append(dit(x, s) + f", hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
+                propose += 1
                 continue
-            x = max(cand, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]))
+            cand = dispo(filtre)
+            if info(s).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
+                for autre in d["staff"]:
+                    e = info(autre)
+                    if ORDRE.index(autre["team_level"]) < ORDRE.index(eq) and e and not e["retraite"] and not e["interim"]:
+                        p = {**autre, "name": f"{autre['name']}, promu de {autre['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"]}
+                        if p["name"] not in pris and eligible(p, eq):
+                            cand.append(p)
+            x, hors = meilleur(cand), ""
+            if x is None or mesure(x) <= mesure(s):
+                x, hors = meilleur(dispo(lambda k: de_match(k, eq))), ", au-delà du profil jeune"
+                if x is None or mesure(x) - mesure(s) < ECART_FAIBLE:
+                    continue  # jamais un coach à gain nul ou négatif (30/12) : le titulaire reste
             pris.add(x["name"])
-            res.append(f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {s['name']} ({mesure(s)}) : "
-                       f"gain {signe(mesure(x) - mesure(s))}, part à la retraite{hors}, salaire non affiché ({quand})" + declare(x["name"]))
-        restants = [s for s in nos if s not in partants]
-        cand = dispo(filtre)
-        sortant = min(restants, key=lambda s: (mesure(s), s["name"])) if restants else None
-        if sortant and info(sortant).get("interim"):  # promotion : d'une équipe plus basse, vers un poste tenu par un intérimaire
-            for s in d["staff"]:
-                e = info(s)
-                if ORDRE.index(s["team_level"]) < ORDRE.index(eq) and e and not e["retraite"] and not e["interim"]:
-                    p = {**s, "name": f"{s['name']}, promu de {s['team_level']}", "age": e["age"], "rating": e["note"], "xp": e["xp"]}
-                    if p["name"] not in pris and eligible(p, eq):
-                        cand.append(p)
-        # une offre faite ne se remplace pas (29/12, utilisateur) : le poste garde le coach offert, sur le titulaire visé
-        deja = next(((n, s) for n, p in offres.items() for s in nos if titulaire.get(p) == famille(s["name"])), None)
-        if deja:
-            x = next((k for k in d["coachs"] if famille(k["name"]) == deja[0]), None)
-            if x is None:
-                rien.append(f"{titre.lower()} (offre faite à {deja[0]})")
-                continue
-            sortant = deja[1]
-            pris.add(x["name"])
-            res.append(f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {sortant['name']} ({mesure(sortant)}) : "
-                       f"gain {signe(mesure(x) - mesure(sortant))}" + (", compte double" if head else "") + f", hors plafond, salaire non affiché ({quand})"
-                       + _etat_offre(x["name"], sortant["name"], offres, titulaire, declare))
-            continue
-        if partants and not restants:
-            continue
-        if not restants or not cand:
-            rien.append(titre.lower() + (" (staff non lu)" if not nos else " (aucun coach libre du profil)"))
-            continue
-        x = max(cand, key=lambda k: (mesure(k), entrain(k), -k["age"], k["name"]))
-        gain = mesure(x) - mesure(sortant)
-        if gain <= 0:
-            rien.append(titre.lower())
-            continue
-        pris.add(x["name"])
-        res.append(f"{titre} : {x['name']} ({x['age']} ans, note {x['rating']}, {mesure(x)} {mot}) à la place de {sortant['name']} ({mesure(sortant)}) : "
-                   f"gain {signe(gain)}" + (", compte double" if head else "") + f", hors plafond, salaire non affiché ({quand})"
-                   + _etat_offre(x["name"], sortant["name"], offres, titulaire, declare))
+            propose += 1
+            res.append(dit(x, s) + f"{hors}, hors plafond, salaire non affiché ({quand})" + _etat_offre(x["name"], s["name"], offres, titulaire, declare))
+        if not propose and not any(r.startswith(titre.lower()) for r in rien):
+            rien.append(titre.lower() + ("" if nos else " (staff non lu)"))
     if rien:
         res.append("Coachs, aucun meilleur : " + ", ".join(rien) + f" ({quand})")
     return res

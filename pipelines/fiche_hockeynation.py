@@ -337,6 +337,51 @@ def partie_effectifs(d) -> list:
     return out
 
 
+# 30/12 (utilisateur : « je veux tous les effectifs […] les joueurs en plus dans chaque équipe, bien en rouge, pile le nombre ») : l'effectif
+# d'aujourd'hui de chaque équipe rangé dans ses 20 places ; une place vide se remplit avec le meilleur de l'équipe d'en dessous (on ne fait que monter)
+def _ranger(joueurs) -> dict:
+    return {e: ph.repartir([j for j in joueurs if j["equipe"] == e]) for e in CLUB}
+
+
+def _dit(j) -> str:
+    return f"{ph.court(j)} {ph.fmt(j['note'])}"
+
+
+def partie_places(joueurs) -> list:
+    """Par équipe : combien de joueurs, qui est en trop, quelle place est vide et qui monte."""
+    places, dessous, pris, rangs = _ranger(joueurs), dict(zip(CLUB, CLUB[1:])), set(), []
+    for e in CLUB:
+        postes, reste = places[e]
+        vides = []
+        for p, q in ph.QUOTA.items():
+            for r in range(len(postes[p]), q):
+                bas = sorted((j for j in joueurs if j["equipe"] == dessous.get(e) and p in j["postes"] and j["nom"] not in pris),
+                             key=lambda j: (-(j["note"] or 0), j["nom"]))
+                pris.update(j["nom"] for j in bas[:1])
+                vides.append(f"{p}{r + 1}" + (f" : monte {_dit(bas[0])} de {dessous[e]}" if bas else ""))
+        trop = ", ".join(f"{ph.court(j)} {j['poste']} {ph.fmt(j['note'])}" for j in reste)
+        rangs.append((e, sum(j["equipe"] == e for j in joueurs), CHANGER + trop if trop else "aucun", CHANGER + " ; ".join(vides) if vides else "aucune"))
+    detail = " ".join(f"{n} {p}," for p, n in ph.QUOTA.items()).rstrip(",")
+    return ["## Joueurs en trop et places vides", "", f"{sum(ph.QUOTA.values())} places par équipe : {detail}.", ""] \
+        + table(("Équipe", "Joueurs", "En trop", "Places vides"), rangs)
+
+
+def partie_prevus(joueurs) -> list:
+    """Effectif prévu des équipes sans composition à saisir (FRM, U21, U17) : les vraies compositions viennent avec l'export des matchs."""
+    places, out = _ranger(joueurs), []
+    for e in CLUB[1:]:
+        postes = places[e][0]
+        rangs = []
+        for r in range(max(ph.QUOTA.values())):
+            rang = [str(r + 1)]
+            for p in ("LW", "C", "RW", "LD", "RD", "G"):
+                rang.append(_dit(postes[p][r]) if r < len(postes[p]) else CHANGER + "vide" if r < ph.QUOTA[p] else "")
+            rangs.append(rang)
+        out += [f"## Effectif prévu {e}", "", "D'après les joueurs d'aujourd'hui ; la vraie composition vient avec l'export des matchs.", ""]
+        out += table(("Ligne", "LW", "C", "RW", "LD", "RD", "Gardien"), rangs)
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ recrutement, coachs, calendrier
 
 def refuses(blocs) -> tuple:
@@ -517,8 +562,10 @@ def partie_a_faire(p) -> list:
 def fiche(d) -> str:
     """Le Markdown de la fiche. d : voir assembler()."""
     out = [f"# Hockey Nation — fiche du {d['maintenant']:%d/%m %H:%M}", ""] + partie_a_faire(d["p"])
+    out += partie_places(d["joueurs"]) if d.get("joueurs") else []
     for m in d["matchs"]:
         out += partie_match(m, d["jour"])
+    out += partie_prevus(d["joueurs"]) if d.get("joueurs") else []
     out += [l for eq in CLUB for l in d["entrainement"][eq]["lignes"]]
     out += partie_effectifs(d["effectifs"]) if d.get("effectifs") else ["## Effectifs", "", d["sans_effectifs"], ""]
     out += partie_recrutement(d["blocs"], d["texte"], d["specialite"]) + partie_coachs(d["blocs"], d["staff"], d["etat"])
@@ -552,7 +599,7 @@ CSS = ("main{max-width:1480px;display:grid;grid-template-columns:repeat(2,minmax
 DESCRIPTION = ("Fiche de saisie pour un jeu de gestion de hockey : compositions, plan de jeu, entraînement, effectifs sur quatre saisons, "
                "recrutement et calendrier en tableaux, cases à changer en rouge.")
 PASTILLES = (("🟦", "star"), ("🟪", "devenir"), ("⬛", "vieux"))
-MENU = (("À faire", "À faire"), ("Entraînement PRO", "Entraînement"), ("Effectif", "Effectifs"), ("Recrutement", "Recrutement"), ("Coachs", "Coachs"), ("Calendrier", "Calendrier"))
+MENU = (("À faire", "À faire"), ("Joueurs en trop", "En trop"), ("Entraînement PRO", "Entraînement"), ("Effectif", "Effectifs"), ("Recrutement", "Recrutement"), ("Coachs", "Coachs"), ("Calendrier", "Calendrier"))
 
 
 def page(texte) -> tuple:
@@ -573,9 +620,9 @@ def page(texte) -> tuple:
         nom = titre.split(" contre ")[0] if " contre " in titre else next((court for debut, court in MENU if titre.startswith(debut)), None)
         if nom and nom not in [m[1] for m in menu]:
             menu.append((f"p{i}", nom))
-        n += 0 if titre.startswith("Effectif") else part.count('class="chg"')
+        n += 0 if titre.startswith(("Effectif", "Joueurs en trop")) else part.count('class="chg"')
         sections.append(f'<section id="p{i}" class="{classe[1] if classe else ""}"><h2{part}</section>')
-    legende = (f"En rouge : {n} case{'s' if n > 1 else ''} à changer dans le jeu" if n else "Rien à changer dans le jeu") + " ; dans les effectifs, le rouge montre ce qui a changé. En blanc : vide dans le jeu, ou pas encore connu."
+    legende = (f"En rouge : {n} case{'s' if n > 1 else ''} à changer dans le jeu" if n else "Rien à changer dans le jeu") + " ; dans les effectifs, le rouge montre les joueurs en trop, les places vides et ce qui a changé. En blanc : vide dans le jeu, ou pas encore connu."
     tete = re.sub(r'<p class="legend">.*?</p>', f'<p class="legend">{legende}</p>', tete)
     nav = "<nav>" + "".join(f'<a href="#{i}">{nom}</a>' for i, nom in menu) + "</nav>\n"
     return tete + nav + "\n".join(sections) + fin, n
@@ -688,7 +735,7 @@ def assembler(hn, donnees, texte, saison, jour, base, lire=None) -> dict:
     staff = donnees.get("staff") or {}
     d = {"maintenant": donnees["maintenant"], "jour": jour, "jour1": jour1, "matchs": matchs, "entrainement": entrainement, "effectifs": effectifs,
          "sans_effectifs": sans, "blocs": blocs, "texte": texte, "staff": staff.get("staff"), "etat": staff.get("etat"),
-         "specialite": {s["scout"]: ", ".join(x for x in (s.get("poste"), s.get("nation")) if x) for s in hn.lignes(donnees, "board")}}
+         "joueurs": joueurs, "specialite": {s["scout"]: ", ".join(x for x in (s.get("poste"), s.get("nation")) if x) for s in hn.lignes(donnees, "board")}}
     d["p"] = alleger(fh.ranger(texte, donnees["maintenant"]), d)
     d["exports_semaine"] = exports_semaine(hn, donnees)
     return d
