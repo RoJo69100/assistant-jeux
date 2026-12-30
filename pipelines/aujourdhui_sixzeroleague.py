@@ -389,13 +389,38 @@ def case_du_test(d, tests):
     return None if voulue == ecran else (test["reglage"], ecran, voulue, test)
 
 
-def tactique(d, maintenant, fait, tests, etude):
+VERBES_SAISIE = ("saisi", "mis ", "changé", "réglé", "validé")
+
+
+def declare_le(registres, valeur):
+    """Heure de la dernière déclaration « valeur saisie » au registre ; registres = [(jour, texte du jour)]."""
+    cherche, dite = valeur.lower().replace("-", " "), None
+    for jour, texte in registres:
+        for ligne in texte.lower().splitlines():
+            avant = re.split(r"à la place d|au lieu d", ligne)[0].replace("-", " ")   # la valeur mise, pas celle qu'on retire
+            if (not ligne.startswith("-") or "[clé=test]" in ligne or "pas encore" in ligne or "à faire" in ligne
+                    or cherche not in avant or not any(v in ligne for v in VERBES_SAISIE)):
+                continue
+            m = re.match(r"- \[(\d\d):(\d\d) utc\]", ligne)
+            heure = dt.time(int(m[1]), int(m[2])) if m else dt.time(23, 59)
+            quand = dt.datetime.combine(jour, heure, tzinfo=dt.timezone.utc)
+            dite = max(dite or quand, quand)
+    return dite
+
+
+def saisie_tenue(d, registres, valeur) -> bool:
+    """u 30/12 « juste valide le » : déclaré saisi vaut fait, tant qu'aucun export de la tactique plus récent ne dit le contraire."""
+    quand, vu = declare_le(registres, valeur), vu_le(d, r"^/teams/mine/tactics")
+    return quand is not None and (vu is None or vu <= quand)
+
+
+def tactique(d, maintenant, tests, etude, registres):
     """(lignes, note) : rien à changer, sauf la case du test accepté (30/12)."""
     case, s = case_du_test(d, tests), prochain(d, maintenant)
     if case and s:
         reglage, ecran, voulue, test = case
-        if plan_commun.fait_pour(fait, (reglage,), ("saisi", "mis ", "changé", "réglé")):
-            return [], f"Tactique : {reglage} {voulue}, saisie aujourd'hui (registre)."
+        if saisie_tenue(d, registres, voulue):
+            return [], f"Tactique : {reglage} {voulue}, saisie déclarée (registre)."
         pourquoi = ("test fini" if test.get("verdict") else f"test accepté le {dt.date.fromisoformat(test['accepte_le']):%d/%m}, "
                     f"{test['matchs']} matchs, ne change aucun autre réglage")
         aujourd_hui = local(s["scheduled_at"]).date() == local(maintenant).date()
@@ -407,7 +432,7 @@ def tactique(d, maintenant, fait, tests, etude):
     return [], "Tactique : rien à changer" + (", sauf si tu suis l'étude." if touche else ".")
 
 
-def composition(d, maintenant, fait, tests=()):
+def composition(d, maintenant, fait, tests=(), registres=()):
     """(ligne de tête ou None, lignes d'alerte, tableaux de la fiche, note)."""
     sept, bancs = proposer(d)
     textes = changements(d, sept, bancs)
@@ -417,7 +442,8 @@ def composition(d, maintenant, fait, tests=()):
     ancien = {(t["kind"], t["slot"]): t["player_id"] for t in d["tactique"]}
     reglages = ["## Tactique (Équipe → Tactique), dans l'ordre de l'écran", "", "| Réglage | Valeur |", "|---|---|"]
     case = case_du_test(d, tests)
-    reglages += [f"| {r['reglage']} | {case[2]} (à la place de {case[1]}) 🔁 |" if case and case[0] == r["reglage"]
+    mise = case and (f"{case[2]} (déclaré saisi)" if saisie_tenue(d, registres, case[2]) else f"{case[2]} (à la place de {case[1]}) 🔁")
+    reglages += [f"| {r['reglage']} | {mise} |" if case and case[0] == r["reglage"]
                  else f"| {r['reglage']} | {r['valeur'] or '—'} |" for r in d["reglages"]]
     if tests and not tests[-1].get("verdict"):
         x = tests[-1]
@@ -867,16 +893,17 @@ def partie_finances(d):
     return "\n".join(["## Finances", "", "| Poste | Montant |", "|---|---|"] + [f"| {nom} | {euros(v)} |" for nom, v in rangs if v is not None])
 
 
-def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None, tests=()):
+def construire(d, maintenant, fait="", erreurs=None, anciens="", etude=None, tests=(), registres=None):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'etude': [str]}."""
     etude = [etude_me.ILLISIBLE] if etude is None else etude
-    plan = plan_du_jour(d, maintenant, fait, erreurs or {}, anciens, etude, tests)
+    registres = [(local(maintenant).date(), fait)] if registres is None else registres
+    plan = plan_du_jour(d, maintenant, fait, erreurs or {}, anciens, etude, tests, registres)
     d = {k: (d.get(k) or []) for k in REQUETES}
     suite = [] if not d["equipe"] or calendrier_perime(d, maintenant) else calendrier_controles(d, maintenant)  # partie « Demain et après »
     return {**plan, "etude": etude, "demain": suite}
 
 
-def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
+def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=(), registres=()):
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
         return plan_commun.lecture_incomplete(bloquantes, "sixzeroleague")
@@ -900,9 +927,9 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=()):
     elif bloque & {"Équipe → Players", "Équipe → Tactique"}:
         lignes.append((URGENT, "Question", "Composition : j'attends Équipe → Players et Tactique"))
     else:
-        tete, alertes, fiches, note_compo = composition(d, maintenant, fait, tests)
+        tete, alertes, fiches, note_compo = composition(d, maintenant, fait, tests, registres)
         lignes += alertes
-        l, n = tactique(d, maintenant, fait, tests, etude)
+        l, n = tactique(d, maintenant, tests, etude, registres)
         lignes += l
         notes.append(n)
         sections += fiches
@@ -981,7 +1008,8 @@ def main(argv=None, executer=None, base=BASE) -> int:
         jour = local(maintenant).date()
         anciens = "\n".join(auj.lire_fait(jour - dt.timedelta(days=i), base) for i in range(1, 8))
         etude = etude_du_jour(lecteur[0], d, maintenant, base, erreurs or ())
-        return construire(d, maintenant, fait, erreurs, anciens, etude, etude_me.lire_tests(base))  # après l'étude, qui écrit le verdict
+        registres = [(jour - dt.timedelta(days=i), auj.lire_fait(jour - dt.timedelta(days=i), base)) for i in range(8)]
+        return construire(d, maintenant, fait, erreurs, anciens, etude, etude_me.lire_tests(base), registres)  # après l'étude, qui écrit le verdict
 
     return plan_commun.main(argv, jeu="sixzeroleague", doc=__doc__, lire_jeu=lire_jeu, construire=complet, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,

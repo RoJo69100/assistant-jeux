@@ -555,8 +555,19 @@ def test_test_accepte_en_rouge_jusqu_a_l_export():              # u 30/12 « lan
     ligne = next(l for l in p["lignes"] if l[1] == "Tactique")
     assert ligne[0] == sz.URGENT and ligne[2].startswith("Direction d'attaque : right-center à la place de left-center, dès J7"), ligne
     assert not any(n.startswith("Tactique : rien") for n in p["notes"]), p["notes"]                 # une seule vérité
-    p = p_("- [10:00 utc] direction d'attaque right-center saisie — source : déclaré par l'utilisateur")
-    assert not actions(p, "Tactique") and "right-center (à la place" in p["fiche"], p["lignes"]     # dit fait : plus redemandé
+    vieillir(d, "/teams/mine/tactics/default", hours=3)                                             # export d'avant la saisie
+    p = p_("- [10:00 utc] right-center mis à la place de left-center (« fait le changement right center ») — source : déclaré")
+    assert not actions(p, "Tactique"), p["lignes"]                                                   # u 30/12 « juste valide le »
+    assert ["Direction d'attaque", "right-center (déclaré saisi)"] in rangees(p, "Tactique"), p["fiche"]
+    veille = sz.construire(d, MAINTENANT, etude=["T"], tests=[essai_], registres=[(MAINTENANT.date() - dt.timedelta(days=1),
+                                                                                  "- [13:00 utc] right center validé")])
+    vieillir(d, "/teams/mine/tactics/default", hours=30)
+    avant = sz.construire(d, MAINTENANT, etude=["T"], tests=[essai_], registres=[(MAINTENANT.date() - dt.timedelta(days=1),
+                                                                                 "- [13:00 utc] right center validé")])
+    assert not actions(avant, "Tactique"), avant["lignes"]                                            # dit hier : reste validé
+    assert actions(veille, "Tactique"), veille["lignes"]                   # un export plus récent montre encore left-center : rouge
+    for faux in ("- [10:00 utc] left-center mis à la place de right-center", "- [10:00 utc] [clé=test] test accepté : right-center validé"):
+        assert actions(p_(faux), "Tactique"), faux
     ecran["valeur"] = "right-center"                                                                 # l'export montre la case changée
     p = p_()
     assert not actions(p, "Tactique") and ["Direction d'attaque", "right-center"] in rangees(p, "Tactique"), p["fiche"]

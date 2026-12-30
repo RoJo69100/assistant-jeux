@@ -2633,6 +2633,16 @@ def test_2026_12_30_fiche_a_onglets_pour_tout_nouveau_jeu():
         assert any("onglets" in e[0] and "fiche_onglets" in e[2] for e in etapes), etapes
 
 
+@regle("2026-12-30", "juste valide le")
+def test_2026_12_30_tactique_declaree_saisie_validee():
+    import datetime as dt
+    import aujourdhui_sixzeroleague as sz
+    jour = dt.date(2026, 12, 30)
+    d = {"captures": [{"endpoint": "/teams/mine/tactics/default", "captured_at": "2026-12-30 09:48:00+00:00"}]}
+    registres = [(jour, "- [13:00 utc] [clé=composition] right-center mis à la place de left-center (« fait le changement right center »)")]
+    assert sz.saisie_tenue(d, registres, "right-center") and not sz.saisie_tenue(d, registres, "left-center")
+
+
 def test_jamais_dans_les_rouges_connus():
     assert "test_regles_comportement" not in porte_tests.rouges_connus()
 
