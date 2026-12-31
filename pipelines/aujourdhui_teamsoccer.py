@@ -1522,7 +1522,7 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None, analyses=None)
         lus = {r["match_id"] for r in et["rapports"]}
         d["rapports"] = [r for r in d["rapports"] if r["match_id"] not in lus] + et["rapports"]
     a_exporter = exports(d, maintenant, fait)
-    lignes, fiches, notes = lignes_exports(a_exporter), [], []
+    lignes, fiches, notes = exports_par_club(a_exporter), [], []
     bloque_matchs = any(page == "Matchs" and bloquant for _, _, page, _, bloquant in a_exporter)
     lignes += [(IMPORTANT, "Question", t) for t in questions]
     lignes += [(SUIVI, "Analyse", t) for t in rendez_vous(local(maintenant).date(), questions=False)]
@@ -1566,13 +1566,24 @@ def construire(d, maintenant, fait="", erreurs=None, bareme=None, analyses=None)
             "a_analyser": [m for m in a_analyser(d, maintenant) if str(m["match_id"]) not in (analyses or {})]}
 
 
+def rang_club(texte) -> int:
+    """u 31/12 : Chomelix Cows d'abord, Ben Ahmed Donkey ensuite, ce qui vaut pour les deux à la fin."""
+    vus = [i for i, (_, _, court, _) in enumerate(CLUBS) if court in str(texte)]
+    return vus[0] if len(vus) == 1 else len(CLUBS)
+
+
+def exports_par_club(liste) -> list:
+    """Une ligne par club et par page : jamais « Cows et Donkey » réunis (u 31/12)."""
+    return [ligne for x in liste for ligne in lignes_exports([x])]
+
+
 def a_faire_fiche(lignes) -> str:
     """u 30/12 : « des choses répétitives » : la fiche ne liste que ce qu'il y a à faire ; les « rien » restent dans leurs tableaux plus bas."""
     faire = [(a, b, c) for a, b, c in lignes if " : rien" not in c]
     if not faire:
         return "## À faire\n\nRien à changer dans le jeu aujourd'hui."
     return "\n".join(["## À faire", "", "| Priorité | Catégorie | Action |", "|---|---|---|"]
-                     + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in faire])
+                     + [f"| {a} | {b} | {c.replace('|', '/')} |" for a, b, c in sorted(faire, key=lambda l: rang_club(l[2]))])
 
 
 # Calendrier du moteur de match (u 29/12) : bilan le dimanche (jour choisi : lendemain du match du samedi), dates fixées à part.
@@ -1635,7 +1646,7 @@ def agenda_demain(d, maintenant) -> list:
 
 def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
     jour = local(maintenant).date() + dt.timedelta(days=1)
-    plan = {**plan, "demain": [(f"{heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}, {h}", t) for h, t in plan.get("demain") or ()]}
+    plan = {**plan, "demain": [(f"{heure_paris.JOURS[jour.weekday()]} {jour:%d/%m}, {h}", t) for h, t in plan.get("demain") or ()], "ordre": rang_club}
     return plan_commun.rendre(plan, maintenant, "Team Soccer", "(Chomelix Cows et Ben Ahmed Donkey)", lien_fiche, exports_seuls)
 
 
@@ -1662,7 +1673,7 @@ def main(argv=None, executer=None, base=BASE) -> int:
         return plan
     return plan_commun.main(argv, jeu="teamsoccer", doc=__doc__, lire_jeu=lire, construire=construire_et_noter, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer,
-                            page=fiche_html_teamsoccer.ecrire)
+                            page=fiche_html_teamsoccer.ecrire, lignes=exports_par_club)
 
 
 if __name__ == "__main__":

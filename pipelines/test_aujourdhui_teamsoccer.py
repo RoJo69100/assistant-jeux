@@ -100,6 +100,22 @@ def cible(team=COWS, **autres):
     return c
 
 
+def test_chomelix_puis_ben_ahmed():
+    """u 31/12 : « d'abord toutes les actions Chomelix Cows et ensuite toutes les actions Ben Ahmed »."""
+    d = donnees()
+    for endpoint in ("players", "youth_academies"):
+        capture(d, endpoint, None, COWS)
+    p = plan(d)
+    a_faire = (p["fiche"] or "").split("## À faire")[-1].split("\n## ")[0]
+    for bloc in (p["rendu"], a_faire, ts.rendre(p, MAINTENANT, None, exports_seuls=True)):
+        for partie in re.split(r"(?m)^### ", bloc):
+            if partie.startswith("Ensuite"):
+                continue
+            clubs = ["Donkey" in l for l in partie.splitlines() if ("Cows" in l) != ("Donkey" in l) and l.startswith(("|", "- "))]
+            assert clubs == sorted(clubs), partie
+            assert not any("Cows" in l and "Donkey" in l for l in partie.splitlines() if l.startswith("| **")), partie
+
+
 # ---- Format et socle --------------------------------------------------------------------------------------------------------
 
 def test_format_accepte_par_le_controle_commun():
@@ -458,7 +474,8 @@ def test_base_videe_par_la_purge():
     t = texte(p, "Export")
     for page in ("Matchs", "Effectif", "Composition", "Finances", "Stade", "Scout jeunes", "Transferts", "Gymnase", "Ligue", "Forum"):
         assert f"Exporte {page}" in t, page
-    assert "Chomelix Cows et Ben Ahmed Donkey" in t
+    for club in ("Chomelix Cows", "Ben Ahmed Donkey"):   # u 31/12 : une ligne par club
+        assert f"Exporte Effectif, {club}" in t, club
     assert forme.fautes_de(p["rendu"], "teamsoccer") == []
 
 

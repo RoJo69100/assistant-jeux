@@ -138,9 +138,15 @@ def parties(plan: dict, maintenant, jeu: str, qui: str = "", lien_fiche=None) ->
     etude [phrases], sans [catégories qui n'existent pas dans ce jeu], details {"faire" | "etude" | "matchs" | "decider": [lignes markdown]} si le jeu en a."""
     titres = {"faire": forme_commune.FAIRE, "decider": forme_commune.DECIDER, "matchs": forme_commune.MATCHS, "etude": forme_commune.ETUDE}
     notes = [str(n) for n in plan.get("notes") or [] if n]
+    tri = forme_commune.trier(plan["lignes"])
+    if ordre := plan.get("ordre"):  # 31/12 Team Soccer : un club puis l'autre ; tri stable, la priorité reste dedans
+        tri["faire"].sort(key=lambda l: ordre(l[2]))
+        tri["exports"].sort(key=lambda e: ordre(e[0]))
+        tri["matchs"].sort(key=ordre)
+        tri["decider"].sort(key=lambda l: ordre(l[1]))
     return {"jeu": jeu, "qui": qui, "maintenant": local(maintenant), "lien": lien_fiche, "demain": plan.get("demain"), "etude": plan.get("etude"),
             "notes": [n for n in notes if A_DIRE.search(n)], "cache": [n for n in notes if not A_DIRE.search(n)],
-            "sans": plan.get("sans"), "details": {titres[k]: v for k, v in (plan.get("details") or {}).items() if v}, **forme_commune.trier(plan["lignes"])}
+            "sans": plan.get("sans"), "details": {titres[k]: v for k, v in (plan.get("details") or {}).items() if v}, **tri}
 
 
 def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_seuls=False,
@@ -152,7 +158,8 @@ def rendre(plan: dict, maintenant, jeu: str, qui: str, lien_fiche=None, exports_
     return forme_commune.rendre(p)
 
 
-def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None, page=None) -> int:
+def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu, base: Path, executer=None, page=None,
+         lignes=None) -> int:
     """Écrit outputs/<jeu>/que-faire-AAAA-MM-JJ.md (et fiche-… s'il y a quelque chose à saisir) et affiche le que-faire."""
     p = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--exports", action="store_true", help="la liste des exports seule")
@@ -174,7 +181,7 @@ def main(argv, *, jeu: str, doc: str, lire_jeu, construire, exports, rendre_jeu,
     fait = auj.lire_fait(jour, base)
     if a.exports and not erreurs:
         d = {k: (v or []) for k, v in donnees.items()}
-        texte = rendre_jeu({"lignes": lignes_exports(exports(d, maintenant, fait)), "notes": []}, maintenant, exports_seuls=True)
+        texte = rendre_jeu({"lignes": (lignes or lignes_exports)(exports(d, maintenant, fait)), "notes": []}, maintenant, exports_seuls=True)
         base.mkdir(parents=True, exist_ok=True)
         (base / f"exports-{jour.isoformat()}.md").write_text(texte, encoding="utf-8")  # 29/12 : lu par verifier_jeux.py
         print(texte, end="")
