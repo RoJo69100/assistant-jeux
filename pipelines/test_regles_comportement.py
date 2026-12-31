@@ -2823,6 +2823,18 @@ def test_2026_12_31_tennis_lecture_sur_demande():
     assert "seulement quand il le demande" in skill.read_text(encoding="utf-8")
 
 
+@regle("2026-12-31", "« j'ai pas compris ce que tu veux")
+def test_2026_12_31_changement_jamais_sur_un_export_perime():
+    import test_aujourdhui_hardwood as t
+    t.test_changement_jamais_donne_sur_un_export_d_avant_aujourd_hui()
+
+
+@regle("2026-12-31", "« recrutement pk tu fais rien")
+def test_2026_12_31_attente_dite():
+    import test_aujourdhui_hardwood as t
+    t.test_recrutement_dit_toujours_ce_qu_on_attend()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

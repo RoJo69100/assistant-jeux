@@ -7,6 +7,8 @@ Contrôle : `python -I pipelines/test_regles_utilisateur.py` (chaque clé citée
 
 | Date | Domaine | Règle (mots de l'utilisateur) | Clé de basketvibe.yaml |
 |---|---|---|---|
+| 2026-12-31 | Tous les jeux, écran périmé | « j'ai pas compris ce que tu veux fachanger ??? c'est bien la compo que j'ai actuellement ?? » : aucun « change X » d'après un export d'avant aujourd'hui ; la page est redemandée et la raison dite. Fait pour Hardwood (Depth Chart, Game Management, Game Tactics), pas encore pour les autres jeux. | — (`pipelines/aujourdhui_hardwood.py`) |
+| 2026-12-31 | Tous les jeux, attente dite | « recrutement pk tu fais rien ? pk tu demandes pas ? qu'est ce qu'on attend qu'est ce qu'on fait ??? » : un sujet sans action dit ce qu'on attend ou demande la donnée qui manque. Fait pour le recrutement Hardwood. | — (`pipelines/aujourdhui_hardwood.py`) |
 | 2026-12-30 | FMP, jamais « 0 » sans la page | « corrige le fait que tu n'es pas vu l'academie ca ne doit plus se reproduirem un test » : les jeunes sont lus sur la dernière page Académie ; page non comprise = « non lue », jamais zéro. | — |
 | 2026-12-30 | FMP, scouts rares | « les scouts peuvent scouter une fois tous les jours .... il faut etre plus precotioneux sur les scouts c'set de l'or » : un scout libre = un seul joueur par jour, on arrête à 4 rapports. | — |
 | 2026-12-30 | FMP, jeunes à suivre | « tu modifies la fiche en mettant leur capacite et tout ca me dire si je dois plus les scouter et quels entrainements leur mettre et est ce que je l'ai mets dans la compo, mettre tout ca dans la fiche et faire un controle » : capacités, scouter ou non, entraînement, compo et contrôle des joueurs oubliés dans la fiche. | — |

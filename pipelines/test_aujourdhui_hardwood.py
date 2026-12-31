@@ -167,7 +167,7 @@ def test_reglages_demandes_seulement_quand_ils_sont_vieux():
                                   ("conference_id", 3, "Conference"), ("prospect_results", 7, "Prospect Search")):
         d = donnees()
         vieillir(d, page_type, jours=jours - 1)
-        assert nom not in texte(plan(d), "Export"), (nom, "trop tôt")
+        assert nom not in texte(plan(d, fait="- depth chart saisi\n- game tactics saisie\n- game management saisi\n"), "Export"), (nom, "trop tôt")
         vieillir(d, page_type, jours=jours + 1)
         assert f"Exporte {nom}" in texte(plan(d), "Export"), (nom, "pas demandé")
 
@@ -1095,3 +1095,28 @@ if __name__ == "__main__":
             print("ECHEC", nom, ":", type(e).__name__, str(e)[:700])
     print(f"{len(tests) - ko}/{len(tests)}")
     sys.exit(1 if ko else 0)
+
+
+# ---- 31/12 : écran périmé et points illisibles --------------------------------------------------------------------------------
+
+def test_changement_jamais_donne_sur_un_export_d_avant_aujourd_hui():
+    """u 31/12 : « c'est bien la compo que j'ai actuellement ? » : les changements venaient d'un Depth Chart du 28 au 31."""
+    d = donnees()
+    assert debut(plan(d), "Depth Chart :")
+    vieillir(d, "depth_chart_id", jours=3)
+    p = plan(d)
+    assert not debut(p, "Depth Chart :") and debut(p, "Exporte Depth Chart"), texte(p)
+    assert "dernier export date du 25/12" in p["rendu"]
+    for r in d["depth"]:
+        r["controle"] = "✔"
+    assert not debut(plan(d), "Exporte Depth Chart")  # rien à changer : aucun export demandé
+
+
+def test_recrutement_dit_toujours_ce_qu_on_attend():
+    """u 31/12 : « pk tu fais rien ? pk tu demandes pas ? qu'est-ce qu'on attend ? »."""
+    d = donnees()
+    d["recrutement"][0]["points"] = 7
+    assert "7 points sur 45, rien à placer aujourd'hui : on attend d'en avoir 10" in plan(d)["rendu"], plan(d)["rendu"]
+    d["recrutement"][0]["points"] = None  # page exportée sans la ligne « Recruiting Point(s) »
+    p = plan(d)
+    assert "n'affiche pas tes points" in p["rendu"] and debut(p, "Exporte Recruiting"), p["rendu"]

@@ -96,7 +96,7 @@ def hardwood(d, maintenant) -> str:
     # après un match : Alerts et sa page ; les blessés font redemander Roster, ce qu'on ne sait pas d'avance
     # Schedule : une fois, le nouveau calendrier n'est pas connu d'avance
     demander = lambda e, t: [x[2] for x in hw.exports(e, t) if x[2] in TYPES_HW and not (x[2] == "Roster" and "semaine" not in x[3])  # noqa: E731
-                             and not (x[2] == "Schedule" and e.get("schedule_fait"))]
+                             and not (x[2] == "Schedule" and e.get("schedule_fait")) and "dépassé" not in x[3]]  # dépend de la saisie du jour
 
     def faire(e, pages, t):
         types = {TYPES_HW[p] for p in pages} | ({"coach_results"} if "Coaches puis Coach Search" in pages else set())

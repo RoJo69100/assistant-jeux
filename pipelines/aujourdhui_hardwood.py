@@ -30,6 +30,7 @@ import fiche_hardwood as fiche_md  # noqa: E402
 import calendrier_exports  # noqa: E402
 import fiche_html_hardwood  # noqa: E402
 import heure_paris  # noqa: E402
+import forme_commune
 import plan_commun  # noqa: E402
 import recrutement_hardwood as recrues  # noqa: E402
 import tactique_hardwood as jeu  # noqa: E402
@@ -288,16 +289,21 @@ def exports(d, maintenant, fait=""):
     sim = dernier_sim(maintenant)
     if vu is None or (age_h(vu, maintenant) > 24 * 7 if finie else vu < sim):
         ajoute(IMPORTANT, "Recruiting", "tes points et tes offres du jour", True)
+    elif points_illisibles(d):
+        ajoute(IMPORTANT, "Recruiting", "points absents : exporte-la connecté", True)
+    a_revoir = ecrans_a_revoir(d, maintenant, fait)
+    for page, quand in a_revoir.items():
+        ajoute(IMPORTANT, page, f"export du {quand:%d/%m}, peut-être dépassé", True)
     dev = pages.get("development_id")
     if not finie and (dev is None or dev < entrainement.dernier_coaching(maintenant)):
         ajoute(IMPORTANT, "Player Development", "les progrès de la dernière mise à jour")
     if perimee("prospect_results"):
         ajoute(SUIVI, recherche(bourses_suivantes(d)), "les nouvelles recrues à noter", mots=("prospect search",))
-    if perimee("depth_chart_id"):
+    if perimee("depth_chart_id") and "Depth Chart" not in a_revoir:
         ajoute(IMPORTANT, "Depth Chart", "pour ne donner que les changements")
-    if not d["tactique"] or perimee("game_tactics_id"):
+    if (not d["tactique"] or perimee("game_tactics_id")) and "Game Tactics" not in a_revoir:
         ajoute(IMPORTANT, "Game Tactics", "pour ne donner que les changements")
-    if perimee("management"):
+    if perimee("management") and "Game Management" not in a_revoir:
         ajoute(IMPORTANT, "Game Management", "les minutes et les redshirts")
     if perimee("statistics_id"):
         ajoute(SUIVI, "Statistics", "pour choisir entre deux joueurs proches")
@@ -306,6 +312,28 @@ def exports(d, maintenant, fait=""):
     if fenetre_coachs(d) and (perimee("coaches_id") or perimee("coach_results")):
         ajoute(SUIVI, "Coaches puis Coach Search", "les assistants se changent en ce moment")
     return res
+
+
+def points_illisibles(d) -> bool:
+    return bool(d["recrutement"]) and d["recrutement"][0].get("points") is None
+
+
+# écran -> (page en base, ce que le registre dit quand il est saisi)
+ECRANS = {"Depth Chart": ("depth_chart_id", "depth chart"), "Game Management": ("management", "game management"),
+          "Game Tactics": ("game_tactics_id", "game tactics")}
+
+
+def ecrans_a_revoir(d, maintenant, fait) -> dict:
+    """{écran: jour de sa dernière capture} : un changement serait proposé d'après un export d'avant aujourd'hui (u 31/12)."""
+    pages = {p["page_type"]: local(instant(p["captured_at"])).date() for p in d["pages"]}
+    anciens = {e: pages[t] for e, (t, _) in ECRANS.items() if t in pages and pages[t] < local(maintenant).date()}
+    if not anciens or not d["roster"]:
+        return {}
+    d = meilleur_depth(avec_blesses(d, blessures(d, maintenant)))
+    propose = {"Depth Chart": lambda: [x for x in composition(d, fait)[0] if x[2].startswith("Depth Chart :")],
+               "Game Management": lambda: gestion(d, fait)[0],
+               "Game Tactics": lambda: tactique(d, fait)[0] + mi_temps(d, fait)[0]}
+    return {e: quand for e, quand in anciens.items() if propose[e]()}
 
 
 def exports_effectif(d, maintenant, pages, ajoute) -> None:
@@ -797,6 +825,21 @@ def attente_points(d, fait, bloque: bool, placement, points) -> str:
     return ""
 
 
+def etat_recrutement(d, fait, bloque: bool, placement) -> str:
+    """La ligne montrée quand aucun point n'est placé : ce qu'on attend, ou ce qui manque."""
+    if not d["recrutement"]:
+        return ""
+    points = d["recrutement"][0].get("points")
+    if points is None:
+        return ("- **Recrutement** : ton dernier export Recruiting n'affiche pas tes points : réexporte-la connecté, "
+                "ou dis-moi le chiffre « Recruiting Point(s) ».")
+    if not bloque and points < POINTS_UTILES:
+        return (f"- **Recrutement** : {points} points sur 45, rien à placer aujourd'hui : on attend d'en avoir {POINTS_UTILES} "
+                "(2 de plus par jour ; seuil choisi par moi).")
+    attente = attente_points(d, fait, bloque, placement, points)
+    return f"- **Recrutement** : {attente}" if attente else ""
+
+
 def recrutement(d, fait, bloque: bool, maintenant, placement=None):
     """(lignes, sections de la fiche, note, points placés aujourd'hui)."""
     etat = d["recrutement"][0] if d["recrutement"] else {}
@@ -1098,6 +1141,11 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     g = prochain(d, maintenant)
     b = blessures(d, maintenant)
     d = meilleur_depth(avec_blesses(d, b))
+    a_revoir, visibles = ecrans_a_revoir(d, maintenant, fait), []
+    for page, quand in a_revoir.items():
+        fait += f"\n- {ECRANS[page][1]} saisi"  # ni ligne ni case rouge sur cet écran
+        visibles.append(f"- **{page}** : je ne te dis pas quoi changer, ton dernier export date du {quand:%d/%m} "
+                        "(tu as pu modifier depuis).")
     attendus, minutes = [x for x in ("Alerts", "Roster") if x in bloque], None
     if attendus:
         lignes.append((URGENT, "Question", f"Depth chart et minutes : j'attends {' et '.join(attendus)} d'après le dernier match"))
@@ -1133,6 +1181,8 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     lignes += l
     sections += tableaux
     notes.append(note)
+    if not places:
+        visibles.append(etat_recrutement(d, fait, attente, placement))
     if "coachs" not in erreurs:
         l, tableau, note = coachs(d, fait)
         lignes += l
@@ -1151,7 +1201,11 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     gardes, bilan = suivi_pronostics(d, maintenant, pronostics)
     sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant, bilan=bilan), *sections, calendrier_exports.de("hardwood", d, maintenant)]
     fiche = "\n\n".join([f"# Hardwood — fiche du {local(maintenant):%d/%m %H:%M} ({CLUB})", *[s for s in sections if s]]) + "\n"
-    return {"lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(), "sans": SANS,
+    visibles = [v for v in visibles if v]
+    if visibles and not any(c not in ("Export", "Question", "Analyse") for _, c, _ in lignes):
+        visibles = [forme_commune.VIDE, "", *visibles]
+    return {"details": {"faire": visibles} if visibles else {}, "lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(),
+            "sans": SANS + tuple("Tactique" if p == "Game Tactics" else "Composition" for p in a_revoir),
             "pronostics": gardes}
 
 
