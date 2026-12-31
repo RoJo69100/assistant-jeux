@@ -2710,6 +2710,15 @@ def test_couverture_de_toutes_les_regles():
     assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
 
 
+@regle("2026-12-31", "rien a changer ne sert a rien")
+def test_2026_12_31_hockeynation_sans_bruit():
+    import datetime as dt
+    import forme_hockeynation as fh
+    t = fh.rendre("# Que faire — Hockey Nation\n\n## À saisir aujourd'hui\n\n### PRO contre Ours, 19:00 — avant 18:00\n\nSaisis la lineup PRO. 0 case(s) à changer.\n\n"
+                  "Entraînement U17 : rien à changer (relevé du jeu le 29/12 10:00)\n\nEn mission, rien à placer : A\n\n---\n", dt.datetime(2026, 12, 31, 11, 0))
+    assert not any(x in t for x in ("0 case", "inchangé", "Rien à signaler", "Jeunes")), t
+
+
 @regle("2026-12-30", "onglets en hauts")
 def test_2026_12_30_fiche_a_onglets_pour_tout_nouveau_jeu():
     import tempfile

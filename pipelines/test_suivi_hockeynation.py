@@ -160,9 +160,9 @@ def huaraz():
     yield "1. programme déjà exporté après la fin du match : plus aucune demande", "Miami" not in partie(deja, fc.EXPORTS) and "Huaraz" not in partie(deja, fc.EXPORTS), partie(deja, fc.EXPORTS)
 
     f = partie(seul()[0], fc.FAIRE)
-    yield "11. match du jour, composition déjà bonne : sa ligne, avec le lien", "| 🟩 **Composition** | Huaraz Lamas contre Little Egypt Eclipse, aujourd'hui 17:00 : ta composition est déjà la bonne, rien à saisir ([la composition](https://claude.ai/artifact/HUA)) |" in f, f
+    yield "11. match du jour, composition déjà bonne : rien à l'écran (31/12)", "Little Egypt Eclipse, aujourd'hui 17:00 : ta composition" not in f, f
     veille = partie(seul(2, MATIN - dt.timedelta(days=1), change(jeux=lambda js: [j for j in js if j["game_id"] != "miami"]))[0], fc.FAIRE)
-    yield "11. la veille aussi", "Huaraz Lamas contre Little Egypt Eclipse, demain 17:00 : ta composition est déjà la bonne" in veille, veille
+    yield "11. la veille aussi", "ta composition est déjà la bonne" not in veille, veille
     une = FICHES["HUA"].replace("| L3 LW | Paulina Tillmann | Paulina Tillmann | note 71", "| 🔁 L3 LW | Paulina Tillmann | Nina Stepanova | note +2, END 0 — sort Paulina Tillmann, entre Nina Stepanova (note 73", 1)
     f = partie(seul(x=change(fiches={**FICHES, "HUA": une}))[0], fc.FAIRE)
     yield "11. une case à changer avant 16:00 : 🟥, le nombre et le lien", re.search(r"\| 🟥 \*\*Composition\*\* \| Huaraz Lamas contre Little Egypt Eclipse, 17:00 — avant 16:00 : 1 case à changer", f), f
@@ -231,14 +231,14 @@ def un_seul_effectif():
     yield "5. arrivé en FRM mais nettement meilleur qu'un joueur aligné en PRO : monte-le", "Bouge Karl Neuf (C, 25 ans, 60) de FRM en PRO : il vaut 60, Jasiński qui joue vaut 54" in fort, lignes_de(fort, "Neuf")
     dite = seul(quand=SOIR, fait="- 14:00 — lineup PRO saisie, 24 cases (déclaré par l'utilisateur).\n")[0]
     yield "composition PRO déclarée saisie : plus demandée", "24 cases" not in dite and "En trop" not in dite, partie(dite, fc.FAIRE)
-    yield "12. les quatre équipes ont leur ligne : U17 inchangé, avec la date", "| 🟩 **Entraînement** | U17 : ordre inchangé, déjà saisi le 28/12 |" in f and re.search(r"Cases à changer : \d+ en PRO, \d+ en FRM, \d+ en U21", f), f
+    yield "12. seules les équipes à changer ont leur ligne (31/12)", "ordre inchangé" not in f and re.search(r"Cases à changer : \d+ en PRO, \d+ en FRM, \d+ en U21", f), f
 
 
 def scouts_et_calendrier():
     """6 et 7."""
     vu, fichier, _ = seul()
     bas = fichier.split(fc.SEPARATION)[1]
-    yield "6. un scout libre : sa cible, une ligne", "| 🟧 **Jeunes** | Place Darren McDonald sur n° 6 Dennis Grewal (RD) |" in vu and vu.count("McDonald") == 1, lignes_de(vu, "McDonald")
+    yield "6. un scout libre : sa cible, une ligne", "| 🟧 **Scouting** | Place Darren McDonald sur n° 6 Dennis Grewal (RD) |" in vu and vu.count("McDonald") == 1, lignes_de(vu, "McDonald")
     t = bas.split("### Scouts\n")[1].split("\n### ")[0]
     yield "6. une seule liste : les six scouts, leur mission et leur prochaine cible", bas.count("Darren McDonald") == 1 and len([l for l in t.splitlines() if l.startswith("| ")]) == 7 \
         and "| Darren McDonald | libre | n° 6 Dennis Grewal | RD | n° 10 Keith Heathcote, n° 98 Ed Parrott |" in t and "| Frank Löffler | encore 6 jours | — |  | n° 56 Jona Straub |" in t, t
