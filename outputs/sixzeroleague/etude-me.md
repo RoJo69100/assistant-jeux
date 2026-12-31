@@ -1,9 +1,10 @@
-# Six Zero League — étude du moteur de match, 30/12/2026 16:28
+# Six Zero League — étude du moteur de match, 31/12/2026 11:05
 
-- Étude : 12 feuilles de ligue sur 12 cette saison, 6 matchs avec le moteur actuel (0.6.8) ; il en faut 8 pour conclure.
-- Test accepté le 30/12 : Direction d'attaque right-center au lieu de left-center dès J13, 0 match sur 10 (6 avec left-center) ; je regarde notre réussite au tir et je te donne le verdict au 10e.
+- Étude : 13 feuilles de ligue sur 13 cette saison, 7 matchs avec le moteur actuel (0.6.8) ; il en faut 8 pour conclure.
+- Test en cours : Direction d'attaque right-center au lieu de left-center, 1 match sur 10 (6 avec left-center) ; ne change aucun autre réglage.
+- Sûr (toute la ligue) : le plus fort gagne 27 fois sur 35 depuis la 0.6.8, 15 sur 30 avant.
 
-## Moteur actuel (depuis la 0.6.8, 08/12/2026) : 6 matchs
+## Moteur actuel (depuis la 0.6.8, 08/12/2026) : 7 matchs
 
 | Match | Adversaire | Score | Réglages joués (défense, direction, agressivité, attaque) |
 |---|---|---|---|
@@ -13,24 +14,25 @@
 | J10 | Casablanca Crusaders | 26-20 | 5-1, left-center, normal, 5-1 |
 | J11 | Ashwood HC | 27-19 | 5-1, left-center, normal, 5-1 |
 | J12 | TBS II | 24-28 | 5-1, left-center, normal, 5-1 |
+| J13 | Melgacense | 23-17 | 5-1, right-center, normal, 5-1 |
 
-### Victoires (2) et défaites (4)
+### Victoires (3) et défaites (4)
 
 | Mesure | En victoire | En défaite | Écart [intervalle] | Verdict |
 |---|---|---|---|---|
-| notre réussite au tir | 61,9 % | 47,6 % | +14,3 [-40,9 ; +69,5] | trop peu de matchs (2 et 4) |
-| les arrêts de notre gardien | 41,0 % | 24,4 % | +16,5 [-96,7 ; +129,7] | trop peu de matchs (2 et 4) |
-| nos tirs | 43,0 | 48,5 | -5,5 [-31,3 ; +20,3] | trop peu de matchs (2 et 4) |
-| nos pertes de balle | 11,0 | 14,0 | -3,0 [-20,1 ; +14,1] | trop peu de matchs (2 et 4) |
-| nos exclusions | 5,0 | 4,0 | +1,0 [-12,6 ; +14,6] | trop peu de matchs (2 et 4) |
-| nos jets de 7 m | 4,5 | 6,0 | -1,5 [-34,9 ; +31,9] | trop peu de matchs (2 et 4) |
+| notre réussite au tir | 56,9 % | 47,6 % | +9,3 [-34,5 ; +53,1] | trop peu de matchs (3 et 4) |
+| les arrêts de notre gardien | 42,4 % | 24,4 % | +17,9 [-5,9 ; +41,7] | trop peu de matchs (3 et 4) |
+| nos tirs | 45,0 | 48,5 | -3,5 [-25,7 ; +18,7] | trop peu de matchs (3 et 4) |
+| nos pertes de balle | 11,0 | 14,0 | -3,0 [-18,0 ; +12,0] | trop peu de matchs (3 et 4) |
+| nos exclusions | 4,7 | 4,0 | +0,7 [-3,3 ; +4,6] | trop peu de matchs (3 et 4) |
+| nos jets de 7 m | 4,7 | 6,0 | -1,3 [-10,2 ; +7,5] | trop peu de matchs (3 et 4) |
 
 ### Réglages : aujourd'hui contre l'autre valeur jouée, tout le reste égal
 
 | Réglage | Aujourd'hui | Autre valeur | Mesure | Écart [intervalle] | Écart au score | Verdict |
 |---|---|---|---|---|---|---|
 | Formation de défense | 5-1 | — | la réussite au tir de l'adversaire | — | — | jamais varié, donc pas mesurable |
-| Direction d'attaque | left-center | — | notre réussite au tir | — | — | jamais varié, donc pas mesurable |
+| Direction d'attaque | right-center | left-center | notre réussite au tir | — | +6,0 contre -1,3 | trop peu de matchs (1 et 6) |
 | Agressivité | normal | — | la réussite au tir de l'adversaire | — | — | jamais varié, donc pas mesurable |
 | Formation d'attaque | 5-1 | — | notre réussite au tir | — | — | jamais varié, donc pas mesurable |
 
@@ -38,35 +40,38 @@
 
 | Poste | Nous | Les deux équipes | Écart avec les autres postes | Verdict |
 |---|---|---|---|---|
-| CB | 42/92, 46 % [36 ; 56] | 81/154, 53 % [45 ; 60] | +1 [-12 ; +14] points | pas encore sûr |
-| LB | 28/52, 54 % [41 ; 67] | 44/84, 52 % [42 ; 63] | +1 [-15 ; +16] points | pas encore sûr |
-| LW | 24/46, 52 % [38 ; 66] | 41/80, 51 % [40 ; 62] | -1 [-16 ; +15] points | pas encore sûr |
-| P | 11/16, 69 % [44 ; 86] | 31/47, 66 % [52 ; 78] | +16 [-5 ; +32] points | pas encore sûr |
-| RB | 7/20, 35 % [18 ; 57] | 25/64, 39 % [28 ; 51] | -15 [-30 ; +3] points | pas encore sûr |
-| RW | 10/21, 48 % [28 ; 68] | 26/49, 53 % [39 ; 66] | +1 [-18 ; +20] points | pas encore sûr |
+| CB | 48/104, 46 % [37 ; 56] | 92/177, 52 % [45 ; 59] | +2 [-9 ; +14] points | pas encore sûr |
+| LB | 28/54, 52 % [39 ; 65] | 47/90, 52 % [42 ; 62] | +2 [-13 ; +17] points | pas encore sûr |
+| LW | 24/52, 46 % [33 ; 59] | 43/96, 45 % [35 ; 55] | -7 [-21 ; +8] points | pas encore sûr |
+| P | 16/22, 73 % [52 ; 87] | 38/56, 68 % [55 ; 79] | +19 [+1 ; +34] points | sûr |
+| RB | 11/31, 35 % [21 ; 53] | 31/80, 39 % [29 ; 50] | -14 [-28 ; +2] points | pas encore sûr |
+| RW | 14/28, 50 % [33 ; 67] | 30/59, 51 % [38 ; 63] | +1 [-17 ; +18] points | pas encore sûr |
 
 ### Nos joueurs (gardien : arrêts sur tirs subis ; autres : buts sur tirs, hors 7 m)
 
 | Joueur | Poste | Note | Matchs | Rendement | Fautes techniques | Exclusions |
 |---|---|---|---|---|---|---|
-| Alain Fournier | CB | 18,0 | 6 | 42/92, 46 % [36 ; 56] | 16 | 4 |
-| Aurélien Simon | CB | 12,0 | 6 | — | 0 | 0 |
-| Emmanuel Bourgeois | GK | 12,0 | 6 | 65/218, 30 % [24 ; 36] | 0 | 0 |
+| Alain Fournier | CB | 18,0 | 7 | 48/104, 46 % [37 ; 56] | 16 | 4 |
+| Aurélien Simon | CB | 12,0 | 7 | — | 0 | 0 |
+| Emmanuel Bourgeois | GK | 12,0 | 7 | 65/218, 30 % [24 ; 36] | 0 | 0 |
+| Gilbert Roy | GK | 16,0 | 1 | 14/31, 45 % [29 ; 62] | 0 | 0 |
 | Sébastien Blanc | GK | 12,0 | 6 | — | 0 | 0 |
-| Ramiro Rincón | LB | 22,0 | 6 | 28/52, 54 % [41 ; 67] | 4 | 4 |
-| Alain Bertin | LB | 11,0 | 6 | — | 1 | 1 |
-| Raymond Blanchard | LW | 18,0 | 6 | 24/46, 52 % [38 ; 66] | 7 | 0 |
-| Jordan Lefebvre | LW | 14,0 | 6 | — | 0 | 0 |
-| Julien Laurent | P | 27,0 | 6 | 11/16, 69 % [44 ; 86] | 3 | 4 |
+| Ramiro Rincón | LB | 22,0 | 7 | 28/54, 52 % [39 ; 65] | 4 | 5 |
+| Alain Bertin | LB | 11,0 | 7 | — | 1 | 1 |
+| Raymond Blanchard | LW | 18,0 | 7 | 24/52, 46 % [33 ; 59] | 8 | 0 |
+| Jordan Lefebvre | LW | 14,0 | 7 | — | 0 | 0 |
+| Julien Laurent | P | 27,0 | 7 | 16/22, 73 % [52 ; 87] | 3 | 5 |
+| Alexandre Benoit | P | 12,0 | 1 | — | 0 | 0 |
 | Benoît Chevalier | P | 10,0 | 6 | — | 0 | 0 |
-| Nicolas Roger | RB | 12,0 | 6 | 7/20, 35 % [18 ; 57] | 8 | 8 |
-| Teodoro Barros | RB | 11,0 | 6 | — | 0 | 0 |
+| Nicolas Roger | RB | 12,0 | 7 | 11/31, 35 % [21 ; 53] | 11 | 10 |
+| Teodoro Barros | RB | 11,0 | 7 | — | 0 | 0 |
 | Denis Dupont | RW | 12,0 | 6 | 9/20, 45 % [26 ; 66] | 7 | 5 |
-| Gabriel Bertin | RW | 11,0 | 6 | 1/1, 100 % [21 ; 100] | 0 | 0 |
+| Gabriel Bertin | RW | 11,0 | 7 | 5/8, 62 % [31 ; 86] | 1 | 0 |
+| Gilbert Lemaire | RW | 10,0 | 1 | — | 0 | 0 |
 
-Selon la note : pas mesurable, aucun poste n'a deux de nos joueurs à 30 tirs et de notes connues.
-Note de notre équipe et résultat : pas mesurable (6 matchs avec des notes connues, il en faut 8).
-Fatigue : la feuille ne donne ni la fatigue ni les minutes, pas mesurable par joueur. Repère d'équipe, 2e mi-temps moins 1re : +1,3 but par match sur 6 matchs.
+Selon la note, en GK : Gilbert Roy (16,0) contre Emmanuel Bourgeois (12,0), +15 [-2 ; +33] points : pas encore sûr.
+Note de notre équipe et résultat : pas mesurable (7 matchs avec des notes connues, il en faut 8).
+Fatigue : la feuille ne donne ni la fatigue ni les minutes, pas mesurable par joueur. Repère d'équipe, 2e mi-temps moins 1re : +1,7 but par match sur 7 matchs.
 
 ## Moteur d'avant (08/11/2026 au 07/12/2026) : 6 matchs
 
@@ -77,7 +82,7 @@ Fatigue : la feuille ne donne ni la fatigue ni les minutes, pas mesurable par jo
 | J3 | Ashwood HC | 33-36 | 6-0, left-center, normal, 5-1 |
 | J4 | TBS II | 27-18 | 5-1, left-center, normal, 5-1 |
 | J5 | Melgacense | 31-22 | 5-1, left-center, normal, 5-1 |
-| J6 | Handballer Liliput | 25-22 | 5-1, left-center, normal, 5-1 |
+| J6 | HBC Silo Třinec '26 | 25-22 | 5-1, left-center, normal, 5-1 |
 
 ### Victoires (3) et défaites (3)
 
@@ -94,8 +99,8 @@ Fatigue : la feuille ne donne ni la fatigue ni les minutes, pas mesurable par jo
 
 | Réglage | Aujourd'hui | Autre valeur | Mesure | Écart [intervalle] | Écart au score | Verdict |
 |---|---|---|---|---|---|---|
-| Formation de défense | 5-1 | 6-0 | la réussite au tir de l'adversaire | — | +1,8 contre -3,0 | trop peu de matchs (5 et 1) |
-| Direction d'attaque | left-center | — | notre réussite au tir | — | — | jamais varié, donc pas mesurable |
+| Formation de défense | 5-1 | — | la réussite au tir de l'adversaire | — | — | changé en même temps qu'un autre réglage : pas séparable |
+| Direction d'attaque | right-center | left-center | notre réussite au tir | — | ? contre +1,8 | trop peu de matchs (0 et 5) |
 | Agressivité | normal | — | la réussite au tir de l'adversaire | — | — | jamais varié, donc pas mesurable |
 | Formation d'attaque | 5-1 | — | notre réussite au tir | — | — | jamais varié, donc pas mesurable |
 
@@ -144,9 +149,9 @@ Plus fort = meilleure différence de buts moyenne dans ses autres matchs de la s
 | Moteur | Victoires du plus fort |
 |---|---|
 | Avant la 0.6.8 | 15/30, 50 % [33 ; 67] |
-| Depuis la 0.6.8 | 22/30, 73 % [56 ; 86] |
+| Depuis la 0.6.8 | 27/35, 77 % [61 ; 88] |
 
-Écart : +23 [-1 ; +44] points, pas encore sûr.
+Écart : +27 [+4 ; +47] points, sûr.
 
 ## Comment c'est compté
 
