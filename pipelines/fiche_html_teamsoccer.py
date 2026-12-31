@@ -75,27 +75,39 @@ def page(texte: str, titre: str = "Fiche Team Soccer", description: str = DESCRI
 
 
 # u 30/12 « prends exemple sur hockeynation avec les onglets en haut pour les équipes infra entraînement etc » : (onglet, titres de ses parties)
-ONGLETS = (("À faire", r"À faire"), ("Cows", r"Cows – "), ("Donkey", r"Donkey – "), ("Analyses", r"Analyse – "),
-           ("Entraînement", r"Gymnase "), ("Infra", r"Club – "),
-           ("Jeunes", r"Jeunes – "), ("Marché", r"Recrutement "), ("Moteur", r"Test du moteur|Comment les consignes"), ("Exports", r"Exports "))
+# u 31/12 « dans la fiche, mets d'abord tout Chomelix Cows et ensuite tout Ben Ahmed Donkey » : le club d'abord, la catégorie ensuite.
+CLUBS = ("Cows", "Donkey")
+ONGLETS = (("Match", r"(?:Cows|Donkey) – "), ("Entraînement", r"Gymnase "), ("Infra", r"Club – "), ("Jeunes", r"Jeunes – "),
+           ("Marché", r"Recrutement "), ("Analyses", r"Analyse – "))
+GENERAL = (("Moteur", r"Test du moteur|Comment les consignes"), ("Exports", r"Exports "))  # communs aux deux clubs, à la fin
 CSS_ONGLETS = ("nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;"
                "background:var(--card);color:inherit;text-decoration:none}h2{scroll-margin-top:8px}")
 
 
 def page_onglets(texte: str) -> tuple:
-    """Page Team Soccer : le rendu commun, les parties rangées par onglet (Cows avant Donkey dans chacun) et un menu en haut."""
+    """Page Team Soccer : le rendu commun, tout Cows puis tout Donkey et un menu en haut."""
     brut, n = page(texte, css=CSS_ONGLETS)
     fin = "\n</main></body></html>\n"
     tete, *parts = brut.removesuffix(fin).split("<h2")
 
     def rang(part):
+        """(bloc, catégorie, onglet) : À faire, tout Cows, tout Donkey, puis le commun."""
         titre = html.unescape(re.sub(r"<[^>]+>", "", part.split(">", 1)[1].split("</h2>")[0]))
-        return next((i for i, (_, motif) in enumerate(ONGLETS) if re.match(motif, titre)), len(ONGLETS))
+        if titre.startswith("À faire"):
+            return 0, 0, "À faire"
+        for c, club in enumerate(CLUBS):
+            for k, (nom, motif) in enumerate(ONGLETS):
+                if club in titre and re.match(motif, titre):
+                    return c + 1, k, club if nom == "Match" else f"{club} · {nom}"
+        for k, (nom, motif) in enumerate(GENERAL):
+            if re.match(motif, titre):
+                return len(CLUBS) + 1, k, nom
+        return len(CLUBS) + 2, 0, None
 
     menu, sections = {}, []
-    for i, part in enumerate(sorted(parts, key=rang)):   # tri stable
-        if rang(part) < len(ONGLETS):
-            menu.setdefault(ONGLETS[rang(part)][0], f"p{i}")
+    for i, part in enumerate(sorted(parts, key=lambda p: rang(p)[:2])):   # tri stable
+        if rang(part)[2]:
+            menu.setdefault(rang(part)[2], f"p{i}")
         sections.append(f'<section id="p{i}"><h2{part}</section>')
     nav = "<nav>" + "".join(f'<a href="#{ancre}">{nom}</a>' for nom, ancre in menu.items()) + "</nav>\n"
     return tete + nav + "\n".join(sections) + fin, n

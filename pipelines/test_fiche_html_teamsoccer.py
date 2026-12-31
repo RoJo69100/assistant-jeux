@@ -34,11 +34,14 @@ def test_onglets_en_haut_comme_hockey_nation():
               "Test du moteur", "Comment les consignes sont choisies", "Exports de la semaine")
     h, n = page.page_onglets("# Fiche\n\n" + "\n\n".join(f"## {t}\n\n| A | B |\n|---|---|\n| {t} | x 🔁 |" for t in titres))
     nav = re.search(r"<nav>(.*?)</nav>", h)[1]
-    assert re.findall(r">([^<]+)</a>", nav) == ["À faire", "Cows", "Donkey", "Entraînement", "Infra", "Jeunes", "Marché", "Moteur", "Exports"], nav
+    assert re.findall(r">([^<]+)</a>", nav) == ["À faire", "Cows", "Cows · Entraînement", "Cows · Infra", "Cows · Jeunes", "Cows · Marché",
+                                              "Donkey", "Donkey · Entraînement", "Donkey · Infra", "Donkey · Jeunes", "Donkey · Marché",
+                                              "Moteur", "Exports"], nav
     assert n == len(titres) and h.index("<nav>") < h.index("<h2") and h.count("<section ") == h.count("</section>") == len(titres)
-    lus = re.findall(r"<h2[^>]*>([^<]+)</h2>", h)
-    assert lus.index("Gymnase Donkey") == lus.index("Gymnase Cows") + 1 and lus.index("Club – Donkey") == lus.index("Club – Cows") + 1, lus
-    cible = re.search(r'href="#(p\d+)">Infra<', nav)[1]
+    lus = re.findall(r"<h2[^>]*>([^<]+)</h2>", h)   # u 31/12 : tout Cows, puis tout Donkey, puis le commun
+    clubs = [0 if "Cows" in t else 1 if "Donkey" in t else 2 for t in lus[1:]]
+    assert clubs == sorted(clubs), lus
+    cible = re.search(r'href="#(p\d+)">Cows · Infra<', nav)[1]
     assert f'<section id="{cible}"><h2>Club – Cows</h2>' in h
     assert '<h2 class="amical">Donkey – BOT' in h and '<div class="tw amical">' in h   # la couleur suit sa partie
     with tempfile.TemporaryDirectory() as tmp:

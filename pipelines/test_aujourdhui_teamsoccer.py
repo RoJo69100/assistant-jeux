@@ -116,6 +116,15 @@ def test_chomelix_puis_ben_ahmed():
             assert not any("Cows" in l and "Donkey" in l for l in partie.splitlines() if l.startswith("| **")), partie
 
 
+def test_rappel_du_match_suivant_la_veille_seulement():
+    """u 31/12 : « pour US Orléans avant le 02 on a largement le temps » : pas de « remplis aussi » plus tôt que la veille."""
+    p = plan()
+    for a in actions(p, "Composition"):
+        if "remplis aussi" in a:
+            jour, mois = map(int, re.search(r"avant le (\d\d)/(\d\d)", a).groups())
+            assert (dt.date(2026, mois, jour) - MAINTENANT.date()).days <= 1, a
+
+
 # ---- Format et socle --------------------------------------------------------------------------------------------------------
 
 def test_format_accepte_par_le_controle_commun():
@@ -1072,7 +1081,7 @@ def test_une_section_de_couleur_par_competition():
     d["matchs"].append(dict(d["matchs"][-1], match_id=8006, cup_id=1446,
                             match_date=essai.utc(MAINTENANT + dt.timedelta(days=2))))
     d["consolations"] = [{"cup_id": 1446}]
-    assert "(consolation" in texte(plan(d), "Composition", "Cows")
+    assert "(consolation, " in plan(d)["fiche"]   # u 31/12 : plus de rappel à 2 jours, la composition reste dans la fiche
     h = page.page(plan(d)["fiche"])[0]
     for classe in ("ligue", "coupe", "consolation", "amical"):
         assert f'<h2 class="{classe}">' in h and f'<div class="tw {classe}">' in h, classe

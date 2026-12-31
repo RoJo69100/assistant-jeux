@@ -2851,6 +2851,18 @@ def test_2026_12_31_tennis_veille_page_des_styles():
     t.test_simulateur_perd_la_forme_comme_la_page()
 
 
+@regle("2026-12-31", "mets dabord tout chomelix cows")
+def test_2026_12_31_teamsoccer_fiche_par_club():
+    import test_fiche_html_teamsoccer as t
+    t.test_onglets_en_haut_comme_hockey_nation()
+
+
+@regle("2026-12-31", "on a largement le temps")
+def test_2026_12_31_teamsoccer_rappel_la_veille():
+    import test_aujourdhui_teamsoccer as t
+    t.test_rappel_du_match_suivant_la_veille_seulement()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

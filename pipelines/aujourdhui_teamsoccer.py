@@ -791,7 +791,8 @@ def composition(d, team_id, court, maintenant, fait, joueurs, et=None):
             groupes.append({"match": x, "tableaux": fx["tableaux"], "autres": [], "essai": fx["essai"]})
     couleurs = {"ligue": "vert", "coupe": "bleu", "consolation": "violet", "amical": "jaune"}
     for x in suivants:  # les matchs d'après, pas encore saisis dans le jeu : une ligne chacun
-        if not any(c["match_id"] == x["match_id"] for c in compos):
+        # u 31/12 : « avant le 02 on a largement le temps » : rappelé la veille ou le jour même ; la compo reste dans la fiche
+        if local(x["match_date"]).date() <= aujourdhui + dt.timedelta(days=1) and not any(c["match_id"] == x["match_id"] for c in compos):
             couleur = couleurs.get(x["competition"])
             lignes.append((IMPORTANT, "Composition",
                            f"{court} : remplis aussi {adversaire_de(x)} ({x['competition']}) avant le "
