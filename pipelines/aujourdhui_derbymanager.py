@@ -111,9 +111,10 @@ def declare(fait: str, mots: tuple, maintenant, depuis=None) -> bool:
     for ligne in fait.lower().splitlines():
         if not plan_commun.fait_pour(ligne, mots, ("enregistr", "saisi", "fait", "réglé", "mis")):
             continue
-        h = re.search(r"\[[^\]]*?(\d{1,2}):(\d\d)\]", ligne)
+        h = re.search(r"\[[^\]]*?(\d{1,2}):(\d\d)( ?utc)?\]", ligne)
         if depuis and depuis.date() == local(maintenant).date():
-            if not h or (int(h[1]), int(h[2])) <= (depuis.hour, depuis.minute):
+            ecrite = h and dt.datetime.combine(depuis.date(), dt.time(int(h[1]), int(h[2])), dt.timezone.utc if h[3] else PARIS)
+            if not ecrite or ecrite <= depuis.replace(tzinfo=depuis.tzinfo or PARIS):
                 continue
         return True
     return False
@@ -366,13 +367,16 @@ def jours_restants(j, maintenant) -> int | None:
     return int(j["contract_days"]) - (local(maintenant).date() - local(j["captured_at"]).date()).days
 
 
-def contrats(joueurs, maintenant) -> tuple:
+def contrats(joueurs, maintenant, fait="") -> tuple:
     """(lignes de plan, section de fiche). Prolonger le noyau, laisser finir les autres tant que l'effectif reste à 19."""
     lus = sorted(((jours_restants(j, maintenant), j) for j in joueurs if j.get("contract_days") is not None), key=lambda x: (x[0], x[1]["name"]))
     lignes, table, partants = [], [], 0
     urgents, bientot, a_laisser = [], [], []
     for jours, j in lus:
         if jours > PROLONGER_J * 2:
+            continue
+        if plan_commun.fait_pour(fait, (j["name"],), ("prolongé",)):   # dit fait : jamais redemandé
+            table.append(f"| {j['name']} | {jours} j | {j['statut_contrat']} | {nb(j['note_poste'])} | prolongé (déclaré) | — |")
             continue
         garder = j["rang_ligne"] <= NOYAU[NUMERO[j["ligne"]]] and not j.get("veut_retraite")
         if not garder and len(joueurs) - partants <= VENTES_EFFECTIF_MIN:
@@ -468,7 +472,10 @@ def construire(d, maintenant, fait="", erreurs=None):
         cpa, n_cpa = coups_de_pied(d, c)
         regl, changes = reglages(d)
         titre = f"## Match – {m['opponent']} ({genre(m)}, {lieu(m)}, {coup(m):%d/%m %H:%M}) : {forme_de(c['cases'])}"
-        fiche += [titre, "", *tableaux, "", *cpa, "", *regl]
+        bloc = [titre, "", *tableaux, "", *cpa, "", *regl]
+        if declare(fait, ("compo",), maintenant, depuis):   # saisie dite faite : plus de rouge
+            bloc = [x.replace(" 🔁", "") for x in bloc]
+        fiche += bloc
         jour_match = coup(m).date()
         proche = (jour_match - local(maintenant).date()).days <= 1   # un match de demain se prépare aujourd'hui
         quand = "aujourd'hui" if jour_match == local(maintenant).date() else f"le {coup(m):%d/%m}"
@@ -495,7 +502,7 @@ def construire(d, maintenant, fait="", erreurs=None):
         lignes.append((IMPORTANT, "Entraînement", f"{CLUB} : {' ; '.join(x for x in quoi if x)}"))
     else:
         lignes.append((SUIVI, "Entraînement", f"{CLUB} : rien — réglages conformes"))
-    l, section = contrats(joueurs, maintenant)
+    l, section = contrats(joueurs, maintenant, fait)
     lignes += l
     fiche += ["", *section]
     l, section = marche(d, maintenant)

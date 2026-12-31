@@ -146,6 +146,17 @@ def test_declare_egale_fait():
     assert "rien — composition" in texte(p, "Composition") and "rien — déjà réglé" in texte(p, "Entraînement"), texte(p)
 
 
+def test_saisie_declaree_a_l_heure_utc_et_prolongation_declaree():
+    """u 31/12 : « j'ai fait la compo, les exports et j'ai prolongé Forrest » : rien de tout ça n'est redemandé, ni en rouge."""
+    d = donnees()
+    d["matchs"].append(essai.match(MAINTENANT.replace(hour=12), "Partick", "D", 0, 0))   # match joué aujourd'hui à 12 h
+    fait = "- [15:00 utc] queen of the south : composition saisie\n- [15:00 utc] queen of the south : mil axe prolongé (contrat fait)"
+    p = plan(d, fait=fait)
+    assert "rien — composition" in texte(p, "Composition"), texte(p, "Composition")
+    assert "Mil Axe" not in texte(p, "Transferts") and "Mil Meneur (5 j)" in texte(p, "Transferts"), texte(p, "Transferts")
+    assert not any("🔁" in c for l in tableau(p, "Match") for c in l)
+
+
 def test_lecture_en_echec_ne_decide_rien():
     p = plan(erreurs={"joueurs": "x"})
     assert p["fiche"] is None and "Lecture de la base incomplète" in texte(p)
