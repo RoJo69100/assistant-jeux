@@ -1128,11 +1128,8 @@ def main() -> int:
     except (Exception, SystemExit) as e:  # noqa: BLE001
         etude, question = [f"Nouveautés du jeu : non mesurées aujourd'hui ({type(e).__name__})."], None
     if executer is not None:  # 29/12 : le calendrier des 8 jours suit chaque passage, produit par le code
-        try:
-            import calendrier_basketvibe
-            calendrier_basketvibe.ecrire(executer, auj0.heure_paris_naive(), BASE / "calendrier.md")
-        except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur le calendrier
-            print(f"🟥 Calendrier non écrit ({type(e).__name__} : {str(e)[:120]})")
+        if (faute := ecrire_calendrier(executer, auj0.heure_paris_naive(), BASE / "calendrier.md")):
+            print(faute)
     finale = lambda g, lien=None: reponse_finale_du_passage(  # noqa: E731
         ctx, jour, maintenant, S, court, etats, res, polices, g, capture.get("res"), BASE,
         appris=juges + [x.removeprefix("appris : ") for x in mesures if x.startswith("appris : ")], etude=etude, question=question, lien_fiche=lien)
@@ -1185,6 +1182,18 @@ def fiche_du_jour(etats, maintenant, reponse, executer, base=None, suivi=()) -> 
 
 
 MARQUE_FINALE = "RÉPONSE FINALE (à recopier telle quelle, rien d'autre)"
+
+
+def ecrire_calendrier(executer, maintenant, chemin, essais=2) -> str | None:
+    """31/12 (« calendrier non écrit » : TimeoutError en base) : deux essais ; None si écrit, sinon la ligne 🟥. Jamais d'arrêt du passage."""
+    import calendrier_basketvibe
+    for i in range(essais):
+        try:
+            calendrier_basketvibe.ecrire(executer, maintenant, chemin)
+            return None
+        except (Exception, SystemExit) as e:  # noqa: BLE001 — le passage ne tombe jamais sur le calendrier
+            faute = f"🟥 Calendrier non écrit ({type(e).__name__} : {str(e)[:120]})"
+    return faute
 
 
 def reponse_finale_du_passage(ctx, jour, maintenant, S, court, etats, res, polices, git_txt, res_plan, base=BASE, appris=(), etude=(), question=None, lien_fiche=None) -> str:

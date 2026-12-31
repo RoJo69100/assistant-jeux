@@ -40,6 +40,22 @@ def executeur(codes, ecrit=None):
     return run
 
 
+def cas_calendrier():
+    import calendrier_basketvibe as cb
+    appels, vrai = [], cb.ecrire
+
+    def une_panne(*a):
+        appels.append(1)
+        if len(appels) == 1:
+            raise TimeoutError("lecture trop longue")
+    try:
+        cb.ecrire = une_panne
+        r = pq.ecrire_calendrier(lambda *a: None, None, None)
+    finally:
+        cb.ecrire = vrai
+    yield "calendrier (31/12) : un TimeoutError est réessayé une fois, sans ligne rouge", r is None and len(appels) == 2
+
+
 def cas_garde_fous():
     s = pq.SEUIL
     yield "garde-fou : seuil lu dans police.SEUIL_GROS_MONTANT (250 000)", s == 250000
@@ -982,7 +998,7 @@ def cas_attente_apres_exports():
     yield "attente : sans --apres-exports, comportement inchangé (code 2, aucune attente)", passer() == (2, 0, [])
 
 
-CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22,cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_push_main, cas_etiquettes, cas_police, cas_police_plan, cas_police_suivant, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
+CAS = [cas_attente_apres_exports, cas_exports_dabord,cas_passage_fiable, cas_ligne_rouge_15_12, cas_ligne_en_double_13_12, cas_plan_court_09_12, cas_rapport_match, cas_alerte_rafraichissement, cas_vues_perimees, cas_base_indisponible, cas_plafonds_separes, cas_fiches_23_11,cas_plan_22, cas_calendrier, cas_garde_fous, cas_lancement, cas_rendu, cas_git, cas_push_main, cas_etiquettes, cas_police, cas_police_plan, cas_police_suivant, cas_relance, cas_validation_fiche, cas_amical_par_le_code]
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
