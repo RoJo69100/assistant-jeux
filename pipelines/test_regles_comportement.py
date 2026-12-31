@@ -2770,6 +2770,14 @@ def test_2026_12_30_fmp_compos_sans_doublons():
     t.test_un_joueur_change_d_equipe_est_dans_la_bonne_compo()
 
 
+@regle("2026-12-31", "les tests etaient tres long")
+def test_2026_12_31_tests_rapides():
+    import test_vitesse as t
+    t.test_meilleur_cinq_meme_resultat_sans_doublons()
+    t.test_saison_tennis_simulee_une_fois_par_releve()
+    t.test_fin_d_etape_en_parallele()
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0

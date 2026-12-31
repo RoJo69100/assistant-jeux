@@ -848,7 +848,7 @@ def _meilleur_cinq(joueurs, fits, impose=None):
     slots = [s for s in SLOTS_CINQ if not impose or s != impose[0]]
     best = (-1.0, {})
     k = min(len(slots), len(joueurs))
-    for choix in itertools.permutations(joueurs, k):
+    for choix in itertools.combinations(joueurs, k):
         for places in itertools.permutations(slots, k):
             tot = sum(fits.get((p, s), (None, 0.0))[1] for p, s in zip(choix, places))
             if tot > best[0]:

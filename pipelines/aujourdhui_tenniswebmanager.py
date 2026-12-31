@@ -7,6 +7,7 @@ Aucune base lue (consigne de l'utilisateur) : l'état des joueurs vient de outpu
 passage. Les prévisions sont des calculs, pas des mesures. Saison 2 : simulation/simulation_saison2.py (calendrier unique).
 Règles du jeu : outputs/tenniswebmanager/REPRISE.md, § 6. Test : pipelines/test_aujourdhui_tenniswebmanager.py.
 """
+import functools
 import argparse
 import datetime as dt
 import json
@@ -166,10 +167,16 @@ def ordre_xp(nom: str, semaine: int) -> str:
     return " → ".join(NOMS[i] for i in ordre[:4])
 
 
+@functools.lru_cache(maxsize=None)
+def _simuler(cle: str, energie: int, essais: int) -> tuple:
+    """Graine fixe : mêmes entrées, même résultat (lu seulement), inutile de rejouer la saison."""
+    saison2.ENERGIE_DEPART[cle] = energie
+    return saison2.simuler(cle, essais=essais)
+
+
 def lignes_saison2(nom: str, energie: float, essais: int = 1500) -> list:
     cle = JOUEURS[nom]
-    saison2.ENERGIE_DEPART[cle] = int(energie)
-    bilan, styles = saison2.simuler(cle, essais=essais)
+    bilan, styles = _simuler(cle, int(energie), essais)
     calendrier, lignes = saison2.CALENDRIERS[cle], []
     for s in range(1, 49):
         t = calendrier.get(s)

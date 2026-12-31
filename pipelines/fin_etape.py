@@ -12,6 +12,7 @@ import re
 import shlex
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -31,6 +32,12 @@ def derniere_ligne(cwd, fichier: Path) -> str:
     return fin if r.returncode == 0 else f"{fin} [code {r.returncode}]"
 
 
+def lignes_tests(racine, fichiers: list) -> list:
+    """31/12 : quatre tests à la fois (un par un : plus de 3 minutes), résultats rendus dans l'ordre des fichiers."""
+    with ThreadPoolExecutor(4) as ex:
+        return list(ex.map(lambda f: derniere_ligne(racine, f), fichiers))
+
+
 def rapport(cwd=None) -> int:
     racine = Path(git(cwd, "rev-parse", "--show-toplevel").stdout.strip() or ".")
     head = git(cwd, "rev-parse", "HEAD").stdout.strip()
@@ -46,8 +53,8 @@ def rapport(cwd=None) -> int:
     print("git status --short :" + ("\n" + statut if statut else " (propre)"))
     print("tests :")
     rouges = []
-    for fichier in sorted((racine / "pipelines").glob("test_*.py")):
-        fin = derniere_ligne(racine, fichier)
+    fichiers = sorted((racine / "pipelines").glob("test_*.py"))
+    for fichier, fin in zip(fichiers, lignes_tests(racine, fichiers)):
         print(f"  {fichier.name} : {fin}")
         if rouge(fin):
             rouges.append(fichier.name)
