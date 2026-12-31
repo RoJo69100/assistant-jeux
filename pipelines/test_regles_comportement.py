@@ -2787,6 +2787,12 @@ def test_2026_12_30_saisie_declaree_jamais_redemandee():
     _cas_28_12_ok(t.saisie_declaree())
 
 
+@regle("2026-12-31", "« Session neuve Tennis")
+def test_2026_12_31_tennis_session_neuve():
+    skill = RACINE / ".claude" / "skills" / "tenniswebmanager-aujourdhui" / "SKILL.md"
+    assert "session neuve à chaque passage" in skill.read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

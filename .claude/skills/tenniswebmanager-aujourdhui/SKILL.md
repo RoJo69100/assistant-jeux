@@ -9,6 +9,8 @@ description: Tennis Web Manager — que faire du tour (lundi et jeudi 8 h) et pr
 2. « Page à publier » affiché : publie la page à la même adresse, note-la (`fiche_html_tenniswebmanager.py --publiee <url>`). La réponse cite déjà cette adresse : ne relance pas la commande.
 3. Commit, puis `python -I pipelines/fusion_main.py`.
 
+Tâche planifiée (lundi et jeudi 8 h 23) : session neuve à chaque passage, dépôt attaché à la tâche.
+
 - **CSV joint** : ajoute un relevé à la fin de `etat.json` (tour en cours, date, mêmes clés), dis le prévu contre réel, relance. Ne lis jamais les styles ni les mises des autres joueurs (`simulation/load.py` les retire). Le CSV ne va jamais dans le dépôt. Pas de lecture de Supabase.
 - **Réponse de l'administrateur sur la moulinette** : `"moulinette"` = `A`, `B` ou `C` dans `etat.json` (sens : `programme.md`), puis relance.
 - **« Fait »** : une ligne dans `fait-AAAA-MM-JJ.md` avec le nom du joueur (skill `deja-fait`), puis relance.
