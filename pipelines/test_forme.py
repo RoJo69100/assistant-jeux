@@ -181,10 +181,10 @@ SZ_OK = """Six Zero League, tactique.
 DM_KO = """Derby Manager.
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Composition | Marmandes : 4-4-2. |
-| 🟧 IMPORTANT | Composition | Queen of the South : 4-3-3. |
+| 🟥 URGENT | Composition | 4-4-2. |
+| 🟧 IMPORTANT | Entraînement | Tackling. |
 """
-DM_OK = """Derby Manager, Queen of the South puis Marmandes.
+DM_OK = """Derby Manager, Queen of the South.
 | Poste | Rôle | Joueur |
 |---|---|---|
 | DC | CD | Smith |
@@ -225,7 +225,7 @@ CAS = [
     ("ts plan deux clubs ok", TS_PLAN_OK, True), ("ts plan un club", TS_PLAN_KO, False),
     ("ts emplacement DEF + cellule vide", TS_EMPL_KO, False),
     ("sz ordre ok", SZ_OK, True), ("sz ordre ko", SZ_KO, False),
-    ("dm compo ok", DM_OK, True), ("dm clubs inversés", DM_KO, False), ("dm compo sans set pieces", DM_COMPO_KO, False),
+    ("dm compo ok", DM_OK, True), ("dm plan sans le club", DM_KO, False), ("dm compo sans set pieces", DM_COMPO_KO, False),
     ("texte avec interdit", TEXTE_KO, False),
     ("texte sans tableau", "Voilà, c'est fait.", True),
     # S1 : blocs « Si » et « Plan de saison » acceptés

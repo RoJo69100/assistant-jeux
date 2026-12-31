@@ -1,4 +1,4 @@
-# Derby Manager — tests de recette (ce que Claude doit faire et rendre, pour les DEUX clubs)
+# Derby Manager — tests de recette (ce que Claude doit faire et rendre, pour Queen of the South, seul club suivi depuis le 31/12)
 # Créé le 2026-11-02 (plan de conception iso BasketVibe). Contrôle : python pipelines/recette.py derbymanager
 #   - sans option : structure présente, vues citées existantes dans sql/, chaque ligne de
 #     docs/couverture/derbymanager.md rattachée à au moins un test (champ couvre).
@@ -36,7 +36,7 @@ nouveau_jeu:
 
 chaque_jour:
   - id: Q1
-    quoi: "État des exports des deux clubs : en retard en premier (Marmandes surtout)"
+    quoi: "État des exports de Queen of the South : en retard en premier"
     critere: "gold.dm_exports_etat lu ; jamais redemander un export déjà en base"
     vues: [gold.dm_exports_etat, gold.sante_collecte, gold.exports_nouvelles_cles]
     couvre: [5, 172, 177]

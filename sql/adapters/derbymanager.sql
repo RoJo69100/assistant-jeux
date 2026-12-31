@@ -1,5 +1,6 @@
 -- Refonte v2, étape 1.2 : adaptateur Derby Manager (football, DM2) vers le contrat core (plan §1.1).
--- Deux clubs (silver.dm_clubs : 547 Queen of the South, 307 Marmandes) = deux team_id, comme dans l'adresse des pages
+-- Un team_id par club, comme dans l'adresse des pages (silver.dm_clubs ; depuis le 31/12 : 547 seul, sql/silver/065 ;
+-- adapt.derbymanager_fixture_src est redéfinie par sql/silver/064)
 -- (/teams/<id>) : core.export_rule par club s'appuie dessus.
 -- Argent et salaires : par jour (page Finances « Daily flow »). Compétences 1–20 (silver.dm_squad).
 -- Contrôlé contre la base le 2026-11-04 (colonnes, valeurs, doublons) ; écarts du brouillon corrigés :

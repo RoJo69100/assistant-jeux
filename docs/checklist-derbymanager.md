@@ -1,6 +1,6 @@
 # Checklist Derby Manager (périmètre : `docs/chose-a-DM.txt`, demandé le 2026-10-30)
 
-Deux clubs : Queen of the South (547) et Marmandes (307). Une case est cochée quand son critère est vérifié, avec la date.
+Un club : Queen of the South (547) ; Marmandes (307) retiré le 31/12. Une case est cochée quand son critère est vérifié, avec la date.
 
 ## Global
 - [x] Veille intégrale Discord (125 932 messages, 2019-01-04 → 2026-10-30) → `outputs/derbymanager/veille/connaissance.md` + 4 skills — 2026-10-30
@@ -8,7 +8,6 @@ Deux clubs : Queen of the South (547) et Marmandes (307). Une case est cochée q
 - [ ] Calendrier : savoir quel jour de saison on est (le calendrier de la saison 27 n'est pas encore exporté)
 - [x] Compétitions Ligue / Coupe / Amical distinguées dans `gold.dm_matchs` — 2026-10-30
 - [x] Stats de la ligue (meilleurs joueurs) : `competitions_id_stats-tab` capturé ; vue gold à faire quand il servira
-- [ ] Gérer deux équipes : vues par `team_id` faites ; **aucun export de Marmandes reçu**
 
 ## Jeunes / School
 - [x] Fonctionnement du school (durée, places, salaire, croissance) : skill `derbymanager-effectif-entrainement` — 2026-10-30
@@ -18,7 +17,6 @@ Deux clubs : Queen of the South (547) et Marmandes (307). Une case est cochée q
 ## Finances
 - [x] Solde, dépenses, salaires, entrées : `gold.dm_finances_bilan` (Queen of the South) — 2026-10-30
 - [x] Mouvements de la saison : `silver.dm_money_flow` — 2026-10-30
-- [ ] Actions possibles chiffrées pour Marmandes
 
 ## Équipe
 - [x] Toutes les caractéristiques des joueurs : `gold.dm_effectif` (64 colonnes) — 2026-10-30
@@ -47,4 +45,3 @@ Deux clubs : Queen of the South (547) et Marmandes (307). Une case est cochée q
 
 ## Infrastructures
 - [x] Bâtiments, niveaux, maintenance, dégradation, conseil : skill `derbymanager-club` + `silver.dm_facilities` — 2026-10-30
-- [ ] Décision d'investissement chiffrée pour Marmandes

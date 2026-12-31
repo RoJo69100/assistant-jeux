@@ -3,8 +3,8 @@
 Lu par chaque agent **à la place** de `docs/attentes/attentes.md` et `docs/attentes/jeux/derbymanager.yaml`. Mis à jour dans le même commit que toute modification de ces fichiers (écrit le 2026-10-30).
 
 ## Jeu
-- `derbymanager`, préfixe `dm_` (bronze `game = 'derbymanager'`, `source = 'dom'` + `source = 'api'` pour le JSON des matchs). Football, derbymanager.com (DM2, bêta). Userscript `userscripts/derbymanager.user.js` (chaque page ouverte est copiée, `payload.club` = 547 ou 307).
-- **Deux clubs, toujours séparés** (un bloc chacun, jamais de total) : **547 Queen of the South** (Écosse, Premier Division = D1, 8 équipes, 4 matchs contre chacune = 28 journées, **pas de relégation « for now »** #updates 2026-09-28) et **307 Marmandes** (France, D4). Référence `silver.dm_clubs`.
+- `derbymanager`, préfixe `dm_` (bronze `game = 'derbymanager'`, `source = 'dom'` + `source = 'api'` pour le JSON des matchs). Football, derbymanager.com (DM2, bêta). Userscript `userscripts/derbymanager.user.js` (chaque page ouverte est copiée, `payload.club` = 547).
+- **Un seul club depuis le 31/12** : **547 Queen of the South** (Écosse, Premier Division = D1, 8 équipes, 4 matchs contre chacune = 28 journées, **pas de relégation « for now »** #updates 2026-09-28). Marmandes (307) n'est plus suivi (données gardées). Référence `silver.dm_clubs`.
 - Tout l'argent est **par jour** (salaires, recettes, plafond). Saison ≈ 35 jours, une semaine de pause entre deux saisons (marché plus rapide, condition remise à zéro).
 - Sources : Discord intégral lu le 2026-10-30 (125 932 messages, 2019-01-04 → 2026-10-30) → `kb_search('derbymanager','<thème>',0)` (compteur) ; skills `derbymanager-regles`, `derbymanager-tactique`, `derbymanager-effectif-entrainement`, `derbymanager-club`. Le développeur (compte `derbymanager`) fait foi ; le plus récent l'emporte (moteur refait le 2026-09-28, dots de build up le 2026-10-21, remplaçants le 2026-10-25). `[H]` = hypothèse.
 
@@ -28,7 +28,7 @@ Veille → Match → Effectif (moi, vues gold, sans agent depuis le 2026-11-02) 
 
 ## Ce que l'utilisateur attend (condensé ; → source : `docs/attentes/attentes.md`, `docs/chose-a-DM.txt`)
 - **Horizon : aujourd'hui seulement.** Le match de demain se prépare aujourd'hui.
-- **Rendu** : un bloc par club (Queen of the South puis Marmandes), tableau 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI · catégorie · action « fais X » ; composition **poste par poste dans l'ordre de l'écran Squad** (poste, rôle, joueur), puis curseurs, options, remplaçants et statuts, set pieces ; aucun « si » ; donnée manquante = « il me manque X, fais l'export Y ».
+- **Rendu** : tableau 🟥 URGENT / 🟧 IMPORTANT / 🟩 SUIVI · catégorie · action « fais X » ; composition **poste par poste dans l'ordre de l'écran Squad** (poste, rôle, joueur), puis curseurs, options, remplaçants et statuts, set pieces ; aucun « si » ; donnée manquante = « il me manque X, fais l'export Y ».
 - **Compétitions** : ligue et coupe = compo de référence ; **amical = temps de jeu des jeunes**, pas une validation de formation (le développeur : amical contre bot non simulé, formation exotique moins payante en compétition ; 2 amicaux seulement, 2026-11-08).
 - **Décider** : chaque rendu propose un achat, une vente ou un jeune à promouvoir (nommé, prix, finançable avec `capacite_invest` et `marge_salaire_jour`) ou la raison chiffrée de n'en faire aucun ; défaite = analyse contre toute la saison (`gold.dm_saison_bilan`, `gold.dm_tirs_profil`).
 
@@ -44,4 +44,4 @@ Veille → Match → Effectif (moi, vues gold, sans agent depuis le 2026-11-02) 
 - Le marché exporté suit le filtre de prix de l'écran : un export « 0,3-7,5 M » ne montre aucun joueur au-dessus.
 - Sens des colonnes = infobulles du jeu (2026-10-30) : SEL sélectionné · TI intensité · TR « jours sans match / exigence » · PT satisfaction de temps de jeu · CON condition · FRM forme (monte à chaque match joué, flèche = vitesse) · SHA sharpness = modificateur attendu (cœur) · BU/PBU capacité 1-20 en plus du rôle · FIT natural fitness (vitesse de perte de condition) · EXP pression + adaptabilité + professionnalisme · POT chance d'atteindre le tier suivant (low/med/high) · SKILL niveau relatif dans l'équipe · SAT effet sur le team spirit · STA leader/regular/outsider · PTR temps de jeu du contrat (Key/First/Rotation/Backup) · DUR jours de contrat · SUB AUTO/RAT (notes)/CON (préserver la condition)/DEV (donner du temps de jeu)/IMP (joueur important)/EMR (urgence seulement) · PEN/FK/COR preneurs · DEF/ATT placement sur CPA · CAP capitaine.
 - Les plaintes « Unhappy/Furious with training facilities and mentors » et « Nearing his growth limit at this club » = installations trop basses pour l'effectif.
-- Marmandes (307) : exports du 31/10 sauf Graduates. Saisie et règles du 02/11 : `saisie-et-regles-utilisateur.md`.
+- Que faire : `python -I pipelines/aujourdhui_derbymanager.py` (skill `derbymanager-aujourdhui`). Saisie et règles du 02/11 : `saisie-et-regles-utilisateur.md`.

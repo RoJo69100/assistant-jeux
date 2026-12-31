@@ -20,7 +20,7 @@ Contrôles par jeu (H3, 2026-11-02 ; jeu reconnu dans le texte, sinon dans les c
   teamsoccer    tout plan et toute compo = les deux clubs ; emplacement exact (DC/DL/DR, MC/ML/MR), jamais
                 DEF/MIL/ATT ; aucune cellule vide dans une compo
   sixzeroleague saisie tactique dans l'ordre de l'écran : formation(s), direction, agressivité
-  derbymanager  un bloc par club, Queen of the South puis Marmandes ; compo = remplaçants + set pieces
+  derbymanager  Queen of the South seul (31/12) ; compo = remplaçants + set pieces
   entraînement  ordre de docs/ordre-export/<jeu>-entrainement.json du jeu reconnu (plus seulement BasketVibe)
 Dans tous les cas : aucun interdit des tests docs/attentes/tests/*.yaml. Le texte entre « », "" ou `` est ignoré.
 Blocs autorisés (refonte v3, S1) : un bloc « Si » ou « Plan de saison » (titre `### Si`, `**Si** :`,
@@ -52,11 +52,10 @@ JEUX = {
     "hockeynation": ["hockey nation", "hockeynation"],
     "teamsoccer": ["team soccer", "teamsoccer", "chomelix", "ben ahmed"],
     "sixzeroleague": ["six zero", "sixzero"],
-    "derbymanager": ["derby manager", "derbymanager", "queen of the south", "marmandes"],
+    "derbymanager": ["derby manager", "derbymanager", "queen of the south"],
     "hardwood": ["hardwood"],
 }
 TS_CLUBS = ("chomelix cows", "ben ahmed donkey")
-DM_CLUBS = ("queen of the south", "marmandes")
 HN_EQUIPES = ("pro", "frm", "u21", "u17")
 
 
@@ -404,11 +403,8 @@ def fautes_jeu(text: str, n: str, jeu: str | None) -> list[str]:
     if jeu == "derbymanager":
         compo = any("role" in e and "joueur" in e for e in entetes)
         if a_plan(text) or compo:
-            pos = [n.find(c) for c in DM_CLUBS]
-            if -1 in pos:
-                f += [f"Derby Manager : club absent ({c})" for c, p in zip(DM_CLUBS, pos) if p < 0]
-            elif pos[0] > pos[1]:
-                f.append("Derby Manager : Queen of the South d'abord, puis Marmandes")
+            if "queen of the south" not in n:
+                f.append("Derby Manager : club absent (queen of the south)")
         if compo:
             if "set piece" not in n:
                 f.append("Derby Manager : composition sans set pieces (PEN, FK, COR, DEF, ATT, capitaine)")

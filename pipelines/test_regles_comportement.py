@@ -1119,9 +1119,9 @@ def test_2026_12_10_jeux_lite_calendrier_de_la_semaine():
     s = " ".join(jeux_lite.SECTIONS_FICHE)
     assert all(x in s for x in ("Caractéristiques qui comptent", "Conseils des joueurs", "À faire", "À ne pas faire", "À améliorer", "Tactiques"))
     avec_plan = {j["slug"]: j["niveau"] for j in jeux_lite.charger()["jeux"] if (ICI / f"aujourdhui_{j['slug']}.py").exists()}
-    assert avec_plan == {"hardwood": "existant", "hockeynation": "complet", "sixzeroleague": "existant",
+    assert avec_plan == {"derbymanager": "existant", "hardwood": "existant", "hockeynation": "complet", "sixzeroleague": "existant",
                          "teamsoccer": "existant", "tenniswebmanager": "existant"}, avec_plan  # aucun jeu lite ;
-    # 28/12 : Team Soccer, Hardwood et Six Zero League en commande ; 29/12 : Tennis Web Manager
+    # 28/12 : Team Soccer, Hardwood et Six Zero League en commande ; 29/12 : Tennis Web Manager ; 31/12 : Derby Manager
 
 
 @regle("2026-12-10", "Ne propose plus « tester » par défaut")
@@ -2588,16 +2588,27 @@ def test_2026_12_30_calendrier_des_exports_dans_chaque_fiche():
     ko = [(x[0], *x[2:]) for x in t.cas() if not x[1]]
     assert not ko, ko[:2]
     for f, jeu in (("aujourdhui_sixzeroleague.py", "sixzeroleague"), ("aujourdhui_hardwood.py", "hardwood"), ("aujourdhui_teamsoccer.py", "teamsoccer"),
-                   ("fiche_hockeynation.py", "hockeynation")):
+                   ("fiche_hockeynation.py", "hockeynation"),
+                   ("aujourdhui_derbymanager.py", "derbymanager")):
         assert f'calendrier_exports.de("{jeu}"' in (ICI / f).read_text(encoding="utf-8"), f
     assert calendrier_exports.de("sixzeroleague", None, None) == ""  # en panne : la section manque, jamais le plan
+
+
+@regle("2026-12-31", "Queen of the South (547) seulement")
+def test_2026_12_31_derby_manager_un_seul_club():
+    import forme
+    import test_aujourdhui_derbymanager as d
+    d.test_un_seul_club()
+    assert "marmandes" not in forme.JEUX["derbymanager"]
+    sql = (ICI.parent / "sql/silver/065_dm_queen_seul.sql").read_text(encoding="utf-8")
+    assert "307" not in re.sub(r"--[^\n]*", "", sql) and "delete" not in sql.lower()
 
 
 @regle("2026-12-30", "très très long aussi non")
 def test_2026_12_30_page_citee_sans_relancer_la_commande():
     import test_fiche_html_teamsoccer as t
     t.test_lien_seulement_si_la_page_montre_la_fiche()
-    for jeu in ("teamsoccer", "sixzeroleague", "hardwood", "tenniswebmanager", "basketvibe", "hockeynation"):
+    for jeu in ("teamsoccer", "sixzeroleague", "hardwood", "tenniswebmanager", "basketvibe", "hockeynation", "derbymanager"):
         s = (ICI.parent / f".claude/skills/{jeu}-aujourdhui/SKILL.md").read_text(encoding="utf-8")
         assert "ne relance pas" in s or "ne relance rien" in s or "ne pas relancer" in s, jeu
 
