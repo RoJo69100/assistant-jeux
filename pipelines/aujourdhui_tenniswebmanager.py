@@ -246,7 +246,8 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
         lignes.append((URGENT, "Question", QUESTION))
     du_tour = {nom: next((x for x in p if x["tour"] == tour), None) for nom, p in plan.items()}
     for nom, point in etat.get("choix", {}).get(str(tour - 1), {}).items():     # coaching du tour en cours : point à placer
-        if not plan_commun.fait_pour(fait, (nom,)):
+        pose = nom in etat.get("poses", {}).get(str(tour - 1), ())
+        if not pose and not plan_commun.fait_pour(fait, (nom,)):
             lignes.append((URGENT, "Entraînement", f"{nom} : place le point de coaching sur {point}, avant {echeance(tour)}"))
     for nom, x in du_tour.items():
         if x is None:

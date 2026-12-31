@@ -204,6 +204,13 @@ def test_coaching_fait_a_la_place_de_l_entrainement_compte():
     assert sum(v.values()) < sum(twm.saison1("Ragnheiður", ETAT["releves"][0], None)[1].values())    # 8 XP de moins
 
 
+def test_point_deja_pose_jamais_redemande():
+    etat = twm.lire_etat()
+    textes = " | ".join(x[2] for x in twm.construire(etat, paris("2026-12-31", "11:14"))["lignes"])
+    assert "Ragnheiður : place le point" not in textes and "Ragnheiður : Entraînement" in textes, textes
+    assert twm.saison1("Ragnheiður", etat["releves"][-1], None, choix=etat["choix"])[0][0]["detail"] == "+1 Premiers tours (3 → 4)"
+
+
 def test_etat_du_depot_lisible():
     e = twm.lire_etat()
     assert e["moulinette"] in (None, "A", "B", "C")

@@ -2805,6 +2805,12 @@ def test_2026_12_31_tennis_exports_clairs():
     t.test_que_faire_question_actions_et_export()
 
 
+@regle("2026-12-31", "« premiers tour est deja a 4")
+def test_2026_12_31_tennis_point_deja_pose():
+    import test_aujourdhui_tenniswebmanager as t
+    t.test_point_deja_pose_jamais_redemande()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

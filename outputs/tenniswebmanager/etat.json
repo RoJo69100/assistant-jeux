@@ -1,6 +1,7 @@
 {
   "moulinette": "A",
   "choix": {"31": {"Rami": "Indoor", "Ragnheiður": "Dernier carré"}, "32": {"Rami": "Indoor", "Ragnheiður": "Premiers tours"}},
+  "poses": {"32": ["Ragnheiður"]},
   "releves": [
     {
       "date": "2026-12-23",
