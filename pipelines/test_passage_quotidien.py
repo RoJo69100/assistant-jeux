@@ -56,6 +56,14 @@ def cas_calendrier():
     yield "calendrier (31/12) : un TimeoutError est réessayé une fois, sans ligne rouge", r is None and len(appels) == 2
 
 
+    jeudi = pq.avec_academie(["le Marché"], dt.datetime(2026, 12, 31, 0, 1))
+    yield "31/12 jeudi à 00:01 : la page Académie est dans la liste des exports, après 09:00", \
+        len(jeudi) == 2 and "page Académie" in jeudi[1] and "09:00" in jeudi[1]
+    yield "31/12 mercredi, ou jeudi après 09:00, ou déjà demandée : liste inchangée", \
+        pq.avec_academie([], dt.datetime(2026, 12, 30, 0, 1)) == [] and pq.avec_academie([], dt.datetime(2026, 12, 31, 11, 0)) == [] \
+        and pq.avec_academie(["la page Académie"], dt.datetime(2026, 12, 31, 0, 1)) == ["la page Académie"]
+
+
 def cas_garde_fous():
     s = pq.SEUIL
     yield "garde-fou : seuil lu dans police.SEUIL_GROS_MONTANT (250 000)", s == 250000

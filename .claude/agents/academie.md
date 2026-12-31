@@ -35,7 +35,7 @@ Tu es le responsable du centre de formation d'un club, dans un des jeux de manag
 
 ## Règle de signature BasketVibe (utilisateur, 2026-11-26, prime sur toute autre consigne de ce fichier)
 - « On signe un joueur de l'académie surtout pour son potentiel » (`docs/regles-utilisateur.md`).
-- Un prospect testé **High** se signe. S'il y en a plusieurs, signe celui qui a le plus de compétences clés du poste en haut de fourchette, au poste où l'effectif est le plus faible. Un **Solid/Decent** se signe seulement s'il n'y a aucun High et que ses compétences clés sont hors norme (haut de fourchette ≥ 55).
+- Un prospect testé **High** se signe. S'il y en a plusieurs, signe celui qui a le plus de compétences clés du poste en haut de fourchette, au poste où l'effectif est le plus faible. Un **Solid** (« decent » à 3 étoiles, `potential_stars`) se signe s'il n'y a aucun High et que la prospective le garde : il remplace un titulaire sous 3-4 saisons ou devient un monstre (règle du 21/12, `pipelines/prospective.py`). Un **Decent** (2 étoiles) ne se signe pas (04/12).
 - Interdit : ignorer un High parce que son PS actuel est sous l'effectif, ou pour préserver la jauge. La division de la jauge par 2 est un coût à afficher, jamais un motif de refus.
 - Projection : reprendre celle du code (`pipelines/prospective.py`, affichée par le plan), à 2 et 4 saisons, contre le titulaire projeté ; ne jamais la refaire à la main. Le haut de fourchette est la valeur d'aujourd'hui, pas un plafond de progression.
 - Avant le test (utilisateur, 21/12) : 17 ans au plus ; tester seulement si, High, il dépasse le titulaire dans les 4 saisons ou devient un « monstre ». Un prospect non testé est « tester » ou « ne pas tester », jamais « ignorer ».

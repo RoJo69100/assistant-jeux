@@ -893,6 +893,14 @@ def avec_marche(avant: list) -> list:
     return [f"le Marché (toutes les pages) : à exporter juste avant ton « fait » (périmé après {h:g} h, vérifié à ton « fait »)"] + list(avant)
 
 
+def avec_academie(avant: list, maintenant) -> list:
+    """31/12 (utilisateur : « pk tu as pas demandé académie, on est jeudi ? ») : la liste du jeudi sort avant le rapport de 09:00 et
+    l'oubliait ; après 09:00, c'est aujourdhui.academie qui le demande. Déjà demandée : inchangé."""
+    if maintenant.weekday() != 3 or maintenant.hour >= 9 or any("Académie" in str(e) for e in avant):
+        return list(avant)
+    return list(avant) + ["la page Académie, après 09:00 : le rapport du scout du jeudi"]
+
+
 def page_exports(jour, maintenant, avant, facultatifs) -> str:
     """Première étape : la liste d'exports de la forme commune, seule."""
     import exports_basketvibe
@@ -1067,7 +1075,7 @@ def main() -> int:
     if not (a.apres_exports or a.relance):  # 22/12 : exports d'abord
         avant, facultatifs = exports_a_faire(ctx, jour, maintenant, S)
         if liste_seule():  # 28/12 : le passage de 00:01 ne donne que la liste, le Marché y est toujours ; le plan sort à « fait »
-            avant = avec_marche(avant)
+            avant = avec_academie(avec_marche(avant), maintenant)
         if avant:
             return sortie_exports(jour, maintenant, avant, facultatifs, commit=commit)
     import fraicheur  # 30/11 : porte de fraîcheur — aucun agent ni police sur des exports périmés

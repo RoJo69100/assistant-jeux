@@ -1035,6 +1035,24 @@ def cas_academie_verdict():
                       "ps_poste": ps_poste}, {}, [], MIDI9, lambda *a: A.append(a))
         return A
     v = lambda *a, **k: verdict(*a, **k)[0][2].rsplit(": ", 1)[1]
+    # 31/12 (Leroy) : « decent » à 3 étoiles = Solid (règle du 09/12) ; un Solid se garde sur la prospective (règle du 21/12)
+    import etat_jour
+    import prospective
+
+    def solid(etoiles, garder):
+        A, vrais = [], (etat_jour.prospective_de, prospective.texte)
+        etat_jour.prospective_de, prospective.texte = lambda *a: {"garder": garder}, lambda j: "prospective simulée"
+        try:
+            auj.academie({"prospects": (cols, [("2026-11-05T09:00:00.849", 0, "X Y", "PG", 16, 200, 360, 46.0, 180, None)]),
+                          "tests_academie": (["slot", "teste", "potentiel", "etoiles", "brackets"], [(0, True, "decent", etoiles, {})]),
+                          "ps_poste": postes}, {}, [], MIDI9, lambda *a: A.append(a))
+        finally:
+            etat_jour.prospective_de, prospective.texte = vrais
+        return A[0][2].rsplit(": ", 1)[1]
+    yield "31/12 decent à 3 étoiles = Solid, il remplace un titulaire : signer", solid("3", True) == "signer"
+    yield "31/12 Solid qui ne remplace personne : ignorer", solid("3", False) == "ignorer"
+    yield "31/12 decent à 2 étoiles : ignorer, même avec une bonne prospective", solid("2", True) == "ignorer"
+    yield "31/12 requête des tests : les étoiles sont lues", "potential_stars" in auj.REQUETES["tests_academie"]
     yield "Audit5 taille et PS corrects, test non fait : tester", v("PG", 16, 46.0, 180) == "tester"
     yield "Audit5 taille hors plage (PG 190 > 187, 16 ans) : ignorer", v("PG", 16, 50.0, 190) == "ignorer"
     yield "Audit5 17 ans : borne haute +4 (PG 190 <= 191) : tester", v("PG", 17, 50.0, 190) == "tester"

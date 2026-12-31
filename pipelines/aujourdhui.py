@@ -137,6 +137,7 @@ REQUETES = {
                       "and source_url like '%/academy' and jsonb_typeof(payload->'body'->'scout_candidates') = 'array') "  # 30/11
                       "select (c->>'slot')::int as slot, c->>'last_name' as name, c->>'position' as position, "
                       "(c->>'height_cm')::int as height_cm, c->>'potential_bucket' as potentiel, "
+                      "c->>'potential_stars' as etoiles, "  # 31/12 : « decent » à 3 étoiles = Solid (règle du 09/12)
                       "jsonb_typeof(c->'refined_skill_brackets') = 'object' as teste, "
                       "c->'refined_skill_brackets' as brackets, "
                       "r.captured_at at time zone 'Europe/Paris' as capture_paris "
@@ -1297,7 +1298,7 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
     for p in lignes_de(donnees, "prospects"):
         t = tests.get(str(p.get("slot")))
         f = ps_fourchette_test(_json(t.get("brackets")), p.get("position"), poids) if t else None
-        pros.append(dict(p, test_potentiel=t["potentiel"] if t else (decl.get(str(p.get("name")).lower()) or p.get("test_potentiel")),
+        pros.append(dict(p, test_potentiel=etat_jour.potentiel_marche(t) if t else (decl.get(str(p.get("name")).lower()) or p.get("test_potentiel")),
                          ps_test_bas=f[0] if f else p.get("ps_test_bas"), ps_test_haut=f[1] if f else p.get("ps_test_haut")))
     du_jour = bool(pros) and en_heure(pros[0]["rapport_paris"]).date() == maintenant.date()
     if maintenant.weekday() == JOUR_RAPPORT_ACADEMIE and not du_jour \
@@ -1338,6 +1339,15 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
             ok, pas_rentable = etat_jour.test_academie_rentable(p, donnees)
             if not ok:
                 verdict, raison = "ne pas tester", pas_rentable  # 21/12 : non testé = jamais « ignorer »
+        if verdict == "à juger":  # 31/12, Solid : gardé s'il remplace un titulaire sous 3-4 saisons ou devient un monstre (règle du 21/12)
+            br = _json((tests.get(str(p.get("slot"))) or {}).get("brackets")) or {}
+            ligne = dict(p, **{f"{c}_{m}": br[c][m] for c in br for m in ("min", "max")})
+            autre_high = any(etat_jour.potentiel_marche(t) == "high" for t in tests.values())
+            j = etat_jour.prospective_de(donnees, ligne, "solid", etat_jour.charger_prospective())
+            if j is not None:
+                import prospective
+                verdict = "signer" if j["garder"] and not autre_high else "ignorer"
+                raison = "test Solid, " + prospective.texte(j)
         jd.ETAT["academie"].append({"nom": p["name"], "poste": pos, "age": age, "verdict": verdict, "raison": raison,
                                     "tsp_max": float(p.get("tsp_max") or 0), "besoin": 100 - postes[pos][0] if pos in postes else 0.0})
         ps = f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"
