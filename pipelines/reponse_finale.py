@@ -140,6 +140,10 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
     lignes += rangs_academie(court)
+    # 31/12 (utilisateur : « il faut dire aussi export des matchs pour le Match Engine ») : un export d'étude du moteur est une action, pas « quand tu as le temps »
+    moteur = [e for e in exports_apres if "étude du moteur" in str(e)]
+    lignes += [("🟧 IMPORTANT", "Tactique", f"exporte {str(e)[:1].lower()}{str(e)[1:]}") for e in moteur]
+    exports_apres = [e for e in exports_apres if e not in moteur]
     p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
     p["etude"] += [_maj(clair(x)) for x in appris]  # 30/12 : une ligne par chose apprise, en français
     p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données

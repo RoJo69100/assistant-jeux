@@ -43,6 +43,11 @@ def rendu(**k):
 
 
 def cas():
+    tm = rf.construire(JOUR, MAINT, COURT, [], [], AGENTS, [], "poussé sur main", horizon_saisie.a_saisir_aujourdhui,
+                       exports_apres=["Les 4 matchs de la ligue d'hier (étude du moteur)"])
+    tab_faire = tm.split("### À faire")[1].split("###")[0] if "### À faire" in tm else ""
+    yield "export des matchs pour le moteur (31/12) : dans À faire, pas « quand tu as le temps »", \
+        "4 matchs de la ligue" in tab_faire and "Quand tu as le temps" not in tm, tm
     court_ac = COURT.replace("- voir le tableau Transferts ci-dessous", "- voir le tableau Transferts ci-dessous\n- Édouard Leroy (PG, 17 ans) : tester — TSP max 496, besoin de poste 50.1")
     ta = rf.construire(JOUR, MAINT, court_ac, [], [], AGENTS, [], "poussé sur main", horizon_saisie.a_saisir_aujourdhui)
     yield "académie (31/12) : « tester » le prospect, en rouge, dans À faire", \
