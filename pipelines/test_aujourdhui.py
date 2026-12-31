@@ -1053,6 +1053,8 @@ def cas_academie_verdict():
     yield "31/12 Solid qui ne remplace personne : ignorer", solid("3", False) == "ignorer"
     yield "31/12 decent à 2 étoiles : ignorer, même avec une bonne prospective", solid("2", True) == "ignorer"
     yield "31/12 requête des tests : les étoiles sont lues", "potential_stars" in auj.REQUETES["tests_academie"]
+    yield "31/12 requête des tests : la réponse d'un test (/academy/tests) est lue, deux fois (capture et lignes)", \
+        auj.REQUETES["tests_academie"].count("/academy/tests") == 2
     yield "Audit5 taille et PS corrects, test non fait : tester", v("PG", 16, 46.0, 180) == "tester"
     yield "Audit5 taille hors plage (PG 190 > 187, 16 ans) : ignorer", v("PG", 16, 50.0, 190) == "ignorer"
     yield "Audit5 17 ans : borne haute +4 (PG 190 <= 191) : tester", v("PG", 17, 50.0, 190) == "tester"

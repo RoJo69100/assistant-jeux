@@ -134,7 +134,7 @@ REQUETES = {
     # testé a des `refined_skill_brackets` ; son potentiel est `potential_bucket` (low / decent / high).
     # Forme en CTE : « = (select … » et concat_ws dans l'URL sont bloqués par le pare-feu HTTPS de Supabase (403, 18/11).
     "tests_academie": "with d as (select max(captured_at) as m from bronze.raw_pages where game = 'basketvibe' and page_type = 'academy' "
-                      "and source_url like '%/academy' and jsonb_typeof(payload->'body'->'scout_candidates') = 'array') "  # 30/11
+                      "and (source_url like '%/academy' or source_url like '%/academy/tests') and jsonb_typeof(payload->'body'->'scout_candidates') = 'array') "  # 30/11
                       "select (c->>'slot')::int as slot, c->>'last_name' as name, c->>'position' as position, "
                       "(c->>'height_cm')::int as height_cm, c->>'potential_bucket' as potentiel, "
                       "c->>'potential_stars' as etoiles, "  # 31/12 : « decent » à 3 étoiles = Solid (règle du 09/12)
@@ -142,7 +142,7 @@ REQUETES = {
                       "c->'refined_skill_brackets' as brackets, "
                       "r.captured_at at time zone 'Europe/Paris' as capture_paris "
                       "from d, bronze.raw_pages r, jsonb_array_elements(r.payload->'body'->'scout_candidates') c "
-                      "where r.game = 'basketvibe' and r.page_type = 'academy' and r.source_url like '%/academy' and r.captured_at = d.m "
+                      "where r.game = 'basketvibe' and r.page_type = 'academy' and (r.source_url like '%/academy' or r.source_url like '%/academy/tests') and r.captured_at = d.m "
                       "order by slot",
     # 17/11 : PS le plus faible et le meilleur de chaque poste de l'effectif (gold.bv_position_summary ne porte que les noms)
     # 24/11 : rotation seulement (minutes en ligue > 0 sur les 4 derniers matchs, gold.bv_sell_candidates), pas tout l'effectif
