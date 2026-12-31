@@ -1,0 +1,220 @@
+{
+ "url": "https://www.tenniswebmanager.com/simulation-par-style-tirage-par-jeu",
+ "empreinte": "edf1e77a6f14cb52",
+ "perte": {
+  "standard": 0.1,
+  "Prudence": 0.08,
+  "En avant": 0.12
+ },
+ "tableaux": {
+  "f5": {
+   "Aucun": [
+    86.9,
+    0.0,
+    0.0
+   ],
+   "Sprinter": [
+    87.0,
+    0.0,
+    0.0
+   ],
+   "Marathonien": [
+    86.9,
+    0.0,
+    0.0
+   ],
+   "Marathonien 25 %": [
+    86.9,
+    0.0,
+    0.0
+   ],
+   "Prudence": [
+    89.6,
+    0.0,
+    0.0
+   ],
+   "En avant": [
+    84.7,
+    0.0,
+    0.0
+   ],
+   "Repérage": [
+    87.1,
+    0.0,
+    0.0
+   ],
+   "Mental d'acier": [
+    87.0,
+    0.0,
+    0.0
+   ],
+   "Second souffle": [
+    86.9,
+    0.0,
+    0.0
+   ],
+   "Relanceur": [
+    87.0,
+    0.0,
+    0.0
+   ]
+  },
+  "f6": {
+   "Aucun": [
+    84.3,
+    0.1,
+    0.0
+   ],
+   "Sprinter": [
+    84.4,
+    0.1,
+    0.0
+   ],
+   "Marathonien": [
+    84.3,
+    0.1,
+    0.0
+   ],
+   "Marathonien 25 %": [
+    84.3,
+    0.1,
+    0.0
+   ],
+   "Prudence": [
+    87.5,
+    0.0,
+    0.0
+   ],
+   "En avant": [
+    81.6,
+    0.4,
+    0.0
+   ],
+   "Repérage": [
+    84.5,
+    0.0,
+    0.0
+   ],
+   "Mental d'acier": [
+    84.3,
+    0.1,
+    0.0
+   ],
+   "Second souffle": [
+    84.3,
+    0.0,
+    0.0
+   ],
+   "Relanceur": [
+    84.3,
+    0.1,
+    0.0
+   ]
+  },
+  "f7": {
+   "Aucun": [
+    81.7,
+    0.5,
+    0.0
+   ],
+   "Sprinter": [
+    81.9,
+    0.5,
+    0.0
+   ],
+   "Marathonien": [
+    81.7,
+    0.5,
+    0.0
+   ],
+   "Marathonien 25 %": [
+    81.7,
+    0.5,
+    0.0
+   ],
+   "Prudence": [
+    85.4,
+    0.0,
+    0.0
+   ],
+   "En avant": [
+    78.6,
+    1.8,
+    0.0
+   ],
+   "Repérage": [
+    81.9,
+    0.4,
+    0.0
+   ],
+   "Mental d'acier": [
+    81.7,
+    0.5,
+    0.0
+   ],
+   "Second souffle": [
+    81.7,
+    0.0,
+    0.0
+   ],
+   "Relanceur": [
+    81.7,
+    0.5,
+    0.0
+   ]
+  },
+  "gc": {
+   "Aucun": [
+    70.0,
+    25.5,
+    1.7
+   ],
+   "Sprinter": [
+    70.1,
+    24.8,
+    1.8
+   ],
+   "Marathonien": [
+    70.1,
+    25.1,
+    1.8
+   ],
+   "Marathonien 25 %": [
+    70.1,
+    25.1,
+    1.8
+   ],
+   "Prudence": [
+    76.3,
+    5.7,
+    0.1
+   ],
+   "En avant": [
+    65.1,
+    43.3,
+    6.6
+   ],
+   "Repérage": [
+    70.6,
+    23.0,
+    1.2
+   ],
+   "Mental d'acier": [
+    70.2,
+    24.7,
+    1.4
+   ],
+   "Second souffle": [
+    69.9,
+    3.4,
+    0.1
+   ],
+   "Relanceur": [
+    70.1,
+    25.1,
+    1.8
+   ]
+  }
+ },
+ "lu": "31/12"
+}

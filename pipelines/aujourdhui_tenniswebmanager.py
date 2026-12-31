@@ -19,6 +19,7 @@ import calendrier_exports  # noqa: E402
 import fiche_html_tenniswebmanager  # noqa: E402
 import heure_paris  # noqa: E402
 import plan_commun  # noqa: E402
+import veille_tenniswebmanager as veille  # noqa: E402
 from plan_commun import IMPORTANT, RANG, SUIVI, URGENT  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -370,6 +371,11 @@ def main(argv=None, base=BASE) -> int:
         return 0
     jour = plan_commun.local(maintenant).date()
     plan = construire(etat, maintenant, auj.lire_fait(jour, base))
+    releve_page, message = veille.verifier(base)          # 31/12 : la page donnée par l'utilisateur entre dans la veille
+    if message:
+        plan["lignes"].append((IMPORTANT, "Analyse", message))
+    if releve_page:
+        plan["fiche"] += "\n" + veille.section(releve_page)
     (base / f"fiche-{jour.isoformat()}.md").write_text(plan["fiche"], encoding="utf-8")
     lien, consigne = fiche_html_tenniswebmanager.ecrire(plan["fiche"], base)
     if consigne:

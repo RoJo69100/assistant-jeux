@@ -221,8 +221,37 @@ def test_releve_reel_du_31_12():
     lignes = [x[2] for x in twm.construire(twm.lire_etat(), paris("2026-12-31", "11:30"))["lignes"]]
     textes = " | ".join(lignes)
     assert "Rami : place le point" not in textes, textes                                   # Indoor déjà choisi dans le jeu
-    assert "Ragnheiður : place le point de coaching sur Premiers tours (4 → 5)" in textes, textes
+    assert "Ragnheiður : place le point" not in textes, textes                          # posé le 31/12 à 11:38 (export joint)
+    sans = twm.lire_etat() | {"poses": {}}
+    assert "Premiers tours (4 → 5)" in " | ".join(x[2] for x in twm.construire(sans, paris("2026-12-31", "11:30"))["lignes"])
     assert "Exporte" not in textes and "Rami : Coaching mental, +1 Indoor (2 → 3)" in textes, textes
+
+
+def _page(perte="0,10", forme=80.0):
+    noms = {k: k for k in twm.veille.EN_JEU}
+    donnees = {f: [[s, "aucun", forme, 1, 0.5] for s in twm.veille.EN_JEU] for f, _ in twm.veille.FORMATS}
+    return (f"baisse de {perte} par jeu joué (Prudence 0,08, En avant 0,12)\nconst NOMS = {json.dumps(noms)}\n"
+            f"const DONNEES = {json.dumps(donnees)}\n")
+
+
+def test_veille_page_des_styles_signale_un_changement():
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        assert twm.veille.verifier(base, lambda: _page()) == (None, None)                 # sans relevé : aucune lecture
+        (base / "veille").mkdir()
+        (base / twm.veille.RELEVE).write_text(json.dumps(twm.veille.extraire(_page()) | {"lu": "31/12"}), encoding="utf-8")
+        assert twm.veille.verifier(base, lambda: _page())[1] is None
+        releve, message = twm.veille.verifier(base, lambda: _page(forme=75.0))
+        assert "a changé" in message and releve["tableaux"]["gc"]["prudence"][0] == 75.0
+        assert "illisible" in twm.veille.verifier(base, lambda: "autre page")[1]
+        assert "| prudence |" in twm.veille.section(releve)
+
+
+def test_simulateur_perd_la_forme_comme_la_page():
+    releve = json.loads((twm.BASE / twm.veille.RELEVE).read_text(encoding="utf-8"))
+    styles = twm.saison2.STYLES
+    assert styles["sprinter"][1] == styles["acier"][1] == releve["perte"]["standard"]
+    assert styles["prudence"][1] == releve["perte"]["Prudence"] and styles["avant"][1] == releve["perte"]["En avant"]
 
 
 def test_etat_du_depot_lisible():

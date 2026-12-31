@@ -2844,6 +2844,13 @@ def test_2026_12_31_attente_dite():
     t.test_recrutement_dit_toujours_ce_qu_on_attend()
 
 
+@regle("2026-12-31", "« as tu bien coder la page")
+def test_2026_12_31_tennis_veille_page_des_styles():
+    import test_aujourdhui_tenniswebmanager as t
+    t.test_veille_page_des_styles_signale_un_changement()
+    t.test_simulateur_perd_la_forme_comme_la_page()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

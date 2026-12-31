@@ -16,4 +16,6 @@ Tâche planifiée (lundi et jeudi 8 h 23) : session neuve à chaque passage, dé
 - **« Fait »** : une ligne dans `fait-AAAA-MM-JJ.md` avec le nom du joueur (skill `deja-fait`), puis relance.
 - Règles et formules : `outputs/tenniswebmanager/REPRISE.md`.
 
+- **Veille** : la page « simulation par style » est relue à chaque que-faire (`pipelines/veille_tenniswebmanager.py`).
+
 Pas encore codé : lecture automatique du CSV, départ de l'état réel en cours de saison 2, pronostics, Coupe Davis.
