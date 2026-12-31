@@ -1,7 +1,7 @@
 Amical contre Montreal Frenchies (01/01)
 Verrou : ven. 01/01 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 01/01 07:45)
 Adversaire : Montreal Frenchies (aucun aperçu en base : défense par place dans la liste, aucun export à faire) — test E2 niveau B : focus de tir 3 à l'écran (cran 2, référence, déjà en base), le reste = nos réglages de ligue ; en plus, test E6 en défense : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim
-<!-- généré le 2026-12-30 10:59 Paris ; effectif capturé 30/12 08:42 ; aperçu adverse absent -->
+<!-- généré le 2026-12-31 11:22 Paris ; effectif capturé 30/12 21:42 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
