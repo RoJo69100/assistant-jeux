@@ -1,12 +1,12 @@
-<!-- généré le 2026-12-31 12:42 -->
+<!-- généré le 2026-12-31 12:45 -->
 ## Aujourd'hui — état par événement
 
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Composition | saisis et sauvegarde l'écran du match amical contre Montreal Frenchies (01/01) selon la fiche ([outputs/basketvibe/briefs/2026-12-30-tactique-amical-montreal-frenchies-01-01.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-30-tactique-amical-montreal-frenchies-01-01.md)) — échéance 01/01 07:45 |
 | 🟧 IMPORTANT | Composition | saisis et sauvegarde l'écran du match amical contre Los Bichitos de la Paternal (02/01) selon la fiche ([outputs/basketvibe/briefs/2026-12-31-tactique-amical-los-bichitos-de-la-paternal-02-01.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-31-tactique-amical-los-bichitos-de-la-paternal-02-01.md)) — échéance 02/01 07:45 |
-| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de ligue contre Wrzos Zmigrod (30/12) — données de 15 h |
-| 🟧 IMPORTANT | Académie/Draft | testé (capture du 31/12), rapport du 31/12 : Édouard Leroy (PG, decent) : ignorer — aucun prospect à signer (règle de l'utilisateur du 26/11) |
+| 🟧 IMPORTANT | Analyse | juge les décisions à mesurer après le match de ligue contre Wrzos Zmigrod (30/12) — données de 15,1 h |
+| 🟧 IMPORTANT | Académie/Draft | testé (capture du 31/12), rapport du 31/12 : Édouard Leroy (PG, solid) : signer — signe Édouard Leroy (règle de l'utilisateur du 26/11) |
 | 🟧 IMPORTANT | Entraînement | saisis et sauvegarde l'entraînement de la semaine : aucun changement : vérifie l'écran ([outputs/basketvibe/briefs/2026-12-27-entrainement.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/basketvibe/briefs/2026-12-27-entrainement.md)) |
 | 🟧 IMPORTANT | Transferts | amélioration : Kazimierz Lewicki (C, 29 ans, note 60,3), enchère max 1 680 000, à 175 000 (export du Marché de 2 h) ; médiane du poste 1 611 028, fourchette 1 260 000 à 2 100 000 ; 7,0 sur la somme de notre cinq (≥ 3,0), Armand Fournier sort du cinq ; max = médiane de la tranche 1 611 028 (jamais au-dessus) ; capacité 1 681 249, une semaine de charges gardée ; fin 02/01 07:05 — proposition seulement (règle 2) — police d'abord : dossier.py puis agent police |
 | 🟩 SUIVI | Transferts | vente remplaçable : règle non écrite — à valider ; les ventes suivent la rotation à 2 joueurs par poste (ligne Transferts) |
@@ -55,63 +55,63 @@ composition de l'amical en préparation
 
 | Nom | Poste | Âge | Note | Prix actuel | Plafond | Fin | Gain d'ajustement | Décision |
 |---|---|---|---|---|---|---|---|---|
-| Nemanja Zarić | SG | 30 | 39,6 | 10 | — | dans 0,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Andrija Gavrilović | PG | 28 | 61,9 | 2 800 000 | — | dans 0,5 h | +5,7 | ignorer (prix au-dessus de l'enchère max (relevée pour un renfort, au-dessus de la médiane des 7 ventes de même poste et de note voisine)) |
+| Nemanja Zarić | SG | 30 | 39,6 | 10 | — | dans 0,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Andrija Gavrilović | PG | 28 | 61,9 | 2 800 000 | — | dans 0,4 h | +5,7 | ignorer (prix au-dessus de l'enchère max (relevée pour un renfort, au-dessus de la médiane des 7 ventes de même poste et de note voisine)) |
 | Marian Dudek | PG | 28 | 41,5 | 1 | — | dans 0,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Seo-jun Won | SG | 27 | 45,4 | 1 | — | dans 0,9 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Georgi Donchev | SG | 19 | 48,4 | 2 500 000 | — | dans 1,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,9 → 51,6 à 2 saisons → 55,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 61,6 ; pas une revente (règle du 03/12)) |
+| Emil Vasilev | SF | 16 | 42,1 | 2 500 000 | — | dans 1,5 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,5 → 47,3 à 2 saisons → 52,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 67,1) |
+| Valentin Filipov | PF | 17 | 43,9 | 2 500 000 | — | dans 1,5 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 43,3 → 49,1 à 2 saisons → 54,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 66,8) |
+| Loris Galli | SF | 31 | 45,8 | 10 000 | — | dans 1,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Asen Popov | PF | 18 | 38,6 | 500 000 | — | dans 1,6 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 38,2 → 43,8 à 2 saisons → 48,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 60,0) |
-| Georgi Donchev | SG | 19 | 48,4 | 2 500 000 | — | dans 1,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,9 → 51,6 à 2 saisons → 55,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 61,6 ; pas une revente (règle du 03/12)) |
-| Emil Vasilev | SF | 16 | 42,1 | 2 500 000 | — | dans 1,6 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,5 → 47,3 à 2 saisons → 52,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 67,1) |
-| Valentin Filipov | PF | 17 | 43,9 | 2 500 000 | — | dans 1,6 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 43,3 → 49,1 à 2 saisons → 54,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 66,8) |
-| Loris Galli | SF | 31 | 45,8 | 10 000 | — | dans 1,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Blagoy Angelov | PF | 25 | 53,1 | 960 000 | — | dans 1,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 52,4 → 54,7 à 2 saisons → 56,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 56,2 ; pas une revente (règle du 03/12)) |
 | Zoran Knez | C | 30 | 56,7 | 850 000 | — | dans 2,4 h | +3,3 | ignorer (prix au-dessus de l'enchère max (médiane des 3 ventes de même poste et de note voisine)) |
 | Cirilo Colombo | SF | 17 | 37,1 | 50 000 | — | dans 2,7 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 36,6 → 42,4 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 60,9) |
+| Vladimír Gallo | PG | 32 | 50,9 | 250 000 | — | dans 2,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Valerio Mancuso | SF | 31 | 50,6 | 450 000 | — | dans 2,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Vladimír Gallo | PG | 32 | 50,9 | 250 000 | — | dans 2,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Oskar Braun | C | 27 | 55,6 | 1 960 000 | — | dans 2,9 h | +2,2 | ignorer (2,2 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Tymon Żebrowski | SF | 18 | 37,6 | 139 500 | — | dans 3,1 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 37,2 → 42,8 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 58,9) |
+| Tymon Żebrowski | SF | 18 | 37,6 | 139 500 | — | dans 3,0 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 37,2 → 42,8 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 58,9) |
 | Angelo Wong | PF | 30 | 41,9 | 1 000 | — | dans 3,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Barak Kobayashi | PG | 26 | 45,8 | 10 000 | — | dans 3,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Jin-woo Reyes | SF | 20 | 43,3 | 10 250 | — | dans 3,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,9 → 46,4 à 2 saisons → 49,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 54,7 ; pas une revente (règle du 03/12)) |
-| Arnaud Jacobs | SF | 25 | 43,8 | 100 000 | — | dans 3,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 43,3 → 45,6 à 2 saisons → 46,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,1 ; pas une revente (règle du 03/12)) |
+| Arnaud Jacobs | SF | 25 | 43,8 | 100 000 | — | dans 3,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 43,3 → 45,6 à 2 saisons → 46,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,1 ; pas une revente (règle du 03/12)) |
 | Žarko Kostić | PG | 26 | 57,2 | 720 000 | — | dans 3,6 h | +1,2 | ignorer (1,2 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Slobodan Drašković | C | 26 | 55,6 | 910 000 | — | dans 3,6 h | +2,1 | ignorer (2,1 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Fabiano Bianchi | C | 29 | 43,6 | 0 | — | dans 4,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Kalvis Āboliņš | SG | 31 | 46,3 | 100 | — | dans 4,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Fabiano Bianchi | C | 29 | 43,6 | 0 | — | dans 4,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Kalvis Āboliņš | SG | 31 | 46,3 | 100 | — | dans 4,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Fernando Silva | C | 26 | 44,6 | 0 | — | dans 4,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Gabriel González | PF | 29 | 56,3 | 800 000 | — | dans 4,5 h | +2,9 | ignorer (2,9 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Miguel Pires | SG | 28 | 43,8 | 0 | — | dans 4,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Bruno Évora | PG | 30 | 44,1 | 0 | — | dans 4,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Fernando Silva | C | 26 | 44,6 | 0 | — | dans 4,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Todor Kostov | C | 27 | 35,4 | 0 | — | dans 4,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Michalis Economou | SG | 23 | 41,2 | 0 | — | dans 4,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 40,9 → 43,7 à 2 saisons → 46,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,5 ; pas une revente (règle du 03/12)) |
 | Eusebio Del Río | SF | 30 | 48,6 | 100 000 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Todor Kostov | C | 27 | 35,4 | 0 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Igor Anđelković | C | 30 | 52,9 | 205 000 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Zeki Mutlu | PG | 30 | 51,5 | 100 000 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Gaetano Caputo | SF | 28 | 41,0 | 0 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Tae-hoon Choi | PF | 18 | 41,6 | 390 000 | — | dans 4,7 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 41,3 → 46,9 à 2 saisons → 51,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 62,5) |
-| Michalis Economou | SG | 23 | 41,2 | 0 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 40,9 → 43,7 à 2 saisons → 46,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,5 ; pas une revente (règle du 03/12)) |
+| Anselmo Ricci | PF | 28 | 48,0 | 100 000 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Ognyan Vasilev | PG | 31 | 38,2 | 0 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Anselmo Ricci | PF | 28 | 48,0 | 100 000 | — | dans 4,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Ricardo Monteiro | PG | 24 | 48,0 | 250 000 | — | dans 4,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,8 → 50,4 à 2 saisons → 52,2 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,0 ; pas une revente (règle du 03/12)) |
+| Ricardo Monteiro | PG | 24 | 48,0 | 250 000 | — | dans 4,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,8 → 50,4 à 2 saisons → 52,2 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,0 ; pas une revente (règle du 03/12)) |
+| Epifanio Blázquez | SF | 29 | 60,5 | 819 999 | — | dans 4,9 h | — | ignorer (police : ne pas acheter) |
 | Ernesto Esguerra | C | 26 | 46,9 | 299 999 | — | dans 5,0 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Epifanio Blázquez | SF | 29 | 60,5 | 819 999 | — | dans 5,0 h | — | ignorer (police : ne pas acheter) |
-| Gareth Buckley | PG | 22 | 42,3 | 0 | — | dans 5,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,9 → 45,0 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 50,2 ; pas une revente (règle du 03/12)) |
+| Gareth Buckley | PG | 22 | 42,3 | 0 | — | dans 5,0 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,9 → 45,0 à 2 saisons → 47,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 50,2 ; pas une revente (règle du 03/12)) |
 | Arthur Hart | C | 30 | 46,6 | 0 | — | dans 5,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Sergi Perez | PF | 30 | 50,9 | 350 000 | — | dans 5,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Giacobbe Pellegrini | PF | 24 | 47,3 | 350 000 | — | dans 5,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 46,9 → 49,6 à 2 saisons → 51,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 52,1 ; pas une revente (règle du 03/12)) |
-| Gastone Damiani | SG | 28 | 61,6 | 980 000 | — | dans 5,7 h | — | ignorer (police : ne pas acheter) |
+| Sergi Perez | PF | 30 | 50,9 | 350 000 | — | dans 5,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Giacobbe Pellegrini | PF | 24 | 47,3 | 350 000 | — | dans 5,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 46,9 → 49,6 à 2 saisons → 51,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 52,1 ; pas une revente (règle du 03/12)) |
+| Gastone Damiani | SG | 28 | 61,6 | 980 000 | — | dans 5,6 h | — | ignorer (police : ne pas acheter) |
 | Gennaro Borghi | C | 22 | 47,2 | 600 000 | — | dans 5,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 46,8 → 49,9 à 2 saisons → 52,6 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 55,1 ; pas une revente (règle du 03/12)) |
 | Paulo Machado | C | 27 | 57,1 | 2 000 000 | — | dans 6,4 h | +3,8 | ignorer (prix au-dessus de l'enchère max (médiane des 11 ventes de même poste et de note voisine)) |
+| Bronius Stankevičius | SF | 30 | 56,8 | 370 000 | — | dans 6,6 h | +1,7 | ignorer (1,7 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Carlos León | PF | 27 | 58,5 | 3 500 000 | — | dans 6,7 h | +5,2 | ignorer (prix au-dessus de l'enchère max (relevée pour un renfort, au-dessus de la médiane des 8 ventes de même poste et de note voisine)) |
-| Bronius Stankevičius | SF | 30 | 56,8 | 370 000 | — | dans 6,7 h | +1,7 | ignorer (1,7 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Adomas Gailutis | C | 29 | 48,1 | 0 | — | dans 6,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Julian Ehlert | PF | 30 | 59,2 | 710 000 | — | dans 6,9 h | +5,9 | ignorer (prix inconnu : moins de 3 ventes au poste) |
+| Adomas Gailutis | C | 29 | 48,1 | 0 | — | dans 6,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Julian Ehlert | PF | 30 | 59,2 | 710 000 | — | dans 6,8 h | +5,9 | ignorer (prix inconnu : moins de 3 ventes au poste) |
 | Gerard Nawrocki | PF | 19 | 47,4 | 154 999 | — | dans 7,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,3 → 51,1 à 2 saisons → 54,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 61,0 ; pas une revente (règle du 03/12)) |
-| Sergio Castillo | C | 20 | 42,7 | 0 | — | dans 7,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,2 → 45,8 à 2 saisons → 48,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 54,1 ; pas une revente (règle du 03/12)) |
-| Francisco Martínez | SG | 23 | 40,3 | 0 | — | dans 7,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 40,1 → 43,0 à 2 saisons → 45,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 46,8 ; pas une revente (règle du 03/12)) |
-| Yordan Tsvetkov | SG | 25 | 42,4 | 0 | — | dans 7,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,9 → 44,1 à 2 saisons → 45,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 45,6 ; pas une revente (règle du 03/12)) |
-| Manuel Reyes | C | 25 | 43,8 | 0 | — | dans 7,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 43,4 → 45,7 à 2 saisons → 46,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,2 ; pas une revente (règle du 03/12)) |
-| Danylo Antonenko | C | 29 | 41,0 | 0 | — | dans 7,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Sergio Castillo | C | 20 | 42,7 | 0 | — | dans 7,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 42,2 → 45,8 à 2 saisons → 48,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 54,1 ; pas une revente (règle du 03/12)) |
+| Francisco Martínez | SG | 23 | 40,3 | 0 | — | dans 7,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 40,1 → 43,0 à 2 saisons → 45,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 46,8 ; pas une revente (règle du 03/12)) |
+| Yordan Tsvetkov | SG | 25 | 42,4 | 0 | — | dans 7,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 41,9 → 44,1 à 2 saisons → 45,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 45,6 ; pas une revente (règle du 03/12)) |
+| Manuel Reyes | C | 25 | 43,8 | 0 | — | dans 7,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 43,4 → 45,7 à 2 saisons → 46,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 47,2 ; pas une revente (règle du 03/12)) |
+| Danylo Antonenko | C | 29 | 41,0 | 0 | — | dans 7,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Harijs Liepiņš | SG | 26 | 43,4 | 100 | — | dans 8,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Piotr Lewicki | SF | 28 | 53,1 | 50 000 | — | dans 9,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Dalibor Varga | C | 29 | 41,5 | 1 | — | dans 9,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
@@ -119,39 +119,39 @@ composition de l'amical en préparation
 | Branislav Gábor | SF | 31 | 47,6 | 1 | — | dans 9,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Ivan Chissano | C | 31 | 47,8 | 0 | — | dans 9,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Colton Bernard | PG | 30 | 47,0 | 0 | — | dans 9,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Ilija Vasić | PF | 28 | 61,4 | 1 227 663 | — | dans 9,5 h | +7,6 | ignorer (amélioration : 1 par jour au plus, ou plafond > 100% de la capacité) |
-| Stefan Filipović | SG | 29 | 61,1 | 470 000 | — | dans 9,5 h | +6,4 | ignorer (amélioration : 1 par jour au plus, ou plafond > 100% de la capacité) |
-| Mindaugas Bartkevičius | PF | 30 | 45,6 | 10 000 | — | dans 9,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Mladen Maksimović | C | 29 | 54,5 | 105 000 | — | dans 9,6 h | +1,0 | ignorer (1 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Stefano Franco | PF | 28 | 40,1 | 500 | — | dans 9,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Ilija Vasić | PF | 28 | 61,4 | 1 227 663 | — | dans 9,4 h | +7,6 | ignorer (amélioration : 1 par jour au plus, ou plafond > 100% de la capacité) |
+| Stefan Filipović | SG | 29 | 61,1 | 470 000 | — | dans 9,4 h | +6,4 | ignorer (amélioration : 1 par jour au plus, ou plafond > 100% de la capacité) |
+| Mindaugas Bartkevičius | PF | 30 | 45,6 | 10 000 | — | dans 9,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Mladen Maksimović | C | 29 | 54,5 | 105 000 | — | dans 9,5 h | +1,0 | ignorer (1 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Stefano Franco | PF | 28 | 40,1 | 500 | — | dans 9,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Prakash Pandey | SF | 25 | 47,2 | 13 250 | — | dans 9,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,1 → 49,4 à 2 saisons → 50,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 50,9 ; pas une revente (règle du 03/12)) |
 | Menahem Abitbol | SG | 27 | 51,9 | 200 000 | — | dans 9,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Prakash Pandey | SF | 25 | 47,2 | 13 250 | — | dans 9,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 47,1 → 49,4 à 2 saisons → 50,7 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 50,9 ; pas une revente (règle du 03/12)) |
-| Víctor Aragón | SG | 25 | 50,2 | 100 000 | — | dans 9,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 50,0 → 52,2 à 2 saisons → 53,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,7 ; pas une revente (règle du 03/12)) |
+| Víctor Aragón | SG | 25 | 50,2 | 100 000 | — | dans 9,6 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 50,0 → 52,2 à 2 saisons → 53,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 53,7 ; pas une revente (règle du 03/12)) |
 | Aureliusz Mróz | SG | 26 | 48,5 | 50 000 | — | dans 9,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Ernesto Villa | PG | 17 | 40,6 | 3 000 000 | — | dans 10,3 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 40,3 → 46,1 à 2 saisons → 51,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 65,1) |
+| Ernesto Villa | PG | 17 | 40,6 | 3 000 000 | — | dans 10,2 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 40,3 → 46,1 à 2 saisons → 51,3 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 65,1) |
+| Immanuel Nujoma | SG | 28 | 50,6 | 185 000 | — | dans 10,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Aljon Morales | C | 27 | 56,2 | 950 000 | — | dans 10,7 h | +2,9 | ignorer (2,9 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Immanuel Nujoma | SG | 28 | 50,6 | 185 000 | — | dans 10,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Veljko Gajić | PG | 27 | 41,6 | 1 | — | dans 11,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Veljko Gajić | PG | 27 | 41,6 | 1 | — | dans 11,0 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Said Osman | SG | 29 | 57,5 | 1 100 000 | — | dans 11,3 h | +2,0 | ignorer (2 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Radomir Kovačević | PF | 22 | 37,6 | 1 | — | dans 11,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 37,1 → 40,3 à 2 saisons → 42,9 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 45,4 ; pas une revente (règle du 03/12)) |
 | Ulisse Serra | SF | 27 | 58,7 | 2 100 000 | — | dans 11,8 h | +3,8 | ignorer (prix au-dessus de l'enchère max (médiane des 9 ventes de même poste et de note voisine)) |
+| Cesare Sala | PG | 27 | 44,0 | 5 000 | — | dans 12,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Byung-hun Tak | SG | 29 | 60,7 | 2 200 000 | — | dans 12,2 h | +6,1 | ignorer (prix au-dessus de l'enchère max (relevée pour un renfort, au-dessus de la médiane des 11 ventes de même poste et de note voisine)) |
-| Cesare Sala | PG | 27 | 44,0 | 5 000 | — | dans 12,2 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Do-hyun Koo | SF | 29 | 43,8 | 25 000 | — | dans 12,2 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Paolo Manalo | PG | 30 | 43,2 | 50 000 | — | dans 13,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Clinton Abbott | SG | 32 | 45,5 | 10 000 | — | dans 19,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Paolo Manalo | PG | 30 | 43,2 | 50 000 | — | dans 13,7 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Clinton Abbott | SG | 32 | 45,5 | 10 000 | — | dans 19,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Fernando Ramos | PG | 26 | 43,5 | 75 000 | — | dans 19,8 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
-| Erick Freitas | SG | 30 | 59,6 | 900 000 | — | dans 21,9 h | +4,5 | ignorer (prix au-dessus de l'enchère max (médiane des 3 ventes de même poste et de note voisine)) |
+| Erick Freitas | SG | 30 | 59,6 | 900 000 | — | dans 21,8 h | +4,5 | ignorer (prix au-dessus de l'enchère max (médiane des 3 ventes de même poste et de note voisine)) |
 | Milan Ivanović | SF | 23 | 44,7 | 50 000 | — | dans 22,1 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 44,3 → 47,2 à 2 saisons → 49,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 51,0 ; pas une revente (règle du 03/12)) |
-| Laimonis Eglītis | SF | 23 | 49,2 | 60 000 | — | dans 22,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 48,9 → 51,7 à 2 saisons → 54,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 55,5 ; pas une revente (règle du 03/12)) |
-| Borislav Hristov | C | 17 | 36,7 | 300 000 | — | dans 22,3 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 36,5 → 42,2 à 2 saisons → 47,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 60,9) |
-| Neville Khupe | PG | 27 | 50,7 | 60 000 | — | dans 22,3 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Laimonis Eglītis | SF | 23 | 49,2 | 60 000 | — | dans 22,2 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 48,9 → 51,7 à 2 saisons → 54,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 55,5 ; pas une revente (règle du 03/12)) |
+| Borislav Hristov | C | 17 | 36,7 | 300 000 | — | dans 22,2 h | 0,0 | ignorer (ne pas tester : même High, il ne vaut pas le coup, potentiel 8 : PS 36,5 → 42,2 à 2 saisons → 47,5 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 60,9) |
+| Neville Khupe | PG | 27 | 50,7 | 60 000 | — | dans 22,2 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Stefan Lutz | C | 24 | 51,9 | 66 000 | — | dans 22,9 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 51,5 → 54,2 à 2 saisons → 56,0 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 56,7 ; pas une revente (règle du 03/12)) |
 | Raphael Nigg | PG | 25 | 53,5 | 26 000 | — | dans 22,9 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 52,9 → 55,2 à 2 saisons → 56,4 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 56,7 ; pas une revente (règle du 03/12)) |
 | Andreas Frick | SG | 27 | 55,3 | 12 250 | — | dans 22,9 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 | Sebastian Batliner | SF | 28 | 61,1 | 1 060 500 | — | dans 22,9 h | +6,0 | ignorer (amélioration : 1 par jour au plus, ou plafond > 100% de la capacité) |
 | Alexander Wolfinger | PF | 25 | 53,8 | 51 000 | — | dans 22,9 h | +0,2 | ignorer (0,2 sur notre cinq réel (il en faut 3) ; prospective (potentiel inconnu, supposé) potentiel 5 : PS 53,2 → 55,5 à 2 saisons → 56,8 à 4 saisons, n'entre pas dans notre cinq à 4 saisons (5e : Léo Lefebvre, 58,9), sommet 57,0 ; pas une revente (règle du 03/12)) |
-| Jurgis Šuminas | PF | 26 | 48,0 | 10 000 | — | dans 23,5 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
+| Jurgis Šuminas | PF | 26 | 48,0 | 10 000 | — | dans 23,4 h | 0,0 | ignorer (0 sur notre cinq réel (il en faut 3) ; pas une revente (règle du 03/12)) |
 
 **Offres et ventes du jour (mêmes lignes que l'état par événement)**
 
