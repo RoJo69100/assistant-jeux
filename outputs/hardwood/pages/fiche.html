@@ -20,12 +20,12 @@ tr.grp td{background:var(--grp);font-weight:600}
 tr.chg td{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}
 code{font-size:12px}
 td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{background:#fff}.ligue h2,h2.ligue{border-left:10px solid #2e7d32;padding-left:8px;background:#c8e6c9;color:#101418;border-radius:4px}.ligue th{background:#c8e6c9;color:#101418;border-color:#2e7d32}.coupe h2,h2.coupe{border-left:10px solid #1565c0;padding-left:8px;background:#bbdefb;color:#101418;border-radius:4px}.coupe th{background:#bbdefb;color:#101418;border-color:#1565c0}.consolation h2,h2.consolation{border-left:10px solid #6a1b9a;padding-left:8px;background:#e1bee7;color:#101418;border-radius:4px}.consolation th{background:#e1bee7;color:#101418;border-color:#6a1b9a}.amical h2,h2.amical{border-left:10px solid #f9a825;padding-left:8px;background:#fff3b0;color:#101418;border-radius:4px}.amical th{background:#fff3b0;color:#101418;border-color:#f9a825}section{scroll-margin-top:8px}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit;text-decoration:none}</style></head>
-<body><main><p class="legend">Rien à changer</p>
-<h1>Hardwood — fiche du 31/12 11:36 (Eureka Red Devils)</h1>
+<body><main><p class="legend">En rouge : 12 cases à changer</p>
+<h1>Hardwood — fiche du 31/12 11:46 (Eureka Red Devils)</h1>
 <nav><a href="#o0">À faire</a><a href="#o1">Composition</a><a href="#o2">Tactique</a><a href="#o3">Gestion</a><a href="#o4">Entraînement</a><a href="#o5">Recrutement</a><a href="#o6">Coachs</a><a href="#o7">Calendrier</a></nav>
 <section id="o0"><h2>À faire</h2>
 <div class="tw "><table><thead><tr><th>Priorité</th><th>Sujet</th><th>Action</th></tr></thead><tbody>
-<tr><td>🟧 IMPORTANT</td><td>Export</td><td>Exporte Game Tactics : export du 30/12, peut-être dépassé</td></tr>
+<tr><td>🟥 URGENT</td><td>Tactique</td><td>Game Tactics, Half Time Adjustments : mets « ≥ -10 » en n° 1 et « ≥ -20 » en n° 2, chacun avec ses réglages (cases rouges de la fiche)</td></tr>
 </tbody></table></div>
 <h2>Prochains matchs</h2>
 <div class="tw "><table><thead><tr><th>Quand</th><th>Adversaire</th><th>Lieu</th><th>Match</th><th>Leur saison</th><th>Pronostic</th></tr></thead><tbody>
@@ -62,20 +62,20 @@ td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{back
 <p>Pourquoi : 9 victoires et 4 défaites avec ce réglage cette saison.</p>
 <h2>Game Tactics : Half Time Adjustments (mi-temps)</h2>
 <div class="tw "><table><thead><tr><th>Réglage</th><th>n° 1</th><th>n° 2</th></tr></thead><tbody>
-<tr><td><strong>Il s&#x27;applique si</strong></td><td>on mène de 20 points ou plus</td><td>sinon, si on mène, ou on perd de 10 points au plus</td></tr>
+<tr><td><strong>Il s&#x27;applique si</strong></td><td>on mène, ou on perd de 10 points au plus</td><td>sinon, si on mène, ou on perd de 20 points au plus</td></tr>
 <tr><td>Threshold Type</td><td>Point differential</td><td>Point differential</td></tr>
-<tr><td>Lower Threshold</td><td>≥ 20</td><td>≥ -10</td></tr>
+<tr><td>Lower Threshold</td><td class="chg">≥ -10 au lieu de ≥ -20</td><td class="chg">≥ -20 au lieu de ≥ -10</td></tr>
 <tr><td>Upper Threshold</td><td>none</td><td>none</td></tr>
-<tr><td>Pace</td><td>-2</td><td>0</td></tr>
-<tr><td>Inside/Outside Emphasis</td><td>~ (équilibré)</td><td>o (extérieur)</td></tr>
-<tr><td>Zone %</td><td>60 %</td><td>55 %</td></tr>
-<tr><td>Pressure %</td><td>0 %</td><td>30 %</td></tr>
-<tr><td>Extend</td><td>-1</td><td>-2</td></tr>
-<tr><td>Man % (reste, calculé par le jeu)</td><td>40 %</td><td>15 %</td></tr>
+<tr><td>Pace</td><td class="chg">0 au lieu de -2</td><td class="chg">-2 au lieu de 0</td></tr>
+<tr><td>Inside/Outside Emphasis</td><td class="chg">o (extérieur) au lieu de ~</td><td class="chg">~ (équilibré) au lieu de o</td></tr>
+<tr><td>Zone %</td><td class="chg">55 % au lieu de 60 %</td><td class="chg">60 % au lieu de 55 %</td></tr>
+<tr><td>Pressure %</td><td class="chg">30 % au lieu de 0 %</td><td class="chg">0 % au lieu de 30 %</td></tr>
+<tr><td>Extend</td><td class="chg">-2 au lieu de -1</td><td class="chg">-1 au lieu de -2</td></tr>
+<tr><td>Man % (reste, calculé par le jeu)</td><td>15 %</td><td>40 %</td></tr>
 <tr><td>Substitution Mode</td><td>Staggered B</td><td>Staggered B</td></tr>
 </tbody></table></div>
 <p>n° 3, 4, 5 : Inactive.</p>
-<p>À la mi-temps le jeu prend le premier ajustement dont la condition est vraie et ignore les suivants.</p>
+<p>Pourquoi : à la mi-temps le jeu prend le premier ajustement dont la condition est vraie et ignore les suivants ; avec « ≥ -20 » placé avant, « ≥ -10 » ne sert jamais.</p>
 </section>
 <section id="o3"><h2>Game Management</h2>
 <div class="tw "><table><thead><tr><th>Joueur</th><th>Green Light</th><th>Offensive Positioning</th><th>Playing Time</th><th>Foul Trouble Hook</th><th>Red Shirt</th></tr></thead><tbody>
@@ -161,7 +161,7 @@ td.chg{background:var(--chg-bg);color:var(--chg-fg);font-weight:600}td.vide{back
 <section id="o7"><h2>Calendrier des contrôles : quand je décide quoi</h2>
 <div class="tw "><table><thead><tr><th>Décision</th><th>Prochaine fois</th><th>Ce que je regarde</th><th>Ce que tu exportes pour ça</th></tr></thead><tbody>
 <tr><td>Composition et minutes</td><td>avant le match de jeudi 31/12 18:00, puis avant chaque match</td><td>blessés, fatigue, notes</td><td>Alerts après chaque match</td></tr>
-<tr><td>Tactique (début du match, mi-temps)</td><td>après le match de jeudi 31/12 18:00, puis après chaque match</td><td>changée si ce réglage perd plus qu&#x27;il ne gagne sur 3 matchs et qu&#x27;un autre gagne 6 fois sur 10</td><td>la page du match ; Game Tactics le 13/01</td></tr>
+<tr><td>Tactique (début du match, mi-temps)</td><td>après le match de jeudi 31/12 18:00, puis après chaque match</td><td>changée si ce réglage perd plus qu&#x27;il ne gagne sur 3 matchs et qu&#x27;un autre gagne 6 fois sur 10</td><td>la page du match ; Game Tactics le 14/01</td></tr>
 <tr><td>Analyse</td><td>après le match de jeudi 31/12 18:00, puis après chaque match</td><td>une défaite est expliquée par les tirs, comparée à nos victoires</td><td>la page du match</td></tr>
 <tr><td>Entraînement supplémentaire</td><td>avant dimanche 03/01 09:00, puis avant chaque jeudi et dimanche</td><td>ce qui manque à ceux qui jouent, et si ça monte</td><td>Player Development, le soir même après 21:00</td></tr>
 <tr><td>Points de recrutement</td><td>le 01/01 (10 points)</td><td>les recrues déjà suivies d&#x27;abord, puis le plan par saison</td><td>Recruiting</td></tr>
