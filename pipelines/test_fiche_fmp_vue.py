@@ -37,6 +37,10 @@ def _donnees() -> dict:
 def test_couleurs_en_cases():
     brut = vue.page("# T\n\n## Joueurs — Calf\n\n| Joueur | Pot |\n|---|---|\n| 🟣 🔁 Zoé | 🔴 Bas |\n")[0]
     assert 'class="c1 chg"' in brut and 'class="c5"' in brut and "<nav>" in brut
+    barre = brut.split("<nav>")[1].split("</nav>")[0]  # la légende est dans la barre fixe, visible depuis tous les onglets
+    for rond, sens in vue.COULEURS:
+        assert f'<span class="{vue.CLASSES[rond]}">{sens}</span>' in barre, sens
+    assert "à changer" in barre
 
 
 def test_ordre_de_la_page_entrainement():

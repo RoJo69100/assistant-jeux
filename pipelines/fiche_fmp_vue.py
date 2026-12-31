@@ -308,12 +308,16 @@ def capitaines(onze: list, fiches: dict, noms: dict) -> list:
 
 
 # ---------------------------------------------------------------- page
-CSS = ("".join(f"td.{c}{{background:{fond};color:#101418}}" for c, fond in
-               (("c1", "#d9b8ff"), ("c2", "#a9d1ff"), ("c3", "#bfe6bf"), ("c4", "#ffe9a3"), ("c5", "#ff9d9d")))
+FONDS = (("c1", "#d9b8ff"), ("c2", "#a9d1ff"), ("c3", "#bfe6bf"), ("c4", "#ffe9a3"), ("c5", "#ff9d9d"))
+CSS = ("".join(f"td.{c}{{background:{fond};color:#101418}}" for c, fond in FONDS)
        + "td.chg{outline:2px solid var(--chg-fg);outline-offset:-2px}"
          "nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;position:sticky;top:0;background:var(--bg);padding:8px 0}"
          "nav a{padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit;text-decoration:none}"
-         "h2{scroll-margin-top:96px}.tw{overflow-x:auto}td{white-space:nowrap}")
+         ".legende{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;font-size:.85em}"
+         ".legende span{padding:2px 8px;border-radius:4px}"
+         + "".join(f".legende .{c}{{background:{fond};color:#101418}}" for c, fond in FONDS)
+         + ".legende .chg-ex{outline:2px solid var(--chg-fg);outline-offset:-2px}"
+         "h2{scroll-margin-top:130px}.tw{overflow-x:auto}td{white-space:nowrap}")
 CLASSES = {"🟣": "c1", "🔵": "c2", "🟢": "c3", "🟡": "c4", "🔴": "c5"}
 
 
@@ -328,7 +332,9 @@ def page(texte: str) -> tuple:
         titre = html.unescape(re.sub(r"<[^>]+>", "", part.split(">", 1)[1].split("</h2>")[0]))
         menu.setdefault(titre.split(" — ")[0], f"p{i}")
         morceaux.append(f'<h2 id="p{i}"{part}')
-    nav = "<nav>" + "".join(f'<a href="#{a}">{html.escape(nom)}</a>' for nom, a in menu.items()) + "</nav>\n"
+    legende = "".join(f'<span class="{CLASSES[rond]}">{sens}</span>' for rond, sens in COULEURS)
+    nav = ("<nav>" + "".join(f'<a href="#{a}">{html.escape(nom)}</a>' for nom, a in menu.items())
+           + f'<div class="legende">{legende}<span class="chg-ex">cerclé rouge : à changer</span></div></nav>\n')
     return tete + nav + "".join(morceaux), n
 
 
@@ -497,7 +503,7 @@ def fiche(d: dict, heure: str) -> str:
     if kine:
         a_faire.append(("🟩 SUIVI", "Entraînement", "Cows, kiné : " + ", ".join(f"{x} (forme {v})" for x, v in kine)))
 
-    out = [f"# FMP Chomelix — fiche du {heure}", "", "Cases cerclées de rouge : à changer. Les fonds colorés donnent la valeur du joueur.", ""]
+    out = [f"# FMP Chomelix — fiche du {heure}", "", "Cases cerclées de rouge : à changer.", ""]
     out += tableau("À faire", ("Priorité", "Catégorie", "Action"), a_faire)
     out += compos_md + joueurs_md
     out += tableau("Entraînement — dans l'ordre du jeu", ("Joueur", "Type", "%", "Poste entraîné", "Gain semaine", "Note → attendue", "Explosion", "Équipe"), train_md)
