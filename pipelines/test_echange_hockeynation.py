@@ -99,7 +99,8 @@ def rendu():
     star = {**CIBLE, "fiche": {**CIBLE["fiche"], "note": 74, "pot_min": 78, "pot_max": 95}}
     yield "demande juste : accepter", "| accepte |" in "\n".join(ec.bloc([star], [], classe(), CHOIX, JOUEURS, ANNEES, R, JOUR))
     yield "le fichier des joueurs visés se lit : une demande et une fiche (ou null, lue en base)", all(
-        c["nom"] and (c.get("statut") == "repéré" or c.get("tour_demande") or {"postes", "equipe"} <= set(c["demande"])) and (c.get("fiche") is None or {"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]))
+        c["nom"] and (c.get("statut") == "repéré" or c.get("tour_demande") or c.get("statut") == "réponse attendue" and "demande" not in c  # demande faite, rien de dit par l autre club
+        or {"postes", "equipe"} <= set(c["demande"])) and (c.get("fiche") is None or {"poste", "age", "note", "pot_min", "pot_max", "jour"} <= set(c["fiche"]))
         for c in ec.lire_cibles())
     yield "30/12 : ce qui ferait donner le choix demandé, en une phrase chiffrée", sum(x.startswith("Pour donner ton 1er tour (n° 2) contre Þórsson, il faudrait que") for x in b) == 1 \
         and "il en faut 55" in t
