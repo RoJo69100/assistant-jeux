@@ -1,7 +1,20 @@
 {
   "moulinette": "A",
-  "choix": {"31": {"Rami": "Indoor", "Ragnheiður": "Dernier carré"}, "32": {"Rami": "Indoor", "Ragnheiður": "Premiers tours"}},
-  "poses": {"32": ["Ragnheiður"]},
+  "choix": {
+    "31": {
+      "Rami": "Indoor",
+      "Ragnheiður": "Dernier carré"
+    },
+    "32": {
+      "Rami": "Indoor",
+      "Ragnheiður": "Premiers tours"
+    }
+  },
+  "poses": {
+    "32": [
+      "Rami"
+    ]
+  },
   "releves": [
     {
       "date": "2026-12-23",
@@ -9,16 +22,111 @@
       "source": "fiches de l'export du 23/12 (REPRISE.md, § 4)",
       "joueurs": {
         "Rami": {
-          "forme": 89.6, "usure": 14, "mental_max": 109.6, "energie": 70,
-          "competences": {"Service": 24, "Retour": 24, "Coup droit-revers": 61, "Effet": 61, "Volée": 0, "Déplacement": 24, "Puissance": 0, "Résistance": 0},
-          "xp_en_attente": {"Puissance": 10},
-          "dispositions": {"Sang froid": 7, "Dernier carré": 6, "Premiers tours": 3, "Coupeur de têtes": 2, "Indoor": 0}
+          "forme": 89.6,
+          "usure": 14,
+          "mental_max": 109.6,
+          "energie": 70,
+          "competences": {
+            "Service": 24,
+            "Retour": 24,
+            "Coup droit-revers": 61,
+            "Effet": 61,
+            "Volée": 0,
+            "Déplacement": 24,
+            "Puissance": 0,
+            "Résistance": 0
+          },
+          "xp_en_attente": {
+            "Puissance": 10
+          },
+          "dispositions": {
+            "Sang froid": 7,
+            "Dernier carré": 6,
+            "Premiers tours": 3,
+            "Coupeur de têtes": 2,
+            "Indoor": 0
+          }
         },
         "Ragnheiður": {
-          "forme": 89.9, "usure": 18, "mental_max": 111.7, "energie": 67,
-          "competences": {"Service": 24, "Retour": 0, "Coup droit-revers": 43, "Effet": 0, "Volée": 0, "Déplacement": 56, "Puissance": 0, "Résistance": 58},
-          "xp_en_attente": {"Retour": 10},
-          "dispositions": {"Sang froid": 6, "Dernier carré": 6, "Premiers tours": 3, "Coupeur de têtes": 3, "Indoor": 0}
+          "forme": 89.9,
+          "usure": 18,
+          "mental_max": 111.7,
+          "energie": 67,
+          "competences": {
+            "Service": 24,
+            "Retour": 0,
+            "Coup droit-revers": 43,
+            "Effet": 0,
+            "Volée": 0,
+            "Déplacement": 56,
+            "Puissance": 0,
+            "Résistance": 58
+          },
+          "xp_en_attente": {
+            "Retour": 10
+          },
+          "dispositions": {
+            "Sang froid": 6,
+            "Dernier carré": 6,
+            "Premiers tours": 3,
+            "Coupeur de têtes": 3,
+            "Indoor": 0
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "tour": 32,
+      "source": "export du 31/12 à 11:02, lu en base à la demande de l'utilisateur",
+      "joueurs": {
+        "Rami": {
+          "forme": 80.2,
+          "usure": 18,
+          "mental_max": 116.7,
+          "energie": 69,
+          "competences": {
+            "Service": 24,
+            "Retour": 24,
+            "Coup droit-revers": 55,
+            "Effet": 55,
+            "Volée": 0,
+            "Déplacement": 24,
+            "Puissance": 10,
+            "Résistance": 9
+          },
+          "xp_en_attente": {},
+          "dispositions": {
+            "Sang froid": 7,
+            "Dernier carré": 6,
+            "Premiers tours": 3,
+            "Coupeur de têtes": 2,
+            "Indoor": 1
+          }
+        },
+        "Ragnheiður": {
+          "forme": 89.9,
+          "usure": 18,
+          "mental_max": 111.7,
+          "energie": 67,
+          "competences": {
+            "Service": 24,
+            "Retour": 10,
+            "Coup droit-revers": 40,
+            "Effet": 0,
+            "Volée": 0,
+            "Déplacement": 50,
+            "Puissance": 0,
+            "Résistance": 52
+          },
+          "xp_en_attente": {},
+          "dispositions": {
+            "Sang froid": 6,
+            "Dernier carré": 7,
+            "Premiers tours": 4,
+            "Coupeur de têtes": 3,
+            "Indoor": 0
+          }
         }
       }
     }

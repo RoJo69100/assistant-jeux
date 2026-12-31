@@ -127,7 +127,7 @@ def _derouler(nom, releve, lecture, entrainements, fin, choix):
         for _ in range(releve["tour"] + 1, 32):
             v = eroder(v)
     for t, x in (choix or {}).items():
-        if releve["tour"] < int(t) < 32 and nom in x:
+        if releve["tour"] <= int(t) <= max(31, releve["tour"]) and nom in x:    # point pas encore compté dans le relevé
             dispo[x[nom]] = dispo.get(x[nom], 0) + 1
     lignes, faits = [], 0
     for tour in range(max(releve["tour"] + 1, 32), fin + 1):
@@ -248,7 +248,10 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
     for nom, point in etat.get("choix", {}).get(str(tour - 1), {}).items():     # coaching du tour en cours : point à placer
         pose = nom in etat.get("poses", {}).get(str(tour - 1), ())
         if not pose and not plan_commun.fait_pour(fait, (nom,)):
-            lignes.append((URGENT, "Entraînement", f"{nom} : place le point de coaching sur {point}, avant {echeance(tour)}"))
+            releve = etat["releves"][-1]
+            rang = releve["joueurs"][nom]["dispositions"].get(point, 0)
+            valeur = f" ({rang} → {rang + 1})" if releve["tour"] == tour - 1 else ""
+            lignes.append((URGENT, "Entraînement", f"{nom} : place le point de coaching sur {point}{valeur}, avant {echeance(tour)}"))
     for nom, x in du_tour.items():
         if x is None:
             continue

@@ -36,6 +36,12 @@ def etat(**k):
 PLAN = twm.programme(ETAT)
 
 
+def etat_du_23():
+    """L'état du dépôt tel qu'il était avant le premier export réel : les cas datés restent vérifiables."""
+    e = twm.lire_etat()
+    return e | {"releves": e["releves"][:1], "poses": {"32": ["Ragnheiður"]}}
+
+
 def test_tour_a_preparer_change_a_8_h_de_paris():
     assert twm.tour_a_preparer(paris("2026-12-29")) == 32
     assert twm.tour_a_preparer(paris("2026-12-31", "07:59")) == 32
@@ -72,7 +78,7 @@ def test_un_style_jamais_deux_tournois_de_suite():
 
 
 def test_plan_de_fin_de_saison_1_selon_les_simulations():
-    etat = twm.lire_etat()
+    etat = etat_du_23()
     plan = {nom: twm.saison1(nom, etat["releves"][-1], etat["moulinette"], choix=etat["choix"])[0] for nom in twm.JOUEURS}
     rami, wta = plan["Rami"], plan["Ragnheiður"]
     assert [x["tour"] for x in rami if x["type"] == "coaching"] == [32, 33], rami      # Indoor 8 après intersaison
@@ -80,7 +86,7 @@ def test_plan_de_fin_de_saison_1_selon_les_simulations():
 
 
 def test_point_du_coaching_en_cours_a_placer_et_compte():
-    etat = twm.lire_etat()
+    etat = etat_du_23()
     plan = twm.programme(etat)
     assert plan["Rami"][0]["detail"] == "+1 Indoor (1 → 2)", plan["Rami"][0]          # le point du 28/12 est compté
     assert plan["Ragnheiður"][0]["detail"] == "+1 Premiers tours (3 → 4)", plan["Ragnheiður"][0]    # coaching réel du 31/12
@@ -191,7 +197,7 @@ def test_commande_ecrit_que_faire_fiche_et_page():
 
 
 def test_coaching_un_point_ou_un_deplacement_jamais_les_deux():
-    etat = twm.lire_etat()
+    etat = etat_du_23()
     for jour in ("2026-12-29", "2026-12-31"):
         textes = " | ".join(x[2] for x in twm.construire(etat, paris(jour))["lignes"])
         assert "Indoor" in textes and "un déplacement" not in textes and "vers Indoor" not in textes, textes
@@ -205,10 +211,18 @@ def test_coaching_fait_a_la_place_de_l_entrainement_compte():
 
 
 def test_point_deja_pose_jamais_redemande():
-    etat = twm.lire_etat()
+    etat = etat_du_23()
     textes = " | ".join(x[2] for x in twm.construire(etat, paris("2026-12-31", "11:14"))["lignes"])
     assert "Ragnheiður : place le point" not in textes and "Ragnheiður : Entraînement" in textes, textes
     assert twm.saison1("Ragnheiður", etat["releves"][-1], None, choix=etat["choix"])[0][0]["detail"] == "+1 Premiers tours (3 → 4)"
+
+
+def test_releve_reel_du_31_12():
+    lignes = [x[2] for x in twm.construire(twm.lire_etat(), paris("2026-12-31", "11:30"))["lignes"]]
+    textes = " | ".join(lignes)
+    assert "Rami : place le point" not in textes, textes                                   # Indoor déjà choisi dans le jeu
+    assert "Ragnheiður : place le point de coaching sur Premiers tours (4 → 5)" in textes, textes
+    assert "Exporte" not in textes and "Rami : Coaching mental, +1 Indoor (2 → 3)" in textes, textes
 
 
 def test_etat_du_depot_lisible():
