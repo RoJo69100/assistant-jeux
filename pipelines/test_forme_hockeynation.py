@@ -42,7 +42,7 @@ def cas():
         re.search(r"\| 🟥 \*\*Composition\*\* \| Huaraz Lamas contre Miami Lightning.*: 6 cases à changer : \[la composition\]\(https://claude\.ai/artifact", f) \
         and "| L3 LW |" not in t and "| L3 LW | Paulina Tillmann | Nina Stepanova |" in bas, f[:600]
     yield "la lineup lointaine et sans changement n'est pas une action", "Forest Hills" not in f and "PRO contre Forest Hills Rangers" in bas, f[:400]
-    yield "U17 sans changement : une ligne qui le dit, avec la date (30/12, « U17, tu t'es oublié ? »)", "| 🟩 **Entraînement** | U17 : ordre inchangé, déjà saisi le 28/12 |" in f, f[:900]
+    yield "U17 sans changement : rien à l'écran, dit au détail (31/12, remplace la ligne du 30/12)", "ordre inchangé" not in f and "U17 : ordre inchangé, déjà saisi le 28/12" in bas, f[:900]
     d = partie(t, fc.DECIDER)
     yield "à décider : les joueurs en trop ; les prolongations sans contre-offre restent au détail (30/12)", "En trop en PRO" in d and "Prolongations" not in t and "4 420 000" not in t \
         and "| Antonio Conte | accepte si 4 420 000 $" in bas, d[:900]
@@ -92,6 +92,10 @@ def cas():
     fiche = fh.rendre(s, M, "https://github.com/x/fiche-2026-12-29.md")
     yield "lien de la grande fiche : paramètre facultatif, absent = aucune ligne (30/12)", "fiche-2026-12-29.md" in fiche and "6 cases à changer, dans la fiche" in fiche and "Fiche du jour" not in fh.rendre(s, M), partie(fiche, fc.FAIRE)
     yield "base muette : le message passe tel quel", fh.rendre("# Que faire — Hockey Nation\n\n🟥 Plan non fiable", M).startswith("# Que faire — Hockey Nation\n\n🟥 Plan non fiable"), ""
+    calme = fh.rendre("# Que faire — Hockey Nation\n\n## À saisir aujourd'hui\n\n### PRO contre Ours, 19:00 — avant 18:00\n\nSaisis la lineup PRO. 0 case(s) à changer.\n\n"
+                      "Entraînement U17 : rien à changer (relevé du jeu le 29/12 10:00)\n\nEn mission, rien à placer : A, B\n\n### Scouts\n\n| Scout | Mission | À placer | Poste | Ensuite |\n|---|---|---|---|---|\n| C | libre | n° 1 X | LD | — |\n\n---\n", M)
+    yield "31/12 : ce qui ne demande rien ne s'affiche pas ; « Scouting », pas « Jeunes »", not any(x in calme for x in ("0 case", "inchangé", "rien à placer", "Rien à signaler", "Jeunes")) \
+        and "**Scouting** | Place C sur n° 1 X (LD)" in calme, calme
     yield "urgence au passage d'année", fh._urgence("PRO — avant 03/01 16:15", M) == "🟧 IMPORTANT" and fh._urgence("PRO — avant 03/01 16:15", dt.datetime(2027, 1, 2, 20, 0)) == "🟥 URGENT", ""
 
 

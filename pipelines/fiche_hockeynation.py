@@ -535,6 +535,8 @@ def alleger(p, g) -> dict:
             continue
         if m and (t := re.match(r"(.+?— avant (?:\d{2}/\d{2} )?\d{2}:\d{2}) : ", action)):
             n = sum(x[2] for x in m["compo"].values())
+            if m["releve"] and not n:  # 31/12 : rien à changer, rien d'affiché
+                continue
             action = f"{t[1]} : " + (cases(n) if m["releve"] else "composition à saisir en entier")
         faire.append((prio, cat, action))
     a_changer = [f"{e['n']} en {eq}" for eq, e in g["entrainement"].items() if e.get("n") and not e.get("gel")]
@@ -736,7 +738,7 @@ def assembler(hn, donnees, texte, saison, jour, base, lire=None) -> dict:
     d = {"maintenant": donnees["maintenant"], "jour": jour, "jour1": jour1, "matchs": matchs, "entrainement": entrainement, "effectifs": effectifs,
          "sans_effectifs": sans, "blocs": blocs, "texte": texte, "staff": staff.get("staff"), "etat": staff.get("etat"),
          "joueurs": joueurs, "specialite": {s["scout"]: ", ".join(x for x in (s.get("poste"), s.get("nation")) if x) for s in hn.lignes(donnees, "board")}}
-    d["p"] = alleger(fh.ranger(texte, donnees["maintenant"]), d)
+    d["p"] = fh.grouper(alleger(fh.ranger(texte, donnees["maintenant"]), d))
     d["exports_semaine"] = exports_semaine(hn, donnees)
     return d
 
@@ -762,13 +764,13 @@ def rendre(texte, maintenant, g) -> str:
     """Le que-faire du jour ; sans fiche (g vide : échec dit par la commande), le rendu d'avant, avec ses tableaux."""
     if not g or "## " not in texte:
         return fh.rendre(texte, maintenant)
-    return fc.rendre(alleger(fh.ranger(texte, maintenant), g))
+    return fc.rendre(fh.grouper(alleger(fh.ranger(texte, maintenant), g)))
 
 
 def fichier(texte, maintenant, g) -> str:
     if not g or "## " not in texte:
         return fh.fichier(texte, maintenant)
-    reste = fc.details(alleger(fh.ranger(texte, maintenant), g))
+    reste = fc.details(fh.grouper(alleger(fh.ranger(texte, maintenant), g)))
     return rendre(texte, maintenant, g) + (fc.SEPARATION + reste if reste else "")
 
 

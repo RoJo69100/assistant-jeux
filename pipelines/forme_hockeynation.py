@@ -103,13 +103,15 @@ def composition(titre, premier, tableaux, maintenant, ou) -> tuple:
     proche = quand.startswith(("aujourd'hui", "demain"))
     if premier.startswith("Rien à changer aujourd'hui"):  # recalculée plus tard, ou déjà saisie d'après l'utilisateur
         dit = re.sub(r"^Rien à changer aujourd'hui : | ?Fiche : \[[^\]]*\]\([^)]*\)", "", premier).strip().rstrip(".")
-        return ("🟩 SUIVI" if proche else None), f"{match}, {quand} : rien à saisir aujourd'hui, {dit}"
+        return None, f"{match}, {quand} : rien à saisir aujourd'hui, {dit}"
     if premier.startswith("Rien à changer"):  # 30/12 : « c'est comme si tu n'avais rien fait pour Huaraz Lamas » : ça se dit
-        return ("🟩 SUIVI" if proche else None), f"{match}, {quand} : ta composition est déjà la bonne, rien à saisir{lien}"
+        return None, f"{match}, {quand} : ta composition est déjà la bonne, rien à saisir{lien}"
     if "je la génère" in premier:
         return ("🟩 SUIVI" if proche else None), f"{match}, {quand} : composition pas encore calculée, je te la donne au prochain passage"
     n = re.search(r"(\d+) case\(s\) à changer", premier)
     n = int(n[1]) if n else max(0, len(tableaux) - 2)
+    if re.search(r"\b0 case", premier):  # 31/12 (« toutes les choses rien à changer ne sert à rien ») : rien à faire, rien d'affiché
+        return None, f"{match}, {quand} : rien à saisir"
     if n:
         return _urgence(titre, maintenant), f"{titre} : {n} case{'s' if n > 1 else ''} à changer" + (f", dans {ou}" if ou == "la fiche" else f" : [la composition]({page[1]})" if page else f", dans {ou}")
     dit = re.sub(r"\s*\[[^\]]*\]\([^)]*\)( · fiche)?", "", premier)
@@ -171,9 +173,9 @@ def ranger(texte: str, maintenant, lien=None) -> dict:
             elif s.startswith("Entraînement "):
                 p["faire"].append(("🟩 SUIVI", "Entraînement", s[13:]))
             elif s.startswith("En mission, rien à placer"):
-                p["rien"].append(("Académie/Draft", "scouts " + s[0].lower() + s[1:]))
+                p["rien"].append(("Scouting", "scouts " + s[0].lower() + s[1:]))
             elif s.startswith("Scouts"):
-                p["faire"].append(("🟧 IMPORTANT", "Académie/Draft", s))
+                p["faire"].append(("🟧 IMPORTANT", "Scouting", s))
             elif s != "Rien à saisir.":
                 p["notes"].append(s)
 
@@ -187,7 +189,7 @@ def ranger(texte: str, maintenant, lien=None) -> dict:
         rangs = [dict(zip(c, x)) for t in [cellules(lignes)] if t for c in t[:1] for x in t[1:]]
         libres = [x for x in rangs if re.match(r"n° \d+", x.get("À placer", ""))]
         if libres:
-            p["faire"].append(("🟧 IMPORTANT", "Académie/Draft", " ; ".join(f"{'Place ' if i == 0 else ''}{x['Scout']} sur {x['À placer']}" + (f" ({x['Poste']})" if x.get("Poste") else "")
+            p["faire"].append(("🟧 IMPORTANT", "Scouting", " ; ".join(f"{'Place ' if i == 0 else ''}{x['Scout']} sur {x['À placer']}" + (f" ({x['Poste']})" if x.get("Poste") else "")
                                                                              for i, x in enumerate(libres))))
         if rangs:
             cacher(titre, [l for l in lignes if l.startswith("|") or not l.startswith("En mission")])
@@ -313,8 +315,9 @@ def grouper(p) -> dict:
         faire.append(("🟧 IMPORTANT", "Entraînement", f"Cases à changer : {', '.join(f'{n.split()[0]} en {eq}' for eq, n, _ in changer)}, dans {changer[0][2]}"))
     if refaire:
         faire.append(("🟧 IMPORTANT", "Entraînement", f"Ordre de choix à ressaisir en entier en {', '.join(eq for eq, _ in refaire)}, dans {refaire[0][1]}"))
-    faire += [("🟩 SUIVI", "Entraînement", f"{', '.join(eqs)} : {dit}") for dit, eqs in garder.items()]
-    return {**p, "faire": sorted(faire, key=lambda l: fc.RANG.get(l[0][:1], 3))}
+    # 31/12 (utilisateur : « tu fais du bruit pour rien ») : ordre inchangé et « rien à signaler » ne s'affichent plus ; gardés au détail
+    cache = list(p["cache"]) + [f"{', '.join(eqs)} : {dit}" for dit, eqs in garder.items()] + [f"{c} : {t}" for c, t in p["rien"]]
+    return {**p, "faire": sorted(faire, key=lambda l: fc.RANG.get(l[0][:1], 3)), "rien": [], "sans": fc.CATEGORIES, "cache": cache}
 
 
 def rendre(texte: str, maintenant, lien=None) -> str:
@@ -326,7 +329,7 @@ def fichier(texte: str, maintenant, lien=None) -> str:
     """Le fichier du jour : ce qui s'affiche, puis le détail sous le trait."""
     if "## " not in texte:
         return texte + "\n"
-    reste = fc.details(ranger(texte, maintenant, lien))
+    reste = fc.details(grouper(ranger(texte, maintenant, lien)))
     return rendre(texte, maintenant, lien) + (fc.SEPARATION + reste if reste else "")
 
 

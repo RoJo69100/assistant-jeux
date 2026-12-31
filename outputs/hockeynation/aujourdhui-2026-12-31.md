@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-31 11:14 -->
+<!-- généré le 2026-12-31 11:32 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 5, 2026-12-31)
 
 ⏰ PRO : match à 19:00, saisie avant 18:00
@@ -7,24 +7,15 @@
 
 Dernière capture il y a moins d'1 h
 
-Base : 263 Mo sur 500 (plan gratuit), croissance -17,9 Mo/jour sur 7 jours
+Base : 264 Mo sur 500 (plan gratuit), croissance -17,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟥 URGENT | Export | Exporte Coach Center (relevé du 30/12 22:34) — 3 refus : coachs libres à revoir |
+Aucun export au-delà de son seuil.
 
 ## 2. Scouts
 
-| Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
-|---|---|---|---|---|---|---|
-| Darren McDonald | n° 6 Dennis Grewal | RD | Canada | B poste | 0 | n° 10 Keith Heathcote |
-| Frank Löffler | n° 9 Stanley Harvey | LD | Great Britain | B poste | 0 | n° 10 Keith Heathcote |
-| Patrik Táborský | n° 81 Zdeněk Tůma | LD | Czechia | C nation | 0 | n° 4 Derek Botsford |
-| Rob Gardner | n° 10 Keith Heathcote | LD | United States | C nation | 0 | n° 52 Marcus Waters |
-| Ruben Koelewijn | n° 26 Wout Naaijen | LD | Netherlands | C nation | 0 | n° 37 Wiebe de Rooij |
-| Zachary Guindon | n° 19 Pat Dumulong | LD | Canada | C nation | 0 | n° 41 Gordie Vanasse |
+En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
 
 News depuis hier (joueurs scoutés retirés des cibles) :
 
@@ -68,26 +59,18 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 306 sur 612 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Coach Center
+Exports à faire aujourd'hui : aucun
 
 # Hockey Nation — temps 2 : Agir (2026-12-31)
 
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-31-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 9 cases, tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 3 cases, tableau ci-dessous |
 
 Cibles des scouts :
 
-| Scout | Cible | Poste | Suivante |
-|---|---|---|---|
-| Darren McDonald | n° 6 Dennis Grewal | RD | n° 10 Keith Heathcote |
-| Frank Löffler | n° 9 Stanley Harvey | LD | n° 10 Keith Heathcote |
-| Patrik Táborský | n° 81 Zdeněk Tůma | LD | n° 4 Derek Botsford |
-| Rob Gardner | n° 10 Keith Heathcote | LD | n° 52 Marcus Waters |
-| Ruben Koelewijn | n° 26 Wout Naaijen | LD | n° 37 Wiebe de Rooij |
-| Zachary Guindon | n° 19 Pat Dumulong | LD | n° 41 Gordie Vanasse |
+En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
 
 Fiches tactiques de nos 7 équipes :
 
@@ -101,21 +84,21 @@ Fiches tactiques de nos 7 équipes :
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md) |
 
-Entraînement PRO (relevé du jeu le 30/12 16:54)
+Entraînement PRO (relevé du jeu le 31/12 11:20)
 
 | Rang | Joueur | Compétence | Dans le jeu |
 |---|---|---|---|
 | 1 | Jasiński | SHO | rang 1, SHO |
-| 2 | Arnold | PAS | rang 2, PAS |
+| 🔁 2 | Arnold | SHO | rang 2, PAS |
 | 3 | Kabát | SKA | rang 3, SKA |
-| 🔁 4 | Koukal | SHO | rang 5, SHO |
-| 🔁 5 | Hakkarainen | DSC | rang 6, DSC |
-| 🔁 6 | Carpentier | DEF | rang 7, DEF |
-| 🔁 7 | Spinka | SHO | rang 8, SHO |
-| 🔁 8 | Stone | PAS | rang 9, PAS |
-| 🔁 9 | Bélanger | END | rang 10, END |
-| 🔁 10 | Nokelainen | DEF | rang 11, DEF |
-| 🔁 11 | Kovalev | END | rang 12, END |
+| 🔁 4 | Koukal | DEF | rang 4, SHO |
+| 🔁 5 | Hakkarainen | END | rang 5, DSC |
+| 6 | Carpentier | DEF | rang 6, DEF |
+| 7 | Spinka | SHO | rang 7, SHO |
+| 8 | Stone | PAS | rang 8, PAS |
+| 9 | Bélanger | END | rang 9, END |
+| 10 | Nokelainen | DEF | rang 10, DEF |
+| 11 | Kovalev | END | rang 11, END |
 | à la fin | Burns | aucune compétence ouverte | pas classé, SKA |
 | à la fin | de Bruin | aucune compétence ouverte | pas classé, pas réglée |
 | à la fin | Munk | aucune compétence ouverte | pas classé, DSC |
@@ -130,36 +113,7 @@ Entraînement PRO (relevé du jeu le 30/12 16:54)
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
 
-Entraînement U21 (relevé du jeu le 30/12 16:20)
-
-| Rang | Joueur | Dans le jeu |
-|---|---|---|
-| 1 | Huel | rang 1 |
-| 2 | Rosenbaum | rang 2 |
-| 3 | Beaudin | rang 3 |
-| 4 | Garcia | rang 4 |
-| 5 | Marchenko | rang 5 |
-| 6 | Carbone | rang 6 |
-| 7 | Collins | rang 7 |
-| 8 | Dellandrea | rang 8 |
-| 🔁 9 | Koudela | rang 10 |
-| 🔁 10 | Signer | rang 9 |
-| 11 | Přikryl | rang 11 |
-| 12 | Dosymkhanov | rang 12 |
-| 13 | Francis | rang 13 |
-| 14 | Barrett | rang 14 |
-| 15 | Berge | rang 15 |
-| 16 | Bischoff | rang 16 |
-| 17 | Hrdlička | rang 17 |
-| 18 | Bashirian | rang 18 |
-| 19 | Hawkins | rang 19 |
-| 🔁 20 | Jóhannesson | pas classé |
-| 🔁 21 | Nakipov | rang 20 |
-| 🔁 22 | Pagac | rang 21 |
-| 🔁 23 | Hirano | rang 22 |
-| 🔁 24 | Kaneda | rang 23 |
-| 🔁 25 | van Hoorn | rang 24 |
-| 🔁 26 | Krenn | rang 25 |
+Entraînement U21 : rien à changer (relevé du jeu le 31/12 11:20)
 
 Entraînement U17 : rien à changer (relevé du jeu le 30/12 16:20)
 
@@ -291,4 +245,4 @@ Kaasenbrood, pour : meilleur G de l'U21 (54 contre 42), 2e poste à renforcer (G
 
 Change d'avis si un joueur de la classe noté 56 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 56 au n° 5 : ce choix se donne aussi.
 
-Exports à faire aujourd'hui : Coach Center
+Exports à faire aujourd'hui : aucun
