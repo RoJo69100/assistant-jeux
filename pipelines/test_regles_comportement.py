@@ -2811,6 +2811,12 @@ def test_2026_12_31_tennis_point_deja_pose():
     t.test_point_deja_pose_jamais_redemande()
 
 
+@regle("2026-12-31", "toutes les actions chomelix cow")
+def test_2026_12_31_teamsoccer_un_club_puis_l_autre():
+    import test_aujourdhui_teamsoccer as t
+    t.test_chomelix_puis_ben_ahmed()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
