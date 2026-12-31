@@ -2804,6 +2804,14 @@ def test_2026_12_31_tests_rapides():
     t.test_fin_d_etape_en_parallele()
 
 
+@regle("2026-12-31", "Tu peux aussi faire pour ben ahmed")
+def test_2026_12_31_fmp_les_deux_clubs():
+    import test_fiche_fmp_vue as t
+    t.test_deux_clubs_sans_la_composition_des_jeunes()
+    t.test_un_rang_d_onglets_par_club()
+    t.test_l_entrainement_est_celui_du_club()
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0

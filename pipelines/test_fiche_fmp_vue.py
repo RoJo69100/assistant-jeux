@@ -76,6 +76,42 @@ def test_postes_favoris():
     assert vue.postes_favoris("GK") == ["GK"]
 
 
+def _ben_ahmed() -> dict:
+    """Deuxième club, sans page Composition pour son équipe de jeunes."""
+    d = _donnees()
+    compo = dict(d["compos"][9054])
+    compo["field"] = [_info(11, "Ane", {"DC": 140})]
+    train = {"gkList": [], "plList": [_train(11, "Ali Ane", 10380, 27, 2), _train(12, "Sam Pouliche", 11486, 19, 2)]}
+    scout = {"name": "Ayman Dahbi", "psy": 22.8, "blo": 14.6, "phy": 18.5, "def": 20.1, "mid": 20.5, "att": 18.8}
+    return dict(d, club_nom="Ben Ahmed", equipes=(10380, 11486), compos={10380: compo}, train=train, ordre=["Ali Ane", "Sam Pouliche"],
+                fiches={"Sam Pouliche": _fiche("Sam Pouliche", "DCL", 11.0, "Faible")},
+                club={"scouts": [scout], "scouts_max": 11, "recrues": [{"nom": "Anas Aarab", "age": "16.01", "poste": "OMRL", "note": 11.8}]})
+
+
+def test_deux_clubs_sans_la_composition_des_jeunes():
+    texte = vue.fiche(_ben_ahmed(), "31/12")
+    assert texte.startswith("# FMP Ben Ahmed — "), texte[:40]
+    assert "Composition de Filly pas reçue" in texte and "Compos — Donkey, effectif" in texte
+    assert "à vendre" not in texte.lower().split("## joueurs")[0].split("compos — filly")[1]  # 17 inconnus : aucune vente
+    assert "Sam Pouliche" not in "".join(l for l in texte.splitlines() if "Transferts" in l)
+    assert "1 sur 11 possibles" in texte and "Anas Aarab" in texte and "ne pas engager" in texte
+    assert "Cows" not in texte and "Calf" not in texte
+
+
+def test_un_rang_d_onglets_par_club():
+    brut = vue.page(vue.fiche(_donnees(), "31/12") + vue.fiche(_ben_ahmed(), "31/12"))[0]
+    barre = brut.split("<nav>")[1].split("</nav>")[0]
+    assert barre.count('class="rang"') == 2 and barre.index("Chomelix") < barre.index("Ben Ahmed")
+    ancres = [a.split('"')[0] for a in barre.split('href="#')[1:]]
+    assert len(ancres) == len(set(ancres)) and all(f'<h2 id="{a}"' in brut for a in ancres)
+
+
+def test_l_entrainement_est_celui_du_club():
+    chomelix, ahmed = _donnees()["train"], _ben_ahmed()["train"]
+    assert vue.choisir_entrainement([ahmed, chomelix], 9054) is chomelix
+    assert vue.choisir_ordre([["Ali Ane", "Sam Pouliche"], ["Zoé Grand"]], {"Zoé Grand"}) == ["Zoé Grand"]
+
+
 def main() -> int:
     ko = 0
     tests = [v for k, v in globals().items() if k.startswith("test_")]

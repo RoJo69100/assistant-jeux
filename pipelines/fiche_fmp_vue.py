@@ -1,6 +1,6 @@
 """Présentation de la fiche FMP demandée le 30/12 au soir : actions, compos avec toute la tactique, joueurs en couleurs,
 entraînement (type, %, poste), scouts jour par jour, stade et finances. Tous les tableaux de joueurs suivent l'ordre de la
-page Entraînement du jeu. Chomelix seulement (« on fera Ben Ahmed après »).
+page Entraînement du jeu. Un club à la fois ; la page les enchaîne, Chomelix puis Ben Ahmed.
 
 Sources : manuel du jeu (guide) pour les poids par poste et les matrices des styles (lus sur ses graphiques, à ±0,1),
 pressing, capitaine et tireurs ; pages Composition, Entraînement, joueurs, Académie et économie capturées.
@@ -16,7 +16,8 @@ import fiche_fmp_joueur as joueurs
 import fiche_html_teamsoccer as commun
 
 PRINCIPALE, U23 = 9054, 11567
-NOMS_EQUIPES = {PRINCIPALE: "Cows", U23: "Calf"}
+NOMS_EQUIPES = {PRINCIPALE: "Cows", U23: "Calf", 10380: "Donkey", 11486: "Filly"}
+JEUNES = {U23, 11486}  # équipes U23
 
 # ---------------------------------------------------------------- poste visé et note attendue
 SKILLS = ("End", "Vit", "Mar", "Tac", "Tec", "Pas", "Pos", "Cen", "Têt", "Tir", "Tdl")
@@ -161,7 +162,7 @@ def composer(compo: dict, equipe: int, fiches: dict, noms: dict, ages: dict) -> 
         for p in compo.get(cle) or []:
             i = dict(p.get("info", p))
             j = fiches.get(noms.get(i["id"]))
-            if equipe == U23 and j:
+            if equipe in JEUNES and j:
                 gardien = postes_favoris(j.get("poste")) == ["GK"]
                 i["allRatings"] = {k: (v + (attendue(j, k) or v)) / 2 if (k == "GK") == gardien else v
                                    for k, v in (i.get("allRatings") or {}).items()}
@@ -169,7 +170,7 @@ def composer(compo: dict, equipe: int, fiches: dict, noms: dict, ages: dict) -> 
         copie[cle] = joueurs_
     c = f.composer(copie)
     reelles = {i["id"]: i for i in f._joueurs(compo)}
-    if equipe == U23:
+    if equipe in JEUNES:
         pris = {l["id"] for l in c["onze"] + c["banc"]}
         jeunes = [i for i in reelles.values() if i["id"] not in pris and ages.get(i["id"], 99) < 16 and not i.get("injuried")
                   and ((fiches.get(noms.get(i["id"])) or {}).get("potentiel") or 0) >= joueurs.A_DEVELOPPER]
@@ -317,7 +318,8 @@ CSS = ("".join(f"td.{c}{{background:{fond};color:#101418}}" for c, fond in FONDS
          ".legende span{padding:2px 8px;border-radius:4px}"
          + "".join(f".legende .{c}{{background:{fond};color:#101418}}" for c, fond in FONDS)
          + ".legende .chg-ex{outline:2px solid var(--chg-fg);outline-offset:-2px}"
-         "h2{scroll-margin-top:130px}.tw{overflow-x:auto}td{white-space:nowrap}")
+         ".rang{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9em}.rang b{min-width:6.5em}"
+         "h1{scroll-margin-top:170px}h2{scroll-margin-top:170px}.tw{overflow-x:auto}td{white-space:nowrap}")
 CLASSES = {"🟣": "c1", "🔵": "c2", "🟢": "c3", "🟡": "c4", "🔴": "c5"}
 
 
@@ -327,14 +329,19 @@ def page(texte: str) -> tuple:
     brut = re.sub(r"<td( class=\"chg\")?>(🟣|🔵|🟢|🟡|🔴) ?",
                   lambda m: f'<td class="{CLASSES[m.group(2)]}{" chg" if m.group(1) else ""}">', brut)
     tete, *parts = brut.split("<h2")
-    menu, morceaux = {}, []
+    menus, morceaux, avant = {}, [], tete
     for i, part in enumerate(parts):
+        clubs = re.findall(r"<h1>(.*?)</h1>", avant)  # le dernier « # FMP <club> — … » lu avant ce titre
+        club = html.unescape(clubs[-1]).removeprefix("FMP ").split(" — ")[0] if clubs else ""
         titre = html.unescape(re.sub(r"<[^>]+>", "", part.split(">", 1)[1].split("</h2>")[0]))
-        menu.setdefault(titre.split(" — ")[0], f"p{i}")
+        menus.setdefault(club, {}).setdefault(titre.split(" — ")[0], f"p{i}")
         morceaux.append(f'<h2 id="p{i}"{part}')
+        avant += part
+    rangs = "".join(f'<div class="rang"><b>{html.escape(club)}</b>'
+                    + "".join(f'<a href="#{a}">{html.escape(nom)}</a>' for nom, a in menu.items()) + "</div>"
+                    for club, menu in menus.items())
     legende = "".join(f'<span class="{CLASSES[rond]}">{sens}</span>' for rond, sens in COULEURS)
-    nav = ("<nav>" + "".join(f'<a href="#{a}">{html.escape(nom)}</a>' for nom, a in menu.items())
-           + f'<div class="legende">{legende}<span class="chg-ex">cerclé rouge : à changer</span></div></nav>\n')
+    nav = ("<nav>" + rangs + f'<div class="legende">{legende}<span class="chg-ex">cerclé rouge : à changer</span></div></nav>\n')
     return tete + nav + "".join(morceaux), n
 
 
@@ -345,8 +352,10 @@ def tableau(titre: str, entetes: tuple, lignes: list) -> list:
 
 # ---------------------------------------------------------------- données → fiche
 def fiche(d: dict, heure: str) -> str:
-    """d = compos {équipe: composition}, train (page Entraînement, données), ordre (noms), fiches {nom: fiche joueur},
-    club (données lues des Cows), jour (date ISO), calendrier (lignes)."""
+    """d = compos {équipe: composition reçue}, train (page Entraînement, données), ordre (noms), fiches {nom: fiche joueur},
+    club (données lues de l'équipe première), jour (date ISO), calendrier (lignes), club_nom, equipes (première, U23), releves."""
+    principale, u23 = d.get("equipes", (PRINCIPALE, U23))
+    club_nom, nom_1 = d.get("club_nom", "Chomelix"), NOMS_EQUIPES[principale]
     fiches, ordre = d["fiches"], d["ordre"]
     entraines = d["train"]["gkList"] + d["train"]["plList"]
     noms = {p["id"]: p["fullName"] for p in entraines}
@@ -362,14 +371,14 @@ def fiche(d: dict, heure: str) -> str:
     # compositions
     compos = effectifs(d["compos"], {p["id"]: p["teamID"] for p in entraines})
     c = {e: composer(compo, e, fiches, noms, ages) for e, compo in compos.items()}
-    reference = statistics.median([l["note"] for l in c[PRINCIPALE]["onze"]])
+    reference = statistics.median([l["note"] for l in c[principale]["onze"]])
     dans_17 = {l["id"] for e in c for g in ("onze", "banc") for l in c[e][g]}
 
     # un passage par joueur, dans l'ordre du jeu : couleur, poste visé, réglages d'entraînement, vente
     infos, train_md, ventes, salaires, changes = {}, [], [], 0, 0
     for p in sorted(entraines, key=lambda p: cle(p["id"])):
         i, age, s = p["id"], p["age"]["years"], p["trainingSetts"]
-        j = fiches.get(p["fullName"]) or {"poste": None, "potentiel": None}
+        j = fiches.get(p["fullName"]) or {"poste": None, "potentiel": None, "age": age}
         pf_cours = f.POSTES.get(s.get("actualTrainingFP")) if s.get("actualTrainingFP") is not None else None
         n = notes.get(i) or {}
         vise = poste_vise(j, age, n, pf_cours, s.get("trainingType"))
@@ -377,7 +386,7 @@ def fiche(d: dict, heure: str) -> str:
         att = attendue(j, vise)
         att = max(att, actuelle) if att is not None and actuelle is not None else att
         couleur = palier(att if age < 24 and att is not None else actuelle, reference)
-        vendre = i not in dans_17 and age >= 18 and (age >= 30 or couleur == "🔴" or couleur == "🟡" and age >= 21)
+        vendre = p["teamID"] in c and i not in dans_17 and age >= 18 and (age >= 30 or couleur == "🔴" or couleur == "🟡" and age >= 21)
         if vendre:
             ventes.append(p["fullName"])
             salaires += j.get("salaire") or 0
@@ -400,8 +409,14 @@ def fiche(d: dict, heure: str) -> str:
 
     colore = lambda i, change=False: " ".join(x for x in (infos.get(i, {}).get("couleur"), "🔁" if change else "", noms[i]) if x)  # noqa: E731
     a_faire, compos_md = [], []
-    for equipe in (PRINCIPALE, U23):
-        nom_eq, compo, comp = NOMS_EQUIPES[equipe], compos[equipe], c[equipe]
+    for equipe in (principale, u23):
+        nom_eq = NOMS_EQUIPES[equipe]
+        if equipe not in c:
+            compos_md += [f"## Compos — {nom_eq}", "", f"Composition de {nom_eq} pas reçue : titulaires, forme et tactique inconnus, "
+                          "aucune vente proposée dans cette équipe.", ""]
+            a_faire.append(("🟧 IMPORTANT", "Export", f"Ouvre la page Composition de {club_nom} {nom_eq}"))
+            continue
+        compo, comp = compos[equipe], c[equipe]
         actuels_onze = {p.get("info", p)["id"] for p in compo.get("field") or []}
         actuels_banc = {p.get("info", p)["id"] for p in compo.get("reserves") or []}
         lignes, entrants = [], 0
@@ -437,7 +452,7 @@ def fiche(d: dict, heure: str) -> str:
             reglages.append((lib, rouge(", ".join(noms[i] for i in neuf), ", ".join(noms.get(i, "?") for i in vieux)), "dans cet ordre"))
         compos_md += tableau(f"Compos — {nom_eq}, tactique et tireurs", ("Réglage", "À mettre", "Pourquoi"), reglages)
         promesse = lambda t: attendue(fiches.get(noms.get(t["id"])) or {}, t["poste"]) or t["note"]  # noqa: E731
-        rempl = remplacements(comp, ordres, ages, *((promesse,) if equipe == U23 else (None, FORME_PLEINE)))
+        rempl = remplacements(comp, ordres, ages, *((promesse,) if equipe in JEUNES else (None, FORME_PLEINE)))
         compos_md += tableau(f"Compos — {nom_eq}, remplacements programmés", ("Minute", "Sort", "Entre", "Poste"),
                              [(f"{m}'", noms[s], ("🔁 " if neuf else "") + noms[e], p) for m, s, e, p, neuf in rempl] or [("—", "—", "—", "—")])
         n_tac = sum(r[1].startswith("🔁") for r in reglages) + sum(r[4] for r in rempl)
@@ -447,7 +462,7 @@ def fiche(d: dict, heure: str) -> str:
     # joueurs : talents et mental, sans répéter ce que disent les compos et l'entraînement
     colonnes = ("Joueur", "Âge", "Poste visé", "Potentiel /25", "Phy", "Déf", "Mil", "Att", "Pro", "Leader", "Perso", "Santé", "Scouter")
     joueurs_md = []
-    for equipe in (PRINCIPALE, U23):
+    for equipe in (principale, u23):
         lignes = []
         for i, x in infos.items():
             if x["equipe"] != equipe:
@@ -460,6 +475,7 @@ def fiche(d: dict, heure: str) -> str:
     joueurs_md += ["Couleurs : " + ", ".join(f"{rond} {sens}" for rond, sens in COULEURS)
                    + f" (note attendue avant 24 ans, actuelle ensuite, comparée à {reference:.0f}, la médiane du onze des Cows). "
                      "La note attendue est mon estimation d'après le rapport du scout.", ""]
+    joueurs_md[-2] = joueurs_md[-2].replace("des Cows", f"des {nom_1}")
 
     # scouts
     scouts = d["club"].get("scouts") or []
@@ -469,41 +485,48 @@ def fiche(d: dict, heure: str) -> str:
                         [(jour, *("🔁 " + x if x != "—" and jour == aujourdhui else x for x in ligne)) for jour, ligne in plan]) if jours else []
     if not plan or plan[0][0] != aujourdhui:
         scouts_md = scouts_md[:1] + ["", "Aujourd'hui : tous tes scouts sont déjà partis.", ""] + scouts_md[2:]
-    scouts_md += [f"## Scouts — en recruter", "", f"Oui : {len(scouts)} sur 13 possibles. Cherche d'abord un fort en mental (Psy) et un fort en "
-                  "milieu (Mil) : un seul de chaque dépasse 20 chez toi. Ouvre « Aller à la Page des Scouts » et je choisis.", ""]
+    club = d["club"]
+    if scouts:
+        scouts_md += ["## Scouts — en recruter", "", recrutement(scouts, club.get("scouts_max")), ""]
+    else:
+        scouts_md = ["## Scouts — liste", "", "Page Académie pas reçue : scouts inconnus.", ""]
+    recrues = club.get("recrues")
+    if recrues:
+        import fiche_fmp_club as fc  # noqa: PLC0415
+        section = fc.academie_section(club_nom, recrues)
+        section[0] = f"## Scouts — académie, {len(recrues)} jeunes proposés"
+        scouts_md += section
 
     # stade et finances
-    club = d["club"]
     argent = []
     if club.get("stade"):
         import fiche_fmp_club as fc  # noqa: PLC0415
-        argent += [l.replace("## Chomelix Cows — stade", "## Stade et finances — stade") for l in fc.stade("Chomelix Cows", club["stade"], club.get("supporters"))]
-        argent += [l.replace("## Chomelix Cows — finances", "## Stade et finances — semaine") for l in fc.finances("Chomelix Cows", club.get("finances") or {})]
-    places = (((club.get("stade") or {}).get("stadium") or {}).get("stands") or {}).get("tot", 0)
-    fans = (club.get("supporters") or {}).get("count", 0)
-    sem = (club.get("finances") or {}).get("week") or {}
-    fixe = sum(sem.get(k, 0) for k in ("spo", "tlv", "mar", "wag", "mai"))
-    recette = ((club.get("finances") or {}).get("lastWeek") or {}).get("tic", 0)
-    long_terme = [("Stade", f"Ne rien agrandir : {places:,} places pour {fans:,} supporters".replace(",", " "), "supporters au-dessus des places"),
-                  ("Abonnements", "Nouvelle saison : peu d'abonnements (environ −20 % par place) tant que le stade n'est pas plein", "stade plein à chaque match"),
-                  ("Finances", f"Hors billetterie : {fixe:+,} par semaine ; un match à domicile a rapporté {recette:,} ; rien construire avant un bilan de semaine positif".replace(",", " "),
-                   "bilan de la semaine positif"),
-                  ("Salaires", f"Vendre les {len(ventes)} joueurs « à vendre » : {salaires:,} de salaires en moins par semaine".replace(",", " "),
-                   "un de ces joueurs devient nécessaire")]
-    argent += tableau("Stade et finances — sur le long terme", ("Sujet", "Action", "Je me trompe si"), long_terme)
+        eq = f"{club_nom} {nom_1}"
+        parties = (fc.stade(eq, club["stade"], club.get("supporters")), fc.finances(eq, club.get("finances") or {}),
+                   fc.structures(eq, club["structures"]) if club.get("structures") else [])
+        for lignes, titre in zip(parties, ("stade", "semaine", "infrastructures")):
+            argent += [f"## Stade et finances — {titre}"] + lignes[1:] if lignes else []
+    argent += tableau("Stade et finances — sur le long terme", ("Sujet", "Action", "Je me trompe si"), long_terme(club, ventes, salaires))
 
     a_faire.append(("🟧 IMPORTANT", "Entraînement", f"{changes} joueurs à régler (type, %, poste), onglet Entraînement"))
     if jours and plan and plan[0][0] == aujourdhui:
         a_faire.append(("🟧 IMPORTANT", "Académie/Draft", "Scouts du jour : " + (" ; ".join(
             f"{s.split()[-1]} → {x}" for s, x in zip(jours, plan[0][1]) if x != "—") or "aucun libre") ))
-    a_faire.append(("🟩 SUIVI", "Académie/Draft", "Recruter des scouts : ouvre la Page des Scouts depuis Académie"))
+    if scouts:
+        a_faire.append(("🟩 SUIVI", "Académie/Draft", "Recruter des scouts : ouvre la Page des Scouts depuis Académie"))
+    if recrues:
+        import fiche_fmp_club as fc  # noqa: PLC0415
+        bons = [j["nom"] for j in recrues if j["note"] >= fc.ENGAGER]
+        a_faire.append(("🟧 IMPORTANT" if bons else "🟩 SUIVI", "Académie/Draft", "Engager : " + ", ".join(bons) if bons
+                        else f"Académie : {len(recrues)} jeunes proposés, aucun à engager (sous {fc.ENGAGER}/25)"))
     if ventes:
         a_faire.append(("🟩 SUIVI", "Transferts", f"Proposés à la vente (ton accord d'abord) : {', '.join(ventes)}"))
-    kine = f.kine(d["compos"][PRINCIPALE])
+    kine = f.kine(compos[principale])
     if kine:
-        a_faire.append(("🟩 SUIVI", "Entraînement", "Cows, kiné : " + ", ".join(f"{x} (forme {v})" for x, v in kine)))
+        a_faire.append(("🟩 SUIVI", "Entraînement", f"{nom_1}, kiné : " + ", ".join(f"{x} (forme {v})" for x, v in kine)))
 
-    out = [f"# FMP Chomelix — fiche du {heure}", "", "Cases cerclées de rouge : à changer.", ""]
+    out = [f"# FMP {club_nom} — fiche du {heure}", "", "Cases cerclées de rouge : à changer."
+           + (f" Pages lues : {d['releves']}." if d.get("releves") else ""), ""]
     out += tableau("À faire", ("Priorité", "Catégorie", "Action"), a_faire)
     out += compos_md + joueurs_md
     out += tableau("Entraînement — dans l'ordre du jeu", ("Joueur", "Type", "%", "Poste entraîné", "Gain semaine", "Note → attendue", "Explosion", "Équipe"), train_md)
@@ -511,6 +534,70 @@ def fiche(d: dict, heure: str) -> str:
             "(manuel), 110 % ne ferait que baisser la forme.", ""]
     out += scouts_md + argent + [x.replace("## Calendrier des 7 jours", "## Calendrier — 7 jours") for x in d.get("calendrier", [])]
     return "\n".join(out) + "\n"
+
+
+DOMAINES = (("psy", "mental (Psy)"), ("mid", "milieu (Mil)"), ("def", "défense (Déf)"), ("att", "attaque (Att)"),
+            ("phy", "physique (Phy)"), ("blo", "développement (Blo)"))
+
+
+def recrutement(scouts: list, maxi: int = None) -> str:
+    """Où chercher : les domaines où le moins de scouts dépassent 20."""
+    forts = {cle: sum((s.get(cle) or 0) > 20 for s in scouts) for cle, _ in DOMAINES}
+    peu = [lib for cle, lib in DOMAINES if forts[cle] == min(forts.values())]
+    place = f"{len(scouts)} sur {maxi} possibles" if maxi else f"{len(scouts)} scouts, maximum inconnu"
+    if maxi and len(scouts) >= maxi:
+        return f"Non : {place}."
+    return (f"Oui : {place}. Cherche d'abord un fort en {' et en '.join(peu[:2])} : {min(forts.values())} au-dessus de 20 aujourd'hui. "
+            "Ouvre « Aller à la Page des Scouts » et je choisis.")
+
+
+def long_terme(club: dict, ventes: list, salaires: int) -> list:
+    """[(sujet, action, ce qui me donnerait tort)] d'après le stade, la semaine comptable et les chantiers."""
+    nb = lambda n: f"{n:,}".replace(",", " ")  # noqa: E731
+    places = (((club.get("stade") or {}).get("stadium") or {}).get("stands") or {}).get("tot", 0)
+    fans = (club.get("supporters") or {}).get("count", 0)
+    fin, sem = club.get("finances") or {}, (club.get("finances") or {}).get("week") or {}
+    fixe = sum(sem.get(k, 0) for k in ("spo", "tlv", "mar", "wag", "mai"))
+    out = []
+    if places and fans:
+        plein = fans > places
+        out.append(("Stade", f"Agrandir à étudier : {nb(fans)} supporters pour {nb(places)} places" if plein
+                    else f"Ne rien agrandir : {nb(places)} places pour {nb(fans)} supporters", "le rapport supporters / places change"))
+        if not plein:
+            out.append(("Abonnements", "Nouvelle saison : peu d'abonnements (environ −20 % par place) tant que le stade n'est pas plein",
+                        "stade plein à chaque match"))
+    if sem:
+        recette = (fin.get("lastWeek") or {}).get("tic", 0)
+        avis = ("rien construire avant un bilan de semaine positif" if fixe < 0
+                else f"le club gagne sans compter les matchs, caisse {nb(sem.get('cas', 0))}")
+        out.append(("Finances", f"Hors billetterie : {'+' if fixe > 0 else ''}{nb(fixe)} par semaine ; un match à domicile a rapporté "
+                    f"{nb(recette)} ; {avis}", "le bilan de la semaine change de signe"))
+    infra = club.get("structures") or {}
+    noms = {"academy": "Académie", "training": "Entraînement", "medical": "Centre médical", "physio": "Kiné", "marketing": "Merchandising",
+            "other": "Nourriture et boissons"}
+    chantiers = {k.strip("#").lower(): v for k, v in (infra.get("build") or {}).items()}
+    if chantiers:
+        out.append(("Infrastructures", "En cours : " + ", ".join(f"{noms.get(k, k)} niveau {v['nextLevel']} dans {v['daysToComplete']} j"
+                                                              for k, v in chantiers.items()), "un chantier est annulé"))
+    elif fixe > 0 and infra.get("structures"):
+        niveaux = {k: v for k, v in infra["structures"].items() if k in noms}
+        bas = [noms[k] for k, v in niveaux.items() if v == min(niveaux.values())]
+        out.append(("Infrastructures", f"Prochain chantier : {' puis '.join(bas)} (niveau {min(niveaux.values())}, le plus bas)",
+                    "la caisse ne couvre pas le coût"))
+    if ventes:
+        out.append(("Salaires", f"Vendre les {len(ventes)} joueurs « à vendre » : {nb(salaires)} de salaires en moins par semaine",
+                    "un de ces joueurs devient nécessaire"))
+    return out
+
+
+def choisir_entrainement(pages: list, equipe: int) -> dict:
+    """La première page (la plus récente) qui porte les joueurs de ce club ; une page d'un autre club n'est jamais prise."""
+    return next(p for p in pages if any(j["teamID"] == equipe for j in p["gkList"] + p["plList"]))
+
+
+def choisir_ordre(ordres: list, noms: set) -> list:
+    """Ordre affiché qui nomme le plus de joueurs du club."""
+    return max(ordres, key=lambda o: len(noms & set(o)), default=[])
 
 
 def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6) -> tuple:

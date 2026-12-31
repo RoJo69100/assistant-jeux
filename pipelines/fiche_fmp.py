@@ -228,19 +228,36 @@ def lire_compos() -> dict:
     return out
 
 
-def lire_entrainement() -> tuple:
-    """(dernières données de la page Entraînement, noms dans l'ordre affiché par le jeu)."""
+def lire_entrainement() -> list:
+    """[(données, ordre affiché, heure de Paris)] des pages Entraînement, la plus récente d'abord."""
     import fiche_fmp_vue as vue  # noqa: PLC0415
     import sql  # noqa: PLC0415
 
     def derniers(motif: str, cle: str, n: int) -> list:
-        _, ids = sql.executer("select id::text from bronze.raw_pages where game='fmp' and page_type='team_training' "
-                              f"and payload->>'{cle}' like '%{motif}%' order by captured_at desc limit {n}")
-        return [sql.executer(f"select bronze.payload_at({int(i)}, array['{cle}']::text[]) as valeur")[1][0][0] for (i,) in ids]
+        _, ids = sql.executer("select id::text as id, to_char(captured_at at time zone 'Europe/Paris', 'DD/MM HH24:MI') as le "
+                              f"from bronze.raw_pages where game='fmp' and page_type='team_training' and payload->>'{cle}' like '%{motif}%' "
+                              f"order by captured_at desc limit {n}")
+        return [(sql.executer(f"select bronze.payload_at({int(i)}, array['{cle}']::text[]) as valeur")[1][0][0], le) for i, le in ids]
 
-    corps = derniers('"gkList"', "body", 1)[0]
-    ordres = [vue.ordre_entrainement(t) for t in derniers("Planning", "text", 4)]
-    return (json.loads(corps) if isinstance(corps, str) else corps), max(ordres, key=len)
+    pages = [(json.loads(c) if isinstance(c, str) else c, le) for c, le in derniers('"gkList"', "body", 8)]
+    ordres = [vue.ordre_entrainement(t) for t, _ in derniers("Planning", "text", 8)]
+    return pages, ordres
+
+
+def fiche_club(rang: int, compos: dict, entrainements: tuple, jour: dt.date, calendrier: list, heure: str) -> str:
+    """Texte de la fiche d'un club de fiche_fmp_club.CLUBS."""
+    import fiche_fmp_vue as vue  # noqa: PLC0415
+    nom, principale, nom_u23, u23 = club.CLUBS[rang]
+    pages, ordres = entrainements
+    train = vue.choisir_entrainement([p for p, _ in pages], principale)
+    le = next(quand for p, quand in pages if p is train)
+    recues = {equipe: compos[n] for equipe, n in ((principale, nom), (u23, nom_u23)) if compos.get(n)}
+    releves = ", ".join([f"entraînement {le}"] + [f"composition {vue.NOMS_EQUIPES[e]} {d[8:10]}/{d[5:7]}" for e, (_, d) in recues.items()])
+    donnees = {"club_nom": nom.rsplit(" ", 1)[0], "equipes": (principale, u23), "compos": {e: c for e, (c, _) in recues.items()},
+               "train": train, "ordre": vue.choisir_ordre(ordres, {p["fullName"] for p in train["gkList"] + train["plList"]}),
+               "fiches": {j["nom"]: j for j in joueurs.lire((nom, nom_u23))}, "club": club.lire(principale, u23),
+               "jour": jour.isoformat(), "calendrier": calendrier, "releves": releves}
+    return vue.fiche(donnees, heure)
 
 
 def main() -> None:
@@ -260,12 +277,10 @@ def main() -> None:
                  for t in jeux_lite.lire_semaine(jeux_lite.RACINE / "data" / "manual" / "semaine" / f"{jeux_lite.semaine_de(d)}.yaml")
                  if t.get("jeu") == "fmp"]
     manuelles = list({(t["jour"], str(t["heure"]), t["quoi"]): t for t in manuelles}.values())
-    nom, main_, _, u23 = club.CLUBS[0]
-    train, ordre = lire_entrainement()
-    donnees = {"compos": {9054: compos["Chomelix Cows"][0], 11567: compos["Chomelix Calf"][0]}, "train": train, "ordre": ordre,
-               "fiches": {j["nom"]: j for j in joueurs.lire((nom, "Chomelix Calf"))}, "club": club.lire(main_, u23),
-               "jour": jour.isoformat(), "calendrier": club.calendrier(rythme, manuelles, jour)}
-    texte = vue.fiche(donnees, f"{maintenant:%d/%m %H:%M}")
+    entrainements = lire_entrainement()
+    calendrier = club.calendrier(rythme, manuelles, jour)  # commun aux deux clubs, une fois à la fin
+    texte = "".join(fiche_club(k, compos, entrainements, jour, calendrier if k == len(club.CLUBS) - 1 else [], f"{maintenant:%d/%m %H:%M}")
+                    for k in range(len(club.CLUBS)))
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
     lien, consigne = commun.ecrire(texte, BASE, vue.page, "fiche_fmp.py")

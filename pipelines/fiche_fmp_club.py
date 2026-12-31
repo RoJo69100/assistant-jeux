@@ -199,6 +199,8 @@ def lire(club: int, u23: int) -> dict:
         # un bouton « Engager » sans jeune lu = page mal lue, jamais « 0 jeune » (30/12)
         out["recrues"] = lus if lus or not re.search(r"(?m)^\s*Engager\s*$", page) else None
         out["dates"]["academie"] = v[0][1]
+        maxi = re.search(r"engager jusqu'à (\d+) scout", page)
+        out["scouts_max"] = int(maxi.group(1)) if maxi else None
         vus = lire_scouts(page)
         if vus:
             out["scouts"], out["dates"]["scouts"] = vus, v[0][1]
