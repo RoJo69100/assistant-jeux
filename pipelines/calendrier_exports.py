@@ -137,6 +137,24 @@ def teamsoccer(d, maintenant) -> str:
                            and m["status"] not in ("cancelled", "postponed", "forfeit")])
 
 
+# ---- Derby Manager ------------------------------------------------------------------------------------------------------------
+
+PAGES_DM = {"Équipe": "Équipe", "Finances": "Finances", "School": "School", "Installations": "Installations", "Graduates": "Graduates",
+            "Marché": "Marché", "Transferts": "Transferts", "Classement de la ligue": "Classement"}
+
+
+def derbymanager(d, maintenant) -> str:
+    import aujourdhui_derbymanager as dm
+    demander = lambda e, t: [x[2] for x in dm.exports(e, t) if x[2] in PAGES_DM]  # noqa: E731
+
+    def faire(e, pages, t):
+        faites = {PAGES_DM[p] for p in pages}
+        e["exports"] = [dict(x, derniere=t.isoformat()) if any(x["page"].startswith(p) for p in faites) else x for x in e["exports"] or []]
+        return e
+    return section(derouler(demander, faire, d, maintenant),
+                   [(dm.coup(m), f"{m['opponent']} ({dm.genre(m)})", "rapport des matchs") for m in dm.a_venir(d, maintenant)])
+
+
 # ---- Tennis Web Manager -------------------------------------------------------------------------------------------------------
 
 def tenniswebmanager(etat, maintenant) -> str:

@@ -407,7 +407,7 @@ def cas_coherence():
     materialisees, dependances = vues_du_depot()
     yield "vues matérialisées : le parcours des fichiers SQL les trouve (sinon le contrôle suivant ne contrôle rien)", \
         {"core.standing", "core.player_daily"} <= materialisees
-    for jeu in ("sixzeroleague", "teamsoccer", "hardwood"):
+    for jeu in ("sixzeroleague", "teamsoccer", "hardwood", "derbymanager"):
         texte = (RACINE / ".claude/skills" / f"{jeu}-aujourdhui" / "SKILL.md").read_text(encoding="utf-8")
         commande = RACINE / "pipelines" / f"aujourdhui_{jeu}.py"
         if commande.exists():  # 28/12 : la commande lit la base elle-même ; rien à attendre si elle ne lit que des vues directes

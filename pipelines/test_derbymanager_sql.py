@@ -4,12 +4,14 @@
 
 Aucune base du projet n'est touchée. Sans serveur PostgreSQL utilisable (root, binaires absents) : « NON JOUÉ », code 0.
 """
+import datetime as dt
 import sys
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 sys.path.insert(0, str(ICI / "jeu_essai"))
+import aujourdhui_derbymanager as dm  # noqa: E402
 import derbymanager_pages as essai  # noqa: E402
 import pg_jetable  # noqa: E402
 
@@ -55,6 +57,12 @@ def cas(connexion, executer):
         "12:00", "Aberdeen", False, True), fx
     yield "victoire à l'extérieur : mon score d'abord", (fx[1]["my_score"], fx[1]["opp_score"], fx[1]["my_result"]) == (2, 1, "W"), fx
     yield "amical et ligue distingués", [x["competition_kind"] for x in fx] == ["amical", "ligue", "ligue", "ligue"], fx
+
+    donnees, erreurs = dm.lire(executer)
+    yield "la commande du jour lit le vrai SQL sans erreur", erreurs == {}, erreurs
+    p = dm.construire(donnees, dt.datetime(2026, 12, 31, 17, 0, tzinfo=dm.PARIS))
+    rendu = " | ".join(a for _, _, a in p["lignes"])
+    yield "prochain match et effectif lus", "Aberdeen" in rendu or "11 joueurs" in rendu, rendu
 
 
 if __name__ == "__main__":
