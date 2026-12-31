@@ -2812,6 +2812,13 @@ def test_2026_12_31_fmp_les_deux_clubs():
     t.test_l_entrainement_est_celui_du_club()
 
 
+@regle("2026-12-31", "FMP a un que faire comme les autres jeux")
+def test_2026_12_31_fmp_que_faire():
+    import test_aujourdhui_fmp as t
+    t.test_forme_commune_et_chomelix_avant_ben_ahmed()
+    t.test_une_action_declaree_faite_ne_revient_pas()
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0

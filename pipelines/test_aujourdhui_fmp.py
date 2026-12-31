@@ -1,0 +1,111 @@
+"""« que faire FMP » : lignes prises dans la fiche, registre du jour, résultats lus sur l'accueil du club, forme commune.
+python -I pipelines/test_aujourdhui_fmp.py"""
+import datetime as dt
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import aujourdhui_fmp as fmp  # noqa: E402
+import forme_commune  # noqa: E402
+import plan_commun as pc  # noqa: E402
+
+MAINTENANT = dt.datetime(2026, 12, 31, 16, 30, tzinfo=ZoneInfo("Europe/Paris"))
+FICHE = """# FMP Chomelix — fiche du 31/12
+
+## À faire
+
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟧 IMPORTANT | Composition | Cows : 3 joueurs à changer dans les 17, onglet Compos |
+| 🟧 IMPORTANT | Entraînement | 17 joueurs à régler (type, %, poste), onglet Entraînement |
+| 🟩 SUIVI | Académie/Draft | Recruter des scouts : ouvre la Page des Scouts depuis Académie |
+| 🟩 SUIVI | Transferts | Proposés à la vente (ton accord d'abord) : Lilian Koffi |
+| 🟩 SUIVI | Entraînement | Cows, kiné : L.Koffi (forme 15.9) |
+
+## Compos — Cows, effectif
+
+| Rôle | Joueur |
+|---|---|
+| Titulaire | Ali |
+
+# FMP Ben Ahmed — fiche du 31/12
+
+## À faire
+
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟧 IMPORTANT | Export | Ouvre la page Composition de Ben Ahmed Filly |
+| 🟧 IMPORTANT | Entraînement | 24 joueurs à régler (type, %, poste), onglet Entraînement |
+| 🟩 SUIVI | Académie/Draft | Académie : 3 jeunes proposés, aucun à engager (sous 15/25) |
+"""
+ACCUEIL = """
+Clubhouse Chomelix Cows
+Les 5 derniers Matchs Officiels
+FC Concarneau
+Ligue 3 (3.2)
+E
+Dec 24
+Concarena
+0-4
+Shiwa Nantes
+Ligue 3 (3.2)
+D
+Dec 26
+Chomelix Farm's
+7-0
+Infrastructures
+"""
+
+
+def _plan(fait: str = "") -> str:
+    plan = fmp.construire_plan(fmp.lignes_fiche(FICHE), fait, fmp.resultats(ACCUEIL, MAINTENANT.date()),
+                               [("vendredi 01/01, 08:00", "soins")], MAINTENANT)
+    return pc.rendre(plan, MAINTENANT, "FMP", "", "[page à cases rouges](https://claude.ai/artifact/x)")
+
+
+def test_forme_commune_et_chomelix_avant_ben_ahmed():
+    t = _plan()
+    assert forme_commune.fautes(t) == [], forme_commune.fautes(t)
+    faire = t.split("### À faire")[1].split("###")[0]
+    assert faire.index("Cows : 3 joueurs") < faire.index("Chomelix : 17 joueurs") < faire.index("Ben Ahmed : 24 joueurs")
+    assert "Ben Ahmed Filly" in t.split("### À faire")[0]
+    assert "vendre ou non : Lilian Koffi" in t.split("### À décider avec toi")[1]
+    assert "Page des Scouts" in t and "Rien à signaler" in t and "jeunes" in t.split("Rien à signaler")[1]
+
+
+def test_une_action_declaree_faite_ne_revient_pas():
+    t = _plan("- entraînement chomelix fait\n- entraînement fait pour donkey : non, pas encore\n")
+    assert "17 joueurs à régler" not in t and "24 joueurs à régler" in t and "kiné" in t
+
+
+def test_les_derniers_matchs_vus_de_notre_cote():
+    r = fmp.resultats(ACCUEIL, MAINTENANT.date())
+    assert r == ("victoire 7-0 contre Shiwa Nantes le 26/12 (Ligue 3 (3.2))"), r
+    assert fmp.resultats(ACCUEIL.replace("7-0", "1-3"), MAINTENANT.date()).startswith("défaite 1-3")
+    assert fmp.resultats("", MAINTENANT.date()) is None
+
+
+def test_ensuite_les_sept_jours_a_venir():
+    lignes = ["## Calendrier des 7 jours", "", "| Jour | Heure (Paris) | Quoi |", "|---|---|---|",
+              "| jeudi 31/12 | 08:00 | passé |", "| jeudi 31/12 | 21:00 | ce soir |", "| Dim 03/01 | 00:00 | jeunes |", ""]
+    assert fmp.ensuite(lignes, MAINTENANT) == [("jeudi 31/12, 21:00", "ce soir"), ("dim 03/01, 00:00", "jeunes")]
+
+
+def main() -> int:
+    ko = 0
+    tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
+    for nom, f in tests:
+        try:
+            f()
+            print(f"OK    {nom}")
+        except Exception as e:  # noqa: BLE001
+            ko += 1
+            print(f"ECHEC {nom} : {type(e).__name__} {e}")
+    print(f"{len(tests) - ko}/{len(tests)}")
+    return 1 if ko else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

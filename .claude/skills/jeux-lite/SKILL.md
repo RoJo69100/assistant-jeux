@@ -1,6 +1,6 @@
 ---
 name: jeux-lite
-description: Jeux lite (Hattrick, Sokker, TrophyManager, Dugout, Final Whistle, FMP, Rocking Soccer, It's a Goal, Football Legacy, TeamHB, VM-Manager, World Aces, RedZone Action, From the Pavilion, My Racing Career, Cycling Simulator) et jeux existants du registre : conseil sur une compo ou une capture depuis la fiche express, « cette semaine : … », « fiche <slug> », état de l'avancement. Pas de plan du jour.
+description: Jeux lite (Hattrick, Sokker, TrophyManager, Dugout, Final Whistle, FMP, Rocking Soccer, It's a Goal, Football Legacy, TeamHB, VM-Manager, World Aces, RedZone Action, From the Pavilion, My Racing Career, Cycling Simulator) et jeux existants du registre : conseil sur une compo ou une capture depuis la fiche express, « cette semaine : … », « fiche <slug> », état de l'avancement. Pas de plan du jour (FMP a le sien : skill fmp-aujourdhui).
 ---
 
 # Jeux lite
