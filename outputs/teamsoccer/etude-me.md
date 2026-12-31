@@ -1,4 +1,4 @@
-# Team Soccer — étude du moteur, refaite le 31/12/2026 à 11:35
+# Team Soccer — étude du moteur, refaite le 31/12/2026 à 11:49
 
 ## Ce que ça change
 
@@ -30,31 +30,30 @@ Même joueur, même poste, même formation, même style, même type d'adversaire
 | Zone | Consigne | Matchs-joueurs | Actions | Ballon gardé | Finissent par un tir | Par un but |
 |---|---|---|---|---|---|---|
 | Ultra déf. | aucune | 29 | 146 | 47 % [30 ; 65] | 49 % [31 ; 67] | 12 % [0 ; 23] |
-| Ultra déf. | Dégager | 94 | 268 | 47 % [36 ; 58] | 52 % [39 ; 64] | 11 % [3 ; 19] |
+| Ultra déf. | Dégager | 93 | 279 | 49 % [38 ; 60] | 53 % [41 ; 66] | 11 % [4 ; 19] |
 | Ultra déf. | Dégager, Passer → milieux | 6 | 6 | 17 % | 33 % | 0 % |
 | Ultra déf. | Passer → milieux | 10 | 27 | 26 % [0 ; 52] | 30 % [0 ; 59] | 4 % [0 ; 13] |
 | Défensive | aucune | 13 | 61 | 51 % [22 ; 80] | 52 % [23 ; 82] | 11 % [1 ; 22] |
 | Défensive | Passer → attaquants | 24 | 82 | 48 % [34 ; 61] | 50 % [34 ; 66] | 9 % [0 ; 19] |
-| Défensive | Passer → milieux | 102 | 304 | 44 % [34 ; 54] | 49 % [38 ; 59] | 11 % [5 ; 17] |
-| Médiane | Dribbler | 54 | 201 | 53 % [43 ; 63] | 57 % [47 ; 68] | 13 % [6 ; 21] |
+| Défensive | Passer → milieux | 101 | 315 | 45 % [36 ; 55] | 50 % [40 ; 61] | 11 % [6 ; 17] |
+| Médiane | Dribbler | 56 | 214 | 54 % [44 ; 63] | 59 % [48 ; 70] | 14 % [7 ; 20] |
 | Médiane | Dribbler, Passer → attaquants | 12 | 53 | 36 % [19 ; 53] | 40 % [16 ; 63] | 9 % [0 ; 19] |
 | Médiane | Dribbler, Passer → milieux | 3 | 8 | 62 % [15 ; 100] | 62 % [15 ; 100] | 12 % [0 ; 58] |
 | Médiane | Passer → attaquants, Dribbler | 14 | 82 | 41 % [27 ; 56] | 41 % [27 ; 56] | 9 % [0 ; 18] |
 | Médiane | Passer → extremos | 6 | 16 | 25 % [0 ; 63] | 31 % [0 ; 87] | 6 % [0 ; 26] |
-| Médiane | Passer → milieux | 50 | 87 | 41 % [27 ; 56] | 47 % [30 ; 64] | 8 % [2 ; 14] |
+| Médiane | Passer → milieux | 47 | 85 | 42 % [27 ; 58] | 47 % [29 ; 65] | 8 % [2 ; 14] |
 | Offensive | aucune | 10 | 9 | 22 % [1 ; 44] | 33 % [5 ; 62] | 0 % [0 ; 0] |
-| Offensive | Centrer → attaquants | 31 | 100 | 38 % [24 ; 52] | 44 % [29 ; 59] | 9 % [1 ; 17] |
+| Offensive | Centrer → attaquants | 32 | 104 | 38 % [26 ; 51] | 45 % [31 ; 60] | 9 % [1 ; 16] |
 | Offensive | Centrer → attaquants, Dribbler | 6 | 28 | 39 % [2 ; 77] | 46 % [0 ; 100] | 7 % [0 ; 33] |
-| Offensive | Centrer → extremos | 1 | 0 | ? | ? | ? |
 | Offensive | Dribbler | 2 | 10 | 70 % | 80 % | 0 % |
 | Offensive | Dribbler, Tirer | 19 | 59 | 63 % [47 ; 79] | 66 % [51 ; 81] | 10 % [0 ; 21] |
 | Offensive | Dribbler, Tirer, Passer → attaquants | 6 | 30 | 50 % [19 ; 81] | 53 % [12 ; 94] | 13 % [0 ; 54] |
-| Offensive | Passer → attaquants | 30 | 106 | 52 % [39 ; 65] | 55 % [41 ; 68] | 18 % [10 ; 26] |
+| Offensive | Passer → attaquants | 29 | 113 | 55 % [41 ; 69] | 58 % [43 ; 72] | 19 % [12 ; 26] |
 | Offensive | Passer → attaquants, Tirer | 14 | 82 | 41 % [27 ; 56] | 41 % [27 ; 56] | 9 % [0 ; 18] |
 | Offensive | Passer → milieux | 20 | 23 | 22 % [0 ; 44] | 26 % [7 ; 45] | 4 % [0 ; 15] |
 | Finition | aucune | 20 | 36 | 25 % [5 ; 45] | 31 % [6 ; 55] | 3 % [0 ; 10] |
 | Finition | Centrer → attaquants, Tirer | 6 | 28 | 39 % [2 ; 77] | 46 % [0 ; 100] | 7 % [0 ; 33] |
-| Finition | Tirer | 107 | 353 | 48 % [39 ; 57] | 51 % [41 ; 61] | 12 % [6 ; 17] |
+| Finition | Tirer | 106 | 364 | 49 % [40 ; 58] | 52 % [42 ; 63] | 12 % [6 ; 17] |
 | Finition | Tirer, Dribbler | 6 | 30 | 50 % [19 ; 81] | 53 % [12 ; 94] | 13 % [0 ; 54] |
 
 ## Par type d'action
@@ -115,5 +114,5 @@ Informations du déroulé que l'étude n'utilise pas : variantSeed (ex. 999753).
 Un joueur = une observation (15 actions au moins, 6 joueurs au moins, choisi par Claude), comparé à la moyenne de son club. De −1 à +1 ; compétences d'aujourd'hui.
 
 - Défenseurs (1 joueur) : pas assez de joueurs.
-- Milieux (4 joueurs) : pas assez de joueurs.
+- Milieux (5 joueurs) : pas assez de joueurs.
 - Attaquants (4 joueurs) : pas assez de joueurs.
