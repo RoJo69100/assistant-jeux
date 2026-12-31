@@ -65,6 +65,10 @@ def base_factice(lignes_joueurs, lignes_adv, vus):
 
 
 def cas():
+    html_page = fh.page(FICHE, None)[0]
+    style = html_page.split("<style>")[1].split("</style>")[0]
+    yield "couleurs (31/12) : palette claire fixe, sans light-dark(), texte posé sur chaque case", \
+        "light-dark(" not in style and "color:var(--ink)" in style.split("th,td{")[1].split("}")[0]
     yield "identité : ligue", fh.identite(FICHE) == ("ligue", "28/12", "Sierra <Nevada>")
     yield "identité : amical", fh.identite("Amical contre Barcelona Jaguars (29/12)\n") == ("amical", "29/12", "Barcelona Jaguars")
     yield "identité : coupe", fh.identite("Coupe contre Landis Club (25/12)\n") == ("coupe", "25/12", "Landis Club")

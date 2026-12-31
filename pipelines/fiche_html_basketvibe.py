@@ -144,14 +144,13 @@ def page(texte: str, saisie) -> tuple:
 <meta name="claude:search" content="Fiche tactique d'un match de basket en ligne : composition par quart-temps, consignes par joueur et réglages défensifs par adversaire. Les cases à changer dans le jeu sont en rouge.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#14181b,#eef1f3);--line:light-dark(#cdd4d9,#3a4248);--red:light-dark(#c8102e,#d92b45)}}
-:root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}
+:root{{color-scheme:light;--bg:#fff;--ink:#14181b;--line:#cdd4d9;--red:#c8102e}}
 *{{box-sizing:border-box;min-width:0}}
 body{{margin:0 auto;max-width:900px;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}}
 h1{{font-size:34px;line-height:1.05;margin:0 0 8px}}h2{{font-size:22px;margin:32px 0 8px}}p{{margin:0 0 8px}}
 .scroll{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;font-size:15px}}
-th,td{{border-bottom:1px solid var(--line);padding:8px 7px;text-align:left;white-space:nowrap}}
-.name{{font-weight:700;position:sticky;left:0;background:var(--bg)}}.r{{background:var(--red);color:#fff;font-weight:700}}
+th,td{{border-bottom:1px solid var(--line);padding:8px 7px;text-align:left;white-space:nowrap;color:var(--ink)}}
+.name{{font-weight:700;position:sticky;left:0;background:var(--bg)}}td.r,th.r,.r{{background:var(--red);color:#fff;font-weight:700}}
 </style></head><body>
 <h1>{e(tete)}</h1>
 <p>{dit}</p>
