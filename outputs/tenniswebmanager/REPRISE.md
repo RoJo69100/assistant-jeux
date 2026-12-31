@@ -67,7 +67,7 @@ Au 23/12, du coaching mental était programmé des S30 à S34 pour les deux, et 
 | Barème des pronostics | optimiser les pronostics | capture de « Barème des points » |
 | Coupe Davis / BJK Cup (dès la saison 2) | semaines, surface, capitaine (candidature en pré-saison et semaine 0) | pas encore dans le plan |
 
-Coaching : la règle dit « +1 point, et possibilité d'en déplacer 1 », et le journal des deux joueurs crédite **1 point et 1 déplacement** à chaque coaching du 30/11 au 17/12. Mais le 23/12 l'utilisateur disait « l'un ou l'autre », et un déplacement non fait avait disparu. Consigne sûre : poser le point d'abord, déplacer ensuite si c'est encore proposé.
+Coaching : la règle dit « +1 point, et possibilité d'en déplacer 1 », et le journal des deux joueurs crédite **1 point et 1 déplacement** à chaque coaching du 30/11 au 17/12. Mais le 23/12 l'utilisateur disait « l'un ou l'autre », et un déplacement non fait avait disparu. Tranché par l'utilisateur (23/12, redit le 31/12) : l'un ou l'autre, pas les deux ; on pose le point.
 
 ## 6. Règles utiles
 
@@ -86,7 +86,7 @@ Coaching : la règle dit « +1 point, et possibilité d'en déplacer 1 », et le
 | Repos | forme à 103 − usure/10 (100 au plus), mental courant au maximum, soigne tout |
 | Entraînement général | 8 XP |
 | Entraînement de surface | 0 XP, +15 d'automatismes |
-| Coaching mental | 0 XP, +1 disposition, 1 déplacement |
+| Coaching mental | 0 XP, +1 disposition ou 1 déplacement, pas les deux |
 | Tournoi | XP, mental, classement ; coûte forme, 1 énergie, usure |
 | Rien de programmé | 4 XP répartis d'office |
 
@@ -156,7 +156,7 @@ A a deux réglages calés (échelle 0,40 entre 0,35 et 0,45 ; service 0,07 entre
 
 ## 8. Choix retenus et raisons
 
-- **Rami, indoor** : peu de joueurs le viseront, et Indoor 8 après l'intersaison (+36) : 2 coachings après le 28/12, avec déplacement depuis Coupeur de têtes (simulation du 29/12).
+- **Rami, indoor** : peu de joueurs le viseront, et Indoor 8 après l'intersaison (+36) : 2 coachings après le 28/12, sans déplacement (31/12) (simulation du 29/12).
 - **Casablanca** : 250 sur terre en S15, mise 5 (le maximum).
 - **Ragnheiður, Roland-Garros puis Wimbledon** : XP en Effet d'abord (poids 2 sur terre et herbe). Plusieurs joueurs doutent que le doublé reste possible.
 - **Repos vers 70** et pas avant : chaque repos évité fait un entraînement ou un tournoi de plus.

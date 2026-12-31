@@ -76,14 +76,14 @@ def test_plan_de_fin_de_saison_1_selon_les_simulations():
     plan = {nom: twm.saison1(nom, etat["releves"][-1], etat["moulinette"], choix=etat["choix"])[0] for nom in twm.JOUEURS}
     rami, wta = plan["Rami"], plan["Ragnheiður"]
     assert [x["tour"] for x in rami if x["type"] == "coaching"] == [32, 33], rami      # Indoor 8 après intersaison
-    assert not [x for x in wta if x["type"] == "coaching"], wta      # gain trop fragile : elle s'entraîne (29/12)
+    assert [x["tour"] for x in wta if x["type"] == "coaching"] == [32], wta      # seul celui du 31/12, saisi par erreur
 
 
 def test_point_du_coaching_en_cours_a_placer_et_compte():
     etat = twm.lire_etat()
     plan = twm.programme(etat)
     assert plan["Rami"][0]["detail"] == "+1 Indoor (1 → 2)", plan["Rami"][0]          # le point du 28/12 est compté
-    assert plan["Ragnheiður"][0]["type"] == "entrainement", plan["Ragnheiður"][0]    # pas de coaching décidé pour le 31/12
+    assert plan["Ragnheiður"][0]["detail"] == "+1 Premiers tours (3 → 4)", plan["Ragnheiður"][0]    # coaching réel du 31/12
     lignes = twm.construire(etat, dt.datetime(2026, 12, 29, 13, 0, tzinfo=dt.timezone.utc))["lignes"]
     textes = " | ".join(x[2] for x in lignes)
     assert "Ragnheiður : place le point de coaching sur Dernier carré" in textes, textes
@@ -140,13 +140,14 @@ def test_que_faire_question_actions_et_export():
     plan = twm.construire(ETAT, paris("2026-12-29"))
     texte = "\n".join(" | ".join(l) for l in plan["lignes"])
     assert "Moulinette" in texte and "Rami : Coaching mental, +1 Indoor (0 → 1)" in texte and "avant jeudi 31/12 8 h" in texte
-    assert "Exporte les deux fiches" in texte and "23/12" in texte
+    assert "la page joueur de Rami et celle de Ragnheiður" in texte and "23/12" in texte
+    assert "rien à exporter pour les tournois ni le calendrier" in texte and "journal" not in texte
     assert "Moulinette" not in "\n".join(l[2] for l in twm.construire(etat(moulinette="A"), paris("2026-12-29"))["lignes"])
 
 
 def test_deja_fait_jamais_redemande():
     fait = "- [09:00 utc] [cle=entrainement] rami coaching indoor saisi — source : déclaré par l'utilisateur\n- [09:01 utc] question moulinette posée"
-    texte = "\n".join(l[2] for l in twm.construire(ETAT, paris("2026-12-29"), fait)["lignes"])
+    texte = "\n".join(l[2] for l in twm.construire(ETAT, paris("2026-12-29"), fait)["lignes"] if l[1] != "Export")
     assert "Rami" not in texte and "Moulinette" not in texte and "Ragnheiður" in texte
 
 
@@ -187,6 +188,20 @@ def test_commande_ecrit_que_faire_fiche_et_page():
             assert twm.main(["--jour", "2026-12-29", "--heure", "10:00"], base) == 0
         assert (base / "que-faire-2026-12-29.md").exists() and (base / "fiche-2026-12-29.md").exists()
         assert (base / "pages" / "fiche.html").exists() and "Page à publier" in err.getvalue()
+
+
+def test_coaching_un_point_ou_un_deplacement_jamais_les_deux():
+    etat = twm.lire_etat()
+    for jour in ("2026-12-29", "2026-12-31"):
+        textes = " | ".join(x[2] for x in twm.construire(etat, paris(jour))["lignes"])
+        assert "Indoor" in textes and "un déplacement" not in textes and "vers Indoor" not in textes, textes
+
+
+def test_coaching_fait_a_la_place_de_l_entrainement_compte():
+    e = etat(choix={"32": {"Ragnheiður": "Premiers tours"}})
+    lignes, v, _ = twm.saison1("Ragnheiður", e["releves"][0], None, choix=e["choix"])
+    assert lignes[0]["type"] == "coaching" and "Premiers tours" in lignes[0]["detail"], lignes[0]
+    assert sum(v.values()) < sum(twm.saison1("Ragnheiður", ETAT["releves"][0], None)[1].values())    # 8 XP de moins
 
 
 def test_etat_du_depot_lisible():

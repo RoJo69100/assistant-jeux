@@ -2793,6 +2793,18 @@ def test_2026_12_31_tennis_session_neuve():
     assert "session neuve à chaque passage" in skill.read_text(encoding="utf-8")
 
 
+@regle("2026-12-31", "« il n'y a pas de déplacement")
+def test_2026_12_31_tennis_coaching_sans_deplacement():
+    import test_aujourdhui_tenniswebmanager as t
+    t.test_coaching_un_point_ou_un_deplacement_jamais_les_deux()
+
+
+@regle("2026-12-31", "« pour les exports sois plus clair")
+def test_2026_12_31_tennis_exports_clairs():
+    import test_aujourdhui_tenniswebmanager as t
+    t.test_que_faire_question_actions_et_export()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

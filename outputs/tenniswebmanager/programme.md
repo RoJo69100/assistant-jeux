@@ -6,7 +6,7 @@ Mis à jour le 29/12/2026. Pour reprendre le suivi : [REPRISE.md](REPRISE.md).
 
 ## À faire avant jeudi 31/12 à 8 h
 
-1. **Placer les points du coaching en cours**, avant jeudi 8 h : **Rami** +1 Indoor (si un déplacement est proposé, 1 point de Coupeur de têtes vers Indoor) ; **Ragnheiður** +1 Dernier carré.
+1. **Placer les points du coaching en cours**, avant jeudi 8 h : **Rami** +1 Indoor ; **Ragnheiður** +1 Dernier carré.
 2. **Programmer le tour du 31/12** : Rami coaching mental, Ragnheiður entraînement général (8 XP en Effet).
 3. Jeudi après 8 h : export (voir « Suivi »).
 
@@ -174,7 +174,7 @@ XP : Puissance, puis Service, Retour, CD/Revers (jusqu'à 49).
 
 Les tours changent le lundi et le jeudi à 8 h. Le point se fait juste après : tâche planifiée le **lundi et le jeudi à 8 h 23** (demande du 29/12), export à ce moment-là.
 
-1. Dans le jeu, script actif : ouvrir les deux fiches, le journal, le calendrier et les tournois inscrits.
+1. Dans le jeu, script actif : ouvrir la page joueur de Rami, puis celle de Ragnheiður (seulement pour vérifier le calcul).
 2. Dans Supabase (SQL Editor), lancer la requête puis télécharger le CSV :
 
 ```sql

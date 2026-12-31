@@ -110,7 +110,8 @@ def saison1(nom: str, releve: dict, moulinette, fin: int = FIN_S1, choix: dict =
     """(lignes S(n+1) à S48, compétences finales, énergie finale) depuis un relevé.
 
     Lecture B : d'abord les entraînements qui laissent le total final sous 200, puis le coaching.
-    choix = {"31": {nom: disposition}} : coaching fait depuis le relevé, son point est ajouté."""
+    choix = {"31": {nom: disposition}} : coaching fait depuis le relevé, son point est ajouté (à partir du tour 32, il
+    remplace l'action prévue ce tour-là)."""
     if moulinette == "B":
         essais = [_derouler(nom, releve, "B", n, fin, choix) for n in range(fin - releve["tour"] + 1)]
         permis = [e for e in essais if sum(e[1].values()) < SEUIL_MOULINETTE]
@@ -130,12 +131,13 @@ def _derouler(nom, releve, lecture, entrainements, fin, choix):
             dispo[x[nom]] = dispo.get(x[nom], 0) + 1
     lignes, faits = [], 0
     for tour in range(max(releve["tour"] + 1, 32), fin + 1):
-        cible = a_coacher(dispo, CIBLES_COACHING[nom][lecture])
+        force = (choix or {}).get(str(tour), {}).get(nom)          # coaching réellement saisi ce tour
+        cible = force or a_coacher(dispo, CIBLES_COACHING[nom][lecture])
         ligne = {"tour": tour, "forme": forme, "mental": mental, "energie": energie, "style": "", "mise": "0", "total": sum(v.values())}
         if tour == 47:
             ligne |= {"type": "repos", "action": "Repos", "detail": "forme et mental au maximum"}
             forme = min(100.0, 103 - j["usure"] / 10)
-        elif cible and (entrainements is None or faits >= entrainements):
+        elif force or (cible and (entrainements is None or faits >= entrainements)):
             rang = dispo.get(cible, 0)
             dispo[cible] = rang + 1
             ligne |= {"type": "coaching", "action": "Coaching mental", "detail": f"+1 {cible} ({rang} → {rang + 1})"}
@@ -224,8 +226,9 @@ def exports(etat: dict, tour: int) -> list:
     if not releve_perime(etat, tour):
         return []
     r = etat["releves"][-1]
-    return [(IMPORTANT, "Export", "Exporte les deux fiches, le journal, le calendrier et les tournois inscrits, puis joins le CSV ici : "
-             f"dernier état connu du {dt.date.fromisoformat(r['date']):%d/%m}")]
+    return [(SUIVI, "Export", "Exporte la page joueur de Rami et celle de Ragnheiður, puis joins le CSV ici : "
+             f"facultatif, pour vérifier forme, énergie et compétences, dernier état connu du {dt.date.fromisoformat(r['date']):%d/%m} ; "
+             "rien à exporter pour les tournois ni le calendrier")]
 
 
 def alertes(etat: dict, ligne: dict, nom: str) -> list:
@@ -244,10 +247,7 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
     du_tour = {nom: next((x for x in p if x["tour"] == tour), None) for nom, p in plan.items()}
     for nom, point in etat.get("choix", {}).get(str(tour - 1), {}).items():     # coaching du tour en cours : point à placer
         if not plan_commun.fait_pour(fait, (nom,)):
-            texte = f"{nom} : place le point de coaching sur {point}"
-            if point == "Indoor":
-                texte += " ; si un déplacement est proposé, 1 point de Coupeur de têtes vers Indoor"
-            lignes.append((URGENT, "Entraînement", f"{texte}, avant {echeance(tour)}"))
+            lignes.append((URGENT, "Entraînement", f"{nom} : place le point de coaching sur {point}, avant {echeance(tour)}"))
     for nom, x in du_tour.items():
         if x is None:
             continue
@@ -255,8 +255,6 @@ def construire(etat: dict, maintenant, fait: str = "") -> dict:
         lignes += urgentes
         if not urgentes and not plan_commun.fait_pour(fait, (nom,)):
             texte = f"{nom} : {x['action']}, {x['detail']}"
-            if x["type"] == "coaching" and "Indoor" in x["detail"]:
-                texte += " ; si le jeu propose ensuite un déplacement, 1 point de Coupeur de têtes vers Indoor"
             if x["style"]:
                 texte += f" ; style {x['style']}, mise {x['mise']}"
             lignes.append((URGENT, "Tactique" if x["type"] == "tournoi" else "Entraînement", f"{texte}, avant {echeance(tour)}"))
