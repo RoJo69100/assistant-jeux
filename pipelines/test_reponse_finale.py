@@ -43,6 +43,10 @@ def rendu(**k):
 
 
 def cas():
+    court_ac = COURT.replace("- voir le tableau Transferts ci-dessous", "- voir le tableau Transferts ci-dessous\n- Édouard Leroy (PG, 17 ans) : tester — TSP max 496, besoin de poste 50.1")
+    ta = rf.construire(JOUR, MAINT, court_ac, [], [], AGENTS, [], "poussé sur main", horizon_saisie.a_saisir_aujourdhui)
+    yield "académie (31/12) : « tester » le prospect, en rouge, dans À faire", \
+        any("🟥" in l and "Leroy" in l and "tester" in l.lower() for l in ta.splitlines()), ta
     t = rendu()
     tabs = forme.tableaux(t)
     yield "trois tableaux à deux colonnes : exports, actions, décisions", [x[0] for x in tabs] == [["page", "pourquoi"], ["sujet", "action"], ["sujet", "ma proposition"]], [x[0] for x in tabs]

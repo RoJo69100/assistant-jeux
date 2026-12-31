@@ -102,6 +102,18 @@ def rangs_domaines(court: str) -> list:
     return out
 
 
+def rangs_academie(court: str) -> list:
+    """31/12 (utilisateur : « tester Édouard Leroy en rouge pour qu'on le voie ») : les prospects de l'académie à tester ou à signer, lus sous
+    « Décisions : » du plan court (marqueur « TSP max »), une ligne 🟥 chacune. Le test coûte 25 000 (skill basketvibe-academie)."""
+    out = []
+    for l in (court or "").splitlines():
+        m = re.match(r"^- (.+?) \((\w+), (\d+) ans\) : (tester|signer)\b.*TSP max", l)
+        if m:
+            nom, poste, age, verdict = m.groups()
+            out.append(("🟥 URGENT", "Académie/Draft", f"{verdict} {nom} ({poste}, {age} ans)" + (" : 25 000, un seul test, résultat le jour même" if verdict == "tester" else "")))
+    return out
+
+
 def rangs_transferts(rangs: list, n_ecartes_nom: bool = False) -> list:
     """[(pastille, "Transferts", action)] depuis les rangs de table_transferts.table : achats et ventes que la police a acceptés ou qui n'en
     ont pas besoin. Refusés, écartés, meilleurs renforts trop chers et pas encore contrôlés restent dans le fichier du jour (30/12)."""
@@ -127,6 +139,7 @@ def construire(jour, maintenant, court: str, etats: list, rangs_marche: list, ag
     lignes = rangs_fiches(etats, maintenant, a_saisir_aujourdhui, refaites, lien_page, une_seule=bool(page_du_jour))
     lignes += rangs_transferts(rangs_marche)
     lignes += rangs_domaines(court)
+    lignes += rangs_academie(court)
     p = forme_commune.basketvibe(court or "", maintenant, faire=lignes, exports=[("🟥", e) for e in exports_avant] + [("🟩", e) for e in exports_apres])
     p["etude"] += [_maj(clair(x)) for x in appris]  # 30/12 : une ligne par chose apprise, en français
     p["etude"] += list(etude)  # 29/12 : les nouveautés du jeu mesurées sur nos données
