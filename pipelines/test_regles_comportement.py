@@ -2897,6 +2897,12 @@ def test_2026_12_31_teamsoccer_rappel_la_veille():
     t.test_rappel_du_match_suivant_la_veille_seulement()
 
 
+@regle("2026-12-31", "« tu reviens pas en arriere")
+def test_2026_12_31_signe_inverse_jamais_un_echange():
+    import test_aujourdhui_hardwood as t
+    t.test_seuil_au_signe_inverse_jamais_un_echange()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

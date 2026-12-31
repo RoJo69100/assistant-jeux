@@ -709,6 +709,8 @@ def mi_temps(d, fait, ajustes=None):
     """(lignes, section « Half Time Adjustments » de la fiche, note) : un ajustement qui ne peut jamais servir remonte avant celui qui le masque."""
     if "ajustements" in d.get("pannes", ()):
         return [], None, "Ajustements de mi-temps illisibles, au prochain passage."
+    if jeu.gardes(d["ajustements"], d.get("mi_temps_garde")):
+        return [], jeu.half_time(d["ajustements"], False, garde=True), None
     phrase = jeu.phrase_mi_temps(d["ajustements"])
     vu = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "game_tactics_id"), None)
     saisi = deja(fait, *MOTS_MI_TEMPS) or bool(ajustes and vu and vu < ajustes)
@@ -1131,7 +1133,8 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     bloquantes = {k: v for k, v in erreurs.items() if k not in OPTIONNELLES}
     if bloquantes:
         return plan_commun.lecture_incomplete(bloquantes, "hardwood")
-    d = a_l_heure({**{k: (d.get(k) or []) for k in REQUETES}, "pannes": sorted(erreurs), "solde_calcule": d.get("solde_calcule")}, maintenant)
+    d = a_l_heure({**{k: (d.get(k) or []) for k in REQUETES}, "pannes": sorted(erreurs), "solde_calcule": d.get("solde_calcule"),
+                    "mi_temps_garde": d.get("mi_temps_garde"), "a_dire": d.get("a_dire")}, maintenant)
     a_exporter = exports(d, maintenant, fait)
     lignes, notes, sections = lignes_exports(a_exporter), [], []
     bloque = {page for _, _, page, _, b in a_exporter if b}
@@ -1201,7 +1204,7 @@ def construire(d, maintenant, fait="", erreurs=None, placement=None, ajustes=Non
     gardes, bilan = suivi_pronostics(d, maintenant, pronostics)
     sections = [fiche_md.a_faire(lignes), tableau_matchs(d, maintenant, bilan=bilan), *sections, calendrier_exports.de("hardwood", d, maintenant)]
     fiche = "\n\n".join([f"# Hardwood — fiche du {local(maintenant):%d/%m %H:%M} ({CLUB})", *[s for s in sections if s]]) + "\n"
-    visibles = [v for v in visibles if v]
+    visibles = [v for v in visibles if v] + list(d.get("a_dire") or [])
     if visibles and not any(c not in ("Export", "Question", "Analyse") for _, c, _ in lignes):
         visibles = [forme_commune.VIDE, "", *visibles]
     return {"details": {"faire": visibles} if visibles else {}, "lignes": lignes, "notes": [n for n in notes if n], "fiche": fiche, "demain": a_venir(d, maintenant), "etude": etude(),
@@ -1213,12 +1216,20 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
     return plan_commun.rendre(plan, maintenant, "Hardwood", f"({CLUB})", lien_fiche, exports_seuls)
 
 
+def registres_dits(base, maintenant) -> dict:
+    """Ce que l'utilisateur garde en l'état (mi-temps-garde.json) et ce qu'on lui doit de dire ce jour (a-dire-AAAA-MM-JJ.md)."""
+    garde, a_dire = Path(base) / "mi-temps-garde.json", Path(base) / f"a-dire-{local(maintenant).date().isoformat()}.md"
+    return {"mi_temps_garde": json.loads(garde.read_text(encoding="utf-8"))["seuils"] if garde.exists() else None,
+            "a_dire": [x for x in a_dire.read_text(encoding="utf-8").splitlines() if x.strip()] if a_dire.exists() else []}
+
+
 def main(argv=None, executer=None, base=BASE) -> int:
     def avec_registres(d, maintenant, fait, erreurs):
         registre = Path(base) / "pronostics.json"
         anciens = json.loads(registre.read_text(encoding="utf-8")) if registre.exists() else {}
         capture = next((instant(p["captured_at"]) for p in d["pages"] if p["page_type"] == "recruiting_id"), None)
         d = avec_points(d, points_declares(base, maintenant, capture))
+        d = {**d, **registres_dits(base, maintenant)}
         plan = construire(d, maintenant, fait, erreurs, dernier_placement(base, maintenant),
                           dernier_placement(base, maintenant, MOTS_MI_TEMPS), entrainement.reglage_declare(base), anciens)
         if d.get("a_preciser"):

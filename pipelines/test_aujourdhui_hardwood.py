@@ -1120,3 +1120,21 @@ def test_recrutement_dit_toujours_ce_qu_on_attend():
     d["recrutement"][0]["points"] = None  # page exportée sans la ligne « Recruiting Point(s) »
     p = plan(d)
     assert "n'affiche pas tes points" in p["rendu"] and debut(p, "Exporte Recruiting"), p["rendu"]
+
+
+def test_seuil_au_signe_inverse_jamais_un_echange():
+    """u 31/12 : « tu reviens pas en arriere ???? » : « -20 » lu pour « 20 » faisait proposer d'échanger les deux ajustements."""
+    base = dict(AJUSTEMENTS[0], trigger="Point differential", upper_threshold="none")
+    lus = [dict(base, block=1, lower_threshold=">=  -20"), dict(base, block=2, lower_threshold=">=  -10")]
+    phrase = hw.jeu.phrase_mi_temps(lus)
+    assert "n° 1, Lower Threshold lu « ≥ -20 » : mets 20, rien d'autre ne change" in phrase and "n° 2" not in phrase, phrase
+    s = hw.jeu.half_time(lus)
+    assert "≥ 20 au lieu de ≥ -20" in s and "≥ -10 au lieu de" not in s, s
+    d = donnees()
+    d["ajustements"] = lus
+    assert "mets 20" in texte(plan(d), "Tactique")
+    d["mi_temps_garde"] = [-20, -10]  # « je garde les réglages courants » : plus jamais redemandé, rien en rouge
+    p = plan(d)
+    assert "Half Time" not in texte(p, "Tactique") and "au lieu de" not in section(p, "Game Tactics : Half Time")
+    d["a_dire"] = ["- **Mon erreur** : dite."]
+    assert "Mon erreur" in plan(d)["rendu"]

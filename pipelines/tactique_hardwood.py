@@ -112,6 +112,24 @@ def ordre_voulu(ajustements) -> list:
     return res
 
 
+# Seuils bas de l'ordre validé le 29/12 (n° 1 puis n° 2). Un seuil lu avec le signe contraire est une faute de saisie à dire,
+# jamais un ordre à réarranger autour d'elle (31/12 : « -20 » saisi pour « 20 », les deux lignes échangées).
+SEUILS_VALIDES = (20, -10)
+
+
+def signes_inverses(ajustements) -> list:
+    """[(ajustement lu, seuil validé)] : le seuil bas est l'opposé d'un seuil validé qui, lui, n'est plus nulle part."""
+    actifs = [a for a in sorted(ajustements, key=lambda x: x["block"]) if actif(a)]
+    lus = {bornes(a)[0] for a in actifs}
+    return [(a, -bornes(a)[0]) for a in actifs if -bornes(a)[0] in SEUILS_VALIDES and -bornes(a)[0] not in lus
+            and bornes(a)[0] not in SEUILS_VALIDES]
+
+
+def gardes(ajustements, seuils) -> bool:
+    """L'utilisateur garde ces réglages : les seuils lus sont ceux qu'il a dit vouloir garder."""
+    return bool(seuils) and [bornes(a)[0] for a in sorted(ajustements, key=lambda x: x["block"]) if actif(a)] == list(seuils)
+
+
 def seuil(a) -> str:
     bas, haut = bornes(a)
     return " et ".join(x for x in (f"≥ {bas}" if bas != float("-inf") else "", f"≤ {haut}" if haut != float("inf") else "") if x) or "sans seuil"
@@ -153,7 +171,7 @@ def _man(a) -> str:
     return "⬜" if None in (zone, pression) else f"{100 - zone - pression} %"
 
 
-def half_time(ajustements, a_changer=True) -> str:
+def half_time(ajustements, a_changer=True, garde=False) -> str:
     """Section « Half Time Adjustments » : une colonne par ajustement, dans l'ordre à avoir ; en rouge, ce qui change de place.
     `a_changer` : faux si l'échange est déjà saisi (la page exportée montre encore l'ancien ordre)."""
     tete = ["## Game Tactics : Half Time Adjustments (mi-temps)", ""]
@@ -161,7 +179,10 @@ def half_time(ajustements, a_changer=True) -> str:
         return "\n".join([*tete, "⬜ Pas lus : la dernière page Game Tactics exportée ne les montre pas."])
     par_numero = {a["block"]: a for a in ajustements}
     enregistres = [a for a in sorted(ajustements, key=lambda x: x["block"]) if actif(a)]
-    voulus = ordre_voulu(ajustements)
+    fautes = {a["block"]: v for a, v in signes_inverses(ajustements)}
+    # réglages gardés ou seuil au signe inversé : les colonnes restent celles de l'écran, rien ne change de place
+    voulus = ([dict(a, lower_threshold=f">= {fautes[a['block']]}") if a["block"] in fautes and not garde else a for a in enregistres]
+              if garde or fautes else ordre_voulu(ajustements))
     if not voulus:
         return "\n".join([*tete, "Aucun ajustement réglé : la seconde mi-temps se joue avec les réglages du Game Start."])
     numeros = [a["block"] for a in enregistres]
@@ -179,7 +200,9 @@ def half_time(ajustements, a_changer=True) -> str:
     libres = [str(n) for n in range(1, NOMBRE_AJUSTEMENTS + 1) if n not in numeros]
     if libres:
         res += ["", f"n° {', '.join(libres)} : Inactive."]
-    if voulus != enregistres and a_changer:
+    if fautes and not garde and a_changer:
+        res += ["", "Pourquoi : un seuil est lu avec le signe contraire de celui validé ; aucun autre réglage ne change."]
+    elif voulus != enregistres and a_changer:
         mort, avant = ajustements_morts(ajustements)[0]
         res += ["", f"Pourquoi : à la mi-temps le jeu prend le premier ajustement dont la condition est vraie et ignore les suivants ; avec « {seuil(avant)} » "
                     f"placé avant, « {seuil(mort)} » ne sert jamais."]
@@ -191,6 +214,10 @@ def half_time(ajustements, a_changer=True) -> str:
 def phrase_mi_temps(ajustements) -> str:
     """La ligne du que-faire : l'échange à faire, la fiche montre les cases. Vide si l'ordre est bon."""
     enregistres = [a for a in sorted(ajustements, key=lambda x: x["block"]) if actif(a)]
+    fautes = signes_inverses(ajustements)
+    if fautes:
+        return "Game Tactics, Half Time Adjustments : " + " ; ".join(
+            f"n° {a['block']}, Lower Threshold lu « ≥ {bornes(a)[0]} » : mets {v}, rien d'autre ne change" for a, v in fautes)
     voulus = ordre_voulu(ajustements)
     if voulus == enregistres:
         return ""
