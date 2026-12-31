@@ -1,26 +1,42 @@
-<!-- généré le 2026-12-31 00:12 -->
+<!-- généré le 2026-12-31 11:14 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 5, 2026-12-31)
+
+⏰ PRO : match à 19:00, saisie avant 18:00
 
 ⏰ Huaraz Lamas : match à 17:30, saisie avant 16:30
 
-Dernière capture il y a 1 h
+Dernière capture il y a moins d'1 h
 
-Base : 261 Mo sur 500 (plan gratuit), croissance -19,0 Mo/jour sur 7 jours
+Base : 263 Mo sur 500 (plan gratuit), croissance -17,9 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte News du club (relevé du 30/12 22:32) — réponses, scouting et entraînements |
+| 🟥 URGENT | Export | Exporte Coach Center (relevé du 30/12 22:34) — 3 refus : coachs libres à revoir |
 
 ## 2. Scouts
 
-En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
+| Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
+|---|---|---|---|---|---|---|
+| Darren McDonald | n° 6 Dennis Grewal | RD | Canada | B poste | 0 | n° 10 Keith Heathcote |
+| Frank Löffler | n° 9 Stanley Harvey | LD | Great Britain | B poste | 0 | n° 10 Keith Heathcote |
+| Patrik Táborský | n° 81 Zdeněk Tůma | LD | Czechia | C nation | 0 | n° 4 Derek Botsford |
+| Rob Gardner | n° 10 Keith Heathcote | LD | United States | C nation | 0 | n° 52 Marcus Waters |
+| Ruben Koelewijn | n° 26 Wout Naaijen | LD | Netherlands | C nation | 0 | n° 37 Wiebe de Rooij |
+| Zachary Guindon | n° 19 Pat Dumulong | LD | Canada | C nation | 0 | n° 41 Gordie Vanasse |
 
 News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 31/12 09:00 | Compétence +1 | Dwayne Blais | Shooting niveau 5 |
+| 31/12 09:00 | Joueur scouté | Peter Polák | League 3.3, par Patrik Táborský |
+| 31/12 09:00 | Joueur scouté | Oscar Day | League 3.3, par Darren McDonald |
+| 31/12 09:00 | Joueur scouté | Ryan Veldkamp | League 3.3, par Ruben Koelewijn |
+| 31/12 09:00 | Joueur scouté | Jona Straub | League 3.3, par Frank Löffler |
+| 31/12 09:00 | Joueur scouté | Roberto Eichmann | League 3.3, par Rob Gardner |
+| 31/12 09:00 | Joueur scouté | Gordie Carr | League 3.3, par Zachary Guindon |
 | 30/12 09:00 | Compétence +1 | Drew Berge | Defending niveau 6 |
 | 30/12 09:00 | Joueur scouté | Oscar Day | League 3.3, par Darren McDonald |
 
@@ -28,13 +44,13 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 29/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : aucun match joué depuis le 29/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | à générer : déclencheur PRO (ligne Tactique du temps 2) |
+| PRO | vide : aucun match joué depuis le 29/12 ; prochain le 31/12 19:00 contre Roswell Puck | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 29/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | à générer : match le 31/12 17:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -52,32 +68,98 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 306 sur 612 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : News du club
+Exports à faire aujourd'hui : Coach Center
 
 # Hockey Nation — temps 2 : Agir (2026-12-31)
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche PRO à venir : je la génère et je te donne le lien, rien à lancer : 0 case(s) de la lineup en défaut ; contrôles : hors poste |
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-31-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 8 cases, tableau ci-dessous |
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 9 cases, tableau ci-dessous |
 
 Cibles des scouts :
 
-En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
+| Scout | Cible | Poste | Suivante |
+|---|---|---|---|
+| Darren McDonald | n° 6 Dennis Grewal | RD | n° 10 Keith Heathcote |
+| Frank Löffler | n° 9 Stanley Harvey | LD | n° 10 Keith Heathcote |
+| Patrik Táborský | n° 81 Zdeněk Tůma | LD | n° 4 Derek Botsford |
+| Rob Gardner | n° 10 Keith Heathcote | LD | n° 52 Marcus Waters |
+| Ruben Koelewijn | n° 26 Wout Naaijen | LD | n° 37 Wiebe de Rooij |
+| Zachary Guindon | n° 19 Pat Dumulong | LD | n° 41 Gordie Vanasse |
 
 Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 29/12) | Fiche tactique |
 |---|---|---|
-| PRO | vide : aucun match joué depuis le 29/12 ; prochain le 03/01 17:15 contre Forest Hills Rangers | à générer : déclencheur PRO (ligne Tactique du temps 2) |
+| PRO | vide : aucun match joué depuis le 29/12 ; prochain le 31/12 19:00 contre Roswell Puck | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 29/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | à générer : match le 31/12 17:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md) |
+
+Entraînement PRO (relevé du jeu le 30/12 16:54)
+
+| Rang | Joueur | Compétence | Dans le jeu |
+|---|---|---|---|
+| 1 | Jasiński | SHO | rang 1, SHO |
+| 2 | Arnold | PAS | rang 2, PAS |
+| 3 | Kabát | SKA | rang 3, SKA |
+| 🔁 4 | Koukal | SHO | rang 5, SHO |
+| 🔁 5 | Hakkarainen | DSC | rang 6, DSC |
+| 🔁 6 | Carpentier | DEF | rang 7, DEF |
+| 🔁 7 | Spinka | SHO | rang 8, SHO |
+| 🔁 8 | Stone | PAS | rang 9, PAS |
+| 🔁 9 | Bélanger | END | rang 10, END |
+| 🔁 10 | Nokelainen | DEF | rang 11, DEF |
+| 🔁 11 | Kovalev | END | rang 12, END |
+| à la fin | Burns | aucune compétence ouverte | pas classé, SKA |
+| à la fin | de Bruin | aucune compétence ouverte | pas classé, pas réglée |
+| à la fin | Munk | aucune compétence ouverte | pas classé, DSC |
+| à la fin | Stampfli | aucune compétence ouverte | pas classé, FOF |
+| à la fin | Flink | aucune compétence ouverte | pas classé, pas réglée |
+| à la fin | Papež | aucune compétence ouverte | pas classé, DEF |
+| à la fin | Yokoyama | aucune compétence ouverte | pas classé, PAS |
+| à la fin | Lubowitz | aucune compétence ouverte | pas classé, PWR |
+| à la fin | Marquardt | aucune compétence ouverte | pas classé, CHK |
+| à la fin | Lauper | aucune compétence ouverte | pas classé, PAD |
+| à la fin | Conte | aucune compétence ouverte | pas classé, SHO |
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
+
+Entraînement U21 (relevé du jeu le 30/12 16:20)
+
+| Rang | Joueur | Dans le jeu |
+|---|---|---|
+| 1 | Huel | rang 1 |
+| 2 | Rosenbaum | rang 2 |
+| 3 | Beaudin | rang 3 |
+| 4 | Garcia | rang 4 |
+| 5 | Marchenko | rang 5 |
+| 6 | Carbone | rang 6 |
+| 7 | Collins | rang 7 |
+| 8 | Dellandrea | rang 8 |
+| 🔁 9 | Koudela | rang 10 |
+| 🔁 10 | Signer | rang 9 |
+| 11 | Přikryl | rang 11 |
+| 12 | Dosymkhanov | rang 12 |
+| 13 | Francis | rang 13 |
+| 14 | Barrett | rang 14 |
+| 15 | Berge | rang 15 |
+| 16 | Bischoff | rang 16 |
+| 17 | Hrdlička | rang 17 |
+| 18 | Bashirian | rang 18 |
+| 19 | Hawkins | rang 19 |
+| 🔁 20 | Jóhannesson | pas classé |
+| 🔁 21 | Nakipov | rang 20 |
+| 🔁 22 | Pagac | rang 21 |
+| 🔁 23 | Hirano | rang 22 |
+| 🔁 24 | Kaneda | rang 23 |
+| 🔁 25 | van Hoorn | rang 24 |
+| 🔁 26 | Krenn | rang 25 |
 
 Entraînement U17 : rien à changer (relevé du jeu le 30/12 16:20)
 
@@ -105,7 +187,7 @@ Sveinbjörnsson : note 49.2 dans 3 saisons, s'arrête vers 56.4, entre en PRO 0 
 
 | Notre joueur | Poste | Note | Dans 3 saisons | S'arrête vers | Entre en PRO | Le joueur visé est meilleur | Il finit plus haut | Reste au poste | À donner |
 |---|---|---|---|---|---|---|---|---|---|
-| Tejay Bashirian | LW | 41 | 46.6 | 48.6 | 0 % | 85 % | 97 % | 6 | oui |
+| Tejay Bashirian | LW | 41 | 46.6 | 48.6 | 0 % | 85 % | 97 % | 6 | non, pas échangeable |
 | Ezra Barrett | LW | 42 | 48.2 | 52.7 | 0 % | 62 % | 78 % | 6 | oui |
 | Dylan Hawkins | RW | 43 | 49.1 | 51.2 | 0 % | 48 % | 89 % | 4 | non, vaut trop |
 | Luca Carbone | RW | 44 | 50.2 | 58.7 | 0 % | 38 % | 36 % | 4 | non, vaut trop |
@@ -116,18 +198,18 @@ Sveinbjörnsson : note 49.2 dans 3 saisons, s'arrête vers 56.4, entre en PRO 0 
 | Stanley Francis | RW | 48 | 54.7 | 59.2 | 0 % | 5 % | 29 % | 4 | non, vaut trop |
 | Kosuke Kaneda | RW | 56 | 59.1 | 59.1 | 0 % | 0 % | 25 % | 4 | non, pas échangeable |
 | Drew Berge | LW | 53 | 59.2 | 62.8 | 1 % | 0 % | 11 % | 6 | non, vaut trop |
-| Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 6 | non, vaut trop |
+| Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 6 | non, pas échangeable |
 | Petr Hrdlička | C | 59 | 65.5 | 68.3 | 99 % | 0 % | 1 % | 3 | non, trop peu au poste |
 
-Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 30/12).
+Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 31/12).
 
-À donner pour Sveinbjörnsson, du moins cher au plus cher, avec leur note dans 3 saisons (49 pour lui) : Tejay Bashirian 47, Ezra Barrett 48. Chances d'entrer en PRO : moins de 10 % pour chacun.
+À donner pour Sveinbjörnsson, du moins cher au plus cher, avec leur note dans 3 saisons (49 pour lui) : Ezra Barrett 48. Chances d'entrer en PRO : moins de 10 % pour chacun.
 
 Après l'échange, en U21 : il reste 6 LW pour 4 places.
 
-À ne jamais donner pour Sveinbjörnsson : Petr Hrdlička, Kristinn Jóhannesson, Drew Berge, Stanley Francis, Radek Přikryl, Aiden van Hoorn, Barry Dellandrea, Jorge Rosenbaum, Luca Carbone, Dylan Hawkins.
+À ne jamais donner pour Sveinbjörnsson : Petr Hrdlička, Drew Berge, Stanley Francis, Radek Přikryl, Aiden van Hoorn, Barry Dellandrea, Jorge Rosenbaum, Luca Carbone, Dylan Hawkins.
 
-Pas échangeable : Kosuke Kaneda.
+Pas échangeable : Tejay Bashirian, Kosuke Kaneda, Kristinn Jóhannesson.
 
 Joueur visé par un échange
 
@@ -209,4 +291,4 @@ Kaasenbrood, pour : meilleur G de l'U21 (54 contre 42), 2e poste à renforcer (G
 
 Change d'avis si un joueur de la classe noté 56 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 56 au n° 5 : ce choix se donne aussi.
 
-Exports à faire aujourd'hui : News du club
+Exports à faire aujourd'hui : Coach Center

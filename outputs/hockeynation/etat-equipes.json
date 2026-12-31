@@ -613,11 +613,6 @@ null
 "Darryl Bélanger",
 63,
 67
-],
-"fa0d5fec-2ec2-4b9b-9a83-1dc5b30ed0ec": [
-"Kristinn Jóhannesson",
-59,
-80
 ]
 },
 "U17": {
@@ -852,6 +847,11 @@ null
 "Amir Dosymkhanov",
 43,
 79
+],
+"fa0d5fec-2ec2-4b9b-9a83-1dc5b30ed0ec": [
+"Kristinn Jóhannesson",
+59,
+80
 ]
 }
 },
@@ -870,6 +870,11 @@ null
 "2026-12-30",
 "U21",
 "Drew Berge : potentiel max 80 → 81"
+],
+[
+"2026-12-31",
+"U21",
+"Kristinn Jóhannesson : passé de PRO à U21"
 ]
 ]
 }
