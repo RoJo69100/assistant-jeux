@@ -2013,12 +2013,15 @@ def _tests_academie(donnees, declares=None):
         if t is None and declares.get(str(p.get("name")).lower()):
             t = {"potentiel": declares[str(p["name"]).lower()], "brackets": None}
         f = auj.ps_fourchette_test(auj._json(t.get("brackets")), p["position"], poids) if t else None
-        verdict = auj.verdict_prospect(dict(p, test_potentiel=t["potentiel"] if t else None,
+        pot = potentiel_marche(t) if t else None  # 31/12 : « decent » à 3 étoiles = Solid, comme le plan
+        verdict = auj.verdict_prospect(dict(p, test_potentiel=pot,
                                             ps_test_bas=f[0] if f else None, ps_test_haut=f[1] if f else None), postes.get(p["position"]))[0]
+        if verdict == "à juger" and (solide := auj.juger_solid(p, tests, donnees)):
+            verdict = solide[0]
         if t is None:
             n += verdict == "tester" and test_academie_rentable(p, donnees)[0]  # 10/12 : test non rentable = ignorer
             continue
-        verdicts.append({"nom": p["name"], "poste": p["position"], "potentiel": str(t["potentiel"]).lower(),
+        verdicts.append({"nom": p["name"], "poste": p["position"], "potentiel": pot,
                          "verdict": "à juger (Solid : signer s'il a de très bonnes compétences, règle du 26/11)" if verdict == "à juger"
                          else verdict})
     return n, verdicts, capture

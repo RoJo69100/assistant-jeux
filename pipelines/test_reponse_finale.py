@@ -43,6 +43,10 @@ def rendu(**k):
 
 
 def cas():
+    court_sg = COURT.replace("- voir le tableau Transferts ci-dessous", "- voir le tableau Transferts ci-dessous\n- Édouard Leroy (PG, 17 ans) : signer — test Solid, potentiel 6 : PS 52,2 → 61,5 à 4 saisons")
+    ts = rf.construire(JOUR, MAINT, court_sg, [], [], AGENTS, [], "poussé sur main", horizon_saisie.a_saisir_aujourdhui)
+    yield "académie (31/12) : « signer » un prospect testé, en rouge, dans À faire", \
+        any("🟥" in l and "Leroy" in l and "signer" in l.lower() for l in ts.splitlines()), ts
     tm = rf.construire(JOUR, MAINT, COURT, [], [], AGENTS, [], "poussé sur main", horizon_saisie.a_saisir_aujourdhui,
                        exports_apres=["Les 4 matchs de la ligue d'hier (étude du moteur)"])
     tab_faire = tm.split("### À faire")[1].split("###")[0] if "### À faire" in tm else ""

@@ -1281,6 +1281,20 @@ def verdict_prospect(p, poste=None):
     return verdict, bas, haut, test
 
 
+def juger_solid(p, tests, donnees):
+    """31/12, Solid : gardé s'il remplace un titulaire sous 3-4 saisons ou devient un monstre (règle du 21/12) et qu'aucun test du rapport
+    n'est High. (verdict, raison) ; None si la prospective est impossible. Partagé par le plan et etat_jour (un seul verdict)."""
+    t = tests.get(str(p.get("slot"))) or {}
+    br = _json(t.get("brackets")) or {}
+    ligne = dict(p, **{f"{c}_{m}": br[c][m] for c in br for m in ("min", "max")})
+    j = etat_jour.prospective_de(donnees, ligne, "solid", etat_jour.charger_prospective())
+    if j is None:
+        return None
+    import prospective
+    autre_high = any(etat_jour.potentiel_marche(x) == "high" for x in tests.values())
+    return ("signer" if j["garder"] and not autre_high else "ignorer"), "test Solid, " + prospective.texte(j)
+
+
 def academie(donnees, erreurs, cles, maintenant, ajoute):
     """K3 : à l'arrivée d'un rapport du scout (moins de 7 jours, aucune clé `[clé=Académie]` au registre depuis), une ligne
     par prospect, même sous 100 % de jauge. Verdicts d'après la règle de l'utilisateur du 17/11 (seuils à valider) :
@@ -1339,15 +1353,8 @@ def academie(donnees, erreurs, cles, maintenant, ajoute):
             ok, pas_rentable = etat_jour.test_academie_rentable(p, donnees)
             if not ok:
                 verdict, raison = "ne pas tester", pas_rentable  # 21/12 : non testé = jamais « ignorer »
-        if verdict == "à juger":  # 31/12, Solid : gardé s'il remplace un titulaire sous 3-4 saisons ou devient un monstre (règle du 21/12)
-            br = _json((tests.get(str(p.get("slot"))) or {}).get("brackets")) or {}
-            ligne = dict(p, **{f"{c}_{m}": br[c][m] for c in br for m in ("min", "max")})
-            autre_high = any(etat_jour.potentiel_marche(t) == "high" for t in tests.values())
-            j = etat_jour.prospective_de(donnees, ligne, "solid", etat_jour.charger_prospective())
-            if j is not None:
-                import prospective
-                verdict = "signer" if j["garder"] and not autre_high else "ignorer"
-                raison = "test Solid, " + prospective.texte(j)
+        if verdict == "à juger" and (solide := juger_solid(p, tests, donnees)):
+            verdict, raison = solide
         jd.ETAT["academie"].append({"nom": p["name"], "poste": pos, "age": age, "verdict": verdict, "raison": raison,
                                     "tsp_max": float(p.get("tsp_max") or 0), "besoin": 100 - postes[pos][0] if pos in postes else 0.0})
         ps = f"{_fr1(p['ps_mid'])}" if p.get("ps_mid") not in (None, "") else "—"

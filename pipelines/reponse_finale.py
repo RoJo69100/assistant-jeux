@@ -107,9 +107,10 @@ def rangs_academie(court: str) -> list:
     « Décisions : » du plan court (marqueur « TSP max »), une ligne 🟥 chacune. Le test coûte 25 000 (skill basketvibe-academie)."""
     out = []
     for l in (court or "").splitlines():
-        m = re.match(r"^- (.+?) \((\w+), (\d+) ans\) : (tester|signer)\b.*TSP max", l)
+        m = re.match(r"^- (.+?) \((\w+), (\d+) ans\) : (?:(tester)\b.*TSP max|(signer) — test )", l)
         if m:
-            nom, poste, age, verdict = m.groups()
+            nom, poste, age, tester, signer = m.groups()
+            verdict = tester or signer
             out.append(("🟥 URGENT", "Académie/Draft", f"{verdict} {nom} ({poste}, {age} ans)" + (" : 25 000, un seul test, résultat le jour même" if verdict == "tester" else "")))
     return out
 

@@ -1049,6 +1049,17 @@ def cas_academie_verdict():
         finally:
             etat_jour.prospective_de, prospective.texte = vrais
         return A[0][2].rsplit(": ", 1)[1]
+    def etat(etoiles):
+        vrais = etat_jour.prospective_de, prospective.texte
+        etat_jour.prospective_de, prospective.texte = lambda *a: {"garder": True}, lambda j: "prospective simulée"
+        try:
+            return etat_jour._tests_academie({
+                "prospects": (["slot", "name", "position", "age", "height_cm"], [(0, "X Y", "PG", 16, 180)]),
+                "tests_academie": (["slot", "teste", "potentiel", "etoiles", "brackets"], [(0, True, "decent", etoiles, {})]),
+                "ps_poste": postes})[1][0]
+        finally:
+            etat_jour.prospective_de, prospective.texte = vrais
+    yield "31/12 ligne d'état : même verdict que le plan (Solid gardé = signer)", (etat("3")["potentiel"], etat("3")["verdict"]) == ("solid", "signer")
     yield "31/12 decent à 3 étoiles = Solid, il remplace un titulaire : signer", solid("3", True) == "signer"
     yield "31/12 Solid qui ne remplace personne : ignorer", solid("3", False) == "ignorer"
     yield "31/12 decent à 2 étoiles : ignorer, même avec une bonne prospective", solid("2", True) == "ignorer"
