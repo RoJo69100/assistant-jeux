@@ -1,6 +1,6 @@
 # Hockey Nation — fiche tactique PRO (Chomelix Cows) du 2026-12-31
 
-**Classement (relevé du 31/12 10:07)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
+**Classement (relevé du 31/12 11:35)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
 
 Prochain match : **31/12/2026 19:00 (heure de Paris)**, Friendly, contre Roswell Puck. Verrouillage : **31/12/2026 18:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 

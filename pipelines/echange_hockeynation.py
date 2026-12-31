@@ -426,6 +426,9 @@ def postes_a_renforcer(annees, R):
     return "Postes à renforcer (places PRO sous le niveau) : " + (" ; ".join(dits) or "aucun") + "."
 
 
+TOUR_GARDE = 1  # 31/12 : le 1er tour reste pour la draft ; jamais proposé pour un joueur seulement repéré
+
+
 def repere(c, lus, classe, choix, joueurs, annees, R, cache):
     """« repéré » : vu au Trade Center, rien de demandé : ce qu'on donnerait au plus."""
     f = fiche(c, lus) or {}
@@ -433,10 +436,11 @@ def repere(c, lus, classe, choix, joueurs, annees, R, cache):
         return f"{c['nom']} : repéré, ouvre sa page de joueur et je le juge."
     e = etudier(c, lus, classe, choix, joueurs, annees, R, cache)
     qui = f"{c['nom']} ({f['poste']}, {f['age']} ans, {f['note']}, potentiel {f['pot_min']}-{f['pot_max']})"
-    haut = e["au_plus"]
-    if not haut:
-        return f"{qui} : ne donne aucun de tes choix pour lui."
-    debut = f", commence par le {_ordre(e['proposer']['tour'])}" if e["proposer"] is not haut else ""
+    bons = [x for x in e["choix"] if x["donner"] and x["tour"] > TOUR_GARDE]
+    if not bons:
+        return f"{qui} : ne donne aucun de tes choix pour lui (ton 1er tour reste pour la draft)."
+    haut = bons[0]
+    debut = f", commence par le {_ordre(bons[1]['tour'])}" if len(bons) > 1 else ""
     return f"{qui} : au plus ton {_ordre(haut['tour'])} tour (n° {haut['rang']}){debut}."
 
 

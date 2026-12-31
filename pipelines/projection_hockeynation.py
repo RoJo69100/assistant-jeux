@@ -410,9 +410,11 @@ def effectif_base():
     vers = {n: e for n, e in s.executer(Q_EN_ROUTE)[1] if e in EQUIPES}
     vus = {n: str(v) for n, v in s.executer(Q_VU_ROSTER)[1]}
     f = HN / "mouvements-declares.json"
-    vers.update(declares(json.loads(f.read_text(encoding="utf-8")) if f.exists() else [], vus))
+    dits = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    vers.update(declares(dits, vus))
+    joueurs = recrues(inter.lire(), dits)
     sous = {n for n, in s.executer(Q_SOUS_CONTRAT)[1]}
-    return [{**j, "contrat": j["nom"] in sous} for j in arrivees([{**j, "note": j["note"] or None} for j in inter.lire()], vers)]
+    return [{**j, "contrat": j["nom"] in sous} for j in arrivees([{**j, "note": j["note"] or None} for j in joueurs], vers)]
 
 
 # 30/12 (Hirano, Hrdlička) : seul un joueur sous contrat actif peut monter
@@ -448,9 +450,21 @@ def declares(mouvements, vus):
     return {m["nom"]: m["equipe"] for m in mouvements if vus.get(m["nom"], "") < m["depuis"]}
 
 
+def partis():
+    """Noms des joueurs déclarés partis (équipe null dans mouvements-declares.json)."""
+    f = HN / "mouvements-declares.json"
+    return [m["nom"] for m in (json.loads(f.read_text(encoding="utf-8")) if f.exists() else []) if not m["equipe"]]
+
+
+def recrues(joueurs, mouvements):
+    """31/12 : le joueur reçu dans un échange validé, tant que la base ne le montre pas chez nous (champ « joueur » de la déclaration)."""
+    connus = {j["nom"] for j in joueurs}
+    return joueurs + [{**m["joueur"], "nom": m["nom"], "equipe": m["equipe"], "recu": True} for m in mouvements if m.get("joueur") and m["nom"] not in connus]
+
+
 def arrivees(joueurs, vers):
     """Les joueurs, chacun dans son équipe d'arrivée ; vers : {nom: équipe}."""
-    return [{**j, "equipe": vers.get(j["nom"], j["equipe"])} for j in joueurs]
+    return [{**j, "equipe": vers.get(j["nom"], j["equipe"])} for j in joueurs if vers.get(j["nom"], j["equipe"])]  # équipe None : parti
 
 
 def ecrire(saison, jour, joueurs, remarques=None, base=True, dossier=HN):

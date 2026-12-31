@@ -2710,6 +2710,32 @@ def test_couverture_de_toutes_les_regles():
     assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
 
 
+@regle("2026-12-31", "on prend un coach on peut pas le remplacer")
+def test_2026_12_31_coach_pris_dans_la_saison_et_echange_valide():
+    import inspect
+    import decisions_hockeynation as dh
+    import projection_hockeynation as ph
+    code = inspect.getsource(dh.lignes_coachs)
+    assert "verrouilles" in code and "GAIN_FRANC" in code and "at_club_since_season" in dh.Q_PRIS_SAISON
+    dits = [{"nom": "A", "equipe": None, "depuis": "x"}, {"nom": "B", "equipe": "FRM", "depuis": "x", "joueur": {"note": 59}}]
+    js = ph.arrivees(ph.recrues([{"nom": "A", "equipe": "U21"}], dits), ph.declares(dits, {}))
+    assert [(j["nom"], j["equipe"]) for j in js] == [("B", "FRM")], js
+    import datetime as dt
+    import aujourdhui_hockeynation as hn
+    lu = hn.entrainement_declare(["- 11:49 — entraînement PRO ressaisi (déclaré)."], dt.date(2026, 12, 31))
+    assert lu == {"PRO": dt.datetime(2026, 12, 31, 11, 49)}, lu
+
+
+@regle("2026-12-31", "pas des picks a l'infi")
+def test_2026_12_31_premier_tour_garde_et_entrainement_declare():
+    import inspect
+    import datetime as dt
+    import aujourdhui_hockeynation as hn
+    import echange_hockeynation as ec
+    assert ec.TOUR_GARDE == 1 and 'x["tour"] > TOUR_GARDE' in inspect.getsource(ec.repere)
+    assert hn.entrainement_declare(["- 11:49 — entraînement PRO ressaisi."], dt.date(2026, 12, 31))["PRO"].hour == 11
+
+
 @regle("2026-12-31", "rien a changer ne sert a rien")
 def test_2026_12_31_hockeynation_sans_bruit():
     import datetime as dt

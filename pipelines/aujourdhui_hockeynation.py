@@ -773,7 +773,8 @@ def ecarts_entrainement(donnees, plan):
             actuel = reg.get(nom_norme(joueur), PAS_REGLE)
             if comp != SANS_OUVERTE and actuel != comp:
                 ecarts.append((f"Compétence de {joueur}", actuel, comp))
-        res[eq] = (releve_jeu, ecarts)
+        dit = (donnees.get("entrainement_fait") or {}).get(eq)
+        res[eq] = (releve_jeu, [] if dit and dit > releve_jeu else ecarts)  # déclaré saisi après le relevé : fait
     return res
 
 
@@ -997,7 +998,7 @@ def plan_du_jour(donnees, jour, fait, learnings="", depuis=None):
     mouvements = []
     if accord:
         calcules = {eq: v for eq, v in plan.items() if v}
-        ecarts_ = sv.controle(accord["joueurs"], {eq: v for eq, v in calcules.items() if eq not in attente}, accord["jouent"], accord["bouger"])
+        ecarts_ = sv.controle(accord["joueurs"], {eq: v for eq, v in calcules.items() if eq not in attente}, accord["jouent"], accord["bouger"], projection.partis())
         mouvements = ([f"⚠ Les effectifs ne sont pas d'accord, ne saisis pas ces joueurs : {' ; '.join(ecarts_)}. Exporte Roster.", ""] if ecarts_ else []) + \
             [y for l in accord["lignes"] for y in (f"- {l}", "")]
     if any("Bouge " in x for x in mouvements):
@@ -1323,6 +1324,16 @@ def derniere_fiche_pro(donnees, jour):
     return (vues[-1].name[:10], vues[-1].read_text(encoding="utf-8")) if vues else None
 
 
+def entrainement_declare(fait, jour):
+    """31/12 (utilisateur : « j'ai refait entrainement pro all good ») : {équipe: heure} des entraînements dits ressaisis au registre du jour."""
+    res = {}
+    for l in fait:
+        m, h = re.search(r"entra[iî]nement (pro|frm|u21|u17) (?:res)?saisi", l, re.I), re.match(r"\s*-?\s*(\d{1,2}):(\d{2})\b", l)
+        if m and h:
+            res[m[1].upper()] = dt.datetime.combine(jour, dt.time(int(h[1]), int(h[2])))
+    return res
+
+
 def lineup_pro_declaree(donnees, jour, lire=None):
     """Heure où l'utilisateur a dit avoir saisi la composition PRO (registre fait-*.md des 8 derniers jours), si elle est plus récente que la page
     Lineups PRO en base ; None sinon : la comparaison avec le jeu fait foi. La page est demandée la veille du match : tout y est vérifié."""
@@ -1388,6 +1399,7 @@ def main() -> int:
         donnees["pages"] = json.loads(PAGES.read_text(encoding="utf-8"))
     donnees["suivi"], donnees["temps"] = sv.lire(), a.temps  # 30/12 : ce qui a déjà été demandé ou dit
     donnees["lineup_pro_saisie"] = lineup_pro_declaree(donnees, jour)
+    donnees["entrainement_fait"] = entrainement_declare(fait, jour)
     donnees["connus"] = json.loads(ee.SUIVI.read_text(encoding="utf-8")).get("equipes") if ee.SUIVI.exists() else None
     res = plan_du_jour(donnees, jour, fait, learnings, depuis)
     if jour == donnees["maintenant"].date():  # 29/12 : décisions et début de saison aux deux temps, fiches au temps 2

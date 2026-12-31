@@ -122,6 +122,8 @@ def lignes_arrivees(arrives, joueurs, jouent, en_plus, jour):
     for a in arrives:
         j = par_nom[a["nom"]]
         eq, pourquoi = destination(j, joueurs, jouent, en_plus)
+        if eq == "PRO" != j["equipe"] and j.get("sans_contrat_pro"):  # 31/12 : sans contrat pro, il ne peut pas monter
+            eq, pourquoi = j["equipe"], "pas de contrat pro"
         qui = f"{j['nom']} ({j['poste']}, {j['age']} ans" + (f", {j['note']:.0f})" if j["note"] is not None else ")")
         if eq != j["equipe"]:
             bouger[j["nom"]] = eq
@@ -166,15 +168,16 @@ def deplacer(rangs, joueurs, bouger):
     return sorted(res, key=lambda r: (CLUB.index(r["team_level"]) if r["team_level"] in CLUB else len(CLUB), r["ordre"] is None, r["ordre"] or 0))
 
 
-def controle(joueurs, plan, jouent, bouger):
+def controle(joueurs, plan, jouent, bouger, partis=()):
     """Phrases où la composition, l'entraînement et l'effectif ne disent pas la même chose ; [] : tout le monde est d'accord.
     plan : {équipe: [(rang, nom, …)]} des seules équipes rendues."""
     ou = {j["nom"]: bouger.get(j["nom"], j["equipe"]) for j in joueurs}
     out = []
     for eq, rangs in plan.items():
         ici, noms = [n for n, e in ou.items() if e == eq], [r[1] for r in rangs]
-        manque = [court(n) for n in ici if not any(meme(n, x) for x in noms)]
-        inconnus = [x for x in noms if not any(meme(n, x) for n in ici)]
+        recus = {j["nom"] for j in joueurs if j.get("recu")}  # 31/12 : reçu dans un échange, pas encore à l'entraînement du jeu
+        manque = [court(n) for n in ici if n not in recus and not any(meme(n, x) for x in noms)]
+        inconnus = [x for x in noms if not any(meme(n, x) for n in ici) and not any(meme(p, x) for p in partis)]
         out += [f"{', '.join(manque)} : dans l'effectif {eq}, pas dans son entraînement"] if manque else []
         out += [f"{', '.join(inconnus)} : à l'entraînement {eq}, pas dans son effectif"] if inconnus else []
     partis = [n for n in jouent or () if not any(j["equipe"] == "PRO" and meme(j["nom"], n) for j in joueurs)]

@@ -1,4 +1,4 @@
-<!-- généré le 2026-12-31 11:32 -->
+<!-- généré le 2026-12-31 12:06 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 5, 2026-12-31)
 
 ⏰ PRO : match à 19:00, saisie avant 18:00
@@ -66,7 +66,6 @@ Exports à faire aujourd'hui : aucun
 | Priorité | Catégorie | Action |
 |---|---|---|
 | 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2026-12-31-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
-| 🟧 IMPORTANT | Entraînement | Change l'entraînement PRO : 3 cases, tableau ci-dessous |
 
 Cibles des scouts :
 
@@ -84,32 +83,7 @@ Fiches tactiques de nos 7 équipes :
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Huaraz Lamas | 2 joué(s) depuis le 29/12 (1 V, 1 D) ; prochain le 31/12 17:30 contre Jessup Baldos | fiche du jour : [outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2026-12-31-tactique-huaraz-lamas.md) |
 
-Entraînement PRO (relevé du jeu le 31/12 11:20)
-
-| Rang | Joueur | Compétence | Dans le jeu |
-|---|---|---|---|
-| 1 | Jasiński | SHO | rang 1, SHO |
-| 🔁 2 | Arnold | SHO | rang 2, PAS |
-| 3 | Kabát | SKA | rang 3, SKA |
-| 🔁 4 | Koukal | DEF | rang 4, SHO |
-| 🔁 5 | Hakkarainen | END | rang 5, DSC |
-| 6 | Carpentier | DEF | rang 6, DEF |
-| 7 | Spinka | SHO | rang 7, SHO |
-| 8 | Stone | PAS | rang 8, PAS |
-| 9 | Bélanger | END | rang 9, END |
-| 10 | Nokelainen | DEF | rang 10, DEF |
-| 11 | Kovalev | END | rang 11, END |
-| à la fin | Burns | aucune compétence ouverte | pas classé, SKA |
-| à la fin | de Bruin | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Munk | aucune compétence ouverte | pas classé, DSC |
-| à la fin | Stampfli | aucune compétence ouverte | pas classé, FOF |
-| à la fin | Flink | aucune compétence ouverte | pas classé, pas réglée |
-| à la fin | Papež | aucune compétence ouverte | pas classé, DEF |
-| à la fin | Yokoyama | aucune compétence ouverte | pas classé, PAS |
-| à la fin | Lubowitz | aucune compétence ouverte | pas classé, PWR |
-| à la fin | Marquardt | aucune compétence ouverte | pas classé, CHK |
-| à la fin | Lauper | aucune compétence ouverte | pas classé, PAD |
-| à la fin | Conte | aucune compétence ouverte | pas classé, SHO |
+Entraînement PRO : rien à changer (relevé du jeu le 31/12 11:20)
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
 
@@ -123,8 +97,8 @@ Joueur visé par un échange
 
 | Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
 |---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 42 % | 30 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 78 % | 49 % | 39 % |
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 42 % | 30 % | 83 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 78 % | 49 % | 32 % |
 | n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 86 % | 74 % | 5 % |
 | n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 89 % | 32 % |
 | n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 87 % | 0 % |
@@ -141,29 +115,28 @@ Sveinbjörnsson : note 49.2 dans 3 saisons, s'arrête vers 56.4, entre en PRO 0 
 
 | Notre joueur | Poste | Note | Dans 3 saisons | S'arrête vers | Entre en PRO | Le joueur visé est meilleur | Il finit plus haut | Reste au poste | À donner |
 |---|---|---|---|---|---|---|---|---|---|
-| Tejay Bashirian | LW | 41 | 46.6 | 48.6 | 0 % | 85 % | 97 % | 6 | non, pas échangeable |
-| Ezra Barrett | LW | 42 | 48.2 | 52.7 | 0 % | 62 % | 78 % | 6 | oui |
+| Ezra Barrett | LW | 42 | 48.2 | 52.7 | 0 % | 62 % | 78 % | 5 | oui |
 | Dylan Hawkins | RW | 43 | 49.1 | 51.2 | 0 % | 48 % | 89 % | 4 | non, vaut trop |
 | Luca Carbone | RW | 44 | 50.2 | 58.7 | 0 % | 38 % | 36 % | 4 | non, vaut trop |
 | Jorge Rosenbaum | RW | 45 | 50.5 | 61.0 | 0 % | 33 % | 28 % | 4 | non, vaut trop |
-| Barry Dellandrea | LW | 46 | 51.4 | 58.7 | 0 % | 25 % | 37 % | 6 | non, vaut trop |
-| Aiden van Hoorn | LW | 50 | 52.3 | 52.3 | 0 % | 9 % | 83 % | 6 | non, vaut trop |
-| Radek Přikryl | LW | 48 | 54.0 | 58.8 | 0 % | 5 % | 34 % | 6 | non, vaut trop |
+| Barry Dellandrea | LW | 46 | 51.4 | 58.7 | 0 % | 25 % | 37 % | 5 | non, vaut trop |
+| Aiden van Hoorn | LW | 50 | 52.3 | 52.3 | 0 % | 9 % | 83 % | 5 | non, vaut trop |
+| Radek Přikryl | LW | 48 | 54.0 | 58.8 | 0 % | 5 % | 34 % | 5 | non, vaut trop |
 | Stanley Francis | RW | 48 | 54.7 | 59.2 | 0 % | 5 % | 29 % | 4 | non, vaut trop |
 | Kosuke Kaneda | RW | 56 | 59.1 | 59.1 | 0 % | 0 % | 25 % | 4 | non, pas échangeable |
-| Drew Berge | LW | 53 | 59.2 | 62.8 | 1 % | 0 % | 11 % | 6 | non, vaut trop |
-| Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 6 | non, pas échangeable |
-| Petr Hrdlička | C | 59 | 65.5 | 68.3 | 99 % | 0 % | 1 % | 3 | non, trop peu au poste |
+| Drew Berge | LW | 53 | 59.2 | 62.8 | 1 % | 0 % | 11 % | 5 | non, vaut trop |
+| Kristinn Jóhannesson | LW | 59 | 63.7 | 64.6 | 24 % | 0 % | 5 % | 5 | non, pas échangeable |
+| Petr Hrdlička | C | 59 | 65.5 | 68.3 | 97 % | 0 % | 1 % | 2 | non, trop peu au poste |
 
 Sveinbjörnsson, pour : derrière notre meilleur LD U21 (47), 1er poste à renforcer (LD), note 49 dans 3 saisons, 0 % de chances d'entrer en PRO. Contre : puissance 2, tir 2, mise en échec 2, discipline 2, 1 compétence déjà au plafond, il s'arrête vers 56, sous un titulaire PRO (70) (fiche du 31/12).
 
 À donner pour Sveinbjörnsson, du moins cher au plus cher, avec leur note dans 3 saisons (49 pour lui) : Ezra Barrett 48. Chances d'entrer en PRO : moins de 10 % pour chacun.
 
-Après l'échange, en U21 : il reste 6 LW pour 4 places.
+Après l'échange, en U21 : il reste 5 LW pour 4 places.
 
 À ne jamais donner pour Sveinbjörnsson : Petr Hrdlička, Drew Berge, Stanley Francis, Radek Přikryl, Aiden van Hoorn, Barry Dellandrea, Jorge Rosenbaum, Luca Carbone, Dylan Hawkins.
 
-Pas échangeable : Tejay Bashirian, Kosuke Kaneda, Kristinn Jóhannesson.
+Pas échangeable : Kosuke Kaneda, Kristinn Jóhannesson.
 
 Joueur visé par un échange
 
@@ -171,8 +144,8 @@ Gaillard : note 65.5 dans 3 saisons, s'arrête vers 71.3, entre en PRO 100 %.
 
 | Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
 |---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 88 % | 82 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 97 % | 94 % | 39 % |
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 88 % | 82 % | 83 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 97 % | 94 % | 32 % |
 | n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 98 % | 98 % | 5 % |
 | n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 99 % | 32 % |
 | n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 98 % | 0 % |
@@ -183,28 +156,12 @@ Change d'avis si un joueur de la classe noté 61 ou plus reste à prendre au n°
 
 Joueur visé par un échange
 
-Barmettler : note 68.2 dans 3 saisons, s'arrête vers 68.5, entre en PRO 100 %.
-
-| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
-|---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 100 % | 69 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 100 % | 89 % | 39 % |
-| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 100 % | 96 % | 5 % |
-| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 98 % | 32 % |
-| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 97 % | 0 % |
-
-Barmettler, pour : meilleur LD de l'U21 (64 contre 47), 1er poste à renforcer (LD), passe 10, note 68 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : endurance 2, 4 compétences déjà au plafond, il s'arrête vers 68, sous un titulaire PRO (70) (fiche du 30/12).
-
-Change d'avis si un joueur de la classe noté 64 ou plus reste à prendre au n° 5 : garde ce choix.
-
-Joueur visé par un échange
-
 Houška : note 73.6 dans 3 saisons, s'arrête vers 73.6, entre en PRO 100 %.
 
 | Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
 |---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 100 % | 94 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 100 % | 99 % | 39 % |
+| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 100 % | 94 % | 83 % |
+| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 100 % | 99 % | 32 % |
 | n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 100 % | 100 % | 5 % |
 | n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 100 % | 32 % |
 | n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 100 % | 0 % |
@@ -212,37 +169,5 @@ Houška : note 73.6 dans 3 saisons, s'arrête vers 73.6, entre en PRO 100 %.
 Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, discipline 8, note 74 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : 6 compétences déjà au plafond (fiche du 30/12).
 
 Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
-
-Joueur visé par un échange
-
-Terpstra : note 65.2 dans 3 saisons, s'arrête vers 65.4, entre en PRO 100 %.
-
-| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
-|---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 93 % | 46 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 99 % | 68 % | 39 % |
-| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 99 % | 84 % | 5 % |
-| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 94 % | 32 % |
-| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 93 % | 0 % |
-
-Terpstra, pour : meilleur G de l'U21 (62 contre 42), 2e poste à renforcer (G), endurance 9, note 65 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : 4 compétences déjà au plafond, il s'arrête vers 65, sous un titulaire PRO (70) (fiche du 30/12).
-
-Change d'avis si un joueur de la classe noté 61 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 61 au n° 5 : ce choix se donne aussi.
-
-Joueur visé par un échange
-
-Kaasenbrood : note 60.4 dans 3 saisons, s'arrête vers 64.7, entre en PRO 100 %.
-
-| Choix | Joueurs visés à ce rang | Leur note dans 3 saisons | Il est meilleur | Il finit plus haut | Eux en PRO |
-|---|---|---|---|---|---|
-| n° 5 (tour 1) | Dale Duguay LD (n° 12), Jun-ho Ma C (n° 6), Levi Freitag RD (n° 5) | 61.7 | 34 % | 38 % | 85 % |
-| n° 25 (tour 2) | Hyun-jung Bin C (n° 25), Neo Helenius RD (n° 39), John Fortin C (n° 37) | 58.7 | 69 % | 56 % | 39 % |
-| n° 45 (tour 3) | Denis Vodopivec LW (n° 57), Vladimirs Kūla RD (n° 45), Hugues Adams RD (n° 52) | 56.5 | 81 % | 78 % | 5 % |
-| n° 65 (tour 4) | Maxim Kazakov LD (n° 73), Emil Zawadzki LW (n° 91), Sebastian Hejda G (n° 81) | 50.4 | 100 % | 91 % | 32 % |
-| n° 85 (tour 5) | Emil Zawadzki LW (n° 91), Tommy Boatwright RW (n° 88), Tage Holmblad RD (n° 99) | 48.5 | 100 % | 88 % | 0 % |
-
-Kaasenbrood, pour : meilleur G de l'U21 (54 contre 42), 2e poste à renforcer (G), jambières 8, note 60 dans 3 saisons, 100 % de chances d'entrer en PRO. Contre : réflexes 2, bloqueur 2, 2 compétences déjà au plafond, il s'arrête vers 65, sous un titulaire PRO (70) (fiche du 30/12).
-
-Change d'avis si un joueur de la classe noté 56 ou plus reste à prendre au n° 25 : garde ce choix ; ou si personne n'est noté 56 au n° 5 : ce choix se donne aussi.
 
 Exports à faire aujourd'hui : aucun

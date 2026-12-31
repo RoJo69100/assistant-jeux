@@ -3,5 +3,35 @@
   "nom": "Kristinn Jóhannesson",
   "equipe": "U21",
   "depuis": "2026-12-30T16:11"
+ },
+ {
+  "nom": "Patrick Beaudin",
+  "equipe": null,
+  "depuis": "2026-12-31T10:49"
+ },
+ {
+  "nom": "Tejay Bashirian",
+  "equipe": null,
+  "depuis": "2026-12-31T10:49"
+ },
+ {
+  "nom": "Justin Belfour",
+  "equipe": "FRM",
+  "depuis": "2026-12-31T10:49",
+  "joueur": {
+   "age": 25,
+   "poste": "C",
+   "postes": [
+    "C"
+   ],
+   "note": 59,
+   "elc": false,
+   "forts": [],
+   "faible": null,
+   "fin_de_contrat": false,
+   "nde": false,
+   "sans_contrat_pro": true,
+   "pot_max": null
+  }
  }
 ]

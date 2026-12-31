@@ -224,6 +224,8 @@ def partie_entrainement(eq, e) -> list:
         dit += f" Pas encore dans le plan : {', '.join(ph.court(j) for j in absents)}. {geste} Roster {eq}."
     if vagues := [ph.court(j) for j in ici.values() if j.get("note") is None or j.get("pot_max") is None]:
         dit += f" Potentiel pas lu : {', '.join(vagues)}. Exporte leur page de joueur."
+    if e.get("declare") and e["releve"] and e["declare"] > e["releve"]:
+        n, dit = 0, f"Tu l'as ressaisi à {e['declare']:%H:%M} : je le vérifie au prochain export."
     e["n"], e["absents"] = n, absents
     return [f"## Entraînement {eq}", "", dit, ""] + table(tete, rangs)
 
@@ -695,6 +697,7 @@ def lire_entrainement(hn, donnees, joueurs, bouger) -> dict:
                "Ne touche à rien aujourd'hui : on attend que les joueurs qui changent d'équipe aient bougé." if eq in hn.gel_entrainement(donnees) else None)
         e = {"plan": plan.get(eq) or [], "noms": (o.get("noms") or []) if o else None, "releve": hn.vers_dt(o["releve"]) if o else None,
              "reglage": {norme(k): v for k, v in reglages[eq].items()} if eq in reglages else None, "gel": gel,
+             "declare": (donnees.get("entrainement_fait") or {}).get(eq),
              "joueurs": joueurs, "ou": {j["nom"]: bouger.get(j["nom"], (j["equipe"],))[0] for j in joueurs}}
         e["lignes"] = partie_entrainement(eq, e)
         res[eq] = e

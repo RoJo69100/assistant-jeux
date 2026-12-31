@@ -43,6 +43,10 @@ Q_NEGOS = """select x.releve, e->>'lastname' as nom, e->'contractTalk'->>'status
 
 
 # droits d'équipe (note, expérience 0-10 au plus) : ceux de gold.hn_coach_candidats ; 29/12 : Wimmer (xp 10) proposé en U21, refusé par le jeu
+# 31/12 (utilisateur) : un coach pris cette saison ne se remplace pas ; un titulaire très faible se remplace même si le remplaçant plafonne un peu plus bas
+Q_PRIS_SAISON = """select name from silver.hn_coaches where day = (select max(day) from silver.hn_coaches)
+ and at_club_since_season >= (select regexp_replace(season::text, '[^0-9]', '', 'g')::int from gold.hn_today limit 1)"""
+GAIN_FRANC = 8  # seuil fixé par Claude, à valider
 DROITS = {"U17": (54, 4), "U21": (69, 7)}
 ORDRE = ("U17", "U21", "FRM", "PRO")  # un coach monte, il ne descend jamais (skill coachs-entrainement, 01-coachs)
 Q_ETAT_STAFF = """select k.key as eq, c->>'lastname' as nom, (c->>'age')::int as age, (c->>'rating')::int as note, (c->>'xp')::int as xp,
@@ -101,7 +105,7 @@ def lire(roster, en_route=(), refus=()):
     """Données des décisions, lues en base ; roster : corps du dernier roster PRO."""
     releves = {r: q for r, q in sqlmod.executer(Q_RELEVES)[1]}
     libres = {c["name"]: c for q in (Q_LIBRES, Q_LIBRES_JEUNES, Q_LIBRES_U21) for c in _lire(q)}
-    return {"refuses": [x["nom"] for x in refus if x["role"] != "Joueur"], "roster": roster, "en_route": list(en_route), "etat": _lire(Q_ETAT_STAFF), "offres_coachs": _lire(Q_OFFRES_COACHS), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF), "negos": _lire(Q_NEGOS),
+    return {"pris_saison": [x["name"] for x in _lire(Q_PRIS_SAISON)], "refuses": [x["nom"] for x in refus if x["role"] != "Joueur"], "roster": roster, "en_route": list(en_route), "etat": _lire(Q_ETAT_STAFF), "offres_coachs": _lire(Q_OFFRES_COACHS), "agents": _lire(Q_AGENTS), "coachs": list(libres.values()), "staff": _lire(Q_STAFF), "negos": _lire(Q_NEGOS),
             "releve_agents": releves.get("/free-agent-center/search"), "releve_coachs": releves.get("/coach-center/search")}
 
 
@@ -226,6 +230,7 @@ def lignes_coachs(d, maintenant, max_h, declare):
     jeune = lambda x: x["age"] <= 45 and (x["xp"] or 0) <= 3  # noqa: E731 — le potentiel se lit aux talents (30/12)
     bon = lambda x: any((x.get(k) or 0) >= 7 for k in MATCH) and all((x.get(k) or 0) > 0 for k in MATCH)  # noqa: E731 — au moins un 7, aucun 0
     res, pris, rien = [], set(), []
+    verrouilles = {famille(n) for n in d.get("pris_saison") or ()}
     postes = [("Head coach PRO", "PRO", True, lambda x: True),
               ("Assistant U21", "U21", False, bon),  # avant le PRO et l'U17 : un coach choisit l'équipe la plus haute
               ("Assistant PRO", "PRO", False, lambda x: True),
@@ -246,6 +251,8 @@ def lignes_coachs(d, maintenant, max_h, declare):
                             + (", part à la retraite" if info(s).get("retraite") else ""))
         propose = 0
         for s in sorted(nos, key=lambda s: (somme(s), not info(s).get("retraite"), s["name"])):
+            if famille(s["name"]) in verrouilles:  # pris cette saison : le jeu ne permet pas de le remplacer
+                continue
             # une offre faite ne se remplace pas (29/12, utilisateur) : le poste garde le coach offert, sur le titulaire visé
             fait = next((n for n, p in offres.items() if titulaire.get(p) == famille(s["name"])), None)
             if fait:
@@ -271,7 +278,7 @@ def lignes_coachs(d, maintenant, max_h, declare):
             if eq == "U17":  # deux talents forts en match, et un potentiel plus haut que le titulaire
                 cand = [x for x in cand if (deux_forces(x) or "promu de" in x["name"]) and (part or haut(x) > seuil)]
             else:  # jamais un coach à gain nul ou négatif, ni qui plafonne sous le titulaire (un partant n'a plus d'avenir)
-                cand = [x for x in cand if somme(x) > somme(s) and (part or haut(x) >= seuil) and (filtre is not bon or entrain(x) >= entrain(s))]
+                cand = [x for x in cand if somme(x) > somme(s) and (part or haut(x) >= seuil or somme(x) - somme(s) >= GAIN_FRANC) and (filtre is not bon or entrain(x) >= entrain(s))]
             if not cand:
                 continue
             x, *suite = sorted(cand, key=ordre, reverse=True)
