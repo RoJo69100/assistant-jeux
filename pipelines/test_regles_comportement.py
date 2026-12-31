@@ -2817,6 +2817,12 @@ def test_2026_12_31_teamsoccer_un_club_puis_l_autre():
     t.test_chomelix_puis_ben_ahmed()
 
 
+@regle("2026-12-31", "« je t’ai refait les exports")
+def test_2026_12_31_tennis_lecture_sur_demande():
+    skill = RACINE / ".claude" / "skills" / "tenniswebmanager-aujourdhui" / "SKILL.md"
+    assert "seulement quand il le demande" in skill.read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
