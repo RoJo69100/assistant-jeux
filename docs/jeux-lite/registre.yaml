@@ -99,7 +99,7 @@ jeux:
 - slug: fmp
   nom: Football Manager Project
   famille: football
-  niveau: lite
+  niveau: existant
   domaines: [footballmanagerproject.com]
   domaine_preuve: {url: 'https://footballmanagerproject.com/', titre: Football Manager Project, lu_le: '2026-12-10'}
   equipes: [Chomelix Cows, Ben Ahmed Donkey]

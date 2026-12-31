@@ -19,9 +19,9 @@ def cas():
     domaines = [d for j in jeux for d in j["domaines"]]
     yield "registre : aucun domaine en double", len(domaines) == len(set(domaines))
     yield "registre : valider() ne rend aucun écart", jl.valider(reg) == []
-    yield "registre : 16 jeux lite (29/12 : tenniswebmanager a son que faire)", sum(j["niveau"] == "lite" for j in jeux) == 16
+    yield "registre : 15 jeux lite (31/12 : FMP a son que faire)", sum(j["niveau"] == "lite" for j in jeux) == 15
     yield "registre : existants = hardwood, derbymanager, teamsoccer, sixzeroleague, tenniswebmanager", \
-        sorted(j["slug"] for j in jeux if j["niveau"] == "existant") == ["derbymanager", "hardwood", "sixzeroleague", "teamsoccer", "tenniswebmanager"]
+        sorted(j["slug"] for j in jeux if j["niveau"] == "existant") == ["derbymanager", "fmp", "hardwood", "sixzeroleague", "teamsoccer", "tenniswebmanager"]
     faux = {"jeux": [dict(jeux[6]), dict(jeux[6])]}
     yield "valider : refuse un slug en double", any("double" in e for e in jl.valider(faux))
     faux = {"jeux": [dict(jeux[6], domaines=[], domaine_preuve={"url": "x", "titre": "y"})]}

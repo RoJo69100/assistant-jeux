@@ -23,7 +23,8 @@ RIEN = "Rien à signaler"
 VIDE = "Rien à saisir aujourd'hui."
 ACCORD_DIT = "Rien n'est acheté, vendu ou échangé sans ton accord."
 FIN_EXPORTS = "Écris « fait » quand c'est bon : je te donne le plan."
-LOGOS = {"BasketVibe": "🏀", "Hockey Nation": "🏒", "Hardwood": "🎓", "Six Zero League": "🤾", "Team Soccer": "⚽", "Tennis Web Manager": "🎾", "Derby Manager": "⚽"}
+LOGOS = {"BasketVibe": "🏀", "Hockey Nation": "🏒", "Hardwood": "🎓", "Six Zero League": "🤾", "Team Soccer": "⚽", "Tennis Web Manager": "🎾", "FMP": "🥅",
+         "Derby Manager": "⚽"}
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 CATEGORIES = ("Composition", "Tactique", "Entraînement", "Transferts", "Finances", "Analyse")
 RANG = {"🟥": 0, "🟧": 1, "🟩": 2}

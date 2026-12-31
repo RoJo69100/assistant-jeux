@@ -4,7 +4,7 @@
                                                     (lance contrat_core.py, ≈ 6 min ; --sans-contrat pour s'en passer)
   python -I pipelines/avancement.py --porte passage-7j [--jeu hockeynation]
                                                     code 0 si chacun des 7 derniers jours a un que-faire et aucun base-indisponible
-  python -I pipelines/avancement.py --porte niveau-1    code 0 si les 4 autres jeux ont C et R et les 16 jeux lite le niveau 1
+  python -I pipelines/avancement.py --porte niveau-1    code 0 si les 4 autres jeux ont C et R et les jeux lite le niveau 1
   python -I pipelines/avancement.py --porte matchengine code 0 si chaque expérience E1-E5 a un verdict et sa source, et un n
                                                     du compteur corrigé (experiences_deduites.etats, même que le que-faire)
 

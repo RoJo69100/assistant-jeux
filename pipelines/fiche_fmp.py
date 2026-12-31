@@ -267,8 +267,14 @@ def main() -> None:
         return
     from zoneinfo import ZoneInfo  # noqa: PLC0415
 
+    texte, lien, consigne = construire(dt.datetime.now(ZoneInfo("Europe/Paris")))
+    print(texte)
+    print(lien or consigne)
+
+
+def construire(maintenant) -> tuple:
+    """(texte de la fiche des deux clubs, lien à citer, consigne de publication) ; écrit la fiche et sa page."""
     import fiche_fmp_vue as vue  # noqa: PLC0415
-    maintenant = dt.datetime.now(ZoneInfo("Europe/Paris"))
     jour = maintenant.date()
     compos = lire_compos()
     reg = jeux_lite.charger(jeux_lite.REGISTRE)
@@ -284,8 +290,7 @@ def main() -> None:
     BASE.mkdir(parents=True, exist_ok=True)
     (BASE / f"fiche-{maintenant:%Y-%m-%d}.md").write_text(texte, encoding="utf-8")
     lien, consigne = commun.ecrire(texte, BASE, vue.page, "fiche_fmp.py")
-    print(texte)
-    print(lien or consigne)
+    return texte, lien, consigne
 
 
 if __name__ == "__main__":
