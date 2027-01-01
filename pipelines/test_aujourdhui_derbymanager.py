@@ -157,6 +157,21 @@ def test_saisie_declaree_a_l_heure_utc_et_prolongation_declaree():
     assert not any("🔁" in c for l in tableau(p, "Match") for c in l)
 
 
+def test_saisie_declaree_la_veille():
+    """u 31/12 au soir « j'ai fait la compo […] et j'ai prolongé Forrest » : le lendemain matin, rien n'est redemandé."""
+    demain = essai.utc(MAINTENANT + dt.timedelta(days=1))[:10]
+    jour = dt.date.fromisoformat(demain)
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        (base / "fait-2026-12-31.md").write_text(
+            f"- [22:10 UTC] [clé=Aberdeen {jour:%d/%m}] Queen of the South : composition saisie\n"
+            "- [22:10 UTC] Queen of the South : Mil Axe prolongé (contrat fait)\n", encoding="utf-8")
+        anciens = dm.registres_anciens(base, MAINTENANT + dt.timedelta(days=1))
+    p = dm.construire(donnees(), MAINTENANT + dt.timedelta(hours=16), "", None, anciens)
+    assert "rien — composition" in texte(p, "Composition"), texte(p, "Composition")
+    assert "Mil Axe" not in texte(p, "Transferts"), texte(p, "Transferts")
+
+
 def test_lecture_en_echec_ne_decide_rien():
     p = plan(erreurs={"joueurs": "x"})
     assert p["fiche"] is None and "Lecture de la base incomplète" in texte(p)

@@ -446,7 +446,13 @@ def resultat(m) -> str:
     return f"{mot} {m['pour']}-{m['contre']} {'contre' if m['is_home'] else 'chez'} {m['opponent']} ({coup(m):%d/%m})"
 
 
-def construire(d, maintenant, fait="", erreurs=None):
+def registres_anciens(base, maintenant, jours: int = 7) -> str:
+    """Les registres des jours précédents : une saisie dite faite la veille au soir reste faite."""
+    jour = local(maintenant).date()
+    return "\n".join(plan_commun.auj.lire_fait(jour - dt.timedelta(days=i), base) for i in range(1, jours + 1))
+
+
+def construire(d, maintenant, fait="", erreurs=None, anciens=""):
     """{'lignes': [(priorité, catégorie, action)], 'notes': [str], 'fiche': str | None, 'demain': [...]}."""
     if erreurs:
         return plan_commun.lecture_incomplete(erreurs, "derbymanager")
@@ -473,7 +479,10 @@ def construire(d, maintenant, fait="", erreurs=None):
         regl, changes = reglages(d)
         titre = f"## Match – {m['opponent']} ({genre(m)}, {lieu(m)}, {coup(m):%d/%m %H:%M}) : {forme_de(c['cases'])}"
         bloc = [titre, "", *tableaux, "", *cpa, "", *regl]
-        if declare(fait, ("compo",), maintenant, depuis):   # saisie dite faite : plus de rouge
+        cle = f"{m['opponent']} {coup(m):%d/%m}".lower()   # [clé=adversaire JJ/MM] écrite un jour précédent
+        saisie = declare(fait, ("compo",), maintenant, depuis) or plan_commun.fait_pour(
+            "\n".join(x for x in anciens.splitlines() if cle in x.lower()), ("compo",), ("saisi", "enregistr"))
+        if saisie:   # saisie dite faite : plus de rouge
             bloc = [x.replace(" 🔁", "") for x in bloc]
         fiche += bloc
         jour_match = coup(m).date()
@@ -482,8 +491,8 @@ def construire(d, maintenant, fait="", erreurs=None):
         detail = [f"{n_xi} titulaire{'s' if n_xi > 1 else ''}" if n_xi else "", f"{n_banc} remplaçant{'s' if n_banc > 1 else ''}" if n_banc else "",
                   f"{n_cpa} set piece{'s' if n_cpa > 1 else ''}" if n_cpa else "", f"réglages ({', '.join(changes)})" if changes else ""]
         detail = [x for x in detail if x]
-        if declare(fait, ("compo",), maintenant, depuis):
-            lignes.append((SUIVI, "Composition", f"{CLUB} : rien — composition contre {m['opponent']} déjà saisie (registre du jour)"))
+        if saisie:
+            lignes.append((SUIVI, "Composition", f"{CLUB} : rien — composition contre {m['opponent']} déjà saisie (registre)"))
         elif not detail:
             lignes.append((SUIVI, "Composition", f"{CLUB} : rien — composition contre {m['opponent']} identique à la mienne"))
         else:
@@ -502,7 +511,7 @@ def construire(d, maintenant, fait="", erreurs=None):
         lignes.append((IMPORTANT, "Entraînement", f"{CLUB} : {' ; '.join(x for x in quoi if x)}"))
     else:
         lignes.append((SUIVI, "Entraînement", f"{CLUB} : rien — réglages conformes"))
-    l, section = contrats(joueurs, maintenant, fait)
+    l, section = contrats(joueurs, maintenant, f"{fait}\n{anciens}")
     lignes += l
     fiche += ["", *section]
     l, section = marche(d, maintenant)
@@ -544,7 +553,10 @@ def rendre(plan, maintenant, lien_fiche=None, exports_seuls=False) -> str:
 
 
 def main(argv=None, executer=None, base=BASE) -> int:
-    return plan_commun.main(argv, jeu="derbymanager", doc=__doc__, lire_jeu=lire, construire=construire, exports=exports,
+    def du_jour(d, maintenant, fait="", erreurs=None):
+        return construire(d, maintenant, fait, erreurs, registres_anciens(base, maintenant))
+
+    return plan_commun.main(argv, jeu="derbymanager", doc=__doc__, lire_jeu=lire, construire=du_jour, exports=exports,
                             rendre_jeu=rendre, base=base, executer=executer, page=fiche_html_derbymanager.ecrire)
 
 

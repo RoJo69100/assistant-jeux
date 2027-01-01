@@ -20,7 +20,8 @@ PRELUDE = ["create schema if not exists adapt; create schema if not exists core;
 SQL = [*PRELUDE, "sql/silver/047_dm_base.sql", "sql/silver/048_dm_base_fixes.sql", "sql/silver/052_dm_fixtures_premiere_ligne.sql",
        "sql/silver/053_dm_scout_youth.sql", "sql/adapters/derbymanager.sql", "sql/gold/049_dm_gold.sql", "sql/gold/050_dm_poste_scores.sql",
        "sql/gold/051_dm_verdict_entrainement.sql", "sql/gold/052_dm_setpieces.sql", "sql/gold/062_dm_saisie_contrats_ecole.sql",
-       "sql/silver/064_dm_format_decembre.sql", "sql/silver/065_dm_queen_seul.sql"]
+       "sql/silver/064_dm_format_decembre.sql", "sql/silver/065_dm_queen_seul.sql",
+       "sql/silver/066_dm_selection_lue.sql"]
 CAPTURE = "2026-12-31T16:29:00+01:00"
 
 
@@ -47,6 +48,12 @@ def cas(connexion, executer):
                                                               "E. Avant": 4, "F. Libre": 2}, ligne
     ordre = [(x["poste"], x["ordre"] is not None) for x in lignes(executer, "select poste, ordre from gold.dm_saisie_squad where name = 'D. Milieu'")]
     yield "le milieu défensif a sa place dans l'ordre de l'écran", ordre == [("DMRC", True)], ordre
+    sans = essai.page([("", nom, pos, age) for _, nom, pos, age in essai.JOUEURS])   # 31/12 23:45 : onglet pas encore rendu
+    pg_jetable.inserer(connexion, "derbymanager", "dom", [
+        ("teams_id_overview-tab", "https://derbymanager.com/teams/547?view=overview-tab", None, essai.page(), CAPTURE),
+        ("teams_id_news-tab", "https://derbymanager.com/teams/547?view=news-tab", None, sans, "2026-12-31T23:45:00+01:00")])
+    slots = {x["name"]: x["slot"] for x in lignes(executer, "select name, slot from silver.dm_squad")}
+    yield "une page sans la colonne de sélection n'efface pas la composition enregistrée", slots.get("C. Gauche") == "DL (FB)", slots
     entr = lignes(executer, "select name, pos from silver.dm_training")
     yield "entraînement : poste sans sa clé de tri", entr == [{"name": "C. Gauche", "pos": "DL (FB)"}], entr
     fx = lignes(executer, "select day::text as jour, played, my_score, opp_score, my_result, opponent, home, competition_kind, "
