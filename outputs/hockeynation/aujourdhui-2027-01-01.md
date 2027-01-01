@@ -1,15 +1,15 @@
-<!-- généré le 2027-01-01 10:03 -->
+<!-- généré le 2027-01-01 23:23 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 6, 2027-01-01)
-
-⏰ PRO : match à 17:00, saisie avant 16:00
 
 Dernière capture il y a moins d'1 h
 
-Base : 274 Mo sur 500 (plan gratuit), croissance -17,3 Mo/jour sur 7 jours
+Base : 275 Mo sur 500 (plan gratuit), croissance -17,3 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-Aucun export au-delà de son seuil.
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-31 10:06, 37 h) |
 
 ## 2. Scouts
 
@@ -34,8 +34,8 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 30/12) | Fiche tactique |
 |---|---|---|
-| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md) |
-| FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 2 joué(s) depuis le 30/12 (1 V, 1 D) ; prochain le 02/01 22:00 contre Phoenix Mustangs | vide : porte de fraîcheur fermée (Lineups PRO au-delà du seuil, Étape 0) |
+| FRM | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 23:15 contre Mississauga Storm FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
@@ -45,26 +45,36 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
 | HUA | match de tournoi n° 7 du 2026-12-31 contre Jessup Baldos | Défaite | mérité, sur 6 matchs | réalisation, pas volume : pour |
-| PRO | amical n° 1 du 2026-12-31 contre Roswell Puck | Victoire | mérité, sur 67 matchs | aucune règle concernée |
+| PRO | amical n° 1 du 2026-12-31 contre Roswell Puck | Victoire | mérité, sur 68 matchs | aucune règle concernée |
+| PRO | amical n° 2 du 2027-01-01 contre Pittsburgh Liberty | Défaite | mérité, sur 68 matchs | réalisation, pas volume : pour ; défense en infériorité (but adverse en jeu de puissance) : pour ; mises au jeu sans lien avec le résultat : pour |
 
 | Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
 |---|---|---|---|---|
 | HUA | match de tournoi n° 7 du 2026-12-31 contre Jessup Baldos | force relative : xG 2.55 contre 4.47 · hasard : écart non décelable · tactique non mesurable | non : xG 2.55 contre 4.47, tirs 27 contre 35 | oui : volume contre nous dans 4 des 5 derniers matchs de ligue |
+| PRO | amical n° 2 du 2027-01-01 contre Pittsburgh Liberty | force relative : xG 2.24 contre 3.95 · hasard : écart non décelable · tactique non mesurable | non : xG 2.24 contre 3.95, tirs 23 contre 29 | oui : volume contre nous dans 3 des 5 derniers matchs de ligue |
 
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 309 sur 618 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.9–50.9 % contre IC95 49.1–51.1 %) (n = 309 sur 618 équipes-matchs ; D 49.9 % ; V 50.1 %)
-- PK plus bas en défaite : confirmé (n = 291 sur 618 équipes-matchs ; PK D 75.9 % (1264 sup. adverses) ; PK V 87.5 % ; 36 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 309 sur 618 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 310 sur 620 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–51.0 % contre IC95 49.0–51.0 %) (n = 310 sur 620 équipes-matchs ; D 50.0 % ; V 50.0 %)
+- PK plus bas en défaite : confirmé (n = 292 sur 620 équipes-matchs ; PK D 75.8 % (1265 sup. adverses) ; PK V 87.6 % ; 36 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 310 sur 620 équipes-matchs ; D 88.0 % (IC95 87.4–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : Lineups PRO
 
 # Hockey Nation — temps 2 : Agir (2027-01-01)
 
+## Étape 0 : exporte Lineups PRO
+
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
+| 🟥 URGENT | Export | exporte Lineups PRO — 37 h (relevé du 2026-12-31 10:06) — pourquoi : lignes en place, base de la fiche tactique |
+
+Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
+
+| Priorité | Catégorie | Action |
+|---|---|---|
+| 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 21 cases, tableau ci-dessous |
 
 Cibles des scouts :
 
@@ -74,8 +84,8 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 30/12) | Fiche tactique |
 |---|---|---|
-| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md) |
-| FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
+| PRO | 2 joué(s) depuis le 30/12 (1 V, 1 D) ; prochain le 02/01 22:00 contre Phoenix Mustangs | vide : porte de fraîcheur fermée (Lineups PRO au-delà du seuil, Étape 0) |
+| FRM | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 23:15 contre Mississauga Storm FRM | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
@@ -86,7 +96,34 @@ Entraînement PRO : rien à changer (relevé du jeu le 31/12 11:20)
 
 Entraînement FRM : rien à changer (relevé du jeu le 30/12 16:54)
 
-Entraînement U21 : rien à changer (relevé du jeu le 31/12 11:20)
+Entraînement U21 (relevé du jeu le 31/12 11:20)
+
+| Rang | Joueur | Dans le jeu |
+|---|---|---|
+| 1 | Huel | rang 1 |
+| 2 | Rosenbaum | rang 2 |
+| 🔁 3 | Garcia | rang 4 |
+| 🔁 4 | Marchenko | rang 5 |
+| 🔁 5 | Carbone | rang 6 |
+| 🔁 6 | Collins | rang 7 |
+| 🔁 7 | Dellandrea | rang 8 |
+| 🔁 8 | Signer | rang 10 |
+| 9 | Koudela | rang 9 |
+| 🔁 10 | Přikryl | rang 11 |
+| 🔁 11 | Dosymkhanov | rang 12 |
+| 🔁 12 | Francis | rang 13 |
+| 🔁 13 | Barrett | rang 14 |
+| 🔁 14 | Berge | rang 15 |
+| 🔁 15 | Bischoff | rang 16 |
+| 🔁 16 | Hrdlička | rang 17 |
+| 🔁 17 | Hawkins | rang 19 |
+| 🔁 18 | Jóhannesson | rang 20 |
+| 🔁 19 | Nakipov | rang 21 |
+| 🔁 20 | Pagac | rang 22 |
+| 🔁 21 | Hirano | rang 23 |
+| 🔁 22 | Kaneda | rang 24 |
+| 🔁 23 | van Hoorn | rang 25 |
+| 🔁 24 | Krenn | rang 26 |
 
 Entraînement U17 : rien à changer (relevé du jeu le 30/12 16:20)
 
@@ -169,4 +206,4 @@ Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, dis
 
 Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
 
-Exports à faire aujourd'hui : aucun
+Exports à faire aujourd'hui : Lineups PRO

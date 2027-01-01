@@ -1,8 +1,8 @@
 # Hockey Nation — fiche tactique PRO (Chomelix Cows) du 2027-01-01
 
-**Classement (relevé du 31/12 22:21)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
+**Classement (relevé du 01/01 22:06)** : 9e de la conférence East, 0 points (0 V, 0 D, 0 prol.), 0 matchs joués, 30 restants ; ligne des playoffs (top 4) : à égalité de points avec la 4e place (Houston Thunder).
 
-Prochain match : **01/01/2027 17:00 (heure de Paris)**, Friendly, contre Pittsburgh Liberty. Verrouillage : **01/01/2027 16:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
+Prochain match : **02/01/2027 22:00 (heure de Paris)**, Friendly, contre Phoenix Mustangs. Verrouillage : **02/01/2027 21:00** (lignes prises en compte au moins 1 h avant, sinon −30 % ; skill hockeynation-match-calendrier).
 
 Lineup A lue dans l'export Lineups du 31/12 10:06. 🔁 = case à changer.
 
@@ -94,15 +94,15 @@ Lineups B et C : copie de la lineup A. Un joueur n'apparaît qu'une fois par typ
 
 ## Annexe — études PRO sur tous les matchs en base (registre du Match Engine, 25/11)
 
-Base : 68 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 28 exports Lineups.
+Base : 69 matchs PRO en base (toutes saisons, tous types) ; compositions prouvées par 28 exports Lineups.
 
 **(a) Gardiens**
 
 | Gardien | matchs | arrêts (IC95) | buts évités sur xG par match (IC95) |
 |---|---|---|---|
-| Kovalev | 57 | 89.8 % (IC95 88.1–91.2 %) | +0,18 (-0,28 à +0,63) |
+| Kovalev | 58 | 89.8 % (IC95 88.2–91.2 %) | +0,19 (-0,25 à +0,63) |
 | Lauper | 21 | 88.6 % (IC95 85.6–91.0 %) | +0,01 (-0,65 à +0,66) |
-Décision : indéterminé : intervalles qui se chevauchent, on garde le titulaire actuel ; meilleur par match : Kovalev +0,18 contre Lauper +0,01. xG subi réparti au prorata du temps de glace quand deux gardiens jouent.
+Décision : indéterminé : intervalles qui se chevauchent, on garde le titulaire actuel ; meilleur par match : Kovalev +0,19 contre Lauper +0,01. xG subi réparti au prorata du temps de glace quand deux gardiens jouent.
 
 **(b) Lignes et paires de défense ; (c) unités spéciales et pénalités**
 
@@ -119,33 +119,33 @@ Tirs et xG adverses sur la glace : non mesurables (aucune présence sur la glace
 
 | Unité spéciale | mesure | n | valeur (IC95) | décision |
 |---|---|---|---|---|
-| PP d'équipe | buts / supériorités | 275 | 18.2 % (IC95 14.1–23.2 %) | seuil PP 20.7 % : indéterminé : n trop petit (IC95 14.1–23.2 %) |
+| PP d'équipe | buts / supériorités | 279 | 17.9 % (IC95 13.9–22.8 %) | seuil PP 20.7 % : indéterminé : n trop petit (IC95 13.9–22.8 %) |
 | PP1 contre PP2 | buts en supériorité marqués par un joueur de l'unité (composition prouvée) | 16 | PP1 12, PP2 4, non attribués 34 ; part PP1 75.0 % (IC95 50.5–89.8 %) | indéterminé : le temps de glace de chaque unité en supériorité n'est pas en base |
-| PK d'équipe | infériorités tuées | 173 | 79.8 % (IC95 73.2–85.1 %) | PK1 contre PK2 : non mesurable (joueurs sur la glace par but absents) |
+| PK d'équipe | infériorités tuées | 174 | 79.3 % (IC95 72.7–84.7 %) | PK1 contre PK2 : non mesurable (joueurs sur la glace par but absents) |
 
-| Joueur | matchs | minutes de pénalité | par 60 min (IC95) | décision (moyenne de l'équipe 1,24 par 60 min) |
+| Joueur | matchs | minutes de pénalité | par 60 min (IC95) | décision (moyenne de l'équipe 1,22 par 60 min) |
 |---|---|---|---|---|
-| Jasiński | 35 | 14 | 3,46 (0,90 à 6,02) | dans la moyenne |
-| Spinka | 68 | 47 | 2,37 (1,41 à 3,33) | trop pénalisé : il met l'équipe en infériorité plus souvent que la moyenne ; à surveiller, aucun changement de ligne sans effet mesuré sur le résultat |
-| Bélanger | 68 | 28 | 2,04 (0,97 à 3,11) | dans la moyenne |
-| Yokoyama | 68 | 46 | 1,96 (1,16 à 2,76) | dans la moyenne |
-| Kabát | 68 | 29 | 1,93 (0,94 à 2,93) | dans la moyenne |
-| Stone | 68 | 27 | 1,69 (0,79 à 2,59) | dans la moyenne |
-| de Bruin | 68 | 38 | 1,57 (0,86 à 2,27) | dans la moyenne |
-| Flink | 68 | 21 | 1,32 (0,52 à 2,12) | dans la moyenne |
+| Jasiński | 36 | 14 | 3,36 (0,87 à 5,85) | dans la moyenne |
+| Spinka | 69 | 49 | 2,43 (1,47 à 3,40) | trop pénalisé : il met l'équipe en infériorité plus souvent que la moyenne ; à surveiller, aucun changement de ligne sans effet mesuré sur le résultat |
+| Bélanger | 69 | 28 | 1,99 (0,95 à 3,04) | dans la moyenne |
+| Yokoyama | 69 | 46 | 1,94 (1,15 à 2,73) | dans la moyenne |
+| Kabát | 69 | 29 | 1,89 (0,92 à 2,87) | dans la moyenne |
+| Stone | 69 | 27 | 1,66 (0,77 à 2,54) | dans la moyenne |
+| de Bruin | 69 | 38 | 1,54 (0,85 à 2,24) | dans la moyenne |
+| Flink | 69 | 21 | 1,30 (0,51 à 2,08) | dans la moyenne |
 | Kub | 33 | 12 | 1,20 (0,24 à 2,16) | dans la moyenne |
-| Papež | 68 | 19 | 1,16 (0,42 à 1,89) | dans la moyenne |
-| Lubowitz | 68 | 14 | 1,06 (0,27 à 1,84) | dans la moyenne |
-| Burns | 68 | 19 | 1,04 (0,38 à 1,70) | dans la moyenne |
-| Marquardt | 68 | 27 | 1,01 (0,47 à 1,55) | dans la moyenne |
-| Nokelainen | 35 | 12 | 0,97 (0,19 à 1,74) | dans la moyenne |
-| Hakkarainen | 35 | 6 | 0,95 (0,00 à 2,03) | dans la moyenne |
+| Papež | 69 | 19 | 1,13 (0,41 à 1,85) | dans la moyenne |
+| Lubowitz | 69 | 14 | 1,04 (0,27 à 1,80) | dans la moyenne |
+| Burns | 69 | 19 | 1,02 (0,37 à 1,66) | dans la moyenne |
+| Marquardt | 69 | 27 | 1,00 (0,46 à 1,53) | dans la moyenne |
+| Nokelainen | 36 | 12 | 0,94 (0,19 à 1,69) | dans la moyenne |
+| Hakkarainen | 36 | 6 | 0,93 (0,00 à 1,97) | dans la moyenne |
 | Eskelinen | 33 | 10 | 0,88 (0,11 à 1,66) | dans la moyenne |
 | Blednov | 67 | 17 | 0,78 (0,26 à 1,31) | dans la moyenne |
 | Seppälä | 67 | 20 | 0,71 (0,27 à 1,15) | discipliné |
-| Munk | 35 | 4 | 0,47 (0,00 à 1,12) | discipliné |
+| Munk | 36 | 4 | 0,46 (0,00 à 1,09) | discipliné |
 | Sutherland | 33 | 2 | 0,37 (0,00 à 1,10) | discipliné |
-| Conte | 68 | 2 | 0,14 (0,00 à 0,42) | discipliné |
+| Conte | 69 | 2 | 0,14 (0,00 à 0,42) | discipliné |
 | Pålsson | 33 | 0 | 0,00 (0,00 à 0,00) | discipliné |
 
 Réglages d'équipe sur 28 exports Lineups PRO : lineup A, durée des présences : normale (41-49 s) → courte (35-40 s) entre l'export du 29/10 16:57 et celui du 31/10 10:53 ; tous les autres réglages (A et B) sont restés identiques.

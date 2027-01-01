@@ -1,6 +1,11 @@
 {
 "equipes": {
 "FRM": {
+"07d5489e-9e9f-4fe4-a269-d5ef5b4733d3": [
+"Justin Belfour",
+59,
+59
+],
 "1b000e5a-8981-4b04-8e19-42fcade72b9a": [
 "Jindřich Matouš",
 54,
@@ -23,7 +28,7 @@
 ],
 "53326cb3-c1d3-487e-b514-351857d88574": [
 "John van den Berg",
-54,
+55,
 59
 ],
 "5430747e-0cb3-4766-aaf5-e63330ebcf0f": [
@@ -738,11 +743,6 @@ null
 43,
 68
 ],
-"1ba20c73-3aa4-4c6b-83ee-0c98fb6f6b5e": [
-"Patrick Beaudin",
-41,
-90
-],
 "3226b197-a0bb-40a6-8896-c0a3fb2ab892": [
 "Radek Přikryl",
 48,
@@ -765,8 +765,8 @@ null
 ],
 "4571eefe-4343-41c5-b613-2ed08aad5775": [
 "Phil Garcia",
-42,
-93
+44,
+94
 ],
 "478e76d7-c6ee-417f-9f48-cba362c39e86": [
 "Stanley Francis",
@@ -807,11 +807,6 @@ null
 "Aoto Hirano",
 47,
 56
-],
-"a2381348-393c-41c7-9e15-1ebfed7f2344": [
-"Tejay Bashirian",
-41,
-61
 ],
 "ac83e684-f59e-4e79-af5b-90afbf05ad79": [
 "Dylan Hawkins",
@@ -885,6 +880,36 @@ null
 "2026-12-31",
 "U17",
 "Dwayne Blais : potentiel max 99 → 100"
+],
+[
+"2027-01-01",
+"FRM",
+"Justin Belfour : arrivé"
+],
+[
+"2027-01-01",
+"FRM",
+"John van den Berg : note 54 → 55"
+],
+[
+"2027-01-01",
+"U21",
+"Phil Garcia : note 42 → 44"
+],
+[
+"2027-01-01",
+"U21",
+"Phil Garcia : potentiel max 93 → 94"
+],
+[
+"2027-01-01",
+"U21",
+"Patrick Beaudin : parti"
+],
+[
+"2027-01-01",
+"U21",
+"Tejay Bashirian : parti"
 ]
 ]
 }
