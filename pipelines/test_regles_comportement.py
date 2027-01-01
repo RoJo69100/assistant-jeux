@@ -2721,6 +2721,12 @@ def test_couverture_de_toutes_les_regles():
     assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
 
 
+@regle("2027-01-01", "tu dois demander News aussi")
+def test_2027_01_01_hardwood_news_demandee():
+    import test_aujourdhui_hardwood as t
+    t.test_news_demandee_si_pas_exportee_aujourd_hui()
+
+
 @regle("2026-12-31", "on prend un coach on peut pas le remplacer")
 def test_2026_12_31_coach_pris_dans_la_saison_et_echange_valide():
     import inspect

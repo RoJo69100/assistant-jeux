@@ -60,7 +60,7 @@ def cas():
 
     d = hardwood.vues(M)
     r, t = rangs(ce.hardwood(d, M)), ce.hardwood(d, M)
-    yield "Hardwood : Recruiting chaque jour, Player Development après chaque coaching", "Chaque jour : Recruiting." in t and [k for k, v in r.items() if "Player Development" in v[1]] == ["ven 01/01", "lun 04/01"], t
+    yield "Hardwood : Recruiting chaque jour, Player Development après chaque coaching", "Chaque jour : Recruiting, News." in t and [k for k, v in r.items() if "Player Development" in v[1]] == ["ven 01/01", "lun 04/01"], t
     yield "Hardwood : Alerts puis la page du match, le lendemain", "Alerts, puis la page du match chez Coe" in r["ven 01/01"][1], t
     yield "Hardwood : Schedule au plus une fois", sum("Schedule" in v[1] for v in r.values()) <= 1, t
     yield "Hardwood : jamais une page que le jeu ne demande pas", all(p in ce.TYPES_HW for p in [x[2] for x in hw.exports(d, M)] if not p.startswith(("Alerts", "Roster", "la page", "Team"))), t
