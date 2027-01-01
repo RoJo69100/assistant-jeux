@@ -27,6 +27,8 @@ DECLARE = (("kiné", ("kiné", "kine")), ("scouts du jour", ("scout",)), ("à r�
            ("dans les 17", ("composition", "compo", "joueurs")), ("réglages ou remplacements", ("tactique", "compo")))
 MOIS = {m: k for k, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 ACCUEIL_PERIME_H = 48
+# 01/01 : « les décisions pour transfert on en parle dimanche ou lundi »
+TRANSFERTS_EN_PAUSE = (dt.date(2027, 1, 1), dt.date(2027, 1, 3))
 
 
 def lignes_fiche(texte: str) -> list:
@@ -118,13 +120,15 @@ def construire_plan(lignes: list, fait: str, matchs, demain: list, maintenant, v
     """lignes = lignes_fiche() ; matchs = texte du dernier match d'un club, ou {équipe: texte} ; vieux = clubs dont l'Accueil a plus de 48 h."""
     out = []
     for nom, prio, cat, action in lignes:
-        if _fait(nom, action, fait):
+        if _fait(nom, action, fait) or re.search(r": 0 (joueurs|réglages)", action):
+            continue
+        if cat == "Transferts" and TRANSFERTS_EN_PAUSE[0] <= maintenant.date() < TRANSFERTS_EN_PAUSE[1]:
             continue
         if cat == "Export":
             page = re.sub(r"^Ouvre la page Composition de ", "", action)
             out.append((prio, cat, f"Composition, {page} : onze et tactique inconnus"))
         elif "Page des Scouts" in action:
-            out.append(("🟩", "Export", f"Page des Scouts, {nom} : choisir les recrues"))
+            out.append(("🟩", "Export", f"Page des Scouts, {nom} : engager de nouveaux scouts (facultatif, pas l'académie)"))
         elif cat == "Transferts":
             out.append((prio, cat, f"{nom} : vendre ou non : {action.split(' : ', 1)[-1]}"))
         elif m := re.match(r"Académie : (\d+) jeunes proposés, aucun à engager \((.+)\)", action):

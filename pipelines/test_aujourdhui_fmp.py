@@ -112,6 +112,16 @@ def test_les_resultats_d_un_club_ne_passent_pas_a_l_autre():
     assert got["Cows"] == (1, ACCUEIL) and got["Donkey"] == (2, donkey), got
 
 
+def test_pas_de_transferts_avant_dimanche_ni_de_ligne_a_zero():
+    fiche = FICHE.replace("Cows : 3 joueurs", "Cows : 0 joueurs")
+    plan = fmp.construire_plan(fmp.lignes_fiche(fiche), "", None, [], MAINTENANT.replace(year=2027, month=1, day=1))
+    actions = [a for _, _, a in plan["lignes"]]
+    assert not any("vendre ou non" in a or "0 joueurs à changer" in a for a in actions), actions
+    assert any("pas l'académie" in a for a in actions), actions
+    dimanche = fmp.construire_plan(fmp.lignes_fiche(FICHE), "", None, [], MAINTENANT.replace(year=2027, month=1, day=3))
+    assert any("vendre ou non" in a for _, _, a in dimanche["lignes"])
+
+
 def main() -> int:
     ko = 0
     tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
