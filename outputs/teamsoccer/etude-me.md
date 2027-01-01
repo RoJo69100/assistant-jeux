@@ -1,4 +1,4 @@
-# Team Soccer — étude du moteur, refaite le 01/01/2027 à 09:39
+# Team Soccer — étude du moteur, refaite le 01/01/2027 à 09:52
 
 ## Ce que ça change
 
@@ -36,8 +36,7 @@ Même joueur, même poste, même formation, même style, même type d'adversaire
 | Défensive | aucune | 13 | 61 | 51 % [22 ; 80] | 52 % [23 ; 82] | 11 % [1 ; 22] |
 | Défensive | Passer → attaquants | 24 | 82 | 48 % [34 ; 61] | 50 % [34 ; 66] | 9 % [0 ; 19] |
 | Défensive | Passer → milieux | 121 | 384 | 45 % [36 ; 53] | 48 % [39 ; 58] | 10 % [5 ; 16] |
-| Médiane | Centrer → attaquants | 1 | 3 | 33 % | 33 % | 0 % |
-| Médiane | Dribbler | 61 | 242 | 51 % [42 ; 61] | 56 % [45 ; 66] | 12 % [5 ; 19] |
+| Médiane | Dribbler | 62 | 245 | 51 % [42 ; 60] | 56 % [45 ; 66] | 12 % [5 ; 19] |
 | Médiane | Dribbler, Passer → attaquants | 12 | 53 | 36 % [19 ; 53] | 40 % [16 ; 63] | 9 % [0 ; 19] |
 | Médiane | Dribbler, Passer → milieux | 3 | 8 | 62 % [15 ; 100] | 62 % [15 ; 100] | 12 % [0 ; 58] |
 | Médiane | Passer → attaquants, Dribbler | 14 | 82 | 41 % [27 ; 56] | 41 % [27 ; 56] | 9 % [0 ; 18] |
