@@ -2944,6 +2944,14 @@ def test_2026_12_31_signe_inverse_jamais_un_echange():
     t.test_seuil_au_signe_inverse_jamais_un_echange()
 
 
+@regle("2027-01-01", "pas besoin de faire 2 fois les choses")
+def test_2027_01_01_basketvibe_pas_de_redemande():
+    import test_etat_jour as t
+    assert all(ok for _, ok in t.cas_matchs_adversaire_28())
+    import fraicheur
+    assert fraicheur._LIGUE["apercu"].get("une_fois")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

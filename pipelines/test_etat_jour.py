@@ -531,6 +531,8 @@ def cas_matchs_adversaire_28():
     yield "adversaire : 5 matchs en base = aucune ligne", f(("Wrzos Zmigrod", "2026-11-18", 5)) == []
     yield "adversaire : match dans plus de 3 jours ou déjà passé = aucune ligne", f(("X", "2026-11-21", 0), ("Y", "2026-11-16", 0)) == []
     yield "adversaire : lecture absente = aucune ligne", ej.matchs_adversaire(donnees(), CFG, MAINT) == []
+    deux = f(("Itatttt", "2026-11-18", 5), ("Nothing Toulouse", "2026-11-19", 1))
+    yield "adversaire : le match d'après n'est pas demandé avant que le prochain soit joué (01/01)", deux == []
     yield "adversaire : la requête est lue avec le plan", "count(m.fixture_id)" in ej.REQUETES["matchs_adversaire"]
 
 

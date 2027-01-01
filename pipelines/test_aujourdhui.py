@@ -1350,8 +1350,8 @@ def cas_composition_5j():
     yield "Y2 absent : verrou passé, aucune ligne", not a(lignes([spart("2026-11-08T11:31:58")], maintenant=dt.datetime(2026, 11, 9, 20, 30)), "Composition")
     # Y3 : rappel J-1
     ancien = lignes([spart("2026-11-08T08:00:00")])
-    yield "Y3 présent : verrou dans moins de 24 h et aperçu de plus de 24 h = « Réexporte l'aperçu : l'effectif adverse a pu changer »", \
-        len(a(ancien, "Réexporte l'aperçu : l'effectif adverse a pu changer")) == 1
+    yield "Y3 présent : verrou dans moins de 24 h et aperçu de plus de 24 h = pas de « Réexporte » (01/01)", \
+        not a(ancien, "Réexporte l'aperçu")
     yield "Y3 absent : aperçu de 8 h", not a(lignes([spart("2026-11-09T02:00:00")]), "Réexporte l'aperçu")
     yield "Y3 absent : verrou à plus de 24 h (BC KIT le 10/11 19:45)", not a(lignes([spart("2026-11-06T08:00:00", jour="2026-11-10", adv="BC KIT", rang=5)]), "Réexporte l'aperçu")
     deux = lignes([spart("2026-11-08T08:00:00", "A,B,C"), spart("2026-11-09T02:00:00", "A,B,D")])

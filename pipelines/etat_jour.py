@@ -708,6 +708,11 @@ def matchs_adversaire(donnees, cfg, maintenant, base=None) -> list:
         return []
     import neutralisation_basketvibe as nb
     A, jour = nb.charger_config(), maintenant.date()
+    # 01/01 (utilisateur : « pas besoin de faire Nothing Toulouse, on a même pas joué Itatttt ») : le prochain match officiel seulement
+    cles = ("matchs_adversaire", "matchs_adversaire_manquants")
+    prochain = min((d for k in cles for r in _rows(donnees, k) if (d := _date(r["day"])) >= jour), default=None)
+    donnees = {**donnees, **{k: (donnees[k][0], [x for x, r in zip(donnees[k][1], _rows(donnees, k)) if _date(r["day"]) == prochain])
+                             for k in cles if _rows(donnees, k)}}
     res = _adversaire_manquants(donnees, cfg, maintenant, base)
     listes = {x["id"] for x in res}  # la liste des liens remplace la demande générale
     for r in _rows(donnees, "matchs_adversaire"):

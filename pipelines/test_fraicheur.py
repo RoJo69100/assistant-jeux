@@ -104,7 +104,7 @@ m = fr.verifier(donnees(matchs=(J12, j13, AMI)), MAINT)
 ok("aperçu pris la veille (26 h) -> ligue ouverte", not any("aperçu" in x["quoi"] for x in m))
 j13[6] = "2026-11-28T23:00:00"
 m = fr.verifier(donnees(matchs=(J12, j13, AMI)), MAINT)
-ok("aperçu pris l'avant-veille -> ligue fermée", any("aperçu" in x["quoi"] for x in m) and "tactique_ligue" in fr.portes_fermees(m))
+ok("01/01 : aperçu de ce match déjà en base (avant-veille) -> pas redemandé", not any("aperçu" in x["quoi"] for x in m))
 
 # 6. Sans match de ligue ni amical : seules transferts et entraînement comptent
 m = fr.verifier(donnees(dict(FRAIS, **{fr.ROSTER: 200}), matchs=()), MAINT)

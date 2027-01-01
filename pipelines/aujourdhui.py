@@ -740,10 +740,6 @@ def lignes_composition(donnees, S, jour, maintenant, ajoute):
         elif not couvert:
             ajoute(limite, 1, f"Composition {titre} : génère la fiche (aperçu du {derniere:%d/%m} en base) : {_cmd_fiche(m['kind'], m['adv'], m['jour'])}",
                    "aucun brief tactique daté de cet aperçu ou après" + (f" ; dernier brief du {date_b:%d/%m}" if date_b else ""), source)
-        age_h = (maintenant - derniere).total_seconds() / 3600
-        if m["kind"] == "ligue" and limite is not None and 0 <= (limite - maintenant).total_seconds() < 86400 and age_h > 24:
-            ajoute(limite, 2, "Réexporte l'aperçu : l'effectif adverse a pu changer",
-                   f"match de ligue contre {m['adv']} ; dernier aperçu du {derniere:%d/%m %H:%M}, il y a {int(age_h)} h", source)
 
 
 def ecarts_entrainement(saisie, fiche):

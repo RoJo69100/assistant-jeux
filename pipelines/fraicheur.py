@@ -300,7 +300,7 @@ def verifier(donnees, maintenant) -> list:
             vu = _dt(r.get("apercu_paris"))
             age = _age(vu, maintenant)
             veille = dt.datetime.combine(_date(r["day"]) - dt.timedelta(days=1), dt.time.min)
-            if vu is None or (vu < veille if _LIGUE["apercu"].get("depuis_veille") else depasse(age, _LIGUE["apercu"])):  # 30/12 : pris la veille = bon
+            if vu is None or not _LIGUE["apercu"].get("une_fois") and (vu < veille if _LIGUE["apercu"].get("depuis_veille") else depasse(age, _LIGUE["apercu"])):  # 30/12 : pris la veille = bon
                 res.append({"porte": p, "ecran": f"aperçu {r['fixture_id']}",
                             "quoi": f"exporte l'aperçu du match contre {r['opponent']} ({_date(r['day']):%d/%m})",
                             "age": "jamais exporté" if vu is None else f"export de {int(age)} h (capture du {vu:%d/%m %H:%M})",
