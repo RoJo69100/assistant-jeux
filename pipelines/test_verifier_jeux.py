@@ -16,7 +16,7 @@ BON = forme_commune.rendre({"jeu": "Hardwood", "maintenant": MATIN})
 
 def cas():
     T = v.taches()
-    yield "les sept jeux ont leur tâche, à des heures différentes", len(T) == 7 and len({t["heure"] for t in T.values()}) == 7, T
+    yield "les huit jeux ont leur tâche, à des heures différentes", len(T) == 8 and len({t["heure"] for t in T.values()}) == 8, T
     with tempfile.TemporaryDirectory() as d:
         def pose(jeu, nom, texte):
             f = Path(d) / "outputs" / jeu / f"{nom}-{J.isoformat()}.md"
@@ -36,7 +36,7 @@ def cas():
         pose("basketvibe", "exports", forme_commune.rendre_exports({"jeu": "BasketVibe", "maintenant": TOT, "exports": [("Marché", "6 h", "x"), ("Effectif", "y", "z")]}))
         yield "étape 1 faite : 2 exports, « fait » attendu", etat("basketvibe") == ("exports", "liste donnée (2 exports) : le plan sort quand tu dis « fait »"), etat("basketvibe")
         texte, ko = v.tableau(MATIN, racine=d)
-        yield "tableau de tous les jeux, problèmes comptés", texte.count("\n| ") == 8 and ko == 4, (ko, texte)  # FMP 00:51 depuis le 01/01
+        yield "tableau de tous les jeux, problèmes comptés", texte.count("\n| ") == 9 and ko == 5, (ko, texte)  # FMP 00:51 et Derby Manager 01:01 depuis le 01/01
         yield "une session ne regarde que son jeu", v.tableau(MATIN, "hardwood", d)[0].count("\n| ") == 2 and v.tableau(MATIN, "hardwood", d)[1] == 0, v.tableau(MATIN, "hardwood", d)
         l = rappel_debut.alerte_jeux(MATIN, d)
         yield "début de session : seuls les jeux en problème sont dits, avec la commande", "Hockey Nation" in l and "Hardwood" not in l and "verifier_jeux.py" in l, l

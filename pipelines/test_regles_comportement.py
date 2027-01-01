@@ -2845,6 +2845,13 @@ def test_2027_01_01_fmp_tache_planifiee():
     t.test_la_liste_des_exports_est_ecrite_pour_la_verification()
 
 
+@regle("2027-01-01", "les tâches quotidiennes et il doit s'effectuer tous les jours dans une nouvelle session")
+def test_2027_01_01_derby_manager_tache_planifiee():
+    import verifier_jeux
+    t = verifier_jeux.taches()["derbymanager"]
+    assert (t["nom"], t["heure"], t["jours"]) == ("Derby Manager", "01:01", "tous"), t
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0
