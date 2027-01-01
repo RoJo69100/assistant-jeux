@@ -89,6 +89,15 @@ def test_tout_est_frais_aucun_export():
     assert not actions(plan(), "Export")
 
 
+def test_news_demandee_si_pas_exportee_aujourd_hui():
+    """u 01/01 : « tu dois demander news aussi »."""
+    d = donnees()
+    d["pages"] = [p for p in d["pages"] if p["page_type"] != "news_id"]
+    assert any(x[2] == "News" for x in hw.exports(d, MAINTENANT))
+    d["pages"].append({"page_type": "news_id", "captured_at": MAINTENANT.isoformat()})
+    assert not any(x[2] == "News" for x in hw.exports(d, MAINTENANT))
+
+
 def test_base_vide_demande_le_minimum_et_ne_decide_rien():
     """R-9 : sans club, effectif ni calendrier, aucune décision."""
     p = plan({})

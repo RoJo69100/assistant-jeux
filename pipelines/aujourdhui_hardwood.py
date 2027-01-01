@@ -291,9 +291,12 @@ def exports(d, maintenant, fait=""):
         ajoute(IMPORTANT, "Recruiting", "tes points et tes offres du jour", True)
     elif points_illisibles(d):
         ajoute(IMPORTANT, "Recruiting", "points absents : exporte-la connecté", True)
+    news = pages.get("news_id")
+    if news is None or local(news).date() < local(maintenant).date():  # u 01/01 : « tu dois demander news aussi »
+        ajoute(IMPORTANT, "News", "les nouvelles du jour")
     a_revoir = ecrans_a_revoir(d, maintenant, fait)
     for page, quand in a_revoir.items():
-        ajoute(IMPORTANT, page, f"export du {quand:%d/%m}, peut-être dépassé", True)
+        ajoute(IMPORTANT, page, f"export du {quand:%d/%m}, à refaire avant de saisir", True)
     dev = pages.get("development_id")
     if not finie and (dev is None or dev < entrainement.dernier_coaching(maintenant)):
         ajoute(IMPORTANT, "Player Development", "les progrès de la dernière mise à jour")

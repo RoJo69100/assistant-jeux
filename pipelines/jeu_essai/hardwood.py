@@ -77,7 +77,7 @@ def matchs(maintenant):
 
 
 def pages_types():
-    return ("team", "roster_id", "schedule_id", "statistics_id", "conference_id", "recruiting_id", "prospect_results",
+    return ("team", "roster_id", "schedule_id", "statistics_id", "conference_id", "recruiting_id", "news_id", "prospect_results",
             "depth_chart_id", "game_tactics_id", "management", "game_id", "player_id", "coaches_id", "coach_results", "alerts",
             "development_id")
 
