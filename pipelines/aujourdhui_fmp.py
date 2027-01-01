@@ -124,6 +124,8 @@ def construire_plan(lignes: list, fait: str, matchs, demain: list, maintenant, v
             continue
         if cat == "Transferts" and TRANSFERTS_EN_PAUSE[0] <= maintenant.date() < TRANSFERTS_EN_PAUSE[1]:
             continue
+        if action.startswith("Engager : ") and pc.fait_pour(fait, ("engagé",), noms=EQUIPES, equipe=nom):
+            action = "Jeunes engagés, à régler : " + action.removeprefix("Engager : ")
         if cat == "Export":
             page = re.sub(r"^Ouvre la page Composition de ", "", action)
             out.append((prio, cat, f"Composition, {page} : onze et tactique inconnus"))

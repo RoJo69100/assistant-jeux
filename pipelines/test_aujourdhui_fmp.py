@@ -122,6 +122,12 @@ def test_pas_de_transferts_avant_dimanche_ni_de_ligne_a_zero():
     assert any("vendre ou non" in a for _, _, a in dimanche["lignes"])
 
 
+def test_un_jeune_engage_n_est_plus_a_engager():
+    fiche = FICHE.replace("| 🟩 SUIVI | Transferts |", "| 🟧 IMPORTANT | Académie/Draft | Engager : Abou C (entraînement Déf 110 %) |\n| 🟩 SUIVI | Transferts |")
+    plan = fmp.construire_plan(fmp.lignes_fiche(fiche), "- [23:19] Jeunes engagés : Abou C (Chomelix)\n", None, [], MAINTENANT)
+    actions = [a for _, _, a in plan["lignes"]]
+    assert "Chomelix : Jeunes engagés, à régler : Abou C (entraînement Déf 110 %)" in actions, actions
+
 def main() -> int:
     ko = 0
     tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
