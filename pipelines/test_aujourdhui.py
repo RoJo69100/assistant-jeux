@@ -1035,34 +1035,38 @@ def cas_academie_verdict():
                       "ps_poste": ps_poste}, {}, [], MIDI9, lambda *a: A.append(a))
         return A
     v = lambda *a, **k: verdict(*a, **k)[0][2].rsplit(": ", 1)[1]
-    # 31/12 (Leroy) : « decent » à 3 étoiles = Solid (règle du 09/12) ; un Solid se garde sur la prospective (règle du 21/12)
+    # 31/12 (Leroy) : « decent » à 3 étoiles = Solid (règle du 09/12) ; 01/01 : un Solid de l'académie ne se signe que s'il est exceptionnel
     import etat_jour
     import prospective
+    poids = (["skill", "pg", "sg", "sf", "pf", "c"], [("two_point", 1, 1, 1, 1, 1)])
+    br = lambda note: {"two_point": {"min": note - 5, "max": note + 5}}
 
-    def solid(etoiles, garder):
-        A, vrais = [], (etat_jour.prospective_de, prospective.texte)
-        etat_jour.prospective_de, prospective.texte = lambda *a: {"garder": garder}, lambda j: "prospective simulée"
-        try:
-            auj.academie({"prospects": (cols, [("2026-11-05T09:00:00.849", 0, "X Y", "PG", 16, 200, 360, 46.0, 180, None)]),
-                          "tests_academie": (["slot", "teste", "potentiel", "etoiles", "brackets"], [(0, True, "decent", etoiles, {})]),
-                          "ps_poste": postes}, {}, [], MIDI9, lambda *a: A.append(a))
-        finally:
-            etat_jour.prospective_de, prospective.texte = vrais
-        return A[0][2].rsplit(": ", 1)[1]
-    def etat(etoiles):
+    def avec_prospective(f):
         vrais = etat_jour.prospective_de, prospective.texte
         etat_jour.prospective_de, prospective.texte = lambda *a: {"garder": True}, lambda j: "prospective simulée"
         try:
-            return etat_jour._tests_academie({
-                "prospects": (["slot", "name", "position", "age", "height_cm"], [(0, "X Y", "PG", 16, 180)]),
-                "tests_academie": (["slot", "teste", "potentiel", "etoiles", "brackets"], [(0, True, "decent", etoiles, {})]),
-                "ps_poste": postes})[1][0]
+            return f()
         finally:
             etat_jour.prospective_de, prospective.texte = vrais
-    yield "31/12 ligne d'état : même verdict que le plan (Solid gardé = signer)", (etat("3")["potentiel"], etat("3")["verdict"]) == ("solid", "signer")
-    yield "31/12 decent à 3 étoiles = Solid, il remplace un titulaire : signer", solid("3", True) == "signer"
-    yield "31/12 Solid qui ne remplace personne : ignorer", solid("3", False) == "ignorer"
-    yield "31/12 decent à 2 étoiles : ignorer, même avec une bonne prospective", solid("2", True) == "ignorer"
+
+    def tests(etoiles, note):  # note = milieu de la fourchette du test ; notre meilleur PG = 56,6
+        return (["slot", "teste", "potentiel", "etoiles", "brackets"], [(0, True, "decent", etoiles, br(note))])
+
+    def solid(etoiles, note):
+        A = []
+        avec_prospective(lambda: auj.academie({"prospects": (cols, [("2026-11-05T09:00:00.849", 0, "X Y", "PG", 16, 200, 360, 46.0, 180, None)]),
+                                               "tests_academie": tests(etoiles, note), "ps_poste": postes, "ps_poids": poids},
+                                              {}, [], MIDI9, lambda *a: A.append(a)))
+        return A[0][2].rsplit(": ", 1)[1]
+
+    def etat(note):
+        return avec_prospective(lambda: etat_jour._tests_academie({
+            "prospects": (["slot", "name", "position", "age", "height_cm"], [(0, "X Y", "PG", 16, 180)]),
+            "tests_academie": tests("3", note), "ps_poste": postes, "ps_poids": poids})[1][0])
+    yield "01/01 ligne d'état : même verdict que le plan (Solid ordinaire = ignorer)", (etat(52)["potentiel"], etat(52)["verdict"]) == ("solid", "ignorer")
+    yield "01/01 Solid sous notre meilleur au poste (Leroy) : ignorer, même avec une bonne prospective", solid("3", 52) == "ignorer"
+    yield "01/01 Solid déjà au niveau de notre meilleur au poste : signer", solid("3", 60) == "signer"
+    yield "31/12 decent à 2 étoiles : ignorer, même avec une bonne prospective", solid("2", 60) == "ignorer"
     yield "31/12 requête des tests : les étoiles sont lues", "potential_stars" in auj.REQUETES["tests_academie"]
     yield "31/12 requête des tests : la réponse d'un test (/academy/tests) est lue, deux fois (capture et lignes)", \
         auj.REQUETES["tests_academie"].count("/academy/tests") == 2

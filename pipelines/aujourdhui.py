@@ -1278,17 +1278,20 @@ def verdict_prospect(p, poste=None):
 
 
 def juger_solid(p, tests, donnees):
-    """31/12, Solid : gardé s'il remplace un titulaire sous 3-4 saisons ou devient un monstre (règle du 21/12) et qu'aucun test du rapport
-    n'est High. (verdict, raison) ; None si la prospective est impossible. Partagé par le plan et etat_jour (un seul verdict)."""
+    """01/01 (utilisateur « go », avis des amis « 3 étoiles » = peu de progression) : un Solid de l'académie ne se signe que s'il est
+    exceptionnel (note du test, au milieu de la fourchette, au moins égale à celle de notre meilleur au poste) et qu'aucun test du rapport n'est
+    High ; remplace la prospective du 21/12 pour les Solid. (verdict, raison) ; None si notre meilleur au poste est inconnu.
+    Partagé par le plan et etat_jour (un seul verdict)."""
     t = tests.get(str(p.get("slot"))) or {}
-    br = _json(t.get("brackets")) or {}
-    ligne = dict(p, **{f"{c}_{m}": br[c][m] for c in br for m in ("min", "max")})
-    j = etat_jour.prospective_de(donnees, ligne, "solid", etat_jour.charger_prospective())
-    if j is None:
+    meilleur = next((float(r["ps_max"]) for r in lignes_de(donnees, "ps_poste") if r["position"] == p.get("position")), None)
+    if meilleur is None:
         return None
-    import prospective
+    f = ps_fourchette_test(_json(t.get("brackets")), p.get("position"), lignes_de(donnees, "ps_poids"))
+    note = (f[0] + f[1]) / 2 if f else None
     autre_high = any(etat_jour.potentiel_marche(x) == "high" for x in tests.values())
-    return ("signer" if j["garder"] and not autre_high else "ignorer"), "test Solid, " + prospective.texte(j)
+    raison = (f"test Solid (3 étoiles), note {_fr1(note) if note is not None else 'inconnue'}, notre meilleur au poste {_fr1(meilleur)} : "
+              "signé seulement s'il est exceptionnel (au moins son égal)")
+    return ("signer" if note is not None and note >= meilleur and not autre_high else "ignorer"), raison
 
 
 def academie(donnees, erreurs, cles, maintenant, ajoute):

@@ -2981,6 +2981,12 @@ def test_2027_01_01_hockeynation_scouts_declares_la_veille():
     assert all(c[1] for c in t.cas())
 
 
+@regle("2027-01-01", "un prospect de l'académie testé Solid (3 étoiles) ne se signe pas")
+def test_2027_01_01_basketvibe_solid_seulement_exceptionnel():
+    import test_aujourdhui as t
+    cas = [c for c in t.cas_academie_verdict() if c[0].startswith(("01/01", "31/12 decent"))]
+    assert cas and all(ok for _, ok in cas), [n for n, ok in cas if not ok]
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
