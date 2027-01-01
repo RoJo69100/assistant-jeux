@@ -2721,6 +2721,25 @@ def test_couverture_de_toutes_les_regles():
     assert trous(texte + "\n" + nouvelle) == [f"règle sans test : {nouvelle}"]  # le contrôle voit bien une règle ajoutée sans test
 
 
+@regle("2027-01-01", "les décisions pour transfert on en parle dimanche ou lundi")
+def test_2027_01_01_fmp_transferts_dimanche():
+    import test_aujourdhui_fmp as t
+    t.test_pas_de_transferts_avant_dimanche_ni_de_ligne_a_zero()
+
+
+@regle("2027-01-01", "bijelic est bien ail")
+def test_2027_01_01_fmp_lecture_du_jeu():
+    import test_fiche_fmp_vue as t
+    t.test_les_numeros_des_types_sont_ceux_affiches_par_le_jeu()
+    t.test_un_scout_parti_n_est_pas_propose_aujourd_hui()
+
+
+@regle("2027-01-01", "quel entraînement lui mettre")
+def test_2027_01_01_fmp_recrue_entrainement_et_scout():
+    import test_fiche_fmp_vue as t
+    t.test_une_recrue_a_son_entrainement_et_son_scout()
+
+
 @regle("2027-01-01", "tu dois demander News aussi")
 def test_2027_01_01_hardwood_news_demandee():
     import test_aujourdhui_hardwood as t
