@@ -2836,6 +2836,15 @@ def test_2026_12_31_fmp_que_faire():
     t.test_une_action_declaree_faite_ne_revient_pas()
 
 
+@regle("2027-01-01", "nouvelle tâche planifiée comme les autres qui fait une nouvelle session")
+def test_2027_01_01_fmp_tache_planifiee():
+    import verifier_jeux
+    assert verifier_jeux.taches()["fmp"] == {"nom": "FMP", "heure": "00:51", "jours": "tous"}
+    import test_aujourdhui_fmp as t
+    t.test_une_page_d_hier_avec_des_actions_est_redemandee()
+    t.test_la_liste_des_exports_est_ecrite_pour_la_verification()
+
+
 def main() -> int:
     fonctions = list(dict.fromkeys(f for _, _, f, _ in TESTS)) + [test_couverture_de_toutes_les_regles, test_jamais_dans_les_rouges_connus]
     ko = 0

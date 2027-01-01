@@ -68,6 +68,30 @@ def ensuite(calendrier: list, maintenant: dt.datetime) -> list:
     return out
 
 
+def perimes(fiche: str, jour: dt.date) -> list:
+    """Pages relevées avant aujourd'hui dont la fiche tire encore des actions : sans relecture, ce qui est saisi revient."""
+    lues, nom = {}, ""
+    for ligne in fiche.splitlines():
+        if m := re.match(r"# FMP (.+?) — ", ligne):
+            nom = m[1]
+        elif "Pages lues : " in ligne:
+            for page, quand in re.findall(r"(entraînement|composition \w+) (\d{2}/\d{2})", ligne.split("Pages lues : ", 1)[1]):
+                lues[(nom, page)] = quand
+    actions = lignes_fiche(fiche)
+    out = []
+    for (nom, page), quand in lues.items():
+        if quand == f"{jour:%d/%m}":
+            continue
+        if page == "entraînement":
+            if any(c == nom and cat == "Entraînement" and "à régler" in a for c, _, cat, a in actions):
+                out.append(("🟧", "Export", f"Entraînement, {nom} : relevé du {quand}, à relire"))
+        else:
+            equipe = page.split()[-1]
+            if any(c == nom and cat in ("Composition", "Tactique") and a.startswith(f"{equipe} :") for c, _, cat, a in actions):
+                out.append(("🟧", "Export", f"Composition, {nom} {equipe} : relevé du {quand}, à relire"))
+    return sorted(out, key=lambda l: (int(any(n in l[2] for n in BEN_AHMED)), l[2]))
+
+
 def _fait(nom: str, action: str, fait: str) -> bool:
     mots = next((m for cle, m in DECLARE if cle in action.lower()), None)
     return bool(mots) and pc.fait_pour(fait, mots, noms=EQUIPES, equipe=nom)
@@ -126,8 +150,14 @@ def main(argv=None) -> int:
     calendrier = fiche[fiche.index("## Calendrier"):].splitlines()
     plan = construire_plan(lignes_fiche(fiche), auj.lire_fait(maintenant.date(), BASE), matchs, ensuite(calendrier, maintenant),
                            maintenant, vieux)
+    plan["lignes"] += perimes(fiche, maintenant.date())
     if a.exports:
-        print(pc.rendre(plan, maintenant, "FMP", "", exports_seuls=True), end="")
+        texte = pc.rendre(plan, maintenant, "FMP", "", exports_seuls=True)
+        BASE.mkdir(parents=True, exist_ok=True)
+        (BASE / f"exports-{maintenant.date().isoformat()}.md").write_text(texte, encoding="utf-8")  # lu par verifier_jeux.py
+        print(texte, end="")
+        if consigne:
+            print(consigne, file=sys.stderr)
         return 0
     texte = pc.rendre(plan, maintenant, "FMP", "", lien)
     forme_commune.ecrire(BASE / f"que-faire-{maintenant.date().isoformat()}.md", texte,

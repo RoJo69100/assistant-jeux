@@ -92,6 +92,19 @@ def test_ensuite_les_sept_jours_a_venir():
     assert fmp.ensuite(lignes, MAINTENANT) == [("jeudi 31/12, 21:00", "ce soir"), ("dim 03/01, 00:00", "jeunes")]
 
 
+def test_une_page_d_hier_avec_des_actions_est_redemandee():
+    fiche = FICHE.replace("# FMP Chomelix — fiche du 31/12\n", "# FMP Chomelix — fiche du 01/01\n\nPages lues : entraînement 31/12 10:42, composition Cows 30/12, composition Calf 01/01.\n")
+    got = fmp.perimes(fiche, dt.date(2027, 1, 1))
+    assert [a for _, _, a in got] == ["Composition, Chomelix Cows : relevé du 30/12, à relire",
+                                      "Entraînement, Chomelix : relevé du 31/12, à relire"], got
+    assert fmp.perimes(fiche.replace("30/12", "01/01").replace("31/12 10:42", "01/01 00:10"), dt.date(2027, 1, 1)) == []
+
+
+def test_la_liste_des_exports_est_ecrite_pour_la_verification():
+    src = Path(fmp.__file__).read_text(encoding="utf-8")
+    assert 'BASE / f"exports-{maintenant.date().isoformat()}.md"' in src
+
+
 def main() -> int:
     ko = 0
     tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
