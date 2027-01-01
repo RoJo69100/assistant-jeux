@@ -112,6 +112,13 @@ def test_l_entrainement_est_celui_du_club():
     assert vue.choisir_ordre([["Ali Ane", "Sam Pouliche"], ["Zoé Grand"]], {"Zoé Grand"}) == ["Zoé Grand"]
 
 
+def test_les_numeros_des_types_sont_ceux_affiches_par_le_jeu():
+    """01/01 « bijelic est bien ail » : même capture, type 7 = bouton Ail, type 6 = bouton Men."""
+    assert vue.TYPES[7] == "Ail" and vue.TYPES[6] == "Men"
+    assert {vue.TYPES[vue.TYPE_POSTE[p]] for p in ("ML", "MR", "OML", "OMR")} == {"Ail"}
+    assert vue.TYPES[vue.TYPE_POSTE["OMC"]] == "Men"
+
+
 def main() -> int:
     ko = 0
     tests = [v for k, v in globals().items() if k.startswith("test_")]

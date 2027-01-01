@@ -32,8 +32,8 @@ MOTS = {"Exceptionnel": 25, "Excellent": 23, "Très bon": 20.5, "Bon": 18, "Moye
 ECART_CONVERSION = 10  # points de note attendue : au-dessus, un autre poste que les siens vaut la conversion (moins de 19 ans)
 
 # types d'entraînement : numéro du jeu → libellé du bouton
-TYPES = {0: "Std", 1: "For", 2: "Déf", 3: "Arr", 4: "Mdf", 5: "Mil", 6: "Ail", 7: "Men", 8: "Tir", 9: "Fin", 10: "Std (G)", 11: "Phy (G)", 12: "Réf (G)"}
-TYPE_POSTE = {"DC": 2, "DL": 3, "DR": 3, "DMC": 4, "DML": 4, "DMR": 4, "MC": 5, "ML": 6, "MR": 6, "OML": 6, "OMR": 6, "OMC": 7, "FC": 9}
+TYPES = {0: "Std", 1: "For", 2: "Déf", 3: "Arr", 4: "Mdf", 5: "Mil", 6: "Men", 7: "Ail", 8: "Tir", 9: "Fin", 10: "Std (G)", 11: "Phy (G)", 12: "Réf (G)"}
+TYPE_POSTE = {"DC": 2, "DL": 3, "DR": 3, "DMC": 4, "DML": 4, "DMR": 4, "MC": 5, "ML": 7, "MR": 7, "OML": 7, "OMR": 7, "OMC": 6, "FC": 9}
 CODE_POSTE = {v: k for k, v in f.POSTES.items()}
 
 
