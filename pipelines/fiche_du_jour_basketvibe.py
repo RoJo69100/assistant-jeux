@@ -97,10 +97,10 @@ def match(texte: str, coup_envoi: dt.datetime, verrou: dt.datetime | None, maint
     L += _tableau(["Quart", *POSTES], [[l[quart], *(case("e1", l, p) for p in POSTES)] for l in f["e1"]])
     regl = [c for c in f["e2"][0] if c in fhb.REGLAGES]
     L += ["**Consignes par joueur** (de 1 à 5)", ""]
-    L += _tableau(["Joueur", "Poste", "Minutes", *regl], [[l["Joueur"], l["Poste"], l["Min"], *(case("e2", l, c) for c in regl)]
-                                                          for l in f["e2"] if l["Min"] != "0" or l["Prol."] != "—"])
-    reste = [l["Joueur"] for l in f["e2"] if l["Min"] == "0" and l["Prol."] == "—"]
-    L += [f"Ne jouent pas : {', '.join(reste)}.", ""] if reste else []
+    # 01/01 (« mets tous les joueurs même s'ils jouent pas ») : tout l'effectif, dans l'ordre ; à 0 minute, rien en rouge (sans effet)
+    joue = lambda l: l["Min"] != "0" or l["Prol."] != "—"  # noqa: E731
+    L += _tableau(["Joueur", "Poste", "Minutes", *regl], [[l["Joueur"], l["Poste"], l["Min"], *(case("e2", l, c) if joue(l) else l[c] for c in regl)]
+                                                          for l in f["e2"]])
     if genre == "amical" and all(re.match(r"\d+(?:er|e) ", l["Adversaire"]) for l in f["e3"]):
         L += ["**Défense** : leurs joueurs dans l'ordre de ta liste, à chaque poste", ""]
     else:

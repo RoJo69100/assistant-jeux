@@ -3020,6 +3020,12 @@ def test_2027_01_01_export_identique_date():
     derniere = [c for c in cles if "create unique index raw_pages_dedup" in c][-1]
     assert "date_bin('12 hours', captured_at" in derniere
 
+@regle("2027-01-01", "mets tous les joueurs même s'ils jouent pas")
+def test_2027_01_01_basketvibe_fiche_tous_les_joueurs():
+    import test_fiche_du_jour_basketvibe as t
+    cas = [c for c in t.cas() if c[0].startswith("01/01")]
+    assert cas and all(c[1] for c in cas), [c[0] for c in cas if not c[1]]
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

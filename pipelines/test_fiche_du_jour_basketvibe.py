@@ -126,7 +126,8 @@ def cas():
             and "| Boyer | PG | 12 | 3 | 3 | 1 🔁 | 3 |" in lig and "capturé le 29/12 à 10:24" in lig, lig
         yield "défense de la ligue : focus et zone à changer en rouge", "| Mazur | PG | 3 | Perimeter (1) 🔁 |" in lig and "| Petravičius | SG | 4 🔁 | Middle (3) |" in lig, lig
         yield "heure limite et but dits en clair", "À saisir et sauvegarder avant 19:45" in lig and "Intense sur Petravičius, Normal ailleurs." in lig, lig
-        yield "qui ne joue pas est nommé, sans ligne de consignes", "Ne jouent pas : Richard." in lig and "| Richard |" not in lig, lig
+        richard = next((x for x in lig.splitlines() if x.startswith("| Richard |")), "")
+        yield "01/01 : qui ne joue pas a sa ligne, à 0 minute, sans rouge", richard.startswith("| Richard | PG | 0 |") and "🔁" not in richard, lig
         yield "amical sans capture : comparé au dernier amical enregistré, jamais un export demandé", "ton dernier amical enregistré (Bologna Ravens, 30/12)" in ami \
             and "| Boyer | PG | 12 | 3 | 3 | 3 🔁 | 3 |" in ami and "| Q1 | Boyer | Leclerc | Bourdon 🔁 | Legrand 🔁 | Bernard 🔁 |" in ami and "xport" not in ami, ami
         yield "amical : défense par place, rouge = différent de Normal et Middle", "| 1er PG | PG | 3 | Rim (5) 🔁 |" in ami and "| 2e PG | PG | 3 | Middle (3) |" in ami, ami
