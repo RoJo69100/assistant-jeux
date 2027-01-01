@@ -44,7 +44,7 @@ def cas():
     yield "académie le jeudi", "la page Académie" in ligne(t, "31/12")[4]
     yield "entraînement et finances le dimanche", all(x in ligne(t, "03/01")[4] for x in ("la page Entraînement", "la page Finances"))
     yield "veille le lundi", "Discord" in ligne(t, "04/01")[4]
-    yield "derniers matchs de l'adversaire demandés 3 jours avant", "derniers matchs de Itatttt" in ligne(t, "30/12")[2]
+    yield "derniers matchs de l'adversaire demandés 3 jours avant", "derniers matchs de Itatttt" in ligne(t, "31/12")[2] and "derniers matchs de Itatttt" not in ligne(t, "30/12")[2]  # 01/01 : pas avant que le match précédent soit passé
     yield "chaque échéance est datée dans le second tableau", "| la page Personnel | 29/12 12:00 | 05/01 | tous les 7 jours |" in t
 
 

@@ -108,9 +108,11 @@ def construire(releves: dict, matchs: list, maintenant: dt.datetime, cfg: dict) 
             if m["kind"] != "amical":  # 30/12 : rien à exporter avant un amical
                 avant.append(f"preset de l'adversaire puis aperçu et effectif de {m['adv']}")
             rends.append(f"fiche {m['adv']}")
-        for m in du.get(d + dt.timedelta(days=anticipation), []):
-            if m["kind"] != "amical":
-                avant.append(f"derniers matchs de {m['adv']} (liens donnés par le plan)")
+        # 01/01 (« on a même pas joué Itatttt ») : jamais avant que le match officiel précédent soit passé
+        officiels = sorted(x for x, ms in du.items() if any(m["kind"] != "amical" for m in ms))
+        for prec, jm in zip([dt.date.min, *officiels], officiels):
+            if d == max(jm - dt.timedelta(days=anticipation), prec + dt.timedelta(days=bool(prec != dt.date.min))):
+                avant += [f"derniers matchs de {m['adv']} (liens donnés par le plan)" for m in du[jm] if m["kind"] != "amical"]
         for m in du_jour:
             apres.append(f"page du match {m['adv']}")
             if m["kind"] == "ligue" and ligue:
