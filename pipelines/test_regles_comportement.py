@@ -3012,6 +3012,14 @@ def test_2027_01_01_basketvibe_solid_seulement_exceptionnel():
     cas = [c for c in t.cas_academie_verdict() if c[0].startswith(("01/01", "31/12 decent"))]
     assert cas and all(ok for _, ok in cas), [n for n, ok in cas if not ok]
 
+@regle("2027-01-01", "un export refait au contenu identique est daté")
+def test_2027_01_01_export_identique_date():
+    import pathlib
+    dossier = pathlib.Path(__file__).resolve().parent.parent / "sql" / "bronze"
+    cles = [f.read_text(encoding="utf-8") for f in sorted(dossier.glob("*.sql"))]
+    derniere = [c for c in cles if "create unique index raw_pages_dedup" in c][-1]
+    assert "date_bin('12 hours', captured_at" in derniere
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
