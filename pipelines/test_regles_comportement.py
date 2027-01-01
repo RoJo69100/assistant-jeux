@@ -2958,6 +2958,22 @@ def test_2027_01_01_teamsoccer_places_declarees():
     t.test_achat_declare_a_l_heure_seule_est_retire_de_l_argent()
 
 
+@regle("2027-01-01", "tout est point mort")
+def test_2027_01_01_hockeynation_transferts_en_pause():
+    import aujourdhui_hockeynation as h
+    assert h.transferts_en_pause()
+
+
+@regle("2027-01-01", "tu gardes les scouts")
+def test_2027_01_01_hockeynation_scouts_declares_la_veille():
+    import datetime as dt
+    import aujourdhui_hockeynation as h
+    d = h.scouts_declares_avant(dt.date(2027, 1, 1), lambda j: "- 11:22 — scouts placés\n" if j == dt.date(2026, 12, 31) else "")
+    assert d == dt.datetime(2026, 12, 31, 11, 22)
+    import test_forme_hockeynation as t
+    assert all(c[1] for c in t.cas())
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

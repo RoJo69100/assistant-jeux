@@ -1,29 +1,19 @@
-<!-- généré le 2027-01-01 09:42 -->
+<!-- généré le 2027-01-01 10:03 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 6, 2027-01-01)
 
 ⏰ PRO : match à 17:00, saisie avant 16:00
 
 Dernière capture il y a moins d'1 h
 
-Base : 273 Mo sur 500 (plan gratuit), croissance -17,3 Mo/jour sur 7 jours
+Base : 274 Mo sur 500 (plan gratuit), croissance -17,3 Mo/jour sur 7 jours
 
 ## 1. Exports
 
-| Priorité | Catégorie | Action |
-|---|---|---|
-| 🟥 URGENT | Export | Exporte Coach Center (relevé du 31/12 12:20) — 2 refus : coachs libres à revoir |
-| 🟥 URGENT | Export | Exporte Contract talks, puis Salary cap (relevé du 29/12 11:29) — Nokelainen, Marquardt : réponse à ton offre |
+Aucun export au-delà de son seuil.
 
 ## 2. Scouts
 
-| Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
-|---|---|---|---|---|---|---|
-| Darren McDonald | n° 6 Dennis Grewal | RD | Canada | B poste | 0 | n° 10 Keith Heathcote |
-| Frank Löffler | n° 9 Stanley Harvey | LD | Great Britain | B poste | 0 | n° 10 Keith Heathcote |
-| Patrik Táborský | n° 81 Zdeněk Tůma | LD | Czechia | C nation | 0 | n° 4 Derek Botsford |
-| Rob Gardner | n° 10 Keith Heathcote | LD | United States | C nation | 0 | n° 52 Marcus Waters |
-| Ruben Koelewijn | n° 26 Wout Naaijen | LD | Netherlands | C nation | 0 | n° 37 Wiebe de Rooij |
-| Zachary Guindon | n° 19 Pat Dumulong | LD | Canada | C nation | 0 | n° 41 Gordie Vanasse |
+En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
 
 News depuis hier (joueurs scoutés retirés des cibles) :
 
@@ -68,7 +58,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 309 sur 618 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Coach Center ; Contract talks, puis Salary cap
+Exports à faire aujourd'hui : aucun
 
 # Hockey Nation — temps 2 : Agir (2027-01-01)
 
@@ -78,14 +68,7 @@ Exports à faire aujourd'hui : Coach Center ; Contract talks, puis Salary cap
 
 Cibles des scouts :
 
-| Scout | Cible | Poste | Suivante |
-|---|---|---|---|
-| Darren McDonald | n° 6 Dennis Grewal | RD | n° 10 Keith Heathcote |
-| Frank Löffler | n° 9 Stanley Harvey | LD | n° 10 Keith Heathcote |
-| Patrik Táborský | n° 81 Zdeněk Tůma | LD | n° 4 Derek Botsford |
-| Rob Gardner | n° 10 Keith Heathcote | LD | n° 52 Marcus Waters |
-| Ruben Koelewijn | n° 26 Wout Naaijen | LD | n° 37 Wiebe de Rooij |
-| Zachary Guindon | n° 19 Pat Dumulong | LD | n° 41 Gordie Vanasse |
+En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
 
 Fiches tactiques de nos 7 équipes :
 
@@ -186,4 +169,4 @@ Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, dis
 
 Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
 
-Exports à faire aujourd'hui : Coach Center ; Contract talks, puis Salary cap
+Exports à faire aujourd'hui : aucun

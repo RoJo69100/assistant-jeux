@@ -25,11 +25,12 @@ AUTRES = ("News : ", "Finances", "À exporter pour demain : ", "[Détail](")  # 
 def fichiers_du_29_12():
     """La décision et le joueur visé du 29/12, au lieu de ceux du dépôt, qui changeront."""
     garde, hn.ec.lire_cibles = hn.ec.lire_cibles, lambda: [te.CIBLE]
+    pause, hn.transferts_en_pause = hn.transferts_en_pause, lambda: False  # 01/01 : ces tests portent sur les blocs, pas sur la pause
     try:
         with tl.decision_du_29_12():
             yield
     finally:
-        hn.ec.lire_cibles = garde
+        hn.ec.lire_cibles, hn.transferts_en_pause = garde, pause
 
 
 def plan_de_nuit(executer, temps="1"):

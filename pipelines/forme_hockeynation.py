@@ -173,7 +173,7 @@ def ranger(texte: str, maintenant, lien=None) -> dict:
             elif s.startswith("Entraînement "):
                 p["faire"].append(("🟩 SUIVI", "Entraînement", s[13:]))
             elif s.startswith("En mission, rien à placer"):
-                p["rien"].append(("Scouting", "scouts " + s[0].lower() + s[1:]))
+                p["faire"].append(("🟩 SUIVI", "Scouting", s))  # 01/01 : les scouts restent visibles, même en mission
             elif s.startswith("Scouts"):
                 p["faire"].append(("🟧 IMPORTANT", "Scouting", s))
             elif s != "Rien à saisir.":

@@ -1,6 +1,9 @@
 # Hockey Nation — config (gabarit : _modele.yaml ; attentes : ../attentes.md)
 # Écrite le 2026-10-26 depuis docs/fiches/hockeynation/, les skills hockeynation-*, data/contexte/HN_contexte.txt et bronze.raw_pages.
 
+# 01/01/2027, utilisateur : « pour l'instant tout est point mort, je te redirai » ; retirer la ligne quand il le dit.
+transferts_en_pause: true
+
 jeu:
   id: hockeynation
   nom: Hockey Nation

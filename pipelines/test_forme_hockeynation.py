@@ -94,8 +94,8 @@ def cas():
     yield "base muette : le message passe tel quel", fh.rendre("# Que faire — Hockey Nation\n\n🟥 Plan non fiable", M).startswith("# Que faire — Hockey Nation\n\n🟥 Plan non fiable"), ""
     calme = fh.rendre("# Que faire — Hockey Nation\n\n## À saisir aujourd'hui\n\n### PRO contre Ours, 19:00 — avant 18:00\n\nSaisis la lineup PRO. 0 case(s) à changer.\n\n"
                       "Entraînement U17 : rien à changer (relevé du jeu le 29/12 10:00)\n\nEn mission, rien à placer : A, B\n\n### Scouts\n\n| Scout | Mission | À placer | Poste | Ensuite |\n|---|---|---|---|---|\n| C | libre | n° 1 X | LD | — |\n\n---\n", M)
-    yield "31/12 : ce qui ne demande rien ne s'affiche pas ; « Scouting », pas « Jeunes »", not any(x in calme for x in ("0 case", "inchangé", "rien à placer", "Rien à signaler", "Jeunes")) \
-        and "**Scouting** | Place C sur n° 1 X (LD)" in calme, calme
+    yield "31/12 : ce qui ne demande rien ne s'affiche pas ; « Scouting », pas « Jeunes »", not any(x in calme for x in ("0 case", "inchangé", "Rien à signaler", "Jeunes")) \
+        and "**Scouting** | Place C sur n° 1 X (LD)" in calme and "En mission, rien à placer : A, B" in calme, calme
     yield "urgence au passage d'année", fh._urgence("PRO — avant 03/01 16:15", M) == "🟧 IMPORTANT" and fh._urgence("PRO — avant 03/01 16:15", dt.datetime(2027, 1, 2, 20, 0)) == "🟥 URGENT", ""
 
 

@@ -2184,3 +2184,8 @@ HEAD dans origin/main : oui
 | 2027-01-01 00:12 | hockeynation temps 1 (2027-01-01) | 32.0 | 10 |
 | 2027-01-01 09:41 | hockeynation temps 1 (2027-01-01) | 40.0 | 10 |
 | 2027-01-01 09:42 | hockeynation temps 2 (2027-01-01) | 47.6 | 10 |
+| 2027-01-01 09:55 | hockeynation temps 1 (2027-01-01) | 26.6 | 10 |
+| 2027-01-01 09:56 | hockeynation temps 2 (2027-01-01) | 42.5 | 10 |
+| 2027-01-01 09:57 | hockeynation temps 1 (2027-01-01) | 27.8 | 10 |
+| 2027-01-01 09:59 | hockeynation temps 2 (2027-01-01) | 45.4 | 10 |
+| 2027-01-01 10:03 | hockeynation temps 2 (2027-01-01) | 44.4 | 10 |

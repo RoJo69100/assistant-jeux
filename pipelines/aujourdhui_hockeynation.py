@@ -490,7 +490,7 @@ def scouts_en_mission(donnees, fait, jour):
     missions = {m["scout"]: vers_date(m["day"]) for m in divers(donnees, "mission") if not jour1 or vers_date(m["day"]) >= jour1}
     if not missions:
         return []
-    declare = heure_scouts_declares(fait, jour)
+    declare = max(filter(None, (heure_scouts_declares(fait, jour), donnees.get("scouts_declares"))), default=None)  # 01/01 : la veille compte
     libres = set()
     for n in news(donnees):
         s, q = n.get("scout"), vers_dt(n.get("quand"))
@@ -1177,7 +1177,7 @@ def que_faire_du_jour(donnees, jeux, jour, jour_saison, urgent, saisies, a_faire
     deci = ds.filtrer_decisions(deci, debut)
     coachs, deci = ds.tableau_coachs(deci)
     q += ["Décisions : à toi de dire oui, aucune offre n'est faite sans ton accord"] + [f"- {x}" for x in deci] + [""] + ds.lignes_refus(donnees.get("refus") or []) + coachs
-    q += (donnees.get("recruteurs") or []) + (donnees.get("echanges") or [])  # 29/12 : refaits à chaque plan
+    q += (donnees.get("recruteurs") or []) + ([] if donnees.get("transferts_en_pause") else donnees.get("echanges") or [])  # 29/12 : refaits à chaque plan ; 01/01 : pause
     q += debut
     q += [y for l in (accord or {}).get("trop") or [] for y in (l, "")]
     q += [ligne, ""] if (ligne := fiche_saison(donnees, jour)) else []
@@ -1348,6 +1348,23 @@ def lineup_pro_declaree(donnees, jour, lire=None):
     return max(dites) if dites and max(dites) > max(vus, default=dt.datetime.min) else None
 
 
+def scouts_declares_avant(jour, lire=None):
+    """01/01 (utilisateur : « ils sont en train de scouter ») : dernière déclaration « scouts placés » des 8 derniers jours ; elle vaut
+    jusqu'à un « Joueur scouté » plus récent."""
+    lire = lire or (lambda j: auj.lire_fait(j, base=BASE))
+    for n in range(8):
+        j = jour - dt.timedelta(days=n)
+        if h := heure_scouts_declares(lire(j).splitlines(), j):
+            return h
+    return None
+
+
+def transferts_en_pause(chemin=None):
+    """01/01 (utilisateur : « pour l'instant tout est point mort ») : `transferts_en_pause: true` du yaml du jeu ; à retirer quand il le redit."""
+    texte = (chemin or RACINE / "docs/attentes/jeux/hockeynation.yaml").read_text(encoding="utf-8")
+    return bool(re.search(r"^transferts_en_pause:\s*true\b", texte, re.M))
+
+
 def lien_fiche(jour):
     """Lien de la grande fiche du jour, si elle est écrite."""
     f = BASE / f"fiche-{jour.isoformat()}.md"
@@ -1400,6 +1417,7 @@ def main() -> int:
     donnees["suivi"], donnees["temps"] = sv.lire(), a.temps  # 30/12 : ce qui a déjà été demandé ou dit
     donnees["lineup_pro_saisie"] = lineup_pro_declaree(donnees, jour)
     donnees["entrainement_fait"] = entrainement_declare(fait, jour)
+    donnees["scouts_declares"], donnees["transferts_en_pause"] = scouts_declares_avant(jour), transferts_en_pause()  # 01/01
     donnees["connus"] = json.loads(ee.SUIVI.read_text(encoding="utf-8")).get("equipes") if ee.SUIVI.exists() else None
     res = plan_du_jour(donnees, jour, fait, learnings, depuis)
     if jour == donnees["maintenant"].date():  # 29/12 : décisions et début de saison aux deux temps, fiches au temps 2

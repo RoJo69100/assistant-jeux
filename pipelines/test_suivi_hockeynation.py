@@ -89,7 +89,7 @@ def passage(dossier, temps, quand=MATIN, x=None, fait=""):
                     (hn.heure_paris, "paris", lambda utc=None: quand), (sys, "argv", ["x", "--temps", str(temps)]), (hn.sv, "FICHIER", memoire), (hn.ee, "SUIVI", equipes), (hn.ft, "BRIEFS", dossier / "briefs"),
                     (hn.sqlmod, "executer", lambda q, *a, **k: par_requete.get(q, (["k"], []))), (hn.ds, "lire", lambda: saison(x)), (hn.ds, "moyennes_match", lambda tous: MOY), (hn.ds, "lire_refus", lambda: copy.deepcopy(x["refus"])),
                     (hn.dh, "lire", lambda roster, en_route, refus: {**copy.deepcopy(x["coachs"]), "roster": {"players": []}, "en_route": [], "refuses": [r["nom"] for r in refus if r["role"] != "Joueur"]}), (hn.ec, "lire_cibles", lambda: x["cibles_echange"]),
-                    (hn.ec, "garder_fiches", lambda *a, **k: None), (hn, "lire_priorite", lambda: []), (hn.ft, "lire_decision", lambda eq: decision if eq == "HUA" else None),
+                    (hn.ec, "garder_fiches", lambda *a, **k: None), (hn, "lire_priorite", lambda: []), (hn, "transferts_en_pause", lambda: False), (hn.ft, "lire_decision", lambda eq: decision if eq == "HUA" else None),
                     (hn, "fiches_du_jour", lambda *a: (x.get("fiches", FICHES), {})), (hn, "fiche_saison_due", lambda *a: None), contextlib_sortie(sortie)):
         with contextlib.redirect_stderr(io.StringIO()):
             hn.main()
@@ -245,7 +245,7 @@ def scouts_et_calendrier():
     yield "6. une seule raison pour l'ordre", t.count("Ordre : ") == 1 and "joueurs à voir" not in fichier, t
     tous = seul(x=change(divers=lambda dv: [v for v in dv if not (v[0] == "news" and v[1]["type"] == "scoute")] + [
         ["mission", {"scout": "Darren McDonald", "day": "2026-12-30", "reste": 6}]]))[0]
-    yield "6. tous en mission : aucune ligne à faire", "Place " not in tous and "McDonald" not in tous, lignes_de(tous, "McDonald")
+    yield "6. tous en mission : rien à placer, la ligne reste (01/01)", "Place " not in tous and "En mission, rien à placer : Darren McDonald" in tous, lignes_de(tous, "McDonald")
     yield "7. « Début des missions de scouting » sans action : pas d'alerte", "🟥 Aujourd'hui" not in vu and "Début des missions de scouting" not in vu and "Début des missions de scouting" in bas, vu[:300]
     frenzy = seul(x=change(divers=lambda dv: [[k, {**v, "today_events": "J3 (30/12) : Premières réponses des coachs ; Free Agent Frenzy (offres jusqu'à 1 h avant)", "next_event": "frenzy", "next_event_paris": "2026-12-30T21:00:00"}] if k == "today" else [k, v]
                                               for k, v in dv]))[0]
