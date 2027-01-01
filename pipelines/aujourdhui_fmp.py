@@ -58,6 +58,23 @@ def resultats(texte: str, jour: dt.date):
     return max(matchs)[1] if matchs else None
 
 
+def _bloc_resultats(texte: str) -> str:
+    return str(texte).split("Les 5 derniers Matchs Officiels")[-1].split("Infrastructures")[0].strip()
+
+
+def accueils_surs(pages: dict) -> dict:
+    """{équipe: [(heure, texte)]} → {équipe: (heure, texte) ou None}. Au changement de club, le jeu peut laisser à l'écran les
+    résultats de l'autre : une liste vue d'abord sous l'autre club est écartée."""
+    premier = {}
+    for equipe, liste in pages.items():
+        for le, texte in liste:
+            bloc = _bloc_resultats(texte)
+            if bloc not in premier or le < premier[bloc][0]:
+                premier[bloc] = (le, equipe)
+    return {equipe: max((p for p in liste if premier[_bloc_resultats(p[1])][1] == equipe), default=None)
+            for equipe, liste in pages.items()}
+
+
 def ensuite(calendrier: list, maintenant: dt.datetime) -> list:
     """[(« jeudi 31/12, 21:00 », quoi)] : les lignes du calendrier de la fiche qui ne sont pas passées."""
     out = []
@@ -126,14 +143,19 @@ def construire_plan(lignes: list, fait: str, matchs, demain: list, maintenant, v
 def lire_accueils(maintenant) -> tuple:
     """({équipe: dernier match}, clubs dont la page Accueil manque ou a plus de 48 h)."""
     import sql  # noqa: PLC0415
-    matchs, vieux = {}, []
-    for nom, equipe in ((club.CLUBS[0][0], "Cows"), (club.CLUBS[1][0], "Donkey")):
+    equipes = ((club.CLUBS[0][0], "Cows"), (club.CLUBS[1][0], "Donkey"))
+    pages = {}
+    for nom, equipe in equipes:
         _, r = sql.executer("select id::text as id, extract(epoch from captured_at)::bigint::text as le from bronze.raw_pages "
                             f"where game='fmp' and page_type='team_home' and payload->>'text' like '%Clubhouse {nom}%' "
-                            "order by captured_at desc limit 1")
-        texte = sql.executer(f"select bronze.payload_at({int(r[0][0])}, array['text']::text[]) as valeur")[1][0][0] if r else ""
-        matchs[equipe] = resultats(texte, maintenant.date())
-        if not r or (maintenant.timestamp() - int(r[0][1])) / 3600 > ACCUEIL_PERIME_H:
+                            "and payload->>'text' like '%Les 5 derniers Matchs Officiels%' order by captured_at desc limit 12")
+        pages[equipe] = [(int(le), sql.executer(f"select bronze.payload_at({int(i)}, array['text']::text[]) as valeur")[1][0][0])
+                         for i, le in r]
+    surs, matchs, vieux = accueils_surs(pages), {}, []
+    for nom, equipe in equipes:
+        page = surs[equipe]
+        matchs[equipe] = resultats(page[1] if page else "", maintenant.date())
+        if not page or (maintenant.timestamp() - page[0]) / 3600 > ACCUEIL_PERIME_H:
             vieux.append(nom.rsplit(" ", 1)[0])
     return matchs, tuple(vieux)
 

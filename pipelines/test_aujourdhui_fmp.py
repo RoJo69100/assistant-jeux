@@ -105,6 +105,13 @@ def test_la_liste_des_exports_est_ecrite_pour_la_verification():
     assert 'BASE / f"exports-{maintenant.date().isoformat()}.md"' in src
 
 
+def test_les_resultats_d_un_club_ne_passent_pas_a_l_autre():
+    """01/01 « tu as mis le meme pour chomelix et ben ahmed »."""
+    donkey = ACCUEIL.replace("Shiwa Nantes", "MAS Mediouna").replace("7-0", "1-0")
+    got = fmp.accueils_surs({"Cows": [(3, donkey), (1, ACCUEIL)], "Donkey": [(2, donkey)]})
+    assert got["Cows"] == (1, ACCUEIL) and got["Donkey"] == (2, donkey), got
+
+
 def main() -> int:
     ko = 0
     tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
