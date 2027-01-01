@@ -1,4 +1,4 @@
-# Six Zero League — étude du moteur de match, 31/12/2026 11:05
+# Six Zero League — étude du moteur de match, 01/01/2027 09:33
 
 - Étude : 13 feuilles de ligue sur 13 cette saison, 7 matchs avec le moteur actuel (0.6.8) ; il en faut 8 pour conclure.
 - Test en cours : Direction d'attaque right-center au lieu de left-center, 1 match sur 10 (6 avec left-center) ; ne change aucun autre réglage.
