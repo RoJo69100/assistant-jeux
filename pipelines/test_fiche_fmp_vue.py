@@ -119,6 +119,16 @@ def test_les_numeros_des_types_sont_ceux_affiches_par_le_jeu():
     assert vue.TYPES[vue.TYPE_POSTE["OMC"]] == "Men"
 
 
+def test_un_scout_parti_n_est_pas_propose_aujourd_hui():
+    """01/01 « j ai fait hier deja ceux du 01/01 » : le statut lu sur la page prime."""
+    scouts = [{"name": "A Dev", "phy": 1, "blo": 22, "psy": 1, "def": 1, "mid": 1, "att": 1}]
+    fiches = {"X": {"nom": "X", "potentiel": 18.0, "age": 16, "rapports": [], "poste": "DC", "pro": "8/8"}}
+    libre = vue.planning(scouts, fiches, {"X": 16}, "2027-01-01")
+    parti = vue.planning(scouts, fiches, {"X": 16}, "2027-01-01", occupes=("A Dev",))
+    assert libre[1][0][0] == "01/01", libre
+    assert parti[1] and parti[1][0][0] == "02/01", parti
+
+
 def main() -> int:
     ko = 0
     tests = [v for k, v in globals().items() if k.startswith("test_")]

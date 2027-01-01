@@ -479,7 +479,10 @@ def fiche(d: dict, heure: str) -> str:
 
     # scouts
     scouts = d["club"].get("scouts") or []
-    jours, plan = planning(scouts, fiches, {p["fullName"]: p["age"]["years"] for p in entraines}, d["jour"])
+    # statut « Disponible d'ici 1 jour » : ne vaut que pour une page Académie du jour
+    frais = (d["club"].get("dates") or {}).get("scouts") == d["jour"]
+    occupes = tuple(s["name"] for s in scouts if frais and s.get("libre") is False)
+    jours, plan = planning(scouts, fiches, {p["fullName"]: p["age"]["years"] for p in entraines}, d["jour"], occupes=occupes)
     aujourdhui = f"{d['jour'][8:10]}/{d['jour'][5:7]}"
     scouts_md = tableau("Scouts — qui envoyer, jour par jour", ("Jour", *(s.split()[-1] for s in jours)),
                         [(jour, *("🔁 " + x if x != "—" and jour == aujourdhui else x for x in ligne)) for jour, ligne in plan]) if jours else []
@@ -600,7 +603,7 @@ def choisir_ordre(ordres: list, noms: set) -> list:
     return max(ordres, key=lambda o: len(noms & set(o)), default=[])
 
 
-def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6) -> tuple:
+def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6, occupes: tuple = ()) -> tuple:
     """(noms des scouts utiles, [(jour, [joueur par scout])]) : un joueur par scout et par jour, les meilleurs jeunes d'abord,
     4 rapports au plus ; un scout dont un rapport porte la date du jour a déjà servi."""
     import datetime as dt  # noqa: PLC0415
@@ -614,7 +617,7 @@ def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6) 
         ligne = {}
         for s in scouts:
             nom = s["name"]
-            if k == 0 and nom in uses:
+            if k == 0 and (nom in uses or nom in occupes):
                 continue
             cible = next((j for j in suivis if nom in joueurs.a_envoyer(j, scouts)), None) or next(
                 (j for j in suivis if len(set(j["rapports"])) < joueurs.ASSEZ and nom not in j["rapports"]), None)
