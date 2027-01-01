@@ -2952,6 +2952,12 @@ def test_2027_01_01_basketvibe_pas_de_redemande():
     assert fraicheur._LIGUE["apercu"].get("une_fois")
 
 
+@regle("2027-01-01", "acheter les places")
+def test_2027_01_01_teamsoccer_places_declarees():
+    import test_aujourdhui_teamsoccer as t
+    t.test_achat_declare_a_l_heure_seule_est_retire_de_l_argent()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

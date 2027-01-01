@@ -125,6 +125,15 @@ def test_rappel_du_match_suivant_la_veille_seulement():
             assert (dt.date(2026, mois, jour) - MAINTENANT.date()).days <= 1, a
 
 
+def test_achat_declare_a_l_heure_seule_est_retire_de_l_argent():
+    """u 01/01 : « j'ai acheté les places » : la ligne « [09:50] » du registre, après le relevé, retire la dépense."""
+    releve = dt.datetime(2027, 1, 1, 9, 48, tzinfo=PARIS)
+    jour = releve.date()
+    assert ts.apres_releve(jour, "- [09:50] stade : 5 304 places debout achetées, donkey", releve)
+    assert ts.apres_releve(jour, "- [01/01 09:50] stade : 5 304 places debout achetées, donkey", releve)
+    assert not ts.apres_releve(jour, "- [09:40] stade : 5 304 places debout achetées, donkey", releve)
+
+
 # ---- Format et socle --------------------------------------------------------------------------------------------------------
 
 def test_format_accepte_par_le_controle_commun():

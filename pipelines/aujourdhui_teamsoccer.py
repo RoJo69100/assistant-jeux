@@ -201,7 +201,7 @@ def apres_releve(jour, ligne, releve) -> bool:
     r = local(releve)
     if jour != r.date():
         return jour > r.date()
-    m = re.match(r"- \[\d\d/\d\d (\d\d:\d\d)\]", ligne)
+    m = re.match(r"- \[(?:\d\d/\d\d )?(\d\d:\d\d)\]", ligne)  # 01/01 : le registre écrit « [09:50] »
     return bool(m) and m[1] > f"{r:%H:%M}"
 
 
