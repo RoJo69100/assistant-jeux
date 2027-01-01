@@ -3026,6 +3026,13 @@ def test_2027_01_01_basketvibe_fiche_tous_les_joueurs():
     cas = [c for c in t.cas() if c[0].startswith("01/01")]
     assert cas and all(c[1] for c in cas), [c[0] for c in cas if not c[1]]
 
+@regle("2027-01-01", "changer la tâche quotidienne")
+def test_2027_01_01_teamsoccer_session_neuve():
+    import yaml
+    t = yaml.safe_load((Path(__file__).resolve().parent.parent / "docs/attentes/taches.yaml").read_text(encoding="utf-8"))["teamsoccer"]
+    assert t["session_voulue"] == "neuve", t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

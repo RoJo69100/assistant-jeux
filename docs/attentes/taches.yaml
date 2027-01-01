@@ -5,7 +5,7 @@ basketvibe:       { nom: BasketVibe,         heure: "00:01", jours: tous }
 hockeynation:     { nom: Hockey Nation,      heure: "00:11", jours: tous }
 hardwood:         { nom: Hardwood,           heure: "00:21", jours: tous }
 sixzeroleague:    { nom: Six Zero League,    heure: "00:31", jours: tous }
-teamsoccer:       { nom: Team Soccer,        heure: "00:41", jours: tous, creee: oui }
+teamsoccer:       { nom: Team Soccer,        heure: "00:41", jours: tous, creee: oui, session_voulue: neuve }
 fmp:              { nom: FMP,                heure: "00:51", jours: tous }
 derbymanager:     { nom: Derby Manager,     heure: "01:01", jours: tous, creee: non }
 tenniswebmanager: { nom: Tennis Web Manager, heure: "08:23", jours: [lundi, jeudi] }
