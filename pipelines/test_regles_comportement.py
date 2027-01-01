@@ -2740,6 +2740,12 @@ def test_2027_01_01_fmp_recrue_entrainement_et_scout():
     t.test_une_recrue_a_son_entrainement_et_son_scout()
 
 
+@regle("2027-01-01", "Je les ai embzucher")
+def test_2027_01_01_fmp_jeune_engage_plus_a_engager():
+    import test_aujourdhui_fmp as t
+    t.test_un_jeune_engage_n_est_plus_a_engager()
+
+
 @regle("2027-01-01", "tu dois demander News aussi")
 def test_2027_01_01_hardwood_news_demandee():
     import test_aujourdhui_hardwood as t
