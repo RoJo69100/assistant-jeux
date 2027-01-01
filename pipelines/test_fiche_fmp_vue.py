@@ -129,6 +129,16 @@ def test_un_scout_parti_n_est_pas_propose_aujourd_hui():
     assert parti[1] and parti[1][0][0] == "02/01", parti
 
 
+def test_une_recrue_a_son_entrainement_et_son_scout():
+    """01/01 « quand tu me dis recrute, tu dois me dire quel entraînement lui mettre, prévoir un scout »."""
+    scouts = [{"name": "A Dev", "phy": 1, "blo": 22, "psy": 1, "def": 1, "mid": 1, "att": 1}]
+    recrue = {"nom": "Abou C", "potentiel": 16.8, "age": "15.07", "poste": "GKR"}
+    noms, plan = vue.planning(scouts, {}, {}, "2027-01-01", occupes=("A Dev",), recrues=(recrue,))
+    assert plan == [("02/01", ["Abou C"])], plan
+    assert vue.consigne_recrue(recrue, noms, plan) == "Abou C (entraînement Réf (G) 110 %, scout Dev le 02/01)"
+    assert "entraînement Déf" in vue.consigne_recrue(dict(recrue, poste="DCR"), noms, [])
+
+
 def main() -> int:
     ko = 0
     tests = [v for k, v in globals().items() if k.startswith("test_")]

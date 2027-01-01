@@ -479,10 +479,13 @@ def fiche(d: dict, heure: str) -> str:
 
     # scouts
     scouts = d["club"].get("scouts") or []
+    import fiche_fmp_club as fc  # noqa: PLC0415
+    pretes = [{"nom": r["nom"], "potentiel": r["note"], "age": r["age"], "poste": r["poste"]}
+              for r in d["club"].get("recrues") or [] if r["note"] >= fc.ENGAGER]
     # statut « Disponible d'ici 1 jour » : ne vaut que pour une page Académie du jour
     frais = (d["club"].get("dates") or {}).get("scouts") == d["jour"]
     occupes = tuple(s["name"] for s in scouts if frais and s.get("libre") is False)
-    jours, plan = planning(scouts, fiches, {p["fullName"]: p["age"]["years"] for p in entraines}, d["jour"], occupes=occupes)
+    jours, plan = planning(scouts, fiches, {p["fullName"]: p["age"]["years"] for p in entraines}, d["jour"], occupes=occupes, recrues=tuple(pretes))
     aujourdhui = f"{d['jour'][8:10]}/{d['jour'][5:7]}"
     scouts_md = tableau("Scouts — qui envoyer, jour par jour", ("Jour", *(s.split()[-1] for s in jours)),
                         [(jour, *("🔁 " + x if x != "—" and jour == aujourdhui else x for x in ligne)) for jour, ligne in plan]) if jours else []
@@ -519,7 +522,7 @@ def fiche(d: dict, heure: str) -> str:
         a_faire.append(("🟩 SUIVI", "Académie/Draft", "Recruter des scouts : ouvre la Page des Scouts depuis Académie"))
     if recrues:
         import fiche_fmp_club as fc  # noqa: PLC0415
-        bons = [j["nom"] for j in recrues if j["note"] >= fc.ENGAGER]
+        bons = [consigne_recrue(r, jours, plan) for r in pretes]
         a_faire.append(("🟧 IMPORTANT" if bons else "🟩 SUIVI", "Académie/Draft", "Engager : " + ", ".join(bons) if bons
                         else f"Académie : {len(recrues)} jeunes proposés, aucun à engager (sous {fc.ENGAGER}/25)"))
     if ventes:
@@ -593,6 +596,15 @@ def long_terme(club: dict, ventes: list, salaires: int) -> list:
     return out
 
 
+def consigne_recrue(r: dict, scouts: list, plan: list) -> str:
+    """« Nom (entraînement X 110 %, scout Y le jj/mm) » : engager sans dire quoi faire ensuite ne sert à rien."""
+    poste = postes_favoris(r["poste"])[0]
+    entrainement = "Réf (G)" if poste == "GK" else TYPES[TYPE_POSTE[poste]]
+    scout = next((f"scout {s.split()[-1]} le {jour}" for jour, ligne in plan for s, x in zip(scouts, ligne) if x == r["nom"]),
+                 "aucun scout à prévoir")
+    return f"{r['nom']} (entraînement {entrainement} 110 %, {scout})"
+
+
 def choisir_entrainement(pages: list, equipe: int) -> dict:
     """La première page (la plus récente) qui porte les joueurs de ce club ; une page d'un autre club n'est jamais prise."""
     return next(p for p in pages if any(j["teamID"] == equipe for j in p["gkList"] + p["plList"]))
@@ -603,7 +615,7 @@ def choisir_ordre(ordres: list, noms: set) -> list:
     return max(ordres, key=lambda o: len(noms & set(o)), default=[])
 
 
-def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6, occupes: tuple = ()) -> tuple:
+def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6, occupes: tuple = (), recrues: tuple = ()) -> tuple:
     """(noms des scouts utiles, [(jour, [joueur par scout])]) : un joueur par scout et par jour, les meilleurs jeunes d'abord,
     4 rapports au plus ; un scout dont un rapport porte la date du jour a déjà servi."""
     import datetime as dt  # noqa: PLC0415
@@ -612,12 +624,19 @@ def planning(scouts: list, fiches: dict, ages: dict, jour: str, jours: int = 6, 
     faible = lambda j: j.get("pro") is not None and int(j["pro"][0]) <= 3  # noqa: E731
     suivis.sort(key=lambda j: (faible(j), -j["potentiel"], j["nom"]))
     uses = {s for j in fiches.values() for s, le in (j.get("dates") or {}).items() if le == jour}
+    attente = [dict(r, rapports=[]) for r in recrues]
     plan = []
     for k in range(jours):
         ligne = {}
+        prises = uses | set(occupes) if k == 0 else set()
+        for r in attente[:]:  # une recrue à engager passe d'abord : un scout chacune
+            nom = next((n for n in joueurs.a_envoyer(r, scouts) if n not in prises and n not in ligne), None)
+            if nom:
+                ligne[nom] = r["nom"]
+                attente.remove(r)
         for s in scouts:
             nom = s["name"]
-            if k == 0 and (nom in uses or nom in occupes):
+            if nom in prises or nom in ligne:
                 continue
             cible = next((j for j in suivis if nom in joueurs.a_envoyer(j, scouts)), None) or next(
                 (j for j in suivis if len(set(j["rapports"])) < joueurs.ASSEZ and nom not in j["rapports"]), None)
