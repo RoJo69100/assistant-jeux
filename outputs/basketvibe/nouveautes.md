@@ -1,4 +1,4 @@
-# BasketVibe — les 9 nouveautés du 18/12, vérifiées le 01/01/2027 09:33
+# BasketVibe — les 9 nouveautés du 18/12, vérifiées le 01/01/2027 09:47
 
 | N° | Nouveauté | Où elle sert | Vérification |
 |---|---|---|---|
