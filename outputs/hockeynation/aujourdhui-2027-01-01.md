@@ -1,18 +1,18 @@
-<!-- généré le 2027-01-01 00:12 -->
+<!-- généré le 2027-01-01 09:42 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 6, 2027-01-01)
 
 ⏰ PRO : match à 17:00, saisie avant 16:00
 
 Dernière capture il y a moins d'1 h
 
-Base : 272 Mo sur 500 (plan gratuit), croissance -22,1 Mo/jour sur 7 jours
+Base : 273 Mo sur 500 (plan gratuit), croissance -17,3 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte News du club (relevé du 31/12 11:11) — réponses, scouting et entraînements |
-| 🟧 IMPORTANT | Export | Exporte la page du match Huaraz Lamas contre Jessup Baldos (31/12) : résultat et analyse |
+| 🟥 URGENT | Export | Exporte Coach Center (relevé du 31/12 12:20) — 2 refus : coachs libres à revoir |
+| 🟥 URGENT | Export | Exporte Contract talks, puis Salary cap (relevé du 29/12 11:29) — Nokelainen, Marquardt : réponse à ton offre |
 
 ## 2. Scouts
 
@@ -29,6 +29,9 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 01/01 09:00 | Coach +1 | Thomas Dyck | Offensive Play niveau 5 |
+| 01/01 09:00 | Compétence +1 | Phil Garcia | Shooting niveau 5 |
+| 01/01 09:00 | Joueur scouté | Oscar Day | League 3.3, par Darren McDonald |
 | 31/12 09:00 | Compétence +1 | Dwayne Blais | Shooting niveau 5 |
 | 31/12 09:00 | Joueur scouté | Peter Polák | League 3.3, par Patrik Táborský |
 | 31/12 09:00 | Joueur scouté | Oscar Day | League 3.3, par Darren McDonald |
@@ -41,33 +44,37 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Équipe | Matchs (depuis le 30/12) | Fiche tactique |
 |---|---|---|
-| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | à générer : match le 01/01 17:00 (ligne Tactique du temps 2) |
+| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 31/12 17:30, programme relevé le 2026-12-30 16:56 ; prochain le 02/01 00:15 contre Bayview Bayvers | à générer : match le 02/01 00:15 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 30/12 (0 V, 1 D) ; prochain le 02/01 00:15 contre Bayview Bayvers | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
+| HUA | match de tournoi n° 7 du 2026-12-31 contre Jessup Baldos | Défaite | mérité, sur 6 matchs | réalisation, pas volume : pour |
 | PRO | amical n° 1 du 2026-12-31 contre Roswell Puck | Victoire | mérité, sur 67 matchs | aucune règle concernée |
 
+| Équipe | Match perdu | Échelle | Pouvait-on gagner | Changer la structure |
+|---|---|---|---|---|
+| HUA | match de tournoi n° 7 du 2026-12-31 contre Jessup Baldos | force relative : xG 2.55 contre 4.47 · hasard : écart non décelable · tactique non mesurable | non : xG 2.55 contre 4.47, tirs 27 contre 35 | oui : volume contre nous dans 4 des 5 derniers matchs de ligue |
+
 Registre du Match Engine :
-- réalisation, pas volume : confirmé (n = 308 sur 616 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
-- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 49.0–50.9 % contre IC95 49.1–51.0 %) (n = 308 sur 616 équipes-matchs ; D 49.9 % ; V 50.1 %)
-- PK plus bas en défaite : confirmé (n = 290 sur 616 équipes-matchs ; PK D 75.8 % (1262 sup. adverses) ; PK V 87.5 % ; 36 match(s) écarté(s), ppAttempts absent)
-- gardien sous .870 en défaite : infirmé (n = 308 sur 616 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
+- réalisation, pas volume : confirmé (n = 309 sur 618 équipes-matchs ; D : nous 8.2 %, eux 13.2 % ; V : nous 13.2 %, eux 8.2 %)
+- mises au jeu sans lien avec le résultat : indéterminé : n trop petit (IC95 48.9–50.9 % contre IC95 49.1–51.1 %) (n = 309 sur 618 équipes-matchs ; D 49.9 % ; V 50.1 %)
+- PK plus bas en défaite : confirmé (n = 291 sur 618 équipes-matchs ; PK D 75.9 % (1264 sup. adverses) ; PK V 87.5 % ; 36 match(s) écarté(s), ppAttempts absent)
+- gardien sous .870 en défaite : infirmé (n = 309 sur 618 équipes-matchs ; D 88.0 % (IC95 87.3–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : News du club ; page du match Huaraz Lamas contre Jessup Baldos (31/12)
+Exports à faire aujourd'hui : Coach Center ; Contract talks, puis Salary cap
 
 # Hockey Nation — temps 2 : Agir (2027-01-01)
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche PRO à venir : je la génère et je te donne le lien, rien à lancer : 0 case(s) de la lineup en défaut ; contrôles : hors poste |
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
+| 🟧 IMPORTANT | Tactique | Saisis la lineup PRO : fiche [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md). Rien ne change : début de saison : aucun match de ligue joué, toutes les cases sont recalculées avec l'effectif actuel ; le calcul redonne la lineup du jeu. |
 
 Cibles des scouts :
 
@@ -84,13 +91,13 @@ Fiches tactiques de nos 7 équipes :
 
 | Équipe | Matchs (depuis le 30/12) | Fiche tactique |
 |---|---|---|
-| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | à générer : match le 01/01 17:00 (ligne Tactique du temps 2) |
+| PRO | 1 joué(s) depuis le 30/12 (1 V, 0 D) ; prochain le 01/01 17:00 contre Pittsburgh Liberty | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-pro.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-pro.md) |
 | FRM | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-25 21:53) | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | U17 | vide : aucun match joué depuis le 30/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 31/12 17:30, programme relevé le 2026-12-30 16:56 ; prochain le 02/01 00:15 contre Bayview Bayvers | à générer : match le 02/01 00:15 (ligne Tactique du temps 2) |
+| Huaraz Lamas | 1 joué(s) depuis le 30/12 (0 V, 1 D) ; prochain le 02/01 00:15 contre Bayview Bayvers | fiche du jour : [outputs/hockeynation/briefs/2027-01-01-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-01-tactique-huaraz-lamas.md) |
 
 Entraînement PRO : rien à changer (relevé du jeu le 31/12 11:20)
 
@@ -179,4 +186,4 @@ Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, dis
 
 Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
 
-Exports à faire aujourd'hui : News du club ; page du match Huaraz Lamas contre Jessup Baldos (31/12)
+Exports à faire aujourd'hui : Coach Center ; Contract talks, puis Salary cap
