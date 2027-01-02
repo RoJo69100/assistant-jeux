@@ -1,9 +1,8 @@
-# Team Soccer — étude du moteur, refaite le 01/01/2027 à 09:52
+# Team Soccer — étude du moteur, refaite le 02/01/2027 à 11:07
 
 ## Ce que ça change
 
 - Étude du moteur : 23 matchs lus sur 58 joués, aucune mesure sûre, la règle fixe reste (consignes : 2 actions sur 80 ; formations : 6 matchs sur 10)
-- Prochain test du moteur, Cows, au prochain amical contre un BOT : une seule consigne changée, Lucas David en zone Médiane, Passer → milieux au lieu de Dribbler ; environ 22 matchs pour un premier verdict, consigne habituelle comprise ; 0 action sur 80 avec Passer → milieux, 0 avec Dribbler
 
 ## Ce que la base contient
 
