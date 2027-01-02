@@ -92,18 +92,13 @@ def _page(ecran, avant, gras=False) -> str:
 
 
 def _exports(lignes) -> list:
-    """Ce qui sert au plan dans un tableau à deux colonnes ; ce qui peut attendre, en une ligne dessous."""
-    presse = [l for l in lignes or () if l[2] != PLUS_TARD]
-    attend = [l for l in lignes or () if l[2] == PLUS_TARD]
-    res = []
-    if presse:
-        raison = any(str(l[1]).strip(" —") for l in presse)
-        res += ["| Page | Pourquoi |", "|---|---|"] if raison else ["| Page |", "|---|"]
-        res += [f"| {_page(e, a, gras=True)} |" + (f" {cel(r).strip(' —')} |" if raison else "") for e, r, a in presse]
-    if attend:
-        res += ([""] if presse else []) + ["Quand tu as le temps : " + " ; ".join(
-            _page(e, a) + (f" ({cel(r)})" if str(r).strip(" —") else "") for e, r, a in attend) + "."]
-    return res
+    """Toutes les pages à ouvrir dans un seul tableau : une page est à faire aujourd'hui ou n'est pas listée (02/01)."""
+    lignes = list(lignes or ())
+    if not lignes:
+        return []
+    raison = any(str(l[1]).strip(" —") for l in lignes)
+    return (["| Page | Pourquoi |", "|---|---|"] if raison else ["| Page |", "|---|"]) + [
+        f"| {_page(e, a, gras=True)} |" + (f" {cel(r).strip(' —')} |" if raison else "") for e, r, a in lignes]
 
 
 def _sujets(lignes, titre) -> list:
@@ -197,7 +192,7 @@ def details(p: dict) -> str:
 
 def rendre_exports(p: dict, suite=FIN_EXPORTS) -> str:
     """Première étape d'un passage : le titre, le nombre de pages, le tableau, rien d'autre."""
-    n = len([l for l in p.get("exports") or () if l[2] != PLUS_TARD])
+    n = len(p.get("exports") or ())
     compte = [f"**{n} page{'s' if n > 1 else ''} à exporter**", ""] if n else []
     return "\n".join([_titre(p), "", *compte, *_exports(p.get("exports")), *([""] if p.get("exports") else []), suite]) + "\n"
 

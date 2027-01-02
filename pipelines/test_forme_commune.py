@@ -94,8 +94,8 @@ def cas():
     ordre = fc.trier([("🟩 SUIVI", "Export", "Exporte Forum : règles"), ("🟥 URGENT", "Export", "Exporte Matchs : dates"), ("🟧 IMPORTANT", "Export", "Exporte Finances : solde")])
     yield "exports : ce qui bloque une décision d'abord", [e[0] for e in ordre["exports"]] == ["Matchs", "Finances", "Forum"], ordre["exports"]
     e = fc.rendre_exports({"jeu": "X", "maintenant": M, "exports": ordre["exports"]})
-    yield "liste d'exports seule : combien de pages, le tableau, ce qui peut attendre, puis « fait »", "**2 pages à exporter**" in e and "| **Matchs** | dates |" in e \
-        and "Quand tu as le temps : Forum (règles)." in e and e.rstrip().endswith(fc.FIN_EXPORTS) and fc.est_liste_exports(e) and not fc.est_plan(e), e
+    yield "liste d'exports seule : combien de pages, le tableau, la page de fond dedans, puis « fait »", "**3 pages à exporter**" in e and "| **Matchs** | dates |" in e \
+        and "| **Forum** | règles |" in e and "Quand tu as le temps" not in e and e.rstrip().endswith(fc.FIN_EXPORTS) and fc.est_liste_exports(e) and not fc.est_plan(e), e
     j = fc.rendre({"jeu": "X", "maintenant": M, "demain": [("lundi 28/12 13:00", "J7 contre A"), ("lundi 28/12 21:00", "J8 contre B"), ("mardi 29/12", "agents en vente")],
                    "etude": [f"mesure {i}" for i in range(5)]})
     yield "ensuite : une ligne par jour", "- **lundi 28/12** : 13:00 J7 contre A ; 21:00 J8 contre B\n- **mardi 29/12** : agents en vente" in j, j
@@ -107,8 +107,8 @@ def cas():
                       cases=lambda f: {"briefs/a.md": 2, "briefs/b.md": 0}.get(f))
     t = fc.rendre(b)
     yield "BasketVibe : la même forme", fc.fautes(t) == [] and forme.fautes_de(t, "basketvibe") == [], fc.fautes(t) + forme.fautes_de(t, "basketvibe")
-    yield "exports dits simplement : le Marché en dernier, Personnel quand il a le temps", "| **Marché**, toutes les pages | juste avant ton « fait » : les prix bougent vite |" in t \
-        and "Quand tu as le temps : Personnel (une fois par semaine)." in t and "seuil 6 h" not in t, partie(t, fc.EXPORTS)
+    yield "exports dits simplement : le Marché en dernier, Personnel dans le même tableau", "| **Marché**, toutes les pages | juste avant ton « fait » : les prix bougent vite |" in t \
+        and "| **Personnel** | une fois par semaine |" in t and "Quand tu as le temps" not in t and "seuil 6 h" not in t, partie(t, fc.EXPORTS)
     yield "2 cases à changer d'après la page exportée, avec la page rouge", "2 cases à changer, [page A](https://a)" in partie(t, fc.FAIRE), partie(t, fc.FAIRE)
     yield "saisie conforme : rien à faire, vérifié", "Wrzos Zmigrod le 30/12 : ta saisie est conforme à la fiche" in fc.details(b) and "Wrzos" not in partie(t, fc.FAIRE), t
     yield "fiche périmée : jamais « saisis »", "Boston Mustangs le 31/12 à 08:00 : fiche périmée" in partie(t, fc.FAIRE), partie(t, fc.FAIRE)

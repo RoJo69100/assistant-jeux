@@ -3048,6 +3048,16 @@ def test_2027_01_02_sixzero_exports_et_ventes():
     assert f"En vente : {a['name']}" in dit and "aucune enchère" in dit and f"sans acheteur : {b['name']}" in dit, dit
 
 
+@regle("2027-01-02", "y a pas de quand tu as le temps")
+def test_2027_01_02_exports_sans_quand_tu_as_le_temps():
+    import datetime as dt
+    import forme_commune as fc
+    p = {"jeu": "FMP", "maintenant": dt.datetime(2027, 1, 2, 11, 9),
+         "exports": fc.trier([("🟧", "Export", "Composition : à relire"), ("🟩", "Export", "Page des Scouts : recruter")])["exports"]}
+    t = fc.rendre_exports(p)
+    assert "Quand tu as le temps" not in t and "**2 pages à exporter**" in t and "| **Page des Scouts** |" in t, t
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

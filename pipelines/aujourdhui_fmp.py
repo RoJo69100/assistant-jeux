@@ -130,7 +130,7 @@ def construire_plan(lignes: list, fait: str, matchs, demain: list, maintenant, v
             page = re.sub(r"^Ouvre la page Composition de ", "", action)
             out.append((prio, cat, f"Composition, {page} : onze et tactique inconnus"))
         elif "Page des Scouts" in action:
-            out.append(("🟩", "Export", f"Page des Scouts, {nom} : engager de nouveaux scouts (facultatif, pas l'académie)"))
+            out.append(("🟩", "Export", f"Page des Scouts, {nom} : recruter des scouts"))
         elif cat == "Transferts":
             out.append((prio, cat, f"{nom} : vendre ou non : {action.split(' : ', 1)[-1]}"))
         elif m := re.match(r"Académie : (\d+) jeunes proposés, aucun à engager \((.+)\)", action):
