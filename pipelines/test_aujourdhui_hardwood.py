@@ -89,13 +89,27 @@ def test_tout_est_frais_aucun_export():
     assert not actions(plan(), "Export")
 
 
-def test_news_demandee_si_pas_exportee_aujourd_hui():
-    """u 01/01 : « tu dois demander news aussi »."""
+def test_news_demandee_une_fois_par_semaine():
+    """u 01/01 : « tu dois demander news aussi » ; u 02/01 : pas la même chose qu'Alerts, mais pas tous les jours."""
     d = donnees()
     d["pages"] = [p for p in d["pages"] if p["page_type"] != "news_id"]
     assert any(x[2] == "News" for x in hw.exports(d, MAINTENANT))
-    d["pages"].append({"page_type": "news_id", "captured_at": MAINTENANT.isoformat()})
+    d["pages"].append({"page_type": "news_id", "captured_at": (MAINTENANT - dt.timedelta(days=2)).isoformat()})
     assert not any(x[2] == "News" for x in hw.exports(d, MAINTENANT))
+
+
+def test_game_tactics_pas_redemande_chaque_jour():
+    """u 02/01 : « encore une fois game tactics ? tu vas me demander tous les jours »."""
+    d = donnees()
+    d["tactique"][0]["pace"] = "Slow"
+    vieillir(d, "game_tactics_id", jours=1)
+    assert not [x for x in hw.exports(d, MAINTENANT) if x[2] == "Game Tactics"]
+
+
+def test_match_joue_demande_meme_si_les_feuilles_ne_se_lisent_pas():
+    """u 02/01 : « tu m'as pas demandé le match joué ? »."""
+    d = dict(donnees(), pannes=["saison"])
+    assert [x for x in hw.exports(d, MAINTENANT.replace(hour=19)) if "Wartburg" in x[2]]
 
 
 def test_base_vide_demande_le_minimum_et_ne_decide_rien():

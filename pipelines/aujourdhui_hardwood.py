@@ -274,9 +274,11 @@ def exports(d, maintenant, fait=""):
         ajoute(IMPORTANT, "Schedule", "plus aucun match au calendrier en base")
     exports_effectif(d, maintenant, pages, ajoute)
 
-    if "saison" not in d.get("pannes", ()):
-        aujourdhui = local(maintenant).date()
-        manquants = matchs_sans_page(d, maintenant)[:PAGES_MATCH_MAX]
+    aujourdhui = local(maintenant).date()
+    manquants = matchs_sans_page(d, maintenant)[:PAGES_MATCH_MAX]
+    if "saison" in d.get("pannes", ()):  # u 02/01 : le match joué est demandé même si les feuilles ne se lisent pas
+        manquants = [g for g in manquants if age_h(simulation(g), maintenant) <= 24]
+    if manquants:
         for g in manquants:
             quand = local(simulation(g))
             # « page du match » au registre vaut pour ce match s'il est seul et joué avant aujourd'hui ; sinon il faut son nom
@@ -292,8 +294,8 @@ def exports(d, maintenant, fait=""):
     elif points_illisibles(d):
         ajoute(IMPORTANT, "Recruiting", "points absents : exporte-la connecté", True)
     news = pages.get("news_id")
-    if news is None or local(news).date() < local(maintenant).date():  # u 01/01 : « tu dois demander news aussi »
-        ajoute(IMPORTANT, "News", "les nouvelles du jour")
+    if age_h(news, maintenant) > 24 * 7:  # u 02/01 : annonces du site, pas les alertes du club : une fois par semaine
+        ajoute(IMPORTANT, "News", "les annonces du site, une fois par semaine")
     a_revoir = ecrans_a_revoir(d, maintenant, fait)
     for page, quand in a_revoir.items():
         ajoute(IMPORTANT, page, f"export du {quand:%d/%m}, à refaire avant de saisir", True)
@@ -334,9 +336,9 @@ def ecrans_a_revoir(d, maintenant, fait) -> dict:
         return {}
     d = meilleur_depth(avec_blesses(d, blessures(d, maintenant)))
     propose = {"Depth Chart": lambda: [x for x in composition(d, fait)[0] if x[2].startswith("Depth Chart :")],
-               "Game Management": lambda: gestion(d, fait)[0],
-               "Game Tactics": lambda: tactique(d, fait)[0] + mi_temps(d, fait)[0]}
-    return {e: quand for e, quand in anciens.items() if propose[e]()}
+               "Game Management": lambda: gestion(d, fait)[0]}
+    # u 02/01 « encore Game Tactics ? » : jamais redemandé pour sa seule date
+    return {e: quand for e, quand in anciens.items() if e in propose and propose[e]()}
 
 
 def exports_effectif(d, maintenant, pages, ajoute) -> None:
