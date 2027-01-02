@@ -2713,6 +2713,14 @@ def test_2026_12_30_joueurs_reperes_au_plan():
     assert len(cas) == 3 and all(ok for _, ok in cas), cas
 
 
+@regle("2027-01-02", "Encore une fois game tactics")
+def test_2027_01_02_hardwood_exports_pas_repetes():
+    import test_aujourdhui_hardwood as t
+    t.test_game_tactics_pas_redemande_chaque_jour()
+    t.test_match_joue_demande_meme_si_les_feuilles_ne_se_lisent_pas()
+    t.test_news_demandee_une_fois_par_semaine()
+
+
 def test_couverture_de_toutes_les_regles():
     texte = REGLES_MD.read_text(encoding="utf-8")
     assert trous(texte) == [], "\n".join(trous(texte))
