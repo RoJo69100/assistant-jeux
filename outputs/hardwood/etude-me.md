@@ -1,10 +1,10 @@
-# Hardwood — étude du moteur, 01/01/2027
+# Hardwood — étude du moteur, 02/01/2027
 
-Saison 2055 : 19 feuilles de match, dont 16 officielles (10 V, 6 D). Échantillon petit : aucune mesure de résultat ci-dessous n'est une preuve.
+Saison 2055 : 19 feuilles de match, dont 16 officielles (11 V, 5 D). Échantillon petit : aucune mesure de résultat ci-dessous n'est une preuve.
 
 ## En clair
 
-- À la mi-temps, le jeu n'a pas suivi nos ajustements comme prévu dans 3 matchs sur 18 : à regarder de près.
+- À la mi-temps, le jeu n'a pas suivi nos ajustements comme prévu dans 3 matchs sur 19 : à regarder de près.
 - Tous les matchs de la saison ont commencé avec le même réglage : on ne peut pas encore dire s'il en existe un meilleur.
 
 Pas mesuré ici : Green Light et les minutes de chacun, et les matchs entre deux autres équipes.
@@ -31,29 +31,29 @@ Pas mesuré ici : Green Light et les minutes de chacun, et les matchs entre deux
 | West Texas A&M | -1 | 20:00 - Game Event: Bailey must sit with 2 fouls. West Texas A&M substitutes O`Leary to Power Forward. | +6 | 40 |
 | Houston Christian | -16 | Pace -2, Emphasis ~ - Defense  Man-to-Man 40%, Zone 60%, Pressure 0%, Extend -1 - Sub-Mode Staggered B | -4 | 34 |
 | Luther | -14 | Pace -2, Emphasis ~ - Defense  Man-to-Man 40%, Zone 60%, Pressure 0%, Extend -1 - Sub-Mode Staggered B | +8 | 37 |
-| None | ? |  | ? | ? |
+| Colorado College | +7 | Pace -2, Emphasis ~ - Defense  Man-to-Man 40%, Zone 60%, Pressure 0%, Extend -1 - Sub-Mode Staggered B | -4 | 37 |
 
 ## 2. Points par tir et par zone (officiels)
 
 | Zone | Nous en victoire | Nous en défaite | Eux en victoire | Eux en défaite |
 |---|---|---|---|---|
-| cercle | 1,48 (103 tirs) | 1,19 (42 tirs) | 1,70 (66 tirs) | 1,50 (48 tirs) |
-| intérieur | 1,24 (161 tirs) | 1,17 (70 tirs) | 0,90 (146 tirs) | 1,14 (95 tirs) |
-| mi-distance | 0,93 (166 tirs) | 0,64 (88 tirs) | 0,84 (174 tirs) | 0,76 (74 tirs) |
-| 3 points | 0,98 (233 tirs) | 1,02 (103 tirs) | 0,88 (240 tirs) | 1,08 (139 tirs) |
+| cercle | 1,50 (111 tirs) | 1,19 (42 tirs) | 1,67 (73 tirs) | 1,50 (48 tirs) |
+| intérieur | 1,25 (168 tirs) | 1,17 (70 tirs) | 0,96 (157 tirs) | 1,14 (95 tirs) |
+| mi-distance | 0,95 (186 tirs) | 0,64 (88 tirs) | 0,85 (188 tirs) | 0,76 (74 tirs) |
+| 3 points | 1,00 (252 tirs) | 1,02 (103 tirs) | 0,87 (255 tirs) | 1,08 (139 tirs) |
 
 ## 3. Possessions (officiels, estimées depuis le box score)
 
 | Mesure | Nous en victoire | Nous en défaite | Eux en victoire | Eux en défaite |
 |---|---|---|---|---|
-| points pour 100 possessions | 115,1 | 84,5 | 92,3 | 114,4 |
-| pertes pour 100 | 13,9 | 15,8 | 22,9 | 12,1 |
-| rebonds offensifs pour 100 tirs | 12,5 | 12,6 | 14,2 | 17,6 |
-| lancers pour 100 tirs | 37,3 | 35,3 | 32,8 | 20,3 |
+| points pour 100 possessions | 115,1 | 84,5 | 95,5 | 114,4 |
+| pertes pour 100 | 13,9 | 15,8 | 22,4 | 12,1 |
+| rebonds offensifs pour 100 tirs | 12,5 | 12,6 | 14,6 | 17,6 |
+| lancers pour 100 tirs | 37,3 | 35,3 | 35,9 | 20,3 |
 
 ## 4. Niveau des effectifs
 
-Corrélation entre l'écart de SI pondéré (nous - eux) et l'écart au score : 0,55 sur 15 matchs officiels.
+Corrélation entre l'écart de SI pondéré (nous - eux) et l'écart au score : 0,55 sur 16 matchs officiels.
 
 ## 5. Fatigue selon les minutes jouées (nos joueurs, toutes les feuilles)
 
