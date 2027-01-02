@@ -3065,6 +3065,13 @@ def test_2027_01_02_exports_sans_quand_tu_as_le_temps():
     t = fc.rendre_exports(p)
     assert "Quand tu as le temps" not in t and "**2 pages à exporter**" in t and "| **Page des Scouts** |" in t, t
 
+@regle("2027-01-02", "un export que le plan ne lit pas n'est pas demandé")
+def test_2027_01_02_derbymanager_sans_classement():
+    import aujourdhui_derbymanager as d, datetime as dt
+    vide = {"exports": [], "rapports": [], "matchs": []}
+    pages = [x[2] for x in d.exports(vide, dt.datetime(2027, 1, 2, 11, tzinfo=dt.timezone.utc))]
+    assert pages and not any("Classement" in p for p in pages), pages
+
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

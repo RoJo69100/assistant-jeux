@@ -235,7 +235,7 @@ def exports(etat: dict, tour: int) -> list:
         return []
     r = etat["releves"][-1]
     return [(SUIVI, "Export", "Exporte la page joueur de Rami et celle de Ragnheiður, puis joins le CSV ici : "
-             f"facultatif, pour vérifier forme, énergie et compétences, dernier état connu du {dt.date.fromisoformat(r['date']):%d/%m} ; "
+             f"pour vérifier forme, énergie et compétences, dernier état connu du {dt.date.fromisoformat(r['date']):%d/%m} ; "
              "rien à exporter pour les tournois ni le calendrier")]
 
 

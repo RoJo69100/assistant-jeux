@@ -160,9 +160,6 @@ def exports(d, maintenant, fait=""):
         vu = capture(d, page)
         if vu is None or local(vu).date() < local(maintenant).date():
             ajoute(IMPORTANT, ecran, pourquoi)
-    classement = capture(d, "Classement")
-    if classement is None or (fin_dernier and classement < fin_dernier):
-        ajoute(SUIVI, "Classement de la ligue", "rang avant le prochain match")
     return res
 
 
