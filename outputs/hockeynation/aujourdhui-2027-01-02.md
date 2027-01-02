@@ -1,4 +1,4 @@
-<!-- généré le 2027-01-02 00:12 -->
+<!-- généré le 2027-01-02 11:02 -->
 # Hockey Nation — temps 1 : Lire (jour de saison 7, 2027-01-02)
 
 ⏰ PRO : match à 22:00, saisie avant 21:00
@@ -7,23 +7,37 @@
 
 Dernière capture il y a moins d'1 h
 
-Base : 279 Mo sur 500 (plan gratuit), croissance -20,8 Mo/jour sur 7 jours
+Base : 279 Mo sur 500 (plan gratuit), croissance -16,8 Mo/jour sur 7 jours
 
 ## 1. Exports
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-31 10:06, 38 h) |
-| 🟥 URGENT | Export | Exporte News du club (relevé du 01/01 22:05) — réponses, scouting et entraînements |
+| 🟥 URGENT | Export | Exporte Lineups PRO (relevé du 2026-12-31 10:06, 49 h) |
+| 🟥 URGENT | Export | Exporte Contract talks, puis Salary cap (relevé du 30/12 16:11) — Burns, Jasiński : réponse à ton offre |
 
 ## 2. Scouts
 
-En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
+| Scout | Cible | Poste | Nation | Catégorie | Rapports | Suivante |
+|---|---|---|---|---|---|---|
+| Darren McDonald | n° 4 Derek Botsford | C | United States | C nation | 0 | n° 6 Dennis Grewal |
+| Frank Löffler | n° 9 Stanley Harvey | LD | Great Britain | B poste | 0 | n° 10 Keith Heathcote |
+| Patrik Táborský | n° 5 Ryan Geelen | C | Netherlands | B poste | 0 | n° 8 Warren Casper |
+| Rob Gardner | n° 8 Warren Casper | C | United States | C nation | 0 | n° 10 Keith Heathcote |
+| Ruben Koelewijn | n° 26 Wout Naaijen | LD | Netherlands | C nation | 0 | n° 37 Wiebe de Rooij |
+| Zachary Guindon | n° 6 Dennis Grewal | RD | Canada | C nation | 0 | n° 19 Pat Dumulong |
 
 News depuis hier (joueurs scoutés retirés des cibles) :
 
 | Quand | Quoi | Qui | Détail |
 |---|---|---|---|
+| 02/01 09:00 | Compétence +1 | Dennis Collins | Defending niveau 3 |
+| 02/01 09:00 | Joueur scouté | Roberto Eichmann | League 3.3, par Rob Gardner |
+| 02/01 09:00 | Joueur scouté | Aaro Miettinen | League 3.3, par Darren McDonald |
+| 02/01 09:00 | Joueur scouté | Gordie Carr | League 3.3, par Zachary Guindon |
+| 02/01 09:00 | Joueur scouté | Peter Polák | League 3.3, par Patrik Táborský |
+| 02/01 09:00 | Joueur scouté | Jona Straub | League 3.3, par Frank Löffler |
+| 02/01 09:00 | Joueur scouté | Ryan Veldkamp | League 3.3, par Ruben Koelewijn |
 | 01/01 09:00 | Coach +1 | Thomas Dyck | Offensive Play niveau 5 |
 | 01/01 09:00 | Compétence +1 | Phil Garcia | Shooting niveau 5 |
 | 01/01 09:00 | Joueur scouté | Oscar Day | League 3.3, par Darren McDonald |
@@ -38,7 +52,7 @@ News depuis hier (joueurs scoutés retirés des cibles) :
 | U17 | vide : aucun match joué depuis le 31/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : aucun match joué depuis le 31/12 ; prochain le 02/01 00:15 contre Bayview Bayvers | à générer : match le 02/01 12:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 02/01 00:15, programme relevé le 2027-01-01 23:34 ; prochain le 02/01 12:30 contre Charlottetown Vanquishers | fiche du jour : [outputs/hockeynation/briefs/2027-01-02-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-02-tactique-huaraz-lamas.md) |
 
 | Équipe | Match | Résultat | Mérité ou non | Règle du registre |
 |---|---|---|---|---|
@@ -55,7 +69,7 @@ Registre du Match Engine :
 - gardien sous .870 en défaite : infirmé (n = 310 sur 620 équipes-matchs ; D 88.0 % (IC95 87.4–88.6 %) ; V 92.0 %)
 
 Dis « actions » pour passer au temps 2.
-Exports à faire aujourd'hui : Lineups PRO ; News du club
+Exports à faire aujourd'hui : Lineups PRO ; Contract talks, puis Salary cap
 
 # Hockey Nation — temps 2 : Agir (2027-01-02)
 
@@ -63,18 +77,24 @@ Exports à faire aujourd'hui : Lineups PRO ; News du club
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟥 URGENT | Export | exporte Lineups PRO — 38 h (relevé du 2026-12-31 10:06) — pourquoi : lignes en place, base de la fiche tactique |
+| 🟥 URGENT | Export | exporte Lineups PRO — 49 h (relevé du 2026-12-31 10:06) — pourquoi : lignes en place, base de la fiche tactique |
 
 Aucune saisie de lineup PRO tant que ces exports dépassent leur seuil (exports arrivés en base, pas déclarés).
 
 | Priorité | Catégorie | Action |
 |---|---|---|
-| 🟧 IMPORTANT | Tactique | Fiche Huaraz Lamas à venir : je la génère et je te donne le lien, rien à lancer |
 | 🟧 IMPORTANT | Entraînement | Change l'entraînement U21 : 21 cases, tableau ci-dessous |
 
 Cibles des scouts :
 
-En mission, rien à placer : Darren McDonald, Frank Löffler, Patrik Táborský, Rob Gardner, Ruben Koelewijn, Zachary Guindon
+| Scout | Cible | Poste | Suivante |
+|---|---|---|---|
+| Darren McDonald | n° 4 Derek Botsford | C | n° 6 Dennis Grewal |
+| Frank Löffler | n° 9 Stanley Harvey | LD | n° 10 Keith Heathcote |
+| Patrik Táborský | n° 5 Ryan Geelen | C | n° 8 Warren Casper |
+| Rob Gardner | n° 8 Warren Casper | C | n° 10 Keith Heathcote |
+| Ruben Koelewijn | n° 26 Wout Naaijen | LD | n° 37 Wiebe de Rooij |
+| Zachary Guindon | n° 6 Dennis Grewal | RD | n° 19 Pat Dumulong |
 
 Fiches tactiques de nos 7 équipes :
 
@@ -86,7 +106,7 @@ Fiches tactiques de nos 7 équipes :
 | U17 | vide : aucun match joué depuis le 31/12 ; prochain le 03/01 17:00 contre Blackwater Grobians U17 | vide : lignes automatiques, sans notre choix (skill hockeynation-aujourdhui, blocs 3 et 4) |
 | Islande | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
 | Islande U21 | vide : aucun match en base cette saison (programme relevé le 2026-12-22 11:31) | vide : coachs des nations pas encore choisis |
-| Huaraz Lamas | vide : aucun match joué depuis le 31/12 ; prochain le 02/01 00:15 contre Bayview Bayvers | à générer : match le 02/01 12:30 (ligne Tactique du temps 2) |
+| Huaraz Lamas | vide : 1 passé(s) sans résultat (encore « à venir ») depuis le 02/01 00:15, programme relevé le 2027-01-01 23:34 ; prochain le 02/01 12:30 contre Charlottetown Vanquishers | fiche du jour : [outputs/hockeynation/briefs/2027-01-02-tactique-huaraz-lamas.md](https://github.com/RoJo69100/assistant-jeux/blob/main/outputs/hockeynation/briefs/2027-01-02-tactique-huaraz-lamas.md) |
 
 Entraînement PRO : rien à changer (relevé du jeu le 31/12 11:20)
 
@@ -202,4 +222,4 @@ Houška, pour : meilleur RD de l'U21 (71 contre 51), patinage 9, défense 8, dis
 
 Change d'avis si un joueur de la classe noté 69 ou plus reste à prendre au n° 5 : garde ce choix.
 
-Exports à faire aujourd'hui : Lineups PRO ; News du club
+Exports à faire aujourd'hui : Lineups PRO ; Contract talks, puis Salary cap
