@@ -3964,12 +3964,13 @@ conseils:
   match: null
   reglage: 'Rapport 17/12 : tester Rousseau (SG) et Roussel (PF) 2x25000, ignorer Klein (PG), garder 100000/sem ; signer seulement un High'
   critere: à écrire
-  statut: ouvert
-  verdict: null
+  statut: clos sans verdict
+  verdict: '2027-01-02'
   detail: []
   source: agent academie
   motif_critere: pas de type machine pour un test d'académie ; vérifier à l'export du 24/12 le résultat des tests (silver.bv_academy_weekly, nouveau
     junior dans gold.bv_roster_now)
+  motif: sans critère machine depuis plus de 14 jours (étape 1d-i ter du 03/12)
 - id: C-209
   date: '2026-12-20'
   match:
@@ -6114,9 +6115,11 @@ conseils:
     seuil: 0
     fenetre: match
     joueur: tous
-  statut: ouvert
-  verdict: null
-  detail: []
+  statut: conforme
+  verdict: '2027-01-02'
+  detail:
+  - 'defense_tier des joueurs entrés = 2 (attendu = 2) : oui'
+  - 'joueurs au-delà de 36 min = 0 (attendu = 0) : oui'
   source: fiche_amical
 - id: C-251
   date: '2027-01-01'
@@ -6308,6 +6311,63 @@ conseils:
     journee: null
   reglage: 'test E2 niveau A : focus de tir 5 à l''écran (cran 4, 3 pts) sur deux tireurs (Baron et Leclerc) (agressivité écran 3, zone Perimeter,
     focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: non testé
+  verdict: '2027-01-02'
+  detail:
+  - remplacé par C-256 (fiche régénérée)
+  source: fiche_amical
+- id: C-256
+  date: '2027-01-02'
+  match:
+    competition: amical
+    jour: '2027-01-03'
+    adversaire: Smart Signs
+    journee: null
+  reglage: 'test E2 niveau B : focus de tir 3 à l''écran (cran 2, référence, déjà en base) (agressivité écran 3, zone Perimeter, focus 3)'
+  critere:
+  - type: e
+    mesure: agressivité saisie (cran = écran − 1)
+    vue: gold.bv_match_player_lines.defense_tier
+    comparaison: '='
+    seuil: 2
+    fenetre: match
+    champ: defense_tier
+    joueur: tous
+  - type: c
+    mesure: joueurs au-delà de 36 min
+    vue: gold.bv_match_player_lines.over_36
+    comparaison: '='
+    seuil: 0
+    fenetre: match
+    joueur: tous
+  statut: ouvert
+  verdict: null
+  detail: []
+  source: fiche_amical
+- id: C-257
+  date: '2027-01-02'
+  match:
+    competition: amical
+    jour: '2027-01-04'
+    adversaire: Club Esportiu Bàsquet Llíria
+    journee: null
+  reglage: 'test E2 niveau B : focus de tir 3 à l''écran (cran 2, référence, déjà en base) (agressivité écran 3, zone Perimeter, focus 3)'
   critere:
   - type: e
     mesure: agressivité saisie (cran = écran − 1)

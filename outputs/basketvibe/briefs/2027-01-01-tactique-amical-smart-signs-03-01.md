@@ -1,7 +1,7 @@
 Amical contre Smart Signs (03/01)
-Verrou : dim. 03/01 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; hors de la saisie du jour (verrou 03/01 07:45)
-Adversaire : Smart Signs (aucun aperçu en base : défense par place dans la liste, aucun export à faire) — test E2 niveau A : focus de tir 5 à l'écran (cran 4, 3 pts) sur deux tireurs (Baron et Leclerc), le reste = nos réglages de ligue ; en plus, test E6 en défense : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim
-<!-- généré le 2027-01-01 09:32 Paris ; effectif capturé 01/01 09:28 ; aperçu adverse absent -->
+Verrou : dim. 03/01 07:45 (match 08:00, à domicile) — pas de preset, composition de TEST, sauvegarde du match ; à saisir aujourd'hui 02/01
+Adversaire : Smart Signs (aucun aperçu en base : défense par place dans la liste, aucun export à faire) — test E2 niveau B : focus de tir 3 à l'écran (cran 2, référence, déjà en base), le reste = nos réglages de ligue ; en plus, test E6 en défense : à chaque poste, un adversaire sur deux en Perimeter, l'autre en Rim
+<!-- généré le 2027-01-02 11:02 Paris ; effectif capturé 01/01 09:28 ; aperçu adverse absent -->
 ## À saisir
 ### Écran 1 — Composition
 | | PG | SG | SF | PF | C |
@@ -14,17 +14,17 @@ Adversaire : Smart Signs (aucun aperçu en base : défense par place dans la lis
 ### Écran 2 — Consignes
 | Joueur | Poste | Q1 | Q2 | Q3 | Q4 | Prol. | Min | Off. focus | Rôle | Tir | Agress. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 1 | 5 | 3 |
+| Baron | PG | — | PG | PG | SG | — | 36 | 3 | 1 | 2 | 3 |
 | Boyer | PG | PG | SG | — | PG | — | 36 | 3 | 3 | 1 | 3 |
 | Richard | PG | — | — | — | — | PG | 0 | 3 | 3 | 1 | 3 |
 | Bonnet | SG | — | — | — | — | SG | 0 | 3 | 3 | 2 | 3 |
-| Leclerc | SG | SG | — | SG | SF | — | 36 | 3 | 2 | 5 | 3 |
+| Leclerc | SG | SG | — | SG | SF | — | 36 | 3 | 2 | 2 | 3 |
 | Bourdon | SF | SF | SF | SF | — | — | 36 | 3 | 3 | 3 | 3 |
 | Gimenez | SF | — | — | — | — | SF | 0 | 3 | 3 | 2 | 3 |
 | Lefebvre | PF | — | — | — | PF | PF | 12 | 3 | 5 | 1 | 3 |
 | Legrand | PF | PF | PF | PF | — | — | 36 | 3 | 4 | 1 | 3 |
 | Bernard | C | C | C | C | — | — | 36 | 3 | 2 | 1 | 3 |
-| Fournier | C | — | — | — | C | C | 12 | 3 | 3 | 3 | 3 |
+| Fournier | C | — | — | — | C | C | 12 | 3 | 3 | 2 | 3 |
 ### Écran 3 — Adversaires
 | Adversaire | Poste | Focus défensif (1-5) | Zone |
 |---|---|---|---|
@@ -46,7 +46,6 @@ Adversaire : Smart Signs (aucun aperçu en base : défense par place dans la lis
 ## Après sauvegarde, vérifie
 - [ ] Min : Baron, Boyer, Leclerc, Bourdon, Legrand, Bernard 36 ; Lefebvre, Fournier 12 ; Richard, Bonnet, Gimenez 0
 - [ ] Agress. = 3 pour les 11 ; Off. focus, Rôle et Tir : un réglage par joueur (tableau ci-dessus)
-- [ ] Test : Tir 5 pour Baron et Leclerc
 - [ ] Aucun joueur à plus de 36 min ; 5 joueurs différents par quart
 - [ ] Adversaires : focus 3 pour tous ; zones : Perimeter (1) : 1er PG, 3e PG, 2e SG, 1er SF, 3e SF, 2e PF, 1er C, 3e C ; Rim (5) : 2e PG, 1er SG, 3e SG, 2e SF, 1er PF, 3e PF, 2e C
 ## À exporter ensuite
@@ -56,12 +55,6 @@ La page du match amical Smart Signs (03/01) après le match (~08:55), pour lire 
 
 Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règles : `docs/attentes/jeux/basketvibe.yaml` (`fiche_amical`, `tactique`).
 
-### Test (donné par le code) : par-dessus nos réglages de ligue (utilisateur 28/12)
-- Tir 5 pour les deux joueurs dont on ne sait pas encore s'ils rapportent plus à 3 ou à 2 points ; tout le reste = nos réglages de ligue.
-- Baron : points par tir à 3 moins points par tir à 2 = −0,06, entre −0,34 et +0,22 (258 tirs à 2, 120 à 3), Tir 2 en ligue aujourd'hui.
-- Leclerc : points par tir à 3 moins points par tir à 2 = −0,09, entre −0,29 et +0,10 (426 tirs à 2, 259 à 3), Tir 2 en ligue aujourd'hui.
-- Ce que ça change : son Tir de ligue est recalculé chaque matin sur 60 jours de matchs, amicaux compris ; s'il rapporte plus à 3 points, il monte à 4 ou 5 en ligue, sinon il descend.
-
 ### Test E6 en défense, en même temps (utilisateur 28/12)
 - Question : la zone Rim fait-elle rater plus de tirs à 2 qu'elle n'en donne à 3, par rapport à Perimeter ? Relevé du 28/12 : Rim −3,4 points de % à 2 et +11,0 à 3 (14 matchs), Perimeter +2,1 et −2,8 (36 matchs).
 - Les deux tests ne se mélangent pas : celui-ci se lit sur les tirs de l'adversaire, l'autre sur les nôtres.
@@ -70,17 +63,17 @@ Fiche générée par `pipelines/fiche_amical_basketvibe.py` (aucun agent) ; règ
 
 ### Réglages par joueur (règles de ligue, `fiche_ligue.reglages`, utilisateur 28/12)
 - Off. focus : par quart, 5 au meilleur pts/36 de ligue, 1 au plus faible, 3 sinon. Rôle : points par tir, les deux meilleurs 5 et 4, les deux plus faibles 2, le meneur meilleur passeur 1. Tir : points par tir à 3 moins points par tir à 2.
-- Baron : pts/36 inconnu → Off. focus 3 ; points par tir 0,99, Passe 61 → Rôle 1 ; à 2 1,01 (258 tirs), à 3 0,95 (120 tirs) → Tir 2
-- Boyer : pts/36 inconnu → Off. focus 3 ; points par tir 1,08, Passe 57 → Rôle 3 ; à 2 1,15 (467 tirs), à 3 0,89 (172 tirs) → Tir 1
+- Baron : pts/36 inconnu → Off. focus 3 ; points par tir 1,00, Passe 61 → Rôle 1 ; à 2 1,02 (261 tirs), à 3 0,97 (121 tirs) → Tir 2
+- Boyer : pts/36 inconnu → Off. focus 3 ; points par tir 1,08, Passe 57 → Rôle 3 ; à 2 1,15 (475 tirs), à 3 0,88 (180 tirs) → Tir 1
 - Richard : pts/36 4,5 → Off. focus 3 ; points par tir 1,04, Passe 71 → Rôle 3 ; à 2 1,25 (109 tirs), à 3 0,59 (51 tirs) → Tir 1
 - Bonnet : pts/36 27,6 → Off. focus 3 ; points par tir 1,18, Passe 40 → Rôle 3 ; à 2 1,21 (213 tirs), à 3 1,16 (403 tirs) → Tir 2
-- Leclerc : pts/36 inconnu → Off. focus 3 ; points par tir 0,97, Passe 34 → Rôle 2 ; à 2 1,01 (426 tirs), à 3 0,92 (259 tirs) → Tir 2
-- Bourdon : pts/36 inconnu → Off. focus 3 ; points par tir 1,11, Passe 46 → Rôle 3 ; à 2 1,04 (178 tirs), à 3 1,19 (139 tirs) → Tir 3
+- Leclerc : pts/36 inconnu → Off. focus 3 ; points par tir 0,97, Passe 34 → Rôle 2 ; à 2 1,01 (441 tirs), à 3 0,91 (260 tirs) → Tir 2
+- Bourdon : pts/36 inconnu → Off. focus 3 ; points par tir 1,11, Passe 46 → Rôle 3 ; à 2 1,04 (181 tirs), à 3 1,20 (152 tirs) → Tir 3
 - Gimenez : pts/36 24,0 → Off. focus 3 ; points par tir 1,18, Passe 51 → Rôle 3 ; à 2 1,23 (304 tirs), à 3 1,10 (172 tirs) → Tir 2
 - Lefebvre : pts/36 40,5 → Off. focus 3 ; points par tir 1,20, Passe 51 → Rôle 5 ; à 2 1,24 (596 tirs), à 3 1,02 (109 tirs) → Tir 1
-- Legrand : pts/36 inconnu → Off. focus 3 ; points par tir 1,13, Passe 38 → Rôle 4 ; à 2 1,19 (789 tirs), à 3 0,80 (150 tirs) → Tir 1
-- Bernard : pts/36 3,6 → Off. focus 3 ; points par tir 0,96, Passe 44 → Rôle 2 ; à 2 1,00 (714 tirs), à 3 0,70 (120 tirs) → Tir 1
-- Fournier : pts/36 inconnu → Off. focus 3 ; points par tir 1,02, Passe 46 → Rôle 3 ; à 2 0,99 (349 tirs), à 3 1,13 (106 tirs) → Tir 3
+- Legrand : pts/36 inconnu → Off. focus 3 ; points par tir 1,13, Passe 38 → Rôle 4 ; à 2 1,19 (802 tirs), à 3 0,80 (150 tirs) → Tir 1
+- Bernard : pts/36 3,6 → Off. focus 3 ; points par tir 0,97, Passe 44 → Rôle 2 ; à 2 1,01 (727 tirs), à 3 0,70 (120 tirs) → Tir 1
+- Fournier : pts/36 inconnu → Off. focus 3 ; points par tir 1,03, Passe 46 → Rôle 3 ; à 2 1,00 (359 tirs), à 3 1,10 (112 tirs) → Tir 2
 - Zones : tirs connus pour 0 adversaires sur 0 ; inconnu = Middle (aucun décalage).
 
 ### Composition (règles `fiche_amical`)
