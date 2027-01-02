@@ -126,8 +126,9 @@ def vues(maintenant):
                   for j, _, adv, dom in jour]
     endpoints = ["/teams/mine", "/teams/mine/players", "/teams/mine/tactics/default", "/seasons/current",
                  "/seasons/current/my-competition", "/teams/mine/training", "/finances/mine", "/teams/mine/u18",
-                 "/transfers", "/infrastructure/mine", f"/matches/{match_id(6)}/stats"]
+                 "/transfers", "/news", "/infrastructure/mine", f"/matches/{match_id(6)}/stats"]
     return {
+        "ventes": [],
         "equipe": [{"team_id": TEAM_ID, "name": CLUB}],
         "joueurs": joueurs,
         "tactique": [{"kind": genre, "slot": poste, "player_id": uid(n)}

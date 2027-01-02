@@ -62,7 +62,7 @@ NOMS_GROUPES = {"physical": "Physique", "attack": "Attaque", "defense": "Défens
 CALENDRIER_FINI_H = 72                      # saison finie : League redemandée tous les 3 jours, jusqu'au nouveau calendrier
 SCORE_INCONNU_H = 24 * 14                   # match passé sans score en base : sa page est demandée pendant 14 jours
 FRAIS_H = {"effectif": 72, "tactique": 72, "transferts": 12, "finances": 24, "entrainement": 48, "u18": 72,
-           "infrastructure": 24 * 7}        # 12/24/48/72 h : gold.sz_exports_state ; le reste choisi par Claude
+           "infrastructure": 24 * 7, "news": 72}        # 12/24/48/72 h : gold.sz_exports_state ; le reste choisi par Claude
 ANALYSE_H = 48
 SERIE_DEFAITES = 3                          # même seuil que le journal des enseignements
 CYCLES_SAISON, MATCHS_SAISON = 9, 18
@@ -72,12 +72,12 @@ NOTE_PROCHE = 2                             # choisi par Claude : annonces compa
 HORIZON_CYCLES, GAIN_FORT = 27, 5           # choisis par Claude : remboursé en 3 saisons ; à +5 le joueur passe avant
 INSTALLATIONS = {"Arena": "Arena", "FanShop": "Fan Shop", "TrainingFacilities": "Training Facilities",
                  "YouthAcademy": "Youth Academy", "MedicalCenter": "Medical Center", "Office": "Office"}
-OPTIONNELLES = ("rencontres", "classement", "feuilles", "matchs", "finances", "entrainement", "u18", "marche",
+OPTIONNELLES = ("ventes", "rencontres", "classement", "feuilles", "matchs", "finances", "entrainement", "u18", "marche",
                 "infrastructure", "niveaux")  # leur échec n'empêche pas de préparer le match
 MOTS_EXPORT = {"League": ("league", "calendrier"), "Équipe → Players": ("players", "joueurs", "effectif"),
                "Équipe → Tactique": ("tactique", "tactics"), "Transferts": ("transferts", "transfers", "marché"),
                "Équipe → Training": ("training", "entraînement", "entrainement"), "Équipe → U18": ("u18",),
-               "Finances": ("finances",), "Infrastructure": ("infrastructure",),
+               "News du jeu": ("news",), "Finances": ("finances",), "Infrastructure": ("infrastructure",),
                "les pages de match": ("page du match", "pages du match", "page de match", "pages de match", "pages des matchs",
                                       "feuille")}
 PAGES = "les pages de match"
@@ -105,6 +105,10 @@ REQUETES = {
     "finances": _sql("select coalesce((select (a.body->>'balance')::int from silver.sz_api a where a.body->>'balance' is not null "
                      "order by a.captured_at desc limit 1), f.balance) as balance, f.sponsor, f.sponsor_can_choose, "
                      "f.sponsor_offers, f.fc_net, f.fc_expenses, f.forecast from silver.sz_finances f order by f.day desc limit 1"),
+    # Nos annonces des 7 derniers jours, la dernière vue de chaque joueur : une vente se suit jusqu'à son issue.
+    "ventes": _sql("select distinct on (l.player_id) l.player_id, l.name, l.starting_price, l.current_bid, l.seen_at "
+                   "from silver.sz_transfer_listings l where l.seller in (select name from silver.sz_my_team) "
+                   "and l.seen_at > now() - interval '7 days' order by l.player_id, l.seen_at desc"),
     "entrainement": _sql("select intensity, player_id, focus_group, focus_skill from silver.sz_training_plan"),
     "u18": _sql("select available, squad_full, next_pick_at, prospects from silver.sz_u18"),
     "marche": _sql("select player_id, name, role, age, overall, wage, retiring, starting_price, current_bid, next_bid, "
@@ -265,10 +269,12 @@ def exports(d, maintenant, fait=""):
 
     if en_saison:
         if not d["entrainement"] or vieux(r"^/teams/mine/training$", "entrainement"):
-            ajoute(SUIVI, "Équipe → Training", "pour ne changer que les focus inutiles")
+            ajoute(IMPORTANT, "Équipe → Training", "focus et intensité à contrôler avant le prochain entraînement")
 
     if vieux(r"^/transfers$", "transferts"):
-        ajoute(IMPORTANT, "Transferts", "pour proposer un achat (enchères de 48 h)")
+        ajoute(IMPORTANT, "Transferts", "pour suivre tes ventes et proposer un achat (enchères de 48 h)")
+    if vieux(r"^/news$", "news"):
+        ajoute(IMPORTANT, "News du jeu", "changements de règles et du moteur")
     if not d["finances"] or vieux(r"^/finances/mine$", "finances"):
         ajoute(SUIVI, "Finances", "le solde pour les achats, le sponsor")
 
@@ -874,6 +880,28 @@ def effectif(d):
     return "\n".join(tableau)
 
 
+def suivi_ventes(d) -> list:
+    """u 02/01 « il faut que tu suives les transferts, on a essayé de vendre » : chaque joueur mis en vente est dit à
+    chaque passage, en vente (enchère ou non) ou retiré sans acheteur, tant qu'il est à nous (7 jours)."""
+    nous = {j["player_id"]: j for j in d.get("joueurs") or []}
+    en_cours, invendus = [], []
+    for v in sorted(d.get("ventes") or [], key=lambda v: v["name"]):
+        j = nous.get(v["player_id"])
+        if not j:
+            continue
+        if j.get("for_sale"):
+            offre = f"enchère à {euros(v['current_bid'])}" if v.get("current_bid") else "aucune enchère"
+            en_cours.append(f"{v['name']} à {euros(v.get('starting_price'))}, {offre} (vu le {local(v['seen_at']):%d/%m %H:%M})")
+        else:
+            invendus.append(f"{v['name']} ({euros(v.get('starting_price'))})")
+    res = []
+    if en_cours:
+        res.append((SUIVI, "Transferts", "En vente : " + " ; ".join(en_cours)))
+    if invendus:
+        res.append((SUIVI, "Transferts", "Retirés de la vente sans acheteur : " + ", ".join(invendus)))
+    return res
+
+
 def partie_transferts(d, notes_marche):
     bloc = ["## Transferts", ""]
     for n in [*notes_marche, *(x for x in encours(d) if not x.startswith("En vente"))]:   # les ventes sont au tableau
@@ -946,6 +974,7 @@ def plan_du_jour(d, maintenant, fait, erreurs, anciens, etude, tests=(), registr
         lignes += l
         notes += n
         notes_marche = n
+        lignes += suivi_ventes(d)
     argent = finances(d, fait, projet_marche)
     if not projet_marche:
         notes.append(f"Infrastructure : rien à monter (rien ne se rembourse en {HORIZON_CYCLES} cycles avec l'argent disponible).")

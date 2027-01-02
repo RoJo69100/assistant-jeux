@@ -3033,6 +3033,21 @@ def test_2027_01_01_teamsoccer_session_neuve():
     assert t["session_voulue"] == "neuve", t
 
 
+@regle("2027-01-02", "il faut que tu suives les transferts")
+def test_2027_01_02_sixzero_exports_et_ventes():
+    import test_aujourdhui_sixzeroleague as t
+    d = t.donnees()
+    d["captures"] = [c for c in d["captures"] if c["endpoint"] not in ("/teams/mine/training", "/news")]
+    demandes = {x[2]: x[0] for x in t.sz.exports(d, t.MAINTENANT)}
+    assert demandes["Équipe → Training"] == t.sz.IMPORTANT and demandes["News du jeu"] == t.sz.IMPORTANT, demandes
+    a, b = d["joueurs"][0], d["joueurs"][1]
+    a["for_sale"], b["for_sale"] = True, False
+    d["ventes"] = [{"player_id": j["player_id"], "name": j["name"], "starting_price": 1000, "current_bid": None,
+                    "seen_at": t.essai.utc(t.MAINTENANT)} for j in (a, b)]
+    dit = " ".join(x[2] for x in t.sz.suivi_ventes(d))
+    assert f"En vente : {a['name']}" in dit and "aucune enchère" in dit and f"sans acheteur : {b['name']}" in dit, dit
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
