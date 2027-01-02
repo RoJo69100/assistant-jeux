@@ -2757,7 +2757,7 @@ def test_2027_01_01_fmp_jeune_engage_plus_a_engager():
 @regle("2027-01-01", "tu dois demander News aussi")
 def test_2027_01_01_hardwood_news_demandee():
     import test_aujourdhui_hardwood as t
-    t.test_news_demandee_si_pas_exportee_aujourd_hui()
+    t.test_news_demandee_une_fois_par_semaine()
 
 
 @regle("2026-12-31", "on prend un coach on peut pas le remplacer")
